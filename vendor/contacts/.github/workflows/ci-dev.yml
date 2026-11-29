@@ -1,0 +1,62 @@
+name: Development CI
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - dev
+      - staging
+      - main
+
+jobs:
+  build-and-verify:
+    name: Frontend AST + E2E Route + Diff Unused-Locals + Build
+    runs-on: ${{ vars.RUNNER_TYPE || 'ubuntu-latest' }}
+
+    steps:
+      - name: Checkout contacts-ui repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: contacts-ui
+
+      - name: Checkout core audit tooling
+        uses: actions/checkout@v4
+        with:
+          repository: geeksmanin/core
+          token: ${{ secrets.GH_PAT }}
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+          path: core
+        continue-on-error: true
+
+      - name: Fallback core checkout to base branch if PR branch absent
+        if: hashFiles('core/go.mod') == ''
+        uses: actions/checkout@v4
+        with:
+          repository: geeksmanin/core
+          token: ${{ secrets.GH_PAT }}
+          ref: ${{ github.base_ref || 'dev' }}
+          fetch-depth: 0
+          path: core
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache: true
+          cache-dependency-path: core/go.sum
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Run Multi-Agent Frontend Gate (AST + Route-to-E2E)
+        working-directory: core
+        run: |
+          BASE_BRANCH="${{ github.base_ref || 'dev' }}"
+          git -C ../contacts-ui fetch origin "$BASE_BRANCH" || true
+          go run scripts/sync.go verify-frontend contacts-ui --base="origin/$BASE_BRANCH" --skip-tsc --skip-build

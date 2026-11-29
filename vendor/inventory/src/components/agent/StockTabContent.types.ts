@@ -1,0 +1,13 @@
+export interface StockTabContentProps {
+  onOpenLedgerInChat?: (variantId?: string | number, voucherRef?: string) => void;
+  onPostMovementToChat?: (content: string, metadata?: any) => Promise<void>;
+  messages?: any[];
+  isLoading?: boolean;
+  initialFeedOpen?: boolean;
+  onRefreshMessages?: () => Promise<void> | void;
+  hideHeader?: boolean;
+  onLoadOlderMessages?: () => Promise<void> | void;
+  hasOlderMessages?: boolean;
+  loadingOlderMessages?: boolean;
+}
+
