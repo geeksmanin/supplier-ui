@@ -3,6 +3,7 @@ import { FastVoucherEntryLayoutProps } from './FastVoucherEntryLayout.types';
 import { VoucherLiveInvoicePreview } from './VoucherLiveInvoicePreview';
 import { VoucherParkedBillsModal } from './VoucherParkedBillsModal';
 import { DraftBanner } from '../../hooks/useFormDraft';
+import { ConfirmModal } from '../ConfirmModal';
 import { useFastVoucherOrchestrator } from './useFastVoucherOrchestrator';
 import { FastVoucherHeaderRibbon } from './FastVoucherHeaderRibbon';
 import { FastVoucherActionRow } from './FastVoucherActionRow';
@@ -51,6 +52,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     onDocumentDiscountChange,
     shippingCharges = 0,
     onShippingChargesChange,
+    otherCharges = 0,
+    onOtherChargesChange,
     isRoundOffEnabled = true,
     onRoundOffToggle,
     onSave,
@@ -90,6 +93,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     draftHook,
     handleParkBill,
     handleDiscard,
+    handleRequestCancel,
+    unsavedGuard,
     isPartyDropdownOpen,
     setIsPartyDropdownOpen,
     partySearchQuery,
@@ -108,6 +113,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     handleSelectProduct,
     handleCommitStepperItem,
     memoizedStepperBatches,
+    handleNavigateToCreateProduct,
+    resolvedBatchMode,
+    resolvedSerialMode,
   } = useFastVoucherOrchestrator(props);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
@@ -159,7 +167,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         onVoucherNumberChange={onVoucherNumberChange}
         voucherNumberLabel={voucherNumberLabel}
         voucherNumberPlaceholder={voucherNumberPlaceholder}
-        onCancel={onCancel}
+        onCancel={onCancel ? handleRequestCancel : undefined}
         partyLayout={partyLayout}
         partyConfig={partyConfig}
         selectedParty={selectedParty}
@@ -180,8 +188,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         entryDate={entryDate}
         autoConfirm={autoConfirm}
         onAutoConfirmChange={onAutoConfirmChange}
+        autoConfirmLabel={props.autoConfirmLabel || (props.voucherType === 'SALES_INVOICE' ? 'Deduct Stock' : 'Inward Stock')}
         notes={notes}
         onNotesChange={onNotesChange}
+        hasMoreDetails={Boolean(renderMoreDetailsDrawer)}
         isDrawerOpen={isDrawerOpen}
         setIsDrawerOpen={setIsDrawerOpen}
         moreDetailsBadgeCount={moreDetailsBadgeCount}
@@ -236,7 +246,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             liveStockMap={liveStockMap}
             isStepperOpen={isStepperOpen}
             activeStepperItem={activeStepperItem}
-            batchMode={batchMode}
+            batchMode={resolvedBatchMode}
+            serialMode={resolvedSerialMode}
             pricingConfig={pricingConfig}
             onOpenStockDrilldown={onOpenStockDrilldown}
             memoizedStepperBatches={memoizedStepperBatches}
@@ -245,15 +256,18 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             setActiveStepperItem={setActiveStepperItem}
             setEditingRowIndex={setEditingRowIndex}
             editingRowIndex={editingRowIndex}
+            onNavigateToCreateProduct={handleNavigateToCreateProduct}
           />
 
           {/* Dense Tabular Items Table */}
           <FastVoucherTableSection
             items={items}
-            batchMode={batchMode}
+            batchMode={resolvedBatchMode}
+            serialMode={resolvedSerialMode}
             tableRef={tableRef}
             focusedRowIndex={focusedRowIndex}
             setFocusedRowIndex={setFocusedRowIndex}
+            hasMoreDetails={Boolean(renderMoreDetailsDrawer)}
             onEditRow={(idx, row) => {
               setEditingRowIndex(idx);
               setActiveStepperItem(row);
@@ -283,6 +297,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
               documentTitle={documentTitle}
               voucherNumber={voucherNumber}
               voucherDate={voucherDate}
+              dueDate={dueDate}
               status={status}
               party={selectedParty}
               companyGstin={companyGstin}
@@ -295,25 +310,30 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
               onDocumentDiscountChange={onDocumentDiscountChange}
               shippingCharges={shippingCharges}
               onShippingChargesChange={onShippingChargesChange}
+              otherCharges={otherCharges}
+              onOtherChargesChange={onOtherChargesChange}
               isRoundOffEnabled={isRoundOffEnabled}
               onRoundOffToggle={onRoundOffToggle}
+              taxInclusive={pricingConfig?.taxInclusive}
               discountInputRef={discountInputRef}
               freightInputRef={freightInputRef}
               onSave={onSave}
               isSaving={isSaving}
               saveButtonLabel={saveButtonLabel}
-              onCancel={onCancel}
+              onCancel={onCancel ? handleRequestCancel : undefined}
             />
           )}
         </div>
       </div>
 
       {/* F3 Secondary Details Drawer */}
-      <FastVoucherMoreDetailsDrawer
-        isOpen={isDrawerOpen}
-        onClose={() => setIsDrawerOpen(false)}
-        renderMoreDetailsDrawer={renderMoreDetailsDrawer}
-      />
+      {renderMoreDetailsDrawer && (
+        <FastVoucherMoreDetailsDrawer
+          isOpen={isDrawerOpen}
+          onClose={() => setIsDrawerOpen(false)}
+          renderMoreDetailsDrawer={renderMoreDetailsDrawer}
+        />
+      )}
 
       {/* Parked Bills Recall Modal (F7) */}
       <VoucherParkedBillsModal
@@ -327,6 +347,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
 
       {/* Product Variant Matrix Modal */}
       {renderVariantMatrixModal()}
+
+      {/* Unsaved Changes Confirmation Modal */}
+      <ConfirmModal {...unsavedGuard.confirmModalProps} />
     </div>
   );
 };

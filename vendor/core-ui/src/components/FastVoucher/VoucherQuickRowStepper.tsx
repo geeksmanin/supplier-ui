@@ -2,6 +2,7 @@ import React from 'react';
 import {
   VoucherLineItem,
   VoucherBatchMode,
+  VoucherSerialMode,
 } from './FastVoucherEntryLayout.types';
 import { Check, X } from 'lucide-react';
 import { useVoucherQuickRowStepper } from './useVoucherQuickRowStepper';
@@ -11,8 +12,9 @@ interface VoucherQuickRowStepperProps {
   isOpen: boolean;
   item: Partial<VoucherLineItem> | null;
   batchMode?: VoucherBatchMode;
+  serialMode?: VoucherSerialMode;
   allowRateOverride?: boolean;
-  stockBatches?: Array<{ batch_code: string; expiry_date?: string; mrp?: number; available_quantity?: number }>;
+  stockBatches?: Array<{ batch_code: string; expiry_date?: string; mrp?: number; available_quantity?: number; location_id?: string }>;
   onCommit: (item: VoucherLineItem) => void;
   onCancel: () => void;
   isEditMode?: boolean;
@@ -23,6 +25,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
   isOpen,
   item,
   batchMode = 'none',
+  serialMode = 'none',
   allowRateOverride = true,
   stockBatches = [],
   onCommit,
@@ -38,10 +41,22 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     setBatchCode,
     expiryDate,
     setExpiryDate,
+    serialNumbers,
+    serialInputText,
+    setSerialInputText,
+    availableSerials,
+    serialError,
+    handleAddSerialTags,
+    handleRemoveSerialTag,
+    handleToggleSelectSerial,
     unitPrice,
     setUnitPrice,
+    discountMode,
+    handleDiscountModeChange,
     discountPercent,
     setDiscountPercent,
+    discountAmount,
+    setDiscountAmount,
     taxPercent,
     setTaxPercent,
     liveStock,
@@ -61,6 +76,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     isOpen,
     item,
     batchMode,
+    serialMode,
     stockBatches,
     onCommit,
   });
@@ -180,6 +196,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
       <VoucherQuickRowStepperInputs
         item={item}
         batchMode={batchMode}
+        serialMode={serialMode}
         allowRateOverride={allowRateOverride}
         qty={qty}
         setQty={setQty}
@@ -191,10 +208,22 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         effectiveBatches={effectiveBatches}
         expiryDate={expiryDate}
         setExpiryDate={setExpiryDate}
+        serialNumbers={serialNumbers}
+        serialInputText={serialInputText}
+        setSerialInputText={setSerialInputText}
+        availableSerials={availableSerials}
+        serialError={serialError}
+        handleAddSerialTags={handleAddSerialTags}
+        handleRemoveSerialTag={handleRemoveSerialTag}
+        handleToggleSelectSerial={handleToggleSelectSerial}
         unitPrice={unitPrice}
         setUnitPrice={setUnitPrice}
+        discountMode={discountMode}
+        handleDiscountModeChange={handleDiscountModeChange}
         discountPercent={discountPercent}
         setDiscountPercent={setDiscountPercent}
+        discountAmount={discountAmount}
+        setDiscountAmount={setDiscountAmount}
         qtyInputRef={qtyInputRef}
         packagingSelectRef={packagingSelectRef}
         batchInputRef={batchInputRef}

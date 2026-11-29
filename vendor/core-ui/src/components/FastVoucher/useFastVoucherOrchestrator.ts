@@ -1,14 +1,99 @@
-import { useState, useRef, useCallback, useMemo } from 'react';
-import { 
-  FastVoucherEntryLayoutProps, 
-  VoucherLineItem, 
+import { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
+import {
+  FastVoucherEntryLayoutProps,
+  VoucherLineItem,
 } from './FastVoucherEntryLayout.types';
 import { useVoucherKeyboard } from './useVoucherKeyboard';
 import { useVoucherParking, ParkedBill } from './useVoucherParking';
 import { useFormDraft } from '../../hooks/useFormDraft';
+import { useUnsavedChangesGuard } from '../../hooks/useUnsavedChangesGuard';
 import { normalizeSearchToken } from '../SearchableEntitySelect';
 import { useFastVoucherPartySearch } from './useFastVoucherPartySearch';
 import { useFastVoucherCatalogSearch } from './useFastVoucherCatalogSearch';
+import { useToast } from '../Toast/Toast';
+import { saveFormDraft } from '../../utils/draftStore';
+import { apiClient } from '../../api/client';
+import { resolveVoucherTrackingModes } from './voucherTrackingPolicy';
+import { resolveCatalogPackagings } from './fastVoucherUnitUtils';
+
+// Helper to sanitize product variant attributes so nested GORM models / objects are flattened to strings,
+// preventing React child render crashes and localeCompare crashes in matrix modals.
+export function sanitizeProductVariants(product: any): any {
+  if (!product) return product;
+  const rawVariants = Array.isArray(product.variants) ? product.variants : [];
+  const sanitizedVariants = rawVariants.map((v: any) => {
+    if (!v) return v;
+    const rawAttrs = v.attributes;
+    let sanitizedAttrs: any[] = [];
+    if (Array.isArray(rawAttrs)) {
+      sanitizedAttrs = rawAttrs.map((a: any) => {
+        if (!a) return a;
+        const name = String(
+          a.attribute?.name ||
+          a.Attribute?.Name ||
+          a.attribute_name ||
+          a.name ||
+          'Attr'
+        );
+        let val = '';
+        if (a.attribute_value && typeof a.attribute_value === 'object') {
+          val = a.attribute_value.value || a.attribute_value.name || a.attribute_value.label || '';
+        } else if (a.AttributeValue && typeof a.AttributeValue === 'object') {
+          val = a.AttributeValue.Value || a.AttributeValue.Name || a.AttributeValue.Label || '';
+        } else if (a.value !== undefined && a.value !== null) {
+          val = typeof a.value === 'object' ? (a.value.value || a.value.name || '') : String(a.value);
+        } else if (a.attribute_value !== undefined && a.attribute_value !== null) {
+          val = String(a.attribute_value);
+        } else if (a.attribute_value_id) {
+          val = String(a.attribute_value_id);
+        }
+        return {
+          ...a,
+          name,
+          attribute_name: name,
+          value: String(val),
+          attribute_value: String(val),
+        };
+      });
+    } else if (rawAttrs && typeof rawAttrs === 'object') {
+      sanitizedAttrs = Object.entries(rawAttrs).map(([k, vVal]) => {
+        const vStr = typeof vVal === 'object' && vVal !== null ? ((vVal as any).value || (vVal as any).name || '') : String(vVal ?? '');
+        return {
+          name: String(k),
+          attribute_name: String(k),
+          value: String(vStr),
+          attribute_value: String(vStr),
+        };
+      });
+    }
+    return {
+      ...v,
+      attributes: sanitizedAttrs,
+    };
+  });
+  return {
+    ...product,
+    variants: sanitizedVariants,
+  };
+}
+
+export type VariantMatrixRenderer = (props: {
+  isOpen: boolean;
+  product: any;
+  onClose: () => void;
+  onAddVariants: (items: VoucherLineItem[]) => void;
+}) => React.ReactNode;
+
+let globalDefaultVariantMatrixRenderer: VariantMatrixRenderer | null = null;
+
+export function registerDefaultVariantMatrixRenderer(renderer: VariantMatrixRenderer) {
+  globalDefaultVariantMatrixRenderer = renderer;
+}
+
+export function getDefaultVariantMatrixRenderer(): VariantMatrixRenderer | null {
+  return globalDefaultVariantMatrixRenderer;
+}
 
 export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
   const {
@@ -16,7 +101,9 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     voucherDate,
     partyConfig,
     catalogConfig,
-    batchMode = 'none',
+    batchMode: explicitBatchMode,
+    serialMode: explicitSerialMode,
+    trackingPolicyMap,
     selectedParty,
     onPartySelect,
     items,
@@ -28,6 +115,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     documentDiscountAmount = 0,
     documentDiscountPercent = 0,
     shippingCharges = 0,
+    otherCharges = 0,
     isRoundOffEnabled = true,
     onSave,
     enableBillParking = true,
@@ -40,6 +128,12 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     moreDetails,
     onRestoreDraft,
   } = props;
+
+  // Config-driven batch & serial tracking policy resolution
+  const { batchMode: resolvedBatchMode, serialMode: resolvedSerialMode } = useMemo(
+    () => resolveVoucherTrackingModes(voucherType, explicitBatchMode, explicitSerialMode, trackingPolicyMap),
+    [voucherType, explicitBatchMode, explicitSerialMode, trackingPolicyMap]
+  );
 
   // Navigation & focus refs
   const partyInputRef = useRef<HTMLInputElement>(null);
@@ -90,6 +184,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       documentDiscountAmount,
       documentDiscountPercent,
       shippingCharges,
+      otherCharges,
       isRoundOffEnabled,
     },
     isEdit: Boolean(isEdit || !draftKey),
@@ -122,24 +217,86 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
   }, [externalParkBill, onClearForm, parking, selectedParty, voucherDate, items, summary, moreDetails, draftKey, draftHook.handleClearDraft]);
 
   const handleDiscard = useCallback(() => {
-    const hasData = items.length > 0 || Boolean(selectedParty) || Boolean(props.voucherNumber);
-    if (hasData) {
-      const confirmDiscard = window.confirm(
-        'Are you sure you want to discard this voucher entry? All unsaved inputs and items will be reset.'
-      );
-      if (!confirmDiscard) return;
-    }
-    if (props.onDiscard) {
-      props.onDiscard();
-    } else if (onClearForm) {
-      onClearForm();
-    }
-    if (draftKey && draftHook.handleClearDraft) {
-      draftHook.handleClearDraft();
-    }
-    setIsSearchOpen(false);
-    setSearchQuery('');
-  }, [items.length, selectedParty, props.voucherNumber, props.onDiscard, onClearForm, draftKey, draftHook.handleClearDraft]);
+    const performReset = () => {
+      baselineFingerprintRef.current = null;
+      if (props.onDiscard) {
+        props.onDiscard();
+      } else if (onClearForm) {
+        onClearForm();
+      }
+      if (draftKey && draftHook.handleClearDraft) {
+        draftHook.handleClearDraft();
+      }
+      setIsSearchOpen(false);
+      setSearchQuery('');
+    };
+    unsavedGuard.requestLeave(performReset);
+  }, [props.onDiscard, onClearForm, draftKey, draftHook.handleClearDraft]);
+
+  // Dirty-state tracking: only prompts when user has actually entered/modified voucher data
+  const currentFingerprint = useMemo(
+    () =>
+      JSON.stringify({
+        party: selectedParty?.value || '',
+        items: items.map((it) => ({
+          id: it.variant_id || it.product_id || it.sku_code,
+          q: it.quantity,
+          p: it.unit_price,
+          dp: it.discount_percent,
+          da: it.discount_amount,
+          tp: it.tax_percent,
+          b: it.batch_code || '',
+        })),
+        ddAmt: documentDiscountAmount,
+        ddPct: documentDiscountPercent,
+        ship: shippingCharges,
+        other: otherCharges,
+        notes: props.notes || '',
+        voucherNumber: props.voucherNumber || '',
+        moreDetails,
+      }),
+    [
+      selectedParty?.value,
+      items,
+      documentDiscountAmount,
+      documentDiscountPercent,
+      shippingCharges,
+      otherCharges,
+      props.notes,
+      props.voucherNumber,
+      moreDetails,
+    ]
+  );
+  const baselineFingerprintRef = useRef<string | null>(null);
+  const editHydratedRef = useRef<boolean>(false);
+
+  if (baselineFingerprintRef.current === null) {
+    baselineFingerprintRef.current = currentFingerprint;
+  } else if (
+    isEdit &&
+    !editHydratedRef.current &&
+    baselineFingerprintRef.current !== currentFingerprint &&
+    (items.length > 0 || Boolean(selectedParty?.value) || Boolean(props.voucherNumber))
+  ) {
+    // Capture first hydrated async edit state as clean baseline so opening & exiting Edit does not false-prompt
+    baselineFingerprintRef.current = currentFingerprint;
+    editHydratedRef.current = true;
+  }
+
+  const computedIsDirty =
+    Boolean(props.isDirty) ||
+    (baselineFingerprintRef.current !== null && currentFingerprint !== baselineFingerprintRef.current);
+
+  const unsavedGuard = useUnsavedChangesGuard({
+    isDirty: computedIsDirty,
+    title: 'Discard unsaved changes?',
+    message: 'You have unsaved entries in this voucher. Leaving now will discard your unsubmitted changes.',
+  });
+
+  const handleRequestCancel = useCallback(() => {
+    if (!props.onCancel) return;
+    unsavedGuard.requestLeave(() => props.onCancel?.());
+  }, [props.onCancel, unsavedGuard.requestLeave]);
 
   // 3. Encapsulated Party Search Hook
   const {
@@ -151,7 +308,12 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     partyLoading,
     resolvedLabel: resolvedPartyLabel,
     resolvedPlaceholder: resolvedPartyPlaceholder,
-  } = useFastVoucherPartySearch({ partyConfig, partyRole: props.partyRole, voucherType });
+  } = useFastVoucherPartySearch({
+    partyConfig,
+    partyRole: props.partyRole,
+    voucherType,
+    enabled: !Boolean(props.renderPartySelect || partyConfig?.renderPartySelect),
+  });
 
   // 4. Encapsulated Catalog Search Hook
   const {
@@ -173,11 +335,30 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
   const openVariantMatrix = useCallback((product: any) => {
     const handler = props.onSelectProductWithVariants || catalogConfig?.onSelectProductWithVariants;
     if (handler) {
-      handler(product);
+      handler(sanitizeProductVariants(product));
       return;
     }
-    setInternalMatrixProduct(product);
+    setInternalMatrixProduct(sanitizeProductVariants(product));
     setIsInternalMatrixOpen(true);
+
+    // Resilient variant fetching: If product variants are shallow or missing attributes, fetch full product details
+    const productId = product.id || product.product_id;
+    const variants = Array.isArray(product.variants) ? product.variants : [];
+    const hasFullVariants = variants.length > 0 && variants.some((v: any) => v.attributes && (Array.isArray(v.attributes) ? v.attributes.length > 0 : Object.keys(v.attributes).length > 0));
+
+    if (productId && !hasFullVariants) {
+      apiClient
+        .get(`/catalogue/products/${productId}`)
+        .then((res) => {
+          const fullProd = res.data?.data || res.data;
+          if (fullProd && Array.isArray(fullProd.variants) && fullProd.variants.length > 0) {
+            setInternalMatrixProduct(sanitizeProductVariants(fullProd));
+          }
+        })
+        .catch((err) => {
+          console.warn('[useFastVoucherOrchestrator] Could not fetch detailed variants for matrix:', err);
+        });
+    }
   }, [props.onSelectProductWithVariants, catalogConfig?.onSelectProductWithVariants]);
 
   const closeVariantMatrix = useCallback(() => {
@@ -189,22 +370,117 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
   }, []);
 
   const renderVariantMatrixModal = useCallback(() => {
-    const renderFn = props.renderVariantMatrix || catalogConfig?.renderVariantMatrix;
+    const renderFn = props.renderVariantMatrix || catalogConfig?.renderVariantMatrix || globalDefaultVariantMatrixRenderer;
     if (!renderFn || !isInternalMatrixOpen || !internalMatrixProduct) return null;
 
     return renderFn({
       isOpen: isInternalMatrixOpen,
       product: internalMatrixProduct,
       onClose: closeVariantMatrix,
-      onAddVariants: (newItems) => {
-        if (onAddItems) onAddItems(newItems);
-        else newItems.forEach((it) => onAddItem(it));
+      onAddVariants: async (newItems) => {
+        let resolvedItems = newItems;
+        if (catalogConfig?.resolveTaxRate) {
+          resolvedItems = await Promise.all(
+            newItems.map(async (it) => {
+              if (Number(it.tax_percent || 0) > 0) return it;
+              try {
+                const rate = Number((await catalogConfig.resolveTaxRate?.(it)) || 0);
+                if (rate <= 0) return it;
+                const qty = Number(it.quantity) || 0;
+                const price = Number(it.unit_price) || 0;
+                const taxable = Math.max(0, qty * price - Number(it.discount_amount || 0));
+                const taxAmt = +((taxable * rate) / 100).toFixed(2);
+                return {
+                  ...it,
+                  tax_percent: rate,
+                  tax_amount: taxAmt,
+                  line_total: +(taxable + taxAmt).toFixed(2),
+                };
+              } catch {
+                return it;
+              }
+            })
+          );
+        }
+        if (onAddItems) onAddItems(resolvedItems);
+        else resolvedItems.forEach((it) => onAddItem(it));
         closeVariantMatrix();
       },
     });
-  }, [props.renderVariantMatrix, catalogConfig?.renderVariantMatrix, isInternalMatrixOpen, internalMatrixProduct, closeVariantMatrix, onAddItems, onAddItem]);
+  }, [props.renderVariantMatrix, catalogConfig?.renderVariantMatrix, catalogConfig?.resolveTaxRate, isInternalMatrixOpen, internalMatrixProduct, closeVariantMatrix, onAddItems, onAddItem]);
 
-  // 6. Global Keyboard Orchestrator
+  // 6. Navigation to Product Creation (In-App)
+  const { showToast } = useToast();
+  let navigate: any = null;
+  try {
+    navigate = useNavigate();
+  } catch {
+    // Router context not available
+  }
+  let location: any = null;
+  try {
+    location = useLocation();
+  } catch {
+    // Router context not available
+  }
+
+  const handleNavigateToCreateProduct = useCallback((query?: string) => {
+    if (catalogConfig?.onNavigateToCreateProduct) {
+      catalogConfig.onNavigateToCreateProduct(query || searchQuery);
+      return;
+    }
+
+    if (draftKey) {
+      saveFormDraft(draftKey || `${voucherType}-fast-draft`, {
+        selectedParty,
+        voucherDate,
+        items,
+        summary,
+        moreDetails,
+        documentDiscountAmount,
+        documentDiscountPercent,
+        shippingCharges,
+        isRoundOffEnabled,
+      }).catch((err) => console.warn('Failed to save draft before product creation navigation:', err));
+    }
+
+    const currentPath = (location?.pathname || window.location.pathname) + (location?.search || window.location.search);
+    const returnUrl = encodeURIComponent(currentPath);
+    const params = new URLSearchParams();
+    params.set('returnUrl', returnUrl);
+
+    const q = (query !== undefined ? query : searchQuery).trim();
+    if (/^\d{6,14}$/.test(q)) {
+      params.set('barcode', q);
+    } else if (q.length > 0) {
+      params.set('name', q);
+    }
+
+    const targetUrl = `/products/new?${params.toString()}`;
+    if (navigate) {
+      navigate(targetUrl);
+    } else {
+      window.location.href = targetUrl;
+    }
+  }, [
+    catalogConfig?.onNavigateToCreateProduct,
+    draftKey,
+    voucherType,
+    selectedParty,
+    voucherDate,
+    items,
+    summary,
+    moreDetails,
+    documentDiscountAmount,
+    documentDiscountPercent,
+    shippingCharges,
+    isRoundOffEnabled,
+    location,
+    searchQuery,
+    navigate,
+  ]);
+
+  // 7. Global Keyboard Orchestrator
   useVoucherKeyboard({
     partyInputRef,
     searchInputRef,
@@ -213,7 +489,8 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     tableRef,
     isStepperOpen,
     isDrawerOpen,
-    isModalOpen: isPartyDropdownOpen || isParkedModalOpen,
+    isModalOpen: isPartyDropdownOpen || isParkedModalOpen || isInternalMatrixOpen || unsavedGuard.isConfirmOpen,
+    isSearchOpen,
     itemsCount: items.length,
     focusedRowIndex,
     setFocusedRowIndex,
@@ -233,7 +510,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       freightInputRef.current?.focus();
       freightInputRef.current?.select();
     },
-    onToggleDrawer: () => setIsDrawerOpen((prev) => !prev),
+    onToggleDrawer: props.renderMoreDetailsDrawer ? () => setIsDrawerOpen((prev) => !prev) : undefined,
     onParkBill: enableBillParking ? handleParkBill : undefined,
     onRecallBillModal: enableBillParking ? () => setIsParkedModalOpen(true) : undefined,
     onSubmit: onSave,
@@ -252,6 +529,8 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       setEditingRowIndex(null);
     },
     onCloseDrawer: () => setIsDrawerOpen(false),
+    onCreateProduct: () => handleNavigateToCreateProduct(searchQuery),
+    onCancel: props.onCancel ? handleRequestCancel : undefined,
   });
 
   // 7. Memoized party options
@@ -271,7 +550,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
 
   // 8. Handle Product Selection from Search Bar
   const handleSelectProduct = async (rawProduct: any) => {
-    if (rawProduct._itemType === 'product') {
+    if (rawProduct._itemType === 'product' || (!rawProduct._itemType && Array.isArray(rawProduct.variants) && rawProduct.variants.length > 1)) {
       const variants = Array.isArray(rawProduct.variants) ? rawProduct.variants : [];
       if (variants.length === 1) {
         handleSelectProduct({ ...variants[0], _itemType: 'variant', product: rawProduct });
@@ -289,7 +568,15 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       rawProduct.sale_price ?? rawProduct.salePrice ?? rawProduct.price ?? rawProduct.selling_price ?? rawProduct.unit_cost ?? rawProduct.mrp ?? 0
     );
     const hsnCode = String(rawProduct.hsn || rawProduct.hsn_code || rawProduct.product?.hsn || rawProduct.product?.hsn_code || '');
-    let taxRate = Number(rawProduct.tax_percent ?? rawProduct.tax_rate ?? rawProduct.gst_rate ?? 0);
+    let taxRate = Number(
+      rawProduct.tax_percent ??
+      rawProduct.tax_rate ??
+      rawProduct.gst_rate ??
+      rawProduct.product?.tax_percent ??
+      rawProduct.product?.tax_rate ??
+      rawProduct.product?.gst_rate ??
+      0
+    );
 
     if (taxRate === 0 && catalogConfig?.resolveTaxRate) {
       try {
@@ -302,15 +589,18 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       }
     }
 
-    const packagings = rawProduct.packagings || [
-      { name: rawProduct.packaging_name || 'Unit', size: Number(rawProduct.packaging_size || 1), is_default: true },
-    ];
+    const {
+      packagings: resolvedPackagings,
+      defaultName: resolvedUnitName,
+      defaultSize: resolvedUnitSize,
+    } = resolveCatalogPackagings(rawProduct);
 
     const batches = rawProduct.batches || rawProduct.stock_batches || [];
     let initialBatchCode = rawProduct.batch_code || '';
     let initialExpiry = rawProduct.expiry_date || '';
+    let initialLocationId = rawProduct.location_id || '';
 
-    if (batchMode === 'select' && Array.isArray(batches) && batches.length > 0) {
+    if (resolvedBatchMode === 'select' && Array.isArray(batches) && batches.length > 0) {
       const sortedBatches = [...batches].sort((a: any, b: any) => {
         if (!a.expiry_date) return 1;
         if (!b.expiry_date) return -1;
@@ -318,6 +608,9 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       });
       initialBatchCode = sortedBatches[0].batch_code || sortedBatches[0].batch_number || '';
       initialExpiry = sortedBatches[0].expiry_date || '';
+      if (sortedBatches[0].location_id) {
+        initialLocationId = String(sortedBatches[0].location_id);
+      }
     }
 
     const vIdStr = String(rawProduct.id || rawProduct.variant_id || '');
@@ -333,15 +626,19 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       product_name: pName,
       image_url: rawProduct.image_url || rawProduct.product?.image_url,
       quantity: 1,
-      packaging_name: packagings[0]?.name || 'Unit',
-      packaging_size: packagings[0]?.size || 1,
-      packagings,
+      packaging_name: resolvedUnitName,
+      packaging_size: resolvedUnitSize,
+      packagings: resolvedPackagings,
       batch_code: initialBatchCode,
       expiry_date: initialExpiry,
-      is_batch_tracking_enabled: rawProduct.is_batch_tracking_enabled ?? rawProduct.product?.is_batch_tracking_enabled,
-      is_expiry_enabled: rawProduct.is_expiry_enabled ?? rawProduct.product?.is_expiry_enabled,
+      location_id: initialLocationId || undefined,
+      is_batch_tracking_enabled: Boolean(rawProduct.is_batch_tracking_enabled || rawProduct.product?.is_batch_tracking_enabled),
+      is_serial_tracking_enabled: Boolean(rawProduct.is_serial_tracking_enabled || rawProduct.product?.is_serial_tracking_enabled),
+      is_expiry_enabled: Boolean(rawProduct.is_expiry_enabled || rawProduct.product?.is_expiry_enabled),
       metadata: {
         ...(rawProduct.metadata || {}),
+        unit: rawProduct.unit || rawProduct.base_unit || resolvedUnitName,
+        base_unit: rawProduct.base_unit || rawProduct.unit || resolvedUnitName,
         batches,
         available_quantity: currentStock,
       },
@@ -382,8 +679,57 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       expiry_date: b.expiry_date,
       mrp: b.mrp,
       available_quantity: Number(b.available_quantity ?? b.quantity ?? 0),
+      location_id: b.location_id ? String(b.location_id) : undefined,
     }));
   }, [activeStepperItem?.metadata?.batches]);
+
+  // 10. Return Trip: Auto-detect created product and restore voucher draft
+  const hasProcessedAddedProduct = useRef<string | null>(null);
+
+  useEffect(() => {
+    const searchString = location?.search || window.location.search;
+    if (!searchString) return;
+    const sp = new URLSearchParams(searchString);
+    const addedProductId = sp.get('addedProductId');
+    const autoRestore = sp.get('autoRestore');
+
+    if (autoRestore === 'true' && draftHook.hasDraft && draftHook.handleRestoreDraft) {
+      draftHook.handleRestoreDraft();
+    }
+
+    if (!addedProductId || hasProcessedAddedProduct.current === addedProductId) return;
+    hasProcessedAddedProduct.current = addedProductId;
+
+    const fetchAndInjectProduct = async () => {
+      try {
+        let prod: any = null;
+        if (catalogConfig?.resolveProductById) {
+          prod = await catalogConfig.resolveProductById(addedProductId);
+        }
+        if (prod) {
+          const variants = Array.isArray(prod.variants) ? prod.variants : [];
+          if (variants.length > 0) {
+            handleSelectProduct({ ...variants[0], _itemType: 'variant', product: prod });
+          } else {
+            handleSelectProduct({ ...prod, _itemType: 'variant' });
+          }
+          showToast(`Product "${prod.name || 'New Product'}" added to voucher`, 'success');
+        }
+      } catch (err) {
+        console.warn('Failed to auto-inject created product:', err);
+      } finally {
+        sp.delete('addedProductId');
+        sp.delete('autoRestore');
+        const cleanSearch = sp.toString();
+        const cleanUrl = (location?.pathname || window.location.pathname) + (cleanSearch ? `?${cleanSearch}` : '');
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState({}, '', cleanUrl);
+        }
+      }
+    };
+
+    fetchAndInjectProduct();
+  }, [location?.search, draftHook.hasDraft, draftHook.handleRestoreDraft, handleSelectProduct, showToast]);
 
   return {
     partyInputRef,
@@ -410,6 +756,9 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     draftHook,
     handleParkBill,
     handleDiscard,
+    handleRequestCancel,
+    unsavedGuard,
+    isDirty: computedIsDirty,
     isPartyDropdownOpen,
     setIsPartyDropdownOpen,
     partySearchQuery,
@@ -431,6 +780,9 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     handleSelectProduct,
     handleCommitStepperItem,
     memoizedStepperBatches,
+    handleNavigateToCreateProduct,
+    resolvedBatchMode,
+    resolvedSerialMode,
   };
 }
 

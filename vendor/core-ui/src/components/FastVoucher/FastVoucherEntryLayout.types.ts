@@ -1,6 +1,12 @@
 import React from 'react';
 
 export type VoucherBatchMode = 'select' | 'create' | 'none';
+export type VoucherSerialMode = 'select' | 'create' | 'none';
+
+export interface VoucherTrackingPolicy {
+  batchMode: VoucherBatchMode;
+  serialMode: VoucherSerialMode;
+}
 
 export type VoucherPricingMode = 
   | 'auto_from_party' 
@@ -18,10 +24,14 @@ export interface VoucherPartyOption {
   value: string;
   label: string;
   gstin?: string;
+  pan?: string;
   phone?: string;
   email?: string;
+  contact_person?: string;
   state?: string;
   state_code?: string;
+  billing_address?: any;
+  shipping_address?: any;
   meta?: any;
 }
 
@@ -64,6 +74,9 @@ export interface VoucherCatalogConfig {
   }) => React.ReactNode;
   onSelectProductWithVariants?: (product: any) => void;
   resolveTaxRate?: (product: any) => Promise<number | null | undefined> | number | null | undefined;
+  allowProductCreation?: boolean;
+  onNavigateToCreateProduct?: (searchQuery: string) => void;
+  resolveProductById?: (id: string) => Promise<any>;
 }
 
 export interface VoucherPricingConfig {
@@ -87,12 +100,17 @@ export interface VoucherLineItem {
   packagings?: VoucherPackagingOption[];
   batch_code?: string;
   expiry_date?: string;
+  location_id?: string;
+  serial_numbers?: string[];
   is_batch_tracking_enabled?: boolean;
+  is_serial_tracking_enabled?: boolean;
   is_expiry_enabled?: boolean;
   mrp?: number;
   unit_price: number;
   tax_percent: number;
   tax_amount: number;
+  discount_type?: 'FIXED' | 'PERCENTAGE';
+  discount_value?: number;
   discount_percent: number;
   discount_amount: number;
   line_total: number;
@@ -104,7 +122,10 @@ export interface VoucherLineItem {
 export interface VoucherSummary {
   subtotal: number;
   discount_total: number;
+  itemDiscountsTotal?: number;
+  documentDiscountTotal?: number;
   shipping_charges: number;
+  other_charges?: number;
   tax_breakup: {
     cgst: number;
     sgst: number;
@@ -133,6 +154,7 @@ export interface FastVoucherEntryLayoutProps {
   entryDate?: string;
   autoConfirm?: boolean;
   onAutoConfirmChange?: (val: boolean) => void;
+  autoConfirmLabel?: string;
   notes?: string;
   onNotesChange?: (notes: string) => void;
   status?: string;
@@ -146,6 +168,8 @@ export interface FastVoucherEntryLayoutProps {
   partyConfig?: VoucherPartyConfig;
   catalogConfig?: VoucherCatalogConfig;
   batchMode?: VoucherBatchMode;
+  serialMode?: VoucherSerialMode;
+  trackingPolicyMap?: Record<string, VoucherTrackingPolicy>;
   pricingConfig?: VoucherPricingConfig;
 
   // Selected State
@@ -170,6 +194,8 @@ export interface FastVoucherEntryLayoutProps {
   onDocumentDiscountChange?: (amount: number, percent: number) => void;
   shippingCharges?: number;
   onShippingChargesChange?: (charges: number) => void;
+  otherCharges?: number;
+  onOtherChargesChange?: (charges: number) => void;
   isRoundOffEnabled?: boolean;
   onRoundOffToggle?: (enabled: boolean) => void;
 
@@ -192,6 +218,7 @@ export interface FastVoucherEntryLayoutProps {
   // Draft Auto-Save & Banner (IndexedDB)
   draftKey?: string;
   isEdit?: boolean;
+  isDirty?: boolean;
   moreDetails?: any;
   onRestoreDraft?: (draft: any) => void;
 

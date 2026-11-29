@@ -9,6 +9,7 @@ interface UseVoucherKeyboardProps {
   isStepperOpen?: boolean;
   isDrawerOpen?: boolean;
   isModalOpen?: boolean;
+  isSearchOpen?: boolean;
   itemsCount: number;
   focusedRowIndex: number | null;
   setFocusedRowIndex: (idx: number | null | ((prev: number | null) => number | null)) => void;
@@ -24,6 +25,8 @@ interface UseVoucherKeyboardProps {
   onDeleteRow?: (index: number) => void;
   onCloseStepper?: () => void;
   onCloseDrawer?: () => void;
+  onCreateProduct?: () => void;
+  onCancel?: () => void;
 }
 
 export const useVoucherKeyboard = ({
@@ -35,6 +38,7 @@ export const useVoucherKeyboard = ({
   isStepperOpen = false,
   isDrawerOpen = false,
   isModalOpen = false,
+  isSearchOpen = false,
   itemsCount,
   focusedRowIndex,
   setFocusedRowIndex,
@@ -50,6 +54,8 @@ export const useVoucherKeyboard = ({
   onDeleteRow,
   onCloseStepper,
   onCloseDrawer,
+  onCreateProduct,
+  onCancel,
 }: UseVoucherKeyboardProps) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -66,6 +72,13 @@ export const useVoucherKeyboard = ({
         } else if (partyInputRef?.current) {
           partyInputRef.current.focus();
         }
+        return;
+      }
+
+      // 2b. Global Hotkey: Alt+N (New Product Creation)
+      if (e.altKey && e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        onCreateProduct?.();
         return;
       }
 
@@ -153,11 +166,16 @@ export const useVoucherKeyboard = ({
           searchInputRef?.current?.focus();
           return;
         }
+        if (!isSearchOpen && onCancel) {
+          e.preventDefault();
+          onCancel();
+          return;
+        }
       }
 
-      // 9. Navigation from Product Search to Items Table (ArrowDown when empty)
+      // 9. Navigation from Product Search to Items Table (ArrowDown when empty and dropdown closed)
       const isSearchFocused = document.activeElement === searchInputRef?.current;
-      if (isSearchFocused && e.key === 'ArrowDown' && !isStepperOpen) {
+      if (isSearchFocused && e.key === 'ArrowDown' && !isStepperOpen && !isSearchOpen) {
         const searchVal = searchInputRef?.current?.value || '';
         if (searchVal.trim() === '' && itemsCount > 0) {
           e.preventDefault();
@@ -228,6 +246,9 @@ export const useVoucherKeyboard = ({
     onDeleteRow,
     onCloseStepper,
     onCloseDrawer,
+    onCreateProduct,
+    onCancel,
     setFocusedRowIndex,
+    isSearchOpen,
   ]);
 };

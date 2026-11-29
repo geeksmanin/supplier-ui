@@ -40,6 +40,7 @@ export interface FastVoucherActionRowProps {
   isStepperOpen: boolean;
   activeStepperItem: any;
   batchMode: VoucherBatchMode;
+  serialMode?: import('./FastVoucherEntryLayout.types').VoucherSerialMode;
   pricingConfig: VoucherPricingConfig;
   onOpenStockDrilldown?: (item: any) => void;
   memoizedStepperBatches: any[];
@@ -48,6 +49,7 @@ export interface FastVoucherActionRowProps {
   setActiveStepperItem: (item: any) => void;
   setEditingRowIndex: (idx: number | null) => void;
   editingRowIndex: number | null;
+  onNavigateToCreateProduct?: (query?: string) => void;
 }
 
 export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
@@ -80,6 +82,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
   isStepperOpen,
   activeStepperItem,
   batchMode,
+  serialMode = 'none',
   pricingConfig,
   onOpenStockDrilldown,
   memoizedStepperBatches,
@@ -88,6 +91,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
   setActiveStepperItem,
   setEditingRowIndex,
   editingRowIndex,
+  onNavigateToCreateProduct,
 }) => {
   return (
     <div
@@ -296,21 +300,40 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
               setIsSearchFocused(false);
             }}
             onKeyDown={(e) => {
+              if (e.key === 'F3' || (e.altKey && e.key.toLowerCase() === 'n')) {
+                e.preventDefault();
+                onNavigateToCreateProduct?.(searchQuery);
+                return;
+              }
               if (e.key === 'Escape') {
                 e.preventDefault();
                 setIsSearchOpen(false);
                 return;
               }
-              if (!isSearchOpen || searchResults.length === 0) return;
-
+              if (e.key === 'Enter' && isSearchOpen && searchResults.length === 0) {
+                e.preventDefault();
+                onNavigateToCreateProduct?.(searchQuery);
+                return;
+              }
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
-                setSelectedResultIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : prev));
-              } else if (e.key === 'ArrowUp') {
+                if (!isSearchOpen) {
+                  setIsSearchOpen(true);
+                } else if (searchResults.length > 0) {
+                  setSelectedResultIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : prev));
+                }
+                return;
+              }
+              if (e.key === 'ArrowUp') {
                 e.preventDefault();
-                setSelectedResultIndex((prev) => (prev > 0 ? prev - 1 : 0));
-              } else if (e.key === 'Enter') {
+                if (isSearchOpen && searchResults.length > 0) {
+                  setSelectedResultIndex((prev) => (prev > 0 ? prev - 1 : 0));
+                }
+                return;
+              }
+              if (e.key === 'Enter') {
                 e.preventDefault();
+                e.stopPropagation();
                 if (searchResults[selectedResultIndex]) {
                   handleSelectProduct(searchResults[selectedResultIndex]);
                 }
@@ -371,7 +394,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
         </div>
 
         {/* Autocomplete Results Dropdown */}
-        {isSearchOpen && searchResults.length > 0 && (
+        {isSearchOpen && (
           <FastVoucherCatalogSearchDropdown
             searchResults={searchResults}
             selectedResultIndex={selectedResultIndex}
@@ -380,6 +403,8 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
             catalogConfig={catalogConfig}
             liveStockMap={liveStockMap}
             onClose={() => setIsSearchOpen(false)}
+            searchQuery={searchQuery}
+            onNavigateToCreateProduct={onNavigateToCreateProduct}
           />
         )}
 
@@ -389,6 +414,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
             isOpen={isStepperOpen}
             item={activeStepperItem}
             batchMode={batchMode}
+            serialMode={serialMode}
             allowRateOverride={pricingConfig.allowRateOverride}
             onOpenStockDrilldown={(it) => onOpenStockDrilldown?.(it as any)}
             stockBatches={memoizedStepperBatches}

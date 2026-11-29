@@ -36,7 +36,7 @@ export type { SearchInputProps } from './components/SearchInput';
 export { Layout, TabActiveContext, useIsTabActive, updateTabTitle, closeTab, closeAllTabs } from './components/Layout/Layout';
 export type { LayoutProps, NavItem } from './components/Layout/Layout';
 export { UIRegistry } from './registry/registry';
-export type { RouteConfig, NavItemConfig, SearchItemConfig } from './registry/registry';
+export type { RouteConfig, NavItemConfig, SearchItemConfig, PartyDataBridge } from './registry/registry';
 export { DataTable } from './components/DataTable.desktop';
 export type { Column } from './components/DataTable.desktop';
 export { CardDataList } from './components/CardDataList';
@@ -281,6 +281,44 @@ export { useCurrentUserPhoto } from './hooks/useCurrentUserPhoto';
 export type { UseCurrentUserPhotoResult, UserPhotoCandidate } from './hooks/useCurrentUserPhoto';
 export { fetchLocationsList } from './services/locationService';
 export type { CoreLocationItem, FetchLocationsOptions } from './services/locationService';
+export * from './components/FastPayment';
+export { Z_INDEX } from './constants';
+export {
+  useUnsavedChangesGuard,
+  registerTabDirtyGuard,
+  hasDirtyTabGuard,
+  checkDirtyTabs,
+} from './hooks/useUnsavedChangesGuard';
+export type {
+  DirtyGuardCheck,
+  UseUnsavedChangesGuardOptions,
+  UnsavedConfirmModalProps,
+  UseUnsavedChangesGuardResult,
+} from './hooks/useUnsavedChangesGuard';
+
+// Canonical Date/Time Formatting & Durable Transactional Outbox Primitives
+export {
+  parseDate,
+  isSameDay,
+  formatDateDivider,
+  formatTime,
+  formatCardTimestamp,
+  formatWhatsAppDate,
+} from './utils/formatTime';
+export {
+  nextOutboxClientMsgId,
+  enqueueTypedOutboxItem,
+  getPendingTypedOutboxItems,
+  markTypedOutboxSending,
+  markTypedOutboxFailed,
+  removeTypedOutboxItem,
+} from './utils/outboxStore';
+export type { TypedOutboxEntry } from './utils/outboxStore';
+export { useOutboxMutation } from './hooks/useOutboxMutation';
+export type {
+  UseOutboxMutationOptions,
+  UseOutboxMutationResult,
+} from './hooks/useOutboxMutation';
 
 // Register Fast Voucher as an operational card for conversational and chat views
 import React from 'react';
@@ -304,6 +342,14 @@ if (typeof registerOperationalCard === 'function') {
   registerOperationalCard('fast_voucher_card', FastVoucherOperationalCard as any);
   registerOperationalCard('operational_fast_voucher', FastVoucherOperationalCard as any);
 }
+
+export type {
+  InventoryStockUpdatedDetail,
+  InventoryBatchUpdatedItem,
+  InventoryBatchUpdatedDetail,
+  InventorySerialUpdatedItem,
+  InventorySerialUpdatedDetail,
+} from './types/inventoryEvents';
 
 
 
