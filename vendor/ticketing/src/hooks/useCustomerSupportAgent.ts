@@ -257,18 +257,28 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
 
   // ─── 2. Instant IndexedDB Messages + Background API Sync ──────────────────────
   const mapCommentList = useCallback((commentsList: any[], ticketId: string): TicketChatMessage[] => {
-    return (Array.isArray(commentsList) ? commentsList : []).map((c: any, idx: number) => ({
-      id: String(c.id || c.comment_id || `comment-${c.created_at || idx}`),
-      ticket_id: ticketId,
-      sender_type: c.sender_type === 'user' || c.sender_type === 'customer' || c.is_customer ? 'customer' : 'staff',
-      sender_id: c.sender_id || c.user_id,
-      sender_name: c.sender_name || (c.sender_type === 'user' || c.sender_type === 'customer' ? customerName : 'Support Coordinator'),
-      body: c.body || c.content || c.message || '',
-      images: c.images || c.attachments || [],
-      created_at: c.created_at || new Date().toISOString(),
-      is_activity: c.is_activity || false,
-    }));
-  }, [customerName]);
+    return (Array.isArray(commentsList) ? commentsList : []).map((c: any, idx: number) => {
+      const authorId = String(c.created_by?.id || c.created_by_id || c.sender_id || c.user_id || '').toLowerCase();
+      const currentId = String(currentUser?.userId || customerId || '').toLowerCase();
+      const isAuthorSelf = !!(currentId && authorId && (authorId === currentId));
+      const isExplicitCustomer = c.sender_type === 'user' || c.sender_type === 'customer' || c.is_customer;
+      const isCustomer = isAuthorSelf || isExplicitCustomer;
+
+      const authorName = c.sender_name || c.created_by?.name || (isCustomer ? customerName : 'Support Coordinator');
+
+      return {
+        id: String(c.id || c.comment_id || `comment-${c.created_at || idx}`),
+        ticket_id: ticketId,
+        sender_type: isCustomer ? 'customer' : 'staff',
+        sender_id: c.created_by?.id || c.created_by_id || c.sender_id || c.user_id,
+        sender_name: authorName,
+        body: c.body || c.content || c.message || '',
+        images: c.images || c.attachments || [],
+        created_at: c.created_at || new Date().toISOString(),
+        is_activity: c.is_activity || false,
+      };
+    });
+  }, [currentUser?.userId, customerId, customerName]);
 
   const fetchTicketMessages = useCallback(async (ticketId: string): Promise<TicketChatMessage[]> => {
     if (!ticketId) return [];

@@ -29,8 +29,11 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
   hasMore,
   onLoadMore,
   loadingMore,
+  totalCount,
   style,
 }) => {
+  const displayTotal = totalCount !== undefined && totalCount > 0 ? totalCount : tickets.length;
+
   return (
     <div
       style={{
@@ -67,7 +70,7 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
               color: '#475569',
             }}
           >
-            {tickets.length}
+            {displayTotal}
           </span>
         </div>
 
@@ -112,13 +115,7 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
         </div>
       </div>
 
-      {/* 2. Pinned Common Assistant Row */}
-      <CommonAssistantRow
-        isActive={activeView === 'COMMON_CHAT'}
-        onSelect={onSelectCommonChat}
-      />
-
-      {/* 3. Search Bar */}
+      {/* 2. Search Bar (Above Pinned AI, matching Samwad / WhatsApp convention) */}
       <div style={{ padding: '6px 12px', borderBottom: '1px solid #f1f5f9', position: 'relative' }}>
         <input
           type="text"
@@ -143,6 +140,12 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
           style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)' }}
         />
       </div>
+
+      {/* 3. Pinned Common Assistant Row (Below search bar, mimicking sideways behaviour) */}
+      <CommonAssistantRow
+        isActive={activeView === 'COMMON_CHAT'}
+        onSelect={onSelectCommonChat}
+      />
 
       {/* 4. Status Filter Tabs */}
       <div
