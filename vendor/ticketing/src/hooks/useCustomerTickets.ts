@@ -44,12 +44,34 @@ export function useCustomerTickets() {
 
         const res = await apiClient.get('/ticketing/customer/tickets', { params: queryParams });
         const list: CustomerTicket[] = res.data?.data || (Array.isArray(res.data) ? res.data : []);
-        const pagination = res.data?.pagination;
-        const total = Number(pagination?.total_results ?? pagination?.TotalResults ?? pagination?.total ?? list.length);
-        const page = Number(pagination?.current_page ?? pagination?.CurrentPage ?? params?.page ?? 1);
-        const limit = Number(pagination?.per_page ?? pagination?.PerPage ?? params?.limit ?? 20);
-        const totalPages = Number(pagination?.total_pages ?? pagination?.TotalPages ?? (limit > 0 ? Math.ceil(total / limit) : 1));
-        const hasMore = pagination?.next_page !== undefined ? Number(pagination.next_page) > 0 : page < totalPages;
+        const pagination = res.data?.pagination_data || res.data?.pagination;
+        const total = Number(
+          pagination?.total_results ??
+          pagination?.TotalResults ??
+          pagination?.total ??
+          list.length
+        );
+        const page = Number(
+          pagination?.current_page ??
+          pagination?.CurrentPage ??
+          params?.page ??
+          1
+        );
+        const limit = Number(
+          pagination?.per_page ??
+          pagination?.PerPage ??
+          params?.limit ??
+          20
+        );
+        const totalPages = Number(
+          pagination?.total_pages ??
+          pagination?.TotalPages ??
+          (limit > 0 ? Math.ceil(total / limit) : 1)
+        );
+        const hasMore =
+          pagination?.next_page !== undefined && pagination?.next_page !== null
+            ? Number(pagination.next_page) > 0
+            : page < totalPages;
 
         setTickets(list);
         return {
