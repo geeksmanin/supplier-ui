@@ -14,7 +14,23 @@
       "@geeksman/core-ui": ["./vendor/core-ui/src"],
       "@geeksman/core-ui/*": ["./vendor/core-ui/src/*"],
       "@geeksman/notification": ["./vendor/notification-ui/packages/notification/src"],
-      "@geeksman/notification/*": ["./vendor/notification-ui/packages/notification/src/*"]
+      "@geeksman/notification/*": ["./vendor/notification-ui/packages/notification/src/*"],
+      "@geeksman/comments": ["./vendor/comments/src"],
+      "@geeksman/comments/*": ["./vendor/comments/src/*"],
+      "@geeksman/catalogue": ["./vendor/catalogue/src"],
+      "@geeksman/catalogue/*": ["./vendor/catalogue/src/*"],
+      "@geeksman/sales": ["./vendor/sales/src"],
+      "@geeksman/sales/*": ["./vendor/sales/src/*"],
+      "@geeksman/ticketing": ["./vendor/ticketing/src"],
+      "@geeksman/ticketing/*": ["./vendor/ticketing/src/*"],
+      "@geeksman/contacts": ["./vendor/contacts/src"],
+      "@geeksman/contacts/*": ["./vendor/contacts/src/*"],
+      "@geeksman/inventory": ["./vendor/inventory/src"],
+      "@geeksman/inventory/*": ["./vendor/inventory/src/*"],
+      "@geeksman/purchase": ["./vendor/purchase/src"],
+      "@geeksman/purchase/*": ["./vendor/purchase/src/*"],
+      "@geeksman/tenant": ["./vendor/tenant/src"],
+      "@geeksman/tenant/*": ["./vendor/tenant/src/*"]
     }
   },
   "include": ["src"]

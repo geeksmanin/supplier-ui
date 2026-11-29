@@ -167,6 +167,7 @@ function ensureConsumerDispatcher() {
         try { meta = JSON.parse(meta); } catch (_) {}
       }
       dispatchToNotificationConsumers({
+        ...notif,
         id: String(notif.id || `sync-${Date.now()}`),
         seq: Number(notif.seq || 0),
         tenant_code: notif.tenant_code || '',
