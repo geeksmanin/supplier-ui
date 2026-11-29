@@ -73,6 +73,7 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
+  const [isEditorOpen, setIsEditorOpen] = useState(Boolean(routePortalCode));
 
   const isPlatformAdmin = useMemo(() => {
     const user = getCurrentUser();
@@ -134,13 +135,14 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   );
 
   const handleSelectPortal = useCallback(
-    (code: string, openMobileDrawer = false) => {
+    (code: string, openEditor = true) => {
       setSelectedCode(code);
       const target = portals.find((p) => p.portal_code === code);
       if (target) {
         setFormData(toFormState(target));
       }
-      if (openMobileDrawer) {
+      if (openEditor) {
+        setIsEditorOpen(true);
         setMobileEditorOpen(true);
       }
       if (routePortalCode) {
@@ -269,9 +271,14 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     isRegisterModalOpen,
     isResetConfirmOpen,
     mobileEditorOpen,
+    isEditorOpen,
     onSearchChange: setSearchQuery,
     onSelectPortal: handleSelectPortal,
-    onCloseMobileEditor: () => setMobileEditorOpen(false),
+    onCloseEditor: () => setIsEditorOpen(false),
+    onCloseMobileEditor: () => {
+      setMobileEditorOpen(false);
+      setIsEditorOpen(false);
+    },
     onRefresh: () => void loadPortals(),
     onFieldChange: handleFieldChange,
     onRegisterFieldChange: handleRegisterFieldChange,
