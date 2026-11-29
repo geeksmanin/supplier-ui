@@ -92,7 +92,7 @@ export function useTicketCommentsSync({
       const entityId = (n as any).entity_id?.toLowerCase() || '';
       let meta: any = null;
       if (n.metadata) {
-        try { meta = typeof n.metadata === 'string' ? JSON.parse(n.metadata) : n.metadata; } catch {}
+        try { meta = typeof n.metadata === 'string' ? JSON.parse(n.metadata) : n.metadata; } catch { }
       }
       const metaEntityId = meta?.entity_id?.toLowerCase() || '';
       const metaTicketId = meta?.ticket_id?.toLowerCase() || '';
@@ -194,7 +194,7 @@ export function useTicketCommentsSync({
         if (notif.entity_id) {
           try {
             let notifMeta: any = notif.metadata;
-            if (typeof notifMeta === 'string') { try { notifMeta = JSON.parse(notifMeta); } catch {} }
+            if (typeof notifMeta === 'string') { try { notifMeta = JSON.parse(notifMeta); } catch { } }
             if (notifMeta?.ticket && notifMeta.ticket.id) {
               await upsertCachedConversation(notifMeta.ticket, TICKETS_DB, true);
             } else {
@@ -356,3 +356,4 @@ export function useTicketCommentsSync({
     retryComment,
   };
 }
+

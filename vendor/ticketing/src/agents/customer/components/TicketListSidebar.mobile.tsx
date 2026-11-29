@@ -29,8 +29,11 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
   hasMore,
   onLoadMore,
   loadingMore,
+  totalCount,
   style,
 }) => {
+  const displayTotal = totalCount !== undefined && totalCount > 0 ? totalCount : tickets.length;
+
   return (
     <div
       style={{
@@ -67,7 +70,7 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
               color: '#475569',
             }}
           >
-            {tickets.length}
+            {displayTotal}
           </span>
         </div>
 
@@ -112,13 +115,7 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
         </div>
       </div>
 
-      {/* 2. Pinned Common Assistant Row */}
-      <CommonAssistantRow
-        isActive={activeView === 'COMMON_CHAT'}
-        onSelect={onSelectCommonChat}
-      />
-
-      {/* 3. Search Bar */}
+      {/* 2. Search Bar (Above Pinned AI, matching Samwad / WhatsApp convention) */}
       <div style={{ padding: '6px 12px', borderBottom: '1px solid #f1f5f9', position: 'relative' }}>
         <input
           type="text"
@@ -143,6 +140,12 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
           style={{ position: 'absolute', left: '20px', top: '50%', transform: 'translateY(-50%)' }}
         />
       </div>
+
+      {/* 3. Pinned Common Assistant Row (Below search bar, mimicking sideways behaviour) */}
+      <CommonAssistantRow
+        isActive={activeView === 'COMMON_CHAT'}
+        onSelect={onSelectCommonChat}
+      />
 
       {/* 4. Status Filter Tabs */}
       <div
@@ -213,24 +216,25 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
               />
             ))}
             {hasMore && onLoadMore && (
-              <div style={{ padding: '10px 12px', textAlign: 'center', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ padding: '12px 14px', textAlign: 'center', borderTop: '1px solid #f1f5f9', backgroundColor: '#fcfdfd' }}>
                 <button
                   type="button"
                   onClick={onLoadMore}
                   disabled={loadingMore}
                   style={{
                     width: '100%',
-                    padding: '7px 12px',
+                    padding: '8px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#f8fafc',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
                     color: '#008069',
                     fontSize: '12px',
                     fontWeight: 600,
                     cursor: loadingMore ? 'wait' : 'pointer',
+                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
                   }}
                 >
-                  {loadingMore ? 'Loading more...' : 'Load More Tickets'}
+                  {loadingMore ? 'Loading more tickets...' : 'Load More Tickets'}
                 </button>
               </div>
             )}
