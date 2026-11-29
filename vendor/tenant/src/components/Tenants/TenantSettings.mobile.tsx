@@ -44,7 +44,7 @@ export const TenantSettingsMobile: React.FC<TenantSettingsViewProps> = ({
             value={selectedTenantId}
             onChange={(val) => onSelectTenant(String(val))}
             options={tenantOptions}
-            placeholder={listLoading ? 'Loading...' : 'Select tenant...'}
+            placeholder="Select tenant..."
             disabled={listLoading || tenantOptions.length === 0}
           />
         </div>

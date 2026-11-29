@@ -111,7 +111,7 @@ export const TenantSettingsDesktop: React.FC<TenantSettingsViewProps> = ({
               value={selectedTenantId}
               onChange={(val) => onSelectTenant(String(val))}
               options={tenantOptions}
-              placeholder={listLoading ? 'Loading tenants...' : 'Select tenant to configure...'}
+              placeholder="Select tenant to configure..."
               disabled={listLoading || tenantOptions.length === 0}
             />
           </div>
@@ -346,7 +346,10 @@ export const TenantSettingsDesktop: React.FC<TenantSettingsViewProps> = ({
           </form>
 
           {domainsLoading && domains.length === 0 ? (
-            <p className="tn-card-sub">Loading custom domains...</p>
+            <div className="tn-shell" style={{ padding: 0 }}>
+              <div className="tn-skeleton-bar-lg" />
+              <div className="tn-skeleton-bar-md" />
+            </div>
           ) : domains.length === 0 ? (
             <p className="tn-card-sub">No custom domains configured for this tenant.</p>
           ) : (
