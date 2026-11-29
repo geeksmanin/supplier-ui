@@ -425,9 +425,13 @@ export const resolveAppConfig = <T = Record<string, any>>(
       const override = localStorage.getItem('portal_override_backend_url') === 'true';
       const savedUrl = localStorage.getItem('portal_backend_url');
       if (override && savedUrl) {
+        const cleanUrl = savedUrl.replace(/\/$/, '');
         return {
           ...activeLocal,
-          apiBaseUrl: savedUrl.replace(/\/$/, ''),
+          apiBaseUrl: cleanUrl,
+          ticketingApiBaseUrl: `${cleanUrl}/ticketing`,
+          commentsApiBaseUrl: `${cleanUrl}/comments`,
+          notificationApiBaseUrl: undefined,
         };
       }
     } catch (e) {}
