@@ -1,8 +1,10 @@
-import React from 'react';
+import React, { useState, useMemo } from 'react';
 import {
+  CardDataList,
   Portals3DIcon,
-  SearchInput,
+  Select,
 } from '@geeksman/core-ui';
+import type { TenantPortalRecord } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
 import { PortalEditorWindow } from './PortalEditorWindow';
 import { RegisterPortalModal } from './RegisterPortalModal';
@@ -36,33 +38,176 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
   onCloseRegisterModal,
   onRegisterSubmit,
 }) => {
-  return (
-    <div className="ptl-shell">
-      {/* Top Filter & Action Toolbar */}
-      <div className="ptl-toolbar">
-        <div className="ptl-toolbar-left">
-          <Portals3DIcon size={32} />
-          <div className="ptl-search-wrap">
-            <SearchInput
-              value={searchQuery}
-              onChange={onSearchChange}
-              placeholder="Search registered portals..."
-            />
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'DISABLED'>('ALL');
+
+  const filteredPortals = useMemo(() => {
+    return portals.filter((p) => {
+      if (statusFilter === 'ACTIVE' && !p.is_enabled) return false;
+      if (statusFilter === 'DISABLED' && p.is_enabled) return false;
+      return true;
+    });
+  }, [portals, statusFilter]);
+
+  const renderPortalCard = (portal: TenantPortalRecord) => {
+    const isSelected = selectedPortal?.portal_code === portal.portal_code;
+    return (
+      <div
+        key={portal.portal_code}
+        id={`row-${portal.portal_code}`}
+        data-testid={`portal-card-${portal.portal_code}`}
+        className={`ptl-datacard ${isSelected ? 'is-selected' : ''}`}
+        onClick={() => onSelectPortal(portal.portal_code, true)}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelectPortal(portal.portal_code, true);
+          }
+        }}
+      >
+        <div className="ptl-datacard-header">
+          <div className="ptl-datacard-brand">
+            <div className="ptl-datacard-logo-wrap">
+              {portal.logo_url ? (
+                <img
+                  src={portal.logo_url}
+                  alt={portal.display_name}
+                  className="ptl-datacard-logo-img"
+                />
+              ) : (
+                <Portals3DIcon size={44} />
+              )}
+            </div>
+            <div>
+              <div className="ptl-datacard-code-row">
+                <span className="ptl-datacard-code">{portal.portal_code}</span>
+                <span
+                  className={`ptl-badge ${
+                    portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'
+                  }`}
+                >
+                  {portal.is_enabled ? 'Active' : 'Disabled'}
+                </span>
+              </div>
+              <h4 className="ptl-datacard-title">{portal.display_name}</h4>
+            </div>
           </div>
           <span className="ptl-badge ptl-badge-mode">
-            {portals.length} {portals.length === 1 ? 'Portal' : 'Portals'}
+            {portal.app_repo || portal.portal_code}
           </span>
         </div>
-        <div className="ptl-toolbar-actions">
+
+        <div className="ptl-datacard-body">
+          <p className="ptl-datacard-desc">
+            {portal.description || `Manage settings for ${portal.display_name}.`}
+          </p>
+
+          <div className="ptl-datacard-telemetry">
+            <div className="ptl-telemetry-row">
+              <span className="ptl-telemetry-label">Landing Mode:</span>
+              <span className="ptl-telemetry-value">{portal.landing_mode}</span>
+            </div>
+            <div className="ptl-telemetry-row">
+              <span className="ptl-telemetry-label">Default Route:</span>
+              <span className="ptl-telemetry-value ptl-code-font">{portal.default_route}</span>
+            </div>
+          </div>
+        </div>
+
+        <div className="ptl-datacard-footer">
+          <span className="ptl-action-link">Configure Settings &rarr;</span>
+        </div>
+      </div>
+    );
+  };
+
+  const renderPortalListItem = (portal: TenantPortalRecord) => {
+    const isSelected = selectedPortal?.portal_code === portal.portal_code;
+    return (
+      <div
+        key={portal.portal_code}
+        id={`row-${portal.portal_code}`}
+        data-testid={`portal-row-${portal.portal_code}`}
+        className={`ptl-datalist-row ${isSelected ? 'is-selected' : ''}`}
+        onClick={() => onSelectPortal(portal.portal_code, true)}
+        role="button"
+        tabIndex={0}
+      >
+        <div className="ptl-datalist-row-left">
+          <div className="ptl-datacard-logo-wrap" style={{ width: '42px', height: '42px' }}>
+            {portal.logo_url ? (
+              <img src={portal.logo_url} alt={portal.display_name} className="ptl-datacard-logo-img" />
+            ) : (
+              <Portals3DIcon size={30} />
+            )}
+          </div>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span className="ptl-datacard-code">{portal.portal_code}</span>
+              <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{portal.display_name}</strong>
+              <span className={`ptl-badge ${portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'}`}>
+                {portal.is_enabled ? 'Active' : 'Disabled'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px', fontSize: '0.75rem', color: '#64748b' }}>
+              <span>Repo: <strong>{portal.app_repo || portal.portal_code}</strong></span>
+              <span>•</span>
+              <span>Landing: <span className="ptl-code-font">{portal.default_route}</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div className="ptl-datalist-row-right">
           <button
             type="button"
             className="ptl-btn ptl-btn-secondary"
-            onClick={onRefresh}
-            disabled={loading}
+            style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem' }}
+            onClick={(e) => {
+              e.stopPropagation();
+              onSelectPortal(portal.portal_code, true);
+            }}
           >
-            Refresh
+            Configure Settings
           </button>
-          {isPlatformAdmin && (
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <div className="ptl-shell">
+      <CardDataList
+        items={filteredPortals}
+        renderCard={renderPortalCard}
+        renderListItem={renderPortalListItem}
+        enableViewModeToggle={true}
+        defaultViewMode="grid"
+        minCardWidth="340px"
+        keyExtractor={(p) => p.portal_code}
+        searchPlaceholder="Search portals by name, code, description..."
+        searchTerm={searchQuery}
+        onSearchChange={onSearchChange}
+        loading={loading}
+        onRefresh={onRefresh}
+        title="Portals"
+        subtitle="Manage customer, staff, and supplier web portal entrypoints and landing experiences."
+        filterSlot={
+          <div style={{ width: '160px' }}>
+            <Select
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val as any)}
+              options={[
+                { value: 'ALL', label: 'All Statuses' },
+                { value: 'ACTIVE', label: 'Active Only' },
+                { value: 'DISABLED', label: 'Disabled Only' },
+              ]}
+              placeholder="Status"
+            />
+          </div>
+        }
+        actionSlot={
+          isPlatformAdmin ? (
             <button
               type="button"
               className="ptl-btn ptl-btn-primary"
@@ -70,81 +215,15 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
             >
               + Register Portal
             </button>
-          )}
-        </div>
-      </div>
-
-      {/* Portals DataList Cards Grid */}
-      <div className="ptl-cards-grid" role="list" aria-label="Registered Portals Cards">
-        {portals.map((portal) => {
-          const isSelected = selectedPortal?.portal_code === portal.portal_code;
-          return (
-            <div
-              key={portal.portal_code}
-              id={`row-${portal.portal_code}`}
-              data-testid={`portal-card-${portal.portal_code}`}
-              className={`ptl-portal-card ${isSelected ? 'is-selected' : ''}`}
-              onClick={() => onSelectPortal(portal.portal_code, true)}
-              role="button"
-              tabIndex={0}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onSelectPortal(portal.portal_code, true);
-                }
-              }}
-            >
-              <div className="ptl-portal-card-top">
-                <div className="ptl-portal-card-icon-wrap">
-                  {portal.logo_url ? (
-                    <img
-                      src={portal.logo_url}
-                      alt={portal.display_name}
-                      className="ptl-portal-card-logo"
-                    />
-                  ) : (
-                    <Portals3DIcon size={36} />
-                  )}
-                </div>
-                <div className="ptl-portal-card-badges">
-                  <span
-                    className={`ptl-badge ${
-                      portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'
-                    }`}
-                  >
-                    {portal.is_enabled ? 'Active' : 'Disabled'}
-                  </span>
-                  <span className="ptl-badge ptl-badge-mode">
-                    {portal.app_repo || portal.portal_code}
-                  </span>
-                </div>
-              </div>
-
-              <div className="ptl-portal-card-body">
-                <h4 className="ptl-portal-card-title">{portal.display_name}</h4>
-                <div className="ptl-portal-card-code">portal_code: {portal.portal_code}</div>
-                <p className="ptl-portal-card-desc">
-                  {portal.description || `Manage settings for ${portal.display_name}.`}
-                </p>
-              </div>
-
-              <div className="ptl-portal-card-footer">
-                <div className="ptl-portal-card-meta-item">
-                  <span className="ptl-meta-label">Landing Mode:</span>
-                  <span className="ptl-meta-value">{portal.landing_mode}</span>
-                </div>
-                <div className="ptl-portal-card-meta-item">
-                  <span className="ptl-meta-label">Default Route:</span>
-                  <span className="ptl-meta-value ptl-code-font">{portal.default_route}</span>
-                </div>
-                <div className="ptl-portal-card-action">
-                  <span className="ptl-action-link">Configure Settings &rarr;</span>
-                </div>
-              </div>
-            </div>
-          );
-        })}
-      </div>
+          ) : null
+        }
+        emptyTitle="No Portals Found"
+        emptyMessage={
+          searchQuery || statusFilter !== 'ALL'
+            ? 'No portals match the specified filters. Try resetting search.'
+            : 'No registered portals found for this tenant.'
+        }
+      />
 
       {/* Complete Portal Management Modal / Window with Card-wise Modular Settings */}
       {isEditorOpen && selectedPortal && (
