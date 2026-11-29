@@ -1,7 +1,7 @@
 import React from 'react';
 import { TicketsDesktop } from './Tickets.desktop';
 import { TicketsMobile } from './Tickets.mobile';
-import { useLegacyTicketsWorkspace } from './useLegacyTicketsWorkspace';
+import { useTicketsWorkspace } from './useTicketsWorkspace';
 
 export {
   isPurchaseTicket,
@@ -14,6 +14,6 @@ export {
 } from './ticketHelpers';
 
 export const Tickets: React.FC = () => {
-  const { isDesktop, viewProps } = useLegacyTicketsWorkspace();
+  const { isDesktop, viewProps } = useTicketsWorkspace();
   return isDesktop ? <TicketsDesktop {...viewProps} /> : <TicketsMobile {...viewProps} />;
 };

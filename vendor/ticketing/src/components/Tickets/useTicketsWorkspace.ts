@@ -20,8 +20,9 @@ import { fetchFilterTabs } from '../../api/filterTabs';
 import { ticketingClient } from '../../api/ticketingClient';
 import { fetchOrganisations as fetchContactsOrganisations } from '../../api/contactsAndBrands';
 import { sortTickets } from './ticketHelpers';
-import { useLegacyTicketFilters } from './useLegacyTicketFilters';
-import { useLegacyTicketChatSync, TICKETS_DB } from './useLegacyTicketChatSync';
+import { useTicketFilters } from './useTicketFilters';
+import { useTicketCommentsSync, TICKETS_DB } from './useTicketCommentsSync';
+import React from 'react';
 
 const decodeJwtPayload = () => {
   const token = localStorage.getItem('token');
@@ -34,7 +35,7 @@ const decodeJwtPayload = () => {
   }
 };
 
-export function useLegacyTicketsWorkspace() {
+export function useTicketsWorkspace() {
   const { id } = useParams<{ id?: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -111,7 +112,7 @@ export function useLegacyTicketsWorkspace() {
   const latestRequestedTicketIdRef = useRef<string | null>(null);
   const fetchTicketsRef = useRef<(options?: { silent?: boolean }) => Promise<void>>(async () => {});
 
-  const chatSync = useLegacyTicketChatSync({
+  const chatSync = useTicketCommentsSync({
     selectedTicket,
     setSelectedTicket,
     setTickets,
@@ -438,7 +439,7 @@ export function useLegacyTicketsWorkspace() {
     } catch (err: any) { showToast(err.response?.data?.error?.message || 'Failed to delete tickets', 'error'); }
   };
 
-  const { ticketUnreadMap, tabUnreadCounts, tabTotalCounts, scopedTickets, filteredTickets } = useLegacyTicketFilters({
+  const { ticketUnreadMap, tabUnreadCounts, tabTotalCounts, scopedTickets, filteredTickets } = useTicketFilters({
     tickets, notifications: chatSync.notifications, filterTabs, currentUserId, showArchived,
     ticketTypeFilter, selectedCustomerFilter, searchQuery, dateRangeFilter, customStartDate, customEndDate, statusFilter, sortBy,
   });

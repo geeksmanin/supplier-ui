@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { Ticket, TicketSortOption, FilterTab } from './components/types';
 import { doesTicketMatchTab, sortTickets } from './ticketHelpers';
 
-export interface UseLegacyTicketFiltersParams {
+export interface UseTicketFiltersParams {
   tickets: Ticket[];
   notifications: any[];
   filterTabs: FilterTab[];
@@ -18,7 +18,7 @@ export interface UseLegacyTicketFiltersParams {
   sortBy: TicketSortOption;
 }
 
-export function useLegacyTicketFilters({
+export function useTicketFilters({
   tickets,
   notifications,
   filterTabs,
@@ -32,7 +32,7 @@ export function useLegacyTicketFilters({
   customEndDate,
   statusFilter,
   sortBy,
-}: UseLegacyTicketFiltersParams) {
+}: UseTicketFiltersParams) {
   const ticketUnreadMap = useMemo<Record<string, number>>(() => {
     const map: Record<string, number> = {};
     if (!notifications || !Array.isArray(notifications)) return map;

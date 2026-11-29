@@ -19,7 +19,7 @@ import { flattenCommentsTree, formatActivityAsSystemComment } from './ticketHelp
 
 export const TICKETS_DB = 'GeeksmanErpLocalStore';
 
-export interface UseLegacyTicketChatSyncParams {
+export interface UseTicketCommentsSyncParams {
   selectedTicket: Ticket | null;
   setSelectedTicket: React.Dispatch<React.SetStateAction<Ticket | null>>;
   setTickets: React.Dispatch<React.SetStateAction<Ticket[]>>;
@@ -28,14 +28,14 @@ export interface UseLegacyTicketChatSyncParams {
   fetchTicketsRef: React.MutableRefObject<(options?: { silent?: boolean }) => Promise<void>>;
 }
 
-export function useLegacyTicketChatSync({
+export function useTicketCommentsSync({
   selectedTicket,
   setSelectedTicket,
   setTickets,
   currentUserId,
   latestRequestedTicketIdRef,
   fetchTicketsRef,
-}: UseLegacyTicketChatSyncParams) {
+}: UseTicketCommentsSyncParams) {
   const { notifications, markAsRead } = useNotification();
   const { showToast } = useToast();
   const { upload: uploadMedia } = useMediaUpload();
