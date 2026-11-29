@@ -620,3 +620,66 @@
   flex-direction: column;
   gap: 0.85rem;
 }
+
+
+/* Full-screen Portal Settings Page Container */
+.ptl-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  animation: ptlFadeIn 0.2s ease-out;
+}
+
+.ptl-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  padding: 1.25rem 1.5rem;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ptl-page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.ptl-back-btn {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ptl-page-header-branding {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ptl-page-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ptl-page-sub {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.ptl-page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ptl-page-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
