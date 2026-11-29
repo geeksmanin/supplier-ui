@@ -1,5 +1,13 @@
 import React from 'react';
-import { UIRegistry, Dashboard3DIcon, Settings3DIcon, Tenant3DIcon, Branch3DIcon, Portals3DIcon } from '@geeksman/core-ui';
+import {
+  UIRegistry,
+  Dashboard3DIcon,
+  Settings3DIcon,
+  Tenant3DIcon,
+  Branch3DIcon,
+  Portals3DIcon,
+  getCurrentUser,
+} from '@geeksman/core-ui';
 import { Dashboard } from './components/Dashboard/Dashboard';
 import { TenantSetup } from './components/TenantSetup/TenantSetup';
 import { Profile } from './components/Profile/Profile';
@@ -7,30 +15,211 @@ import { ExportsHistory } from './components/Exports/ExportsHistory';
 import { BranchesList } from './components/BranchSetup/BranchesList';
 import { BranchFormPage } from './components/BranchSetup/BranchFormPage';
 import { PortalManagement } from './components/PortalManagement/PortalManagement';
+import { TenantsList } from './components/Tenants/TenantsList';
+import { TenantSettings } from './components/Tenants/TenantSettings';
 
-const isPlatformAdminUser = () => {
+export const isPlatformTenant = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  const winCfg = (window as any).currentTenantConfig;
+  if (winCfg && typeof winCfg.is_platform === 'boolean') {
+    return winCfg.is_platform;
+  }
+  const flag = localStorage.getItem('tenant_is_platform');
+  if (flag === 'true') return true;
+  if (flag === 'false') return false;
+  const tenantCode =
+    localStorage.getItem('tenant_code') ||
+    localStorage.getItem('current_tenant_code') ||
+    getCurrentUser()?.tenantCode ||
+    '';
+  return tenantCode === 'platform';
+};
+
+export const isPlatformAdminUser = (): boolean => {
+  if (!isPlatformTenant()) return false;
   const token = localStorage.getItem('token') || '';
   if (!token) return false;
-  try {
-    const base64Url = token.split('.')[1];
-    const base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-    const jsonPayload = decodeURIComponent(
-      window
-        .atob(base64)
-        .split('')
-        .map((c) => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2))
-        .join('')
-    );
-    const decoded = JSON.parse(jsonPayload);
-    const roles = decoded?.roles || [];
-    const loggedTenantCode = localStorage.getItem('portal_tenant_code') || localStorage.getItem('tenant_code') || '';
-    const isPlatform = loggedTenantCode === 'platform' || loggedTenantCode === 'default';
-    const hasRole = roles.includes('admin') || roles.includes('platform-admin');
-    return isPlatform && hasRole;
-  } catch (e) {
-    return false;
-  }
+  const user = getCurrentUser();
+  const roles = Array.isArray(user?.roles) ? user.roles : [];
+  return roles.includes('admin') || roles.includes('platform-admin');
 };
+
+const PLATFORM_TENANT_ROUTES = [
+  '/tenants',
+  '/tenants/new',
+  '/tenants/settings',
+  '/tenants/:tenantId/settings',
+  '/tenant-setup',
+  '/settings/tenants',
+];
+
+const PLATFORM_TENANT_NAV_IDS = [
+  'tenants-main',
+  'tenants-list',
+  'tenants-settings',
+  'tenant-onboarding',
+  'tenant-management',
+];
+
+const PLATFORM_TENANT_SEARCH_IDS = [
+  'search-tenants-list',
+  'search-tenant-onboarding',
+  'search-tenant-settings',
+  'search-tenant-management',
+];
+
+let platformListenersBound = false;
+let onboardingEnabledState = true;
+
+export function syncPlatformTenantsRegistration(enableTenantOnboarding: boolean = onboardingEnabledState) {
+  onboardingEnabledState = enableTenantOnboarding;
+
+  if (!enableTenantOnboarding || !isPlatformTenant()) {
+    PLATFORM_TENANT_ROUTES.forEach((p) => UIRegistry.unregisterRoute(p));
+    PLATFORM_TENANT_NAV_IDS.forEach((id) => UIRegistry.unregisterNavItem(id));
+    PLATFORM_TENANT_SEARCH_IDS.forEach((id) => UIRegistry.unregisterSearchItem(id));
+    return;
+  }
+
+  // Clean up legacy nav/search IDs if present
+  UIRegistry.unregisterNavItem('tenant-onboarding');
+  UIRegistry.unregisterNavItem('tenant-management');
+  UIRegistry.unregisterSearchItem('search-tenant-management');
+
+  // 1. Register Tenants App Routes (only when tenant is platform)
+  UIRegistry.registerRoute({
+    path: '/tenants',
+    element: React.createElement(TenantsList),
+    isProtected: true,
+    title: 'Tenants',
+  });
+
+  UIRegistry.registerRoute({
+    path: '/tenants/new',
+    element: React.createElement(TenantSetup),
+    isProtected: true,
+    title: 'Onboard Tenant',
+  });
+
+  UIRegistry.registerRoute({
+    path: '/tenant-setup',
+    element: React.createElement(TenantSetup),
+    isProtected: true,
+    title: 'Onboard Tenant',
+  });
+
+  UIRegistry.registerRoute({
+    path: '/tenants/settings',
+    element: React.createElement(TenantSettings),
+    isProtected: true,
+    title: 'Tenant Settings',
+  });
+
+  UIRegistry.registerRoute({
+    path: '/tenants/:tenantId/settings',
+    element: React.createElement(TenantSettings),
+    isProtected: true,
+    title: 'Tenant Settings',
+  });
+
+  UIRegistry.registerRoute({
+    path: '/settings/tenants',
+    element: React.createElement(TenantsList),
+    isProtected: true,
+    title: 'Tenants',
+  });
+
+  // 2. Register Main Launcher App Icon ("Tenants")
+  UIRegistry.registerNavItem({
+    id: 'tenants-main',
+    label: 'Tenants',
+    path: '/tenants',
+    icon: React.createElement(Tenant3DIcon),
+    section: 'main',
+    bgGradient: 'transparent',
+    sublabel: 'Tenants & Settings',
+    iconColor: '#ffffff',
+    visible: isPlatformAdminUser,
+  });
+
+  // 3. Register Extended Sub-Navigation inside the Tenants App
+  UIRegistry.registerNavItem({
+    id: 'tenants-list',
+    label: 'Tenants',
+    path: '/tenants',
+    icon: React.createElement('svg', {
+      width: '16',
+      height: '16',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: '2',
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    },
+      React.createElement('rect', { x: '2', y: '3', width: '20', height: '14', rx: '2', ry: '2' }),
+      React.createElement('line', { x1: '2', y1: '10', x2: '22', y2: '10' })
+    ),
+    section: 'extended',
+    parentId: 'tenants-main',
+    visible: isPlatformAdminUser,
+  });
+
+  UIRegistry.registerNavItem({
+    id: 'tenants-settings',
+    label: 'Tenant Settings',
+    path: '/tenants/settings',
+    icon: React.createElement('svg', {
+      width: '16',
+      height: '16',
+      viewBox: '0 0 24 24',
+      fill: 'none',
+      stroke: 'currentColor',
+      strokeWidth: '2',
+      strokeLinecap: 'round',
+      strokeLinejoin: 'round',
+    },
+      React.createElement('circle', { cx: '12', cy: '12', r: '3' }),
+      React.createElement('path', {
+        d: 'M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z',
+      })
+    ),
+    section: 'extended',
+    parentId: 'tenants-main',
+    visible: isPlatformAdminUser,
+  });
+
+  // 4. Register Global Search Items
+  UIRegistry.registerSearchItem({
+    id: 'search-tenants-list',
+    title: 'Tenants',
+    description: 'View and manage registered workspaces and tenants',
+    category: 'Platform',
+    keywords: ['tenants', 'workspaces', 'super admin', 'list tenants'],
+    action: (navigate) => navigate('/tenants'),
+    visible: isPlatformAdminUser,
+  });
+
+  UIRegistry.registerSearchItem({
+    id: 'search-tenant-onboarding',
+    title: '+ Onboard Tenant',
+    description: 'Register and initialize a new isolated tenant workspace',
+    category: 'Actions',
+    keywords: ['onboard', 'register', 'tenant', 'setup', 'new tenant', 'create tenant'],
+    action: (navigate) => navigate('/tenants/new'),
+    visible: isPlatformAdminUser,
+  });
+
+  UIRegistry.registerSearchItem({
+    id: 'search-tenant-settings',
+    title: 'Tenant Settings',
+    description: 'Configure tenant details, white-label branding, custom domains, and status',
+    category: 'Platform',
+    keywords: ['tenant settings', 'branding', 'custom domains', 'suspend tenant'],
+    action: (navigate) => navigate('/tenants/settings'),
+    visible: isPlatformAdminUser,
+  });
+}
 
 export function registerTenantModule(options?: {
   enableTenantOnboarding?: boolean;
@@ -45,80 +234,60 @@ export function registerTenantModule(options?: {
   UIRegistry.registerRoute({
     path: '/dashboard',
     element: React.createElement(Dashboard, { tab: 'dashboard' }),
-    isProtected: true
+    isProtected: true,
   });
 
   UIRegistry.registerRoute({
     path: '/settings/profile',
     element: React.createElement(Profile),
-    isProtected: true
+    isProtected: true,
   });
 
   if (enableFullTenantSettings) {
     UIRegistry.registerRoute({
       path: '/settings/workspace',
       element: React.createElement(Dashboard, { tab: 'tenant' }),
-      isProtected: true
+      isProtected: true,
     });
-  }
 
-  if (enableTenantOnboarding) {
-    UIRegistry.registerRoute({
-      path: '/settings/tenants',
-      element: React.createElement(Dashboard, { tab: 'super_tenants' }),
-      isProtected: true
-    });
-  }
-
-  if (enableFullTenantSettings) {
     UIRegistry.registerRoute({
       path: '/settings/users',
       element: React.createElement(Dashboard, { tab: 'users' }),
-      isProtected: true
+      isProtected: true,
     });
 
     UIRegistry.registerRoute({
       path: '/settings/roles',
       element: React.createElement(Dashboard, { tab: 'roles' }),
-      isProtected: true
+      isProtected: true,
     });
 
     UIRegistry.registerRoute({
       path: '/settings/shortcuts',
       element: React.createElement(Dashboard, { tab: 'shortcuts' }),
-      isProtected: true
+      isProtected: true,
     });
 
     UIRegistry.registerRoute({
       path: '/settings/exports',
       element: React.createElement(ExportsHistory),
-      isProtected: true
+      isProtected: true,
     });
 
     UIRegistry.registerRoute({
       path: '/settings/portals',
       element: React.createElement(PortalManagement),
-      isProtected: true
+      isProtected: true,
     });
 
     UIRegistry.registerRoute({
       path: '/settings/portals/:portalCode',
       element: React.createElement(PortalManagement),
-      isProtected: true
-    });
-
-  }
-
-  if (enableTenantOnboarding) {
-    UIRegistry.registerRoute({
-      path: '/tenant-setup',
-      element: React.createElement(TenantSetup),
-      isProtected: true
+      isProtected: true,
     });
   }
 
   // 2. Register Navigation Items
-  // Main Navigation Group
   UIRegistry.registerNavItem({
     id: 'tenant-dashboard',
     label: 'Dashboard',
@@ -126,21 +295,20 @@ export function registerTenantModule(options?: {
     icon: React.createElement(Dashboard3DIcon),
     section: 'main',
     bgGradient: 'transparent',
-    iconColor: '#ffffff'
+    iconColor: '#ffffff',
   });
 
   UIRegistry.registerNavItem({
     id: 'tenant-settings',
     label: 'Settings',
-    path: enableFullTenantSettings ? '/settings/workspace' : '/settings/profile', // Default click target
+    path: enableFullTenantSettings ? '/settings/workspace' : '/settings/profile',
     icon: React.createElement(Settings3DIcon),
     section: 'main',
     bgGradient: 'transparent',
     sublabel: 'System Config',
-    iconColor: '#ffffff'
+    iconColor: '#ffffff',
   });
 
-  // Extended Sub-navigation (links to tenant-settings parentId)
   if (enableFullTenantSettings) {
     UIRegistry.registerNavItem({
       id: 'tenant-workspace-config',
@@ -154,7 +322,7 @@ export function registerTenantModule(options?: {
         stroke: 'currentColor',
         strokeWidth: '2',
         strokeLinecap: 'round',
-        strokeLinejoin: 'round'
+        strokeLinejoin: 'round',
       },
         React.createElement('rect', { x: '4', y: '2', width: '16', height: '20', rx: '2', ry: '2' }),
         React.createElement('line', { x1: '9', y1: '22', x2: '9', y2: '16' }),
@@ -166,35 +334,9 @@ export function registerTenantModule(options?: {
         React.createElement('path', { d: 'M16 10h.01' })
       ),
       section: 'extended',
-      parentId: 'tenant-settings'
-    });
-  }
-
-  if (enableTenantOnboarding) {
-    UIRegistry.registerNavItem({
-      id: 'tenant-management',
-      label: 'Tenant Management',
-      path: '/settings/tenants',
-      icon: React.createElement('svg', {
-        width: '16',
-        height: '16',
-        viewBox: '0 0 24 24',
-        fill: 'none',
-        stroke: 'currentColor',
-        strokeWidth: '2',
-        strokeLinecap: 'round',
-        strokeLinejoin: 'round'
-      },
-        React.createElement('rect', { x: '2', y: '3', width: '20', height: '14', rx: '2', ry: '2' }),
-        React.createElement('line', { x1: '2', y1: '10', x2: '22', y2: '10' })
-      ),
-      section: 'extended',
       parentId: 'tenant-settings',
-      visible: isPlatformAdminUser
     });
-  }
 
-  if (enableFullTenantSettings) {
     UIRegistry.registerNavItem({
       id: 'tenant-users-config',
       label: 'User Settings',
@@ -207,7 +349,7 @@ export function registerTenantModule(options?: {
         stroke: 'currentColor',
         strokeWidth: '2',
         strokeLinecap: 'round',
-        strokeLinejoin: 'round'
+        strokeLinejoin: 'round',
       },
         React.createElement('path', { d: 'M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2' }),
         React.createElement('circle', { cx: '9', cy: '7', r: '4' }),
@@ -215,7 +357,7 @@ export function registerTenantModule(options?: {
         React.createElement('path', { d: 'M16 3.13a4 4 0 0 1 0 7.75' })
       ),
       section: 'extended',
-      parentId: 'tenant-settings'
+      parentId: 'tenant-settings',
     });
 
     UIRegistry.registerNavItem({
@@ -230,12 +372,12 @@ export function registerTenantModule(options?: {
         stroke: 'currentColor',
         strokeWidth: '2',
         strokeLinecap: 'round',
-        strokeLinejoin: 'round'
+        strokeLinejoin: 'round',
       },
         React.createElement('path', { d: 'M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z' })
       ),
       section: 'extended',
-      parentId: 'tenant-settings'
+      parentId: 'tenant-settings',
     });
 
     UIRegistry.registerNavItem({
@@ -250,7 +392,7 @@ export function registerTenantModule(options?: {
         stroke: 'currentColor',
         strokeWidth: '2',
         strokeLinecap: 'round',
-        strokeLinejoin: 'round'
+        strokeLinejoin: 'round',
       },
         React.createElement('rect', { x: '2', y: '4', width: '20', height: '16', rx: '2', ry: '2' }),
         React.createElement('line', { x1: '6', y1: '8', x2: '6', y2: '8' }),
@@ -264,7 +406,7 @@ export function registerTenantModule(options?: {
         React.createElement('line', { x1: '7', y1: '16', x2: '17', y2: '16' })
       ),
       section: 'extended',
-      parentId: 'tenant-settings'
+      parentId: 'tenant-settings',
     });
 
     UIRegistry.registerNavItem({
@@ -279,14 +421,14 @@ export function registerTenantModule(options?: {
         stroke: 'currentColor',
         strokeWidth: '2',
         strokeLinecap: 'round',
-        strokeLinejoin: 'round'
+        strokeLinejoin: 'round',
       },
         React.createElement('path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }),
         React.createElement('polyline', { points: '7 10 12 15 17 10' }),
         React.createElement('line', { x1: '12', y1: '15', x2: '12', y2: '3' })
       ),
       section: 'extended',
-      parentId: 'tenant-settings'
+      parentId: 'tenant-settings',
     });
 
     UIRegistry.registerNavItem({
@@ -295,7 +437,18 @@ export function registerTenantModule(options?: {
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon, { size: 18 }),
       section: 'extended',
-      parentId: 'tenant-settings'
+      parentId: 'tenant-settings',
+    });
+
+    UIRegistry.registerNavItem({
+      id: 'portals-main',
+      label: 'Portals',
+      path: '/settings/portals',
+      icon: React.createElement(Portals3DIcon),
+      section: 'main',
+      bgGradient: 'transparent',
+      sublabel: 'Portals & Routing Config',
+      iconColor: '#ffffff',
     });
 
     UIRegistry.registerNavItem({
@@ -310,18 +463,14 @@ export function registerTenantModule(options?: {
     });
   }
 
-  if (enableTenantOnboarding) {
-    UIRegistry.registerNavItem({
-      id: 'tenant-onboarding',
-      label: 'Onboard Tenant',
-      path: '/tenant-setup',
-      icon: React.createElement(Tenant3DIcon),
-      section: 'main',
-      bgGradient: 'transparent',
-      sublabel: 'Register Tenant',
-      iconColor: '#ffffff',
-      visible: isPlatformAdminUser
-    });
+  // Only register Tenants app (Tenants + Tenant Settings + Onboard Tenant) when tenant is platform
+  syncPlatformTenantsRegistration(enableTenantOnboarding);
+
+  if (typeof window !== 'undefined' && !platformListenersBound) {
+    platformListenersBound = true;
+    const handleSync = () => syncPlatformTenantsRegistration(onboardingEnabledState);
+    window.addEventListener('app_login_event', handleSync);
+    window.addEventListener('app_tenant_resolved', handleSync);
   }
 
   // 3. Register Global Search Items
@@ -332,7 +481,7 @@ export function registerTenantModule(options?: {
       description: 'Configure tenant name, contact email, and phone',
       category: 'Settings',
       keywords: ['tenant', 'domain', 'contact', 'email', 'profile'],
-      action: (navigate) => navigate('/settings/workspace')
+      action: (navigate) => navigate('/settings/workspace'),
     });
 
     UIRegistry.registerSearchItem({
@@ -341,7 +490,7 @@ export function registerTenantModule(options?: {
       description: 'Create, update and assign roles to tenant users',
       category: 'Settings',
       keywords: ['users', 'employees', 'member', 'admin', 'password'],
-      action: (navigate) => navigate('/settings/users')
+      action: (navigate) => navigate('/settings/users'),
     });
 
     UIRegistry.registerSearchItem({
@@ -350,7 +499,7 @@ export function registerTenantModule(options?: {
       description: 'Configure access controls and security roles',
       category: 'Settings',
       keywords: ['roles', 'permissions', 'access', 'security', 'scopes'],
-      action: (navigate) => navigate('/settings/roles')
+      action: (navigate) => navigate('/settings/roles'),
     });
 
     UIRegistry.registerSearchItem({
@@ -359,29 +508,7 @@ export function registerTenantModule(options?: {
       description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, and Supplier portals',
       category: 'Settings',
       keywords: ['portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
-      action: (navigate) => navigate('/settings/portals')
-    });
-  }
-
-  if (enableTenantOnboarding) {
-    UIRegistry.registerSearchItem({
-      id: 'search-tenant-onboarding',
-      title: 'Onboard Tenant',
-      description: 'Register and set up a new isolated tenant workspace',
-      category: 'Actions',
-      keywords: ['onboard', 'register', 'tenant', 'setup', 'new tenant', 'create tenant'],
-      action: (navigate) => navigate('/tenant-setup'),
-      visible: isPlatformAdminUser
-    });
-
-    UIRegistry.registerSearchItem({
-      id: 'search-tenant-management',
-      title: 'Tenant Management',
-      description: 'Manage registered tenants and workspaces',
-      category: 'Settings',
-      keywords: ['tenants', 'workspaces', 'super admin', 'list tenants'],
-      action: (navigate) => navigate('/settings/tenants'),
-      visible: isPlatformAdminUser
+      action: (navigate) => navigate('/settings/portals'),
     });
   }
 
@@ -396,7 +523,7 @@ export function registerTenantModule(options?: {
       localStorage.removeItem('user_email');
       localStorage.removeItem('tenant_code');
       window.location.href = '#/login';
-    }
+    },
   });
 
   if (enableBranches) {
@@ -408,25 +535,25 @@ export function registerBranchesModule() {
   UIRegistry.registerRoute({
     path: '/settings/branches',
     element: React.createElement(BranchesList),
-    isProtected: true
+    isProtected: true,
   });
 
   UIRegistry.registerRoute({
     path: '/settings/branches/new',
     element: React.createElement(BranchFormPage),
-    isProtected: true
+    isProtected: true,
   });
 
   UIRegistry.registerRoute({
     path: '/settings/branches/:id',
     element: React.createElement(BranchFormPage),
-    isProtected: true
+    isProtected: true,
   });
 
   UIRegistry.registerRoute({
     path: '/settings/branches/:id/edit',
     element: React.createElement(BranchFormPage),
-    isProtected: true
+    isProtected: true,
   });
 
   UIRegistry.registerNavItem({
@@ -437,7 +564,7 @@ export function registerBranchesModule() {
     section: 'main',
     bgGradient: 'transparent',
     sublabel: 'Operating Branches & Depots',
-    iconColor: '#ffffff'
+    iconColor: '#ffffff',
   });
 
   UIRegistry.registerNavItem({
@@ -452,7 +579,7 @@ export function registerBranchesModule() {
       stroke: 'currentColor',
       strokeWidth: '2',
       strokeLinecap: 'round',
-      strokeLinejoin: 'round'
+      strokeLinejoin: 'round',
     },
       React.createElement('path', { d: 'M6 3v12' }),
       React.createElement('circle', { cx: '18', cy: '6', r: '3' }),
@@ -460,7 +587,7 @@ export function registerBranchesModule() {
       React.createElement('path', { d: 'M18 9a9 9 0 0 1-9 9' })
     ),
     section: 'extended',
-    parentId: 'tenant-settings'
+    parentId: 'tenant-settings',
   });
 
   UIRegistry.registerSearchItem({
@@ -469,7 +596,7 @@ export function registerBranchesModule() {
     description: 'Manage operating branches, head office, and business codes',
     category: 'Settings',
     keywords: ['branch', 'branches', 'head office', 'operating branch', 'business unit', 'gstin'],
-    action: (navigate) => navigate('/settings/branches')
+    action: (navigate) => navigate('/settings/branches'),
   });
 
   UIRegistry.registerSearchItem({
@@ -478,6 +605,6 @@ export function registerBranchesModule() {
     description: 'Add a new operating branch or regional office',
     category: 'Settings',
     keywords: ['new branch', 'create branch', 'add branch', 'branch setup'],
-    action: (navigate) => navigate('/settings/branches/new')
+    action: (navigate) => navigate('/settings/branches/new'),
   });
 }
