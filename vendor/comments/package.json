@@ -1,0 +1,19 @@
+{
+  "name": "@geeksman/comments",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@geeksman/core-ui": "file:../../../core-ui",
+    "@geeksman/notification": "file:../../../notification-ui/packages/notification",
+    "axios": "^1.7.0",
+    "lucide-react": "^1.28.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "^5.0.0"
+  }
+}

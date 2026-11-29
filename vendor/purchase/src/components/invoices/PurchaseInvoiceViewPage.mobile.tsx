@@ -1,0 +1,162 @@
+import React from 'react';
+import {
+  FastVoucherViewLayoutMobile,
+  ConfirmModal
+} from '@geeksman/core-ui';
+import type { UsePurchaseInvoiceViewReturn } from '../../hooks/usePurchaseInvoiceView';
+import { RecordPaymentModal } from '../agent/invoices/RecordPaymentModal';
+
+export interface PurchaseInvoiceViewPageMobileProps {
+  view: UsePurchaseInvoiceViewReturn;
+}
+
+export const PurchaseInvoiceViewPageMobile: React.FC<PurchaseInvoiceViewPageMobileProps> = ({ view }) => {
+  const {
+    id,
+    invoice,
+    settlement,
+    postings,
+    stockMap,
+    activeTab,
+    setActiveTab,
+    loading,
+    balanceDue,
+    amountPaid,
+    isPaymentModalOpen,
+    setIsPaymentModalOpen,
+    confirmCancelOpen,
+    setConfirmCancelOpen,
+    handleBack,
+    handleEdit,
+    handleApprove,
+    handleCancel,
+    handlePaymentSuccess,
+  } = view;
+
+  if (loading && !invoice) {
+    return (
+      <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ height: '48px', backgroundColor: '#e2e8f0', borderRadius: '10px' }} />
+        <div style={{ height: '110px', backgroundColor: '#e2e8f0', borderRadius: '10px' }} />
+        <div style={{ height: '110px', backgroundColor: '#e2e8f0', borderRadius: '10px' }} />
+        <div style={{ height: '180px', backgroundColor: '#e2e8f0', borderRadius: '10px' }} />
+      </div>
+    );
+  }
+
+  if (!invoice) {
+    return (
+      <div style={{ padding: '32px 16px', textAlign: 'center' }}>
+        <h3 style={{ fontSize: '15px', fontWeight: 700, color: '#1e293b', marginBottom: '6px' }}>Invoice Not Found</h3>
+        <p style={{ fontSize: '12px', color: '#64748b', marginBottom: '14px' }}>Unable to find invoice details.</p>
+        <button
+          type="button"
+          onClick={handleBack}
+          style={{
+            padding: '6px 14px',
+            backgroundColor: '#f1f5f9',
+            border: '1px solid #cbd5e1',
+            borderRadius: '6px',
+            color: '#334155',
+            fontSize: '12px',
+            fontWeight: 600,
+            cursor: 'pointer',
+          }}
+        >
+          Back
+        </button>
+      </div>
+    );
+  }
+
+  const status = invoice.status || 'DRAFT';
+  const isDraft = status === 'DRAFT';
+  const isCancelled = status === 'CANCELLED';
+  const settlementStatus = settlement?.settlement_status || (balanceDue <= 0 ? 'PAID' : amountPaid > 0 ? 'PARTIALLY_PAID' : 'UNPAID');
+
+  return (
+    <>
+      <FastVoucherViewLayoutMobile
+        voucherType="PURCHASE_INVOICE"
+        documentTitle="Purchase Invoice"
+        documentNumber={invoice.document_number || id}
+        status={status}
+        settlementStatus={settlementStatus}
+        party={{
+          name: invoice.supplier_name || '—',
+          id: invoice.supplier_id,
+          role: 'supplier',
+        }}
+        dates={{
+          invoiceDate: invoice.invoice_date,
+          documentDate: invoice.document_date,
+          dueDate: invoice.due_date,
+          createdAt: invoice.created_at,
+        }}
+        reference={{
+          vendorBillNumber: invoice.vendor_invoice_number,
+          purchaseOrderNumber: invoice.purchase_order_number,
+          branchCode: (invoice as any).business_code || (invoice as any).branch_code || 'HQ',
+          currencyCode: invoice.currency_code || 'INR',
+        }}
+        summary={{
+          subtotal: invoice.subtotal || 0,
+          discountAmount: invoice.discount_amount || 0,
+          taxAmount: invoice.tax_amount || 0,
+          shippingCharges: invoice.shipping_amount || 0,
+          otherCharges: (invoice as any).other_charges || 0,
+          roundOff: invoice.rounding_amount || 0,
+          grandTotal: invoice.total_amount || 0,
+          paidAmount: amountPaid,
+          balanceDue: balanceDue,
+        }}
+        items={(invoice.lines || []).map((l) => ({
+          id: l.id,
+          itemName: l.item_name || 'Item',
+          itemCode: l.item_code,
+          sku: l.sku,
+          hsnCode: l.hsn_code,
+          quantity: l.quantity,
+          currentStock: stockMap[String(l.variant_id || l.product_id)],
+          uom: l.uom,
+          unitPrice: l.unit_price,
+          taxAmount: l.tax_amount,
+          lineTotal: l.line_total,
+          batchNumber: l.batch_number,
+          expiryDate: l.expiry_date,
+        }))}
+        postings={postings}
+        loading={false}
+        activeLedgerTab={activeTab}
+        onLedgerTabChange={setActiveTab}
+        onBack={handleBack}
+        onEdit={handleEdit}
+        onApprove={isDraft ? handleApprove : undefined}
+        onRecordPayment={!isDraft && !isCancelled && balanceDue > 0 ? () => setIsPaymentModalOpen(true) : undefined}
+      />
+
+      {/* Payment Recording Modal Dialog */}
+      <RecordPaymentModal
+        key={String(id)}
+        isOpen={isPaymentModalOpen}
+        onClose={() => setIsPaymentModalOpen(false)}
+        invoiceId={id}
+        initialAmount={balanceDue > 0 ? balanceDue : invoice.total_amount}
+        supplierId={invoice.supplier_id}
+        supplierName={invoice.supplier_name}
+        onSuccess={handlePaymentSuccess}
+      />
+
+      {/* Cancellation Confirmation Modal */}
+      {confirmCancelOpen && (
+        <ConfirmModal
+          isOpen={true}
+          title="Cancel Purchase Invoice"
+          message={`Are you sure you want to cancel purchase invoice #${invoice.document_number || id}?`}
+          onConfirm={handleCancel}
+          onCancel={() => setConfirmCancelOpen(false)}
+        />
+      )}
+    </>
+  );
+};

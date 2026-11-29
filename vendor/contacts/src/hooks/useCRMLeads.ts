@@ -1,0 +1,102 @@
+import { useState, useCallback } from 'react';
+import { apiClient, useToast } from '@geeksman/core-ui';
+
+export function useCRMLeads() {
+  const [loading, setLoading] = useState(false);
+  const [leads, setLeads] = useState<any[]>([]);
+  const { showToast } = useToast();
+
+  const fetchLeads = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiClient.get('/crm/leads');
+      const list = res.data?.data || res.data || [];
+      setLeads(list);
+      return list;
+    } catch (err: any) {
+      console.error('Failed to fetch leads:', err);
+      showToast(err.response?.data?.message || 'Failed to fetch leads', 'error');
+      return [];
+    } finally {
+      setLoading(false);
+    }
+  }, [showToast]);
+
+  const fetchOrganisations = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/contacts/organisations');
+      return res.data?.data || res.data || [];
+    } catch (err) {
+      console.error('Failed to fetch organisations:', err);
+      return [];
+    }
+  }, []);
+
+  const fetchStaffContacts = useCallback(async () => {
+    try {
+      const res = await apiClient.get('/contacts/contacts', { params: { role: 'EMPLOYEE', limit: 200 } });
+      return res.data?.data || res.data || [];
+    } catch (err) {
+      console.error('Failed to fetch staff contacts:', err);
+      return [];
+    }
+  }, []);
+
+  const createOrUpdateLead = useCallback(async (payload: any) => {
+    try {
+      const res = await apiClient.post('/crm/leads', payload);
+      return res.data?.data || res.data;
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Failed to save lead';
+      showToast(msg, 'error');
+      throw err;
+    }
+  }, [showToast]);
+
+  const convertLead = useCallback(async (leadId: string, payload: any) => {
+    try {
+      const res = await apiClient.post(`/crm/leads/${leadId}/convert`, payload);
+      return res.data?.data || res.data;
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Failed to convert lead';
+      showToast(msg, 'error');
+      throw err;
+    }
+  }, [showToast]);
+
+  const exportLeads = useCallback(async (payload: any) => {
+    try {
+      const res = await apiClient.post('/crm/leads/export', payload);
+      return res.data?.data || res.data;
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Export failed';
+      showToast(msg, 'error');
+      throw err;
+    }
+  }, [showToast]);
+
+  const uploadLeadAttachment = useCallback(async (formData: FormData) => {
+    try {
+      const res = await apiClient.post('/media/upload', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return res.data;
+    } catch (err: any) {
+      const msg = err.response?.data?.message || 'Upload failed';
+      showToast(msg, 'error');
+      throw err;
+    }
+  }, [showToast]);
+
+  return {
+    loading,
+    leads,
+    fetchLeads,
+    fetchOrganisations,
+    fetchStaffContacts,
+    createOrUpdateLead,
+    convertLead,
+    exportLeads,
+    uploadLeadAttachment,
+  };
+}
