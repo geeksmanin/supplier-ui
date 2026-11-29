@@ -98,7 +98,24 @@ interface RegisteredConsumer {
 }
 
 const registeredConsumers = new Set<RegisteredConsumer>();
+const recentDispatchedIds = new Map<string, number>();
 let isDispatcherRegistered = false;
+
+function shouldDedupeEvent(event: StreamEventRecord): boolean {
+  const id = event?.id ? String(event.id) : '';
+  if (!id || id.startsWith('sync-') || id.startsWith('temp-')) return false;
+  const now = Date.now();
+  const prev = recentDispatchedIds.get(id);
+  if (prev && now - prev < 3000) {
+    return true;
+  }
+  recentDispatchedIds.set(id, now);
+  if (recentDispatchedIds.size > 200) {
+    const oldestKey = recentDispatchedIds.keys().next().value;
+    if (oldestKey) recentDispatchedIds.delete(oldestKey);
+  }
+  return false;
+}
 
 /**
  * Directly dispatch an event to all registered notification consumers.
@@ -106,6 +123,7 @@ let isDispatcherRegistered = false;
  */
 export function dispatchToNotificationConsumers(event: StreamEventRecord): void {
   if (!event || (event as any).count !== undefined) return;
+  if (shouldDedupeEvent(event)) return;
   registeredConsumers.forEach((consumer) => {
     try {
       let matches = true;
@@ -139,6 +157,33 @@ function ensureConsumerDispatcher() {
     const event = busMsg.payload as StreamEventRecord;
     dispatchToNotificationConsumers(event);
   });
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('notification_received', (e: Event) => {
+      const notif = (e as CustomEvent)?.detail;
+      if (!notif || typeof notif !== 'object') return;
+      let meta = notif.metadata;
+      if (typeof meta === 'string') {
+        try { meta = JSON.parse(meta); } catch (_) {}
+      }
+      dispatchToNotificationConsumers({
+        id: String(notif.id || `sync-${Date.now()}`),
+        seq: Number(notif.seq || 0),
+        tenant_code: notif.tenant_code || '',
+        user_id: notif.user_id || '',
+        module: String(notif.module || meta?.module || ''),
+        type: String(notif.type || 'notification'),
+        title: String(notif.title || ''),
+        message: String(notif.message || notif.body || ''),
+        link: notif.link,
+        metadata: notif.metadata,
+        is_read: Boolean(notif.is_read),
+        created_at: notif.created_at || new Date().toISOString(),
+        ...(notif.entity_name ? { entity_name: notif.entity_name } : {}),
+        ...(notif.entity_id ? { entity_id: notif.entity_id } : {}),
+      } as StreamEventRecord);
+    });
+  }
 }
 
 /**
