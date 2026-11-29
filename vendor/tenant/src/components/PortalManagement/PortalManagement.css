@@ -4,124 +4,105 @@
   box-sizing: border-box;
 }
 
-.ptl-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-bottom: 1.5rem;
-  flex-wrap: wrap;
-}
-
-.ptl-toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 0.85rem;
-  flex-wrap: wrap;
-}
-
-.ptl-toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-  flex-wrap: wrap;
-}
-
-.ptl-search-wrap {
-  width: 280px;
-  max-width: 100%;
-}
-
 /* =========================================================================
-   Portals DataList Cards Layout
+   Portals CardDataList Custom Styling (Matching POS Counters structure)
    ========================================================================= */
-.ptl-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-  gap: 1.25rem;
-  width: 100%;
-  box-sizing: border-box;
-}
-
-.ptl-portal-card {
+.ptl-datacard {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 1.35rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 6px -2px rgba(15, 23, 42, 0.02);
+  border-radius: 16px;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
   cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.2s ease, border-color 0.2s ease;
   box-sizing: border-box;
   text-align: left;
+  height: 100%;
 }
 
-.ptl-portal-card:hover {
-  border-color: #6366f1;
-  box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.1), 0 8px 10px -6px rgba(79, 70, 229, 0.05);
+.ptl-datacard:hover {
   transform: translateY(-2px);
+  border-color: #6366f1;
+  box-shadow: 0 12px 24px -4px rgba(79, 70, 229, 0.12), 0 8px 12px -6px rgba(79, 70, 229, 0.05);
 }
 
-.ptl-portal-card.is-selected {
+.ptl-datacard.is-selected {
   border-color: #4f46e5;
-  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.2);
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
 }
 
-.ptl-portal-card-top {
+.ptl-datacard-header {
+  padding: 1.25rem 1.25rem 0.75rem;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
+  gap: 1rem;
+  border-bottom: 1px solid #f1f5f9;
 }
 
-.ptl-portal-card-icon-wrap {
-  width: 52px;
-  height: 52px;
-  border-radius: 12px;
-  background: #f8fafc;
+.ptl-datacard-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.ptl-datacard-logo-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background-color: #f8fafc;
   border: 1px solid #e2e8f0;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
   overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
 }
 
-.ptl-portal-card-logo {
+.ptl-datacard-logo-img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
 
-.ptl-portal-card-badges {
+.ptl-datacard-code-row {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
-  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 3px;
 }
 
-.ptl-portal-card-body {
-  margin-bottom: 1.25rem;
+.ptl-datacard-code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.ptl-portal-card-title {
+.ptl-datacard-title {
+  margin: 0;
   font-size: 1.05rem;
   font-weight: 700;
   color: #0f172a;
-  margin: 0 0 0.25rem;
+  letter-spacing: -0.01em;
 }
 
-.ptl-portal-card-code {
-  font-size: 0.76rem;
-  color: #64748b;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  margin-bottom: 0.5rem;
+.ptl-datacard-body {
+  padding: 1rem 1.25rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
 }
 
-.ptl-portal-card-desc {
+.ptl-datacard-desc {
   font-size: 0.835rem;
   line-height: 1.45;
   color: #475569;
@@ -132,15 +113,17 @@
   overflow: hidden;
 }
 
-.ptl-portal-card-footer {
-  border-top: 1px solid #f1f5f9;
-  padding-top: 0.85rem;
+.ptl-datacard-telemetry {
+  padding: 0.625rem 0.875rem;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
   display: flex;
   flex-direction: column;
   gap: 0.4rem;
 }
 
-.ptl-portal-card-meta-item {
+.ptl-telemetry-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -148,14 +131,61 @@
   font-size: 0.79rem;
 }
 
-.ptl-meta-label {
+.ptl-telemetry-label {
   color: #64748b;
   font-weight: 500;
 }
 
-.ptl-meta-value {
+.ptl-telemetry-value {
   color: #1e293b;
   font-weight: 600;
+}
+
+.ptl-datacard-footer {
+  padding: 0.75rem 1.25rem;
+  background-color: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* =========================================================================
+   List View Items
+   ========================================================================= */
+.ptl-datalist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 1.25rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  gap: 1rem;
+}
+
+.ptl-datalist-row:hover {
+  border-color: #6366f1;
+  background-color: #f8fafc;
+}
+
+.ptl-datalist-row.is-selected {
+  border-color: #4f46e5;
+  background-color: #eff6ff;
+}
+
+.ptl-datalist-row-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ptl-datalist-row-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .ptl-code-font {
@@ -165,11 +195,6 @@
   border-radius: 4px;
 }
 
-.ptl-portal-card-action {
-  margin-top: 0.45rem;
-  text-align: right;
-}
-
 .ptl-action-link {
   font-size: 0.82rem;
   font-weight: 600;
@@ -177,7 +202,7 @@
   transition: color 0.15s ease;
 }
 
-.ptl-portal-card:hover .ptl-action-link {
+.ptl-datacard:hover .ptl-action-link {
   color: #3730a3;
   text-decoration: underline;
 }
@@ -574,25 +599,6 @@
   padding: 0.75rem 1rem;
 }
 
-.ptl-mobile-row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
-  width: 100%;
-  text-align: left;
-  border-top: none;
-  border-left: none;
-  border-right: none;
-  cursor: pointer;
-}
-
-.ptl-mobile-row.is-zebra {
-  background: #f8fafc;
-}
-
 .ptl-serial-badge {
   width: 24px;
   height: 24px;
@@ -606,11 +612,6 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-}
-
-.ptl-mobile-body {
-  flex: 1;
-  min-width: 0;
 }
 
 .ptl-mobile-drawer {
