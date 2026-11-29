@@ -6,7 +6,7 @@ import {
 } from '@geeksman/core-ui';
 import type { TenantPortalRecord } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
-import { PortalSettingsPage } from './PortalSettingsPage';
+import { PortalEditorWindow } from './PortalEditorWindow';
 import { RegisterPortalModal } from './RegisterPortalModal';
 import './PortalManagement.css';
 
@@ -177,14 +177,62 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
 
   return (
     <div className="ptl-shell">
-      {/* Full-screen Portal Settings View */}
-      {isEditorOpen && selectedPortal ? (
-        <PortalSettingsPage
+      <CardDataList
+        items={filteredPortals}
+        renderCard={renderPortalCard}
+        renderListItem={renderPortalListItem}
+        enableViewModeToggle={true}
+        defaultViewMode="grid"
+        minCardWidth="340px"
+        keyExtractor={(p) => p.portal_code}
+        searchPlaceholder="Search portals by name, code, description..."
+        searchTerm={searchQuery}
+        onSearchChange={onSearchChange}
+        loading={loading}
+        onRefresh={onRefresh}
+        title="Portals"
+        subtitle="Manage customer, staff, and supplier web portal entrypoints and landing experiences."
+        filterSlot={
+          <div style={{ width: '160px' }}>
+            <Select
+              value={statusFilter}
+              onChange={(val) => setStatusFilter(val as any)}
+              options={[
+                { value: 'ALL', label: 'All Statuses' },
+                { value: 'ACTIVE', label: 'Active Only' },
+                { value: 'DISABLED', label: 'Disabled Only' },
+              ]}
+              placeholder="Status"
+            />
+          </div>
+        }
+        actionSlot={
+          isPlatformAdmin ? (
+            <button
+              type="button"
+              className="ptl-btn ptl-btn-primary"
+              onClick={onOpenRegisterModal}
+            >
+              + Register Portal
+            </button>
+          ) : null
+        }
+        emptyTitle="No Portals Found"
+        emptyMessage={
+          searchQuery || statusFilter !== 'ALL'
+            ? 'No portals match the specified filters. Try resetting search.'
+            : 'No registered portals found for this tenant.'
+        }
+      />
+
+      {/* Complete Portal Management Modal / Window with Card-wise Modular Settings */}
+      {isEditorOpen && selectedPortal && (
+        <PortalEditorWindow
           selectedPortal={selectedPortal}
           formData={formData}
           saving={saving}
           isResetConfirmOpen={isResetConfirmOpen}
-          onBack={onCloseEditor}
+          onClose={onCloseEditor}
           onFieldChange={onFieldChange}
           onSettingChange={onSettingChange}
           onToggleVisibleAgent={onToggleVisibleAgent}
@@ -192,54 +240,6 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
           onOpenResetConfirm={onOpenResetConfirm}
           onCloseResetConfirm={onCloseResetConfirm}
           onConfirmReset={onConfirmReset}
-        />
-      ) : (
-        <CardDataList
-          items={filteredPortals}
-          renderCard={renderPortalCard}
-          renderListItem={renderPortalListItem}
-          enableViewModeToggle={true}
-          defaultViewMode="grid"
-          minCardWidth="340px"
-          keyExtractor={(p) => p.portal_code}
-          searchPlaceholder="Search portals by name, code, description..."
-          searchTerm={searchQuery}
-          onSearchChange={onSearchChange}
-          loading={loading}
-          onRefresh={onRefresh}
-          title="Portals"
-          subtitle="Manage customer, staff, and supplier web portal entrypoints and landing experiences."
-          filterSlot={
-            <div style={{ width: '160px' }}>
-              <Select
-                value={statusFilter}
-                onChange={(val) => setStatusFilter(val as any)}
-                options={[
-                  { value: 'ALL', label: 'All Statuses' },
-                  { value: 'ACTIVE', label: 'Active Only' },
-                  { value: 'DISABLED', label: 'Disabled Only' },
-                ]}
-                placeholder="Status"
-              />
-            </div>
-          }
-          actionSlot={
-            isPlatformAdmin ? (
-              <button
-                type="button"
-                className="ptl-btn ptl-btn-primary"
-                onClick={onOpenRegisterModal}
-              >
-                + Register Portal
-              </button>
-            ) : null
-          }
-          emptyTitle="No Portals Found"
-          emptyMessage={
-            searchQuery || statusFilter !== 'ALL'
-              ? 'No portals match the specified filters. Try resetting search.'
-              : 'No registered portals found for this tenant.'
-          }
         />
       )}
 
