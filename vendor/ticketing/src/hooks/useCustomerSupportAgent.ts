@@ -155,7 +155,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     });
   }, []);
 
-  // ─── 1. Load IndexedDB + Top 200 Tickets Sorted by updated_at ────────────────
+  // ─── 1. Load IndexedDB + Paginated Tickets (Limit: 100) Sorted by updated_at ─
   const fetchTickets = useCallback(
     async (pageToFetch = 1, append = false): Promise<CustomerTicketSummary[]> => {
       if (!append) {
@@ -165,7 +165,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       try {
         const result = await fetchCustomerTickets({
           page: pageToFetch,
-          limit: 200,
+          limit: 100,
           query: searchQuery.trim() || undefined,
           status: statusFilter !== 'ALL' ? statusFilter : undefined,
         });

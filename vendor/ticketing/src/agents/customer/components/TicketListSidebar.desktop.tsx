@@ -217,24 +217,26 @@ export const TicketListSidebarDesktop: React.FC<TicketListSidebarProps> = ({
               />
             ))}
             {hasMore && onLoadMore && (
-              <div style={{ padding: '10px 14px', textAlign: 'center', borderTop: '1px solid #f1f5f9' }}>
+              <div style={{ padding: '12px 14px', textAlign: 'center', borderTop: '1px solid #f1f5f9', backgroundColor: '#fcfdfd' }}>
                 <button
                   type="button"
                   onClick={onLoadMore}
                   disabled={loadingMore}
                   style={{
                     width: '100%',
-                    padding: '7px 12px',
+                    padding: '8px 12px',
                     borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                    backgroundColor: '#f8fafc',
+                    border: '1px solid #cbd5e1',
+                    backgroundColor: '#ffffff',
                     color: '#008069',
                     fontSize: '12px',
                     fontWeight: 600,
                     cursor: loadingMore ? 'wait' : 'pointer',
+                    boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+                    transition: 'all 0.2s cubic-bezier(0.25, 1, 0.5, 1)',
                   }}
                 >
-                  {loadingMore ? 'Loading more...' : 'Load More Tickets'}
+                  {loadingMore ? 'Loading more tickets...' : 'Load More Tickets'}
                 </button>
               </div>
             )}
