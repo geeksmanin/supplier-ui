@@ -13,8 +13,8 @@ import { RegisterPortalModal } from './RegisterPortalModal';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
-  { value: 'DASHBOARD', label: 'Portal Dashboard' },
   { value: 'AGENT', label: 'Direct Agent UI' },
+  { value: 'DASHBOARD', label: 'Portal Dashboard' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
 ];
 
@@ -35,6 +35,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
   onFieldChange,
   onRegisterFieldChange,
   onSettingChange,
+  onToggleVisibleAgent,
   onSaveAndCloseDrawer,
   onOpenResetConfirm,
   onCloseResetConfirm,
@@ -48,47 +49,81 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
     label: `${a.name} (${a.route})`,
   }));
 
+  const routeOptions = (selectedPortal?.available_routes || []).map((r) => ({
+    value: r.route,
+    label: `${r.label} (${r.route})`,
+  }));
+
   return (
     <div className="ptl-mobile-wrap">
       <MobileSearchBar
         value={searchQuery}
         onChange={onSearchChange}
-        placeholder="Search portals..."
+        placeholder="Search registered portals..."
       />
 
-      {portals.map((portal, index) => (
-        <button
-          key={portal.portal_code}
-          type="button"
-          className={`ptl-mobile-row ${index % 2 === 1 ? 'is-zebra' : ''}`}
-          onClick={() => onSelectPortal(portal.portal_code, true)}
-        >
-          <span className="ptl-serial-badge">{index + 1}</span>
-          <Portals3DIcon size={28} />
-          <div className="ptl-mobile-body">
-            <div className="ptl-portal-row-title">{portal.display_name}</div>
-            <div className="ptl-portal-row-meta">
-              {portal.landing_mode} · {portal.default_route}
+      <div className="ptl-mobile-cards-wrap">
+        {portals.map((portal, index) => (
+          <div
+            key={portal.portal_code}
+            id={`row-${portal.portal_code}`}
+            data-testid={`portal-card-mobile-${portal.portal_code}`}
+            className="ptl-portal-card"
+            onClick={() => onSelectPortal(portal.portal_code, true)}
+            role="button"
+            tabIndex={0}
+          >
+            <div className="ptl-portal-card-top">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
+                <span className="ptl-serial-badge">{index + 1}</span>
+                <div className="ptl-portal-card-icon-wrap" style={{ width: '40px', height: '40px' }}>
+                  {portal.logo_url ? (
+                    <img src={portal.logo_url} alt={portal.display_name} className="ptl-portal-card-logo" />
+                  ) : (
+                    <Portals3DIcon size={28} />
+                  )}
+                </div>
+              </div>
+              <div className="ptl-portal-card-badges">
+                <span className={`ptl-badge ${portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'}`}>
+                  {portal.is_enabled ? 'Active' : 'Off'}
+                </span>
+              </div>
+            </div>
+
+            <div className="ptl-portal-card-body">
+              <h4 className="ptl-portal-card-title">{portal.display_name}</h4>
+              <div className="ptl-portal-card-code">portal_code: {portal.portal_code}</div>
+              <div className="ptl-portal-card-meta-item">
+                <span className="ptl-meta-label">Landing:</span>
+                <span className="ptl-meta-value ptl-code-font">{portal.default_route}</span>
+              </div>
+            </div>
+
+            <div className="ptl-portal-card-action" style={{ textAlign: 'right' }}>
+              <span className="ptl-action-link">Configure Settings &rarr;</span>
             </div>
           </div>
-          <span className={`ptl-badge ${portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'}`}>
-            {portal.is_enabled ? 'Active' : 'Off'}
-          </span>
-        </button>
-      ))}
+        ))}
+      </div>
 
       {isPlatformAdmin && (
         <MobileFAB label="Register" onClick={onOpenRegisterModal} />
       )}
 
+      {/* Mobile Drawer Editor */}
       <MobileBottomBanner
         isOpen={mobileEditorOpen && Boolean(selectedPortal)}
         onClose={onCloseMobileEditor}
         title={selectedPortal?.display_name || 'Portal Settings'}
       >
         <div className="ptl-mobile-drawer">
+          {/* Card 1: Status */}
           <div className="ptl-toggle-row">
-            <span className="ptl-toggle-title">Enable Portal</span>
+            <div>
+              <span className="ptl-toggle-title">Portal Active Status</span>
+              <div className="ptl-toggle-desc">Enable or pause access to this portal</div>
+            </div>
             <input
               type="checkbox"
               checked={formData.is_enabled}
@@ -96,18 +131,31 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
             />
           </div>
 
+          {/* Card 2: Landing Mode & Route */}
           <div className="ptl-field">
             <label className="ptl-label">Landing Mode</label>
             <Select
               value={formData.landing_mode}
-              onChange={(val) => onFieldChange('landing_mode', (val as PortalLandingMode) || 'DASHBOARD')}
+              onChange={(val) => {
+                const mode = (val as PortalLandingMode) || 'AGENT';
+                onFieldChange('landing_mode', mode);
+                if (mode === 'AGENT') {
+                  const first = selectedPortal?.available_agents?.[0];
+                  if (first) {
+                    onFieldChange('default_agent_id', first.id);
+                    onFieldChange('default_route', first.route);
+                  }
+                } else if (mode === 'DASHBOARD' && selectedPortal?.available_routes?.[0]?.route) {
+                  onFieldChange('default_route', selectedPortal.available_routes[0].route);
+                }
+              }}
               options={LANDING_MODE_OPTIONS}
             />
           </div>
 
           {formData.landing_mode === 'AGENT' && (
             <div className="ptl-field">
-              <label className="ptl-label">Default Agent UI</label>
+              <label className="ptl-label">Default Support / Workflow Agent</label>
               <Select
                 value={formData.default_agent_id}
                 onChange={(agentId) => {
@@ -121,21 +169,64 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
             </div>
           )}
 
+          {routeOptions.length > 0 && (
+            <div className="ptl-field">
+              <label className="ptl-label">Quick Route Preset</label>
+              <Select
+                value={formData.default_route}
+                onChange={(route) => onFieldChange('default_route', String(route || '/'))}
+                options={routeOptions}
+              />
+            </div>
+          )}
+
           <div className="ptl-field">
-            <label className="ptl-label">Default Landing Route</label>
+            <label className="ptl-label">Default Landing Route URL</label>
             <input
-              className="ptl-input"
+              className="ptl-input ptl-code-font"
               value={formData.default_route}
               onChange={(e) => onFieldChange('default_route', e.target.value)}
+              placeholder="/agent/ticket"
             />
           </div>
 
+          {/* Card 3: Visible Agents */}
+          {selectedPortal?.available_agents && selectedPortal.available_agents.length > 0 && (
+            <div className="ptl-field">
+              <label className="ptl-label">Visible Agents</label>
+              <div className="ptl-checkbox-grid">
+                {selectedPortal.available_agents.map((agent) => (
+                  <label key={agent.id} className="ptl-checkbox-item">
+                    <input
+                      type="checkbox"
+                      checked={formData.visible_agents.includes(agent.id)}
+                      onChange={() => onToggleVisibleAgent(agent.id)}
+                    />
+                    <span>{agent.name}</span>
+                  </label>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Card 4: Branding */}
           <div className="ptl-field">
             <label className="ptl-label">Portal App Name</label>
             <input
               className="ptl-input"
               value={formData.app_name}
               onChange={(e) => onFieldChange('app_name', e.target.value)}
+              placeholder={selectedPortal?.display_name}
+            />
+          </div>
+
+          <div className="ptl-field">
+            <label className="ptl-label">Theme Accent Color</label>
+            <input
+              className="ptl-input"
+              value={formData.theme_color}
+              onChange={(e) => onFieldChange('theme_color', e.target.value)}
+              placeholder="#4f46e5"
             />
           </div>
 
@@ -152,31 +243,28 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
               </label>
             ))}
 
-          <div className="ptl-footer-actions">
-            <button type="button" className="ptl-btn ptl-btn-danger-outline" onClick={onOpenResetConfirm}>
+          <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+            <button
+              type="button"
+              className="ptl-btn ptl-btn-danger-outline"
+              style={{ flex: 1 }}
+              onClick={onOpenResetConfirm}
+              disabled={saving}
+            >
               Reset
             </button>
             <button
               type="button"
               className="ptl-btn ptl-btn-primary"
-              disabled={saving}
+              style={{ flex: 2 }}
               onClick={onSaveAndCloseDrawer}
+              disabled={saving}
             >
-              {saving ? 'Saving...' : 'Save'}
+              {saving ? 'Saving...' : 'Save Settings'}
             </button>
           </div>
         </div>
       </MobileBottomBanner>
-
-      <RegisterPortalModal
-        key={isRegisterModalOpen ? 'register-open-mobile' : 'register-closed-mobile'}
-        isOpen={isRegisterModalOpen}
-        saving={saving}
-        form={registerForm}
-        onFieldChange={onRegisterFieldChange}
-        onClose={onCloseRegisterModal}
-        onSubmit={onRegisterSubmit}
-      />
 
       <ConfirmModal
         isOpen={isResetConfirmOpen}
@@ -186,6 +274,16 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
         variant="danger"
         onConfirm={onConfirmReset}
         onCancel={onCloseResetConfirm}
+      />
+
+      <RegisterPortalModal
+        key={isRegisterModalOpen ? 'register-open' : 'register-closed'}
+        isOpen={isRegisterModalOpen}
+        saving={saving}
+        form={registerForm}
+        onFieldChange={onRegisterFieldChange}
+        onClose={onCloseRegisterModal}
+        onSubmit={onRegisterSubmit}
       />
     </div>
   );

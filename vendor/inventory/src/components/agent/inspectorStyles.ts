@@ -1,0 +1,125 @@
+import React from 'react';
+
+export const inspectorStyles = {
+  card: {
+    backgroundColor: 'var(--color-bg-primary)',
+    borderRadius: 12,
+    border: '1px solid var(--color-border)',
+    overflow: 'hidden',
+  } as React.CSSProperties,
+  cardHeader: {
+    padding: '12px 16px',
+    borderBottom: '1px solid var(--color-border-subtle)',
+    fontSize: 12,
+    fontWeight: 700,
+    color: 'var(--color-text-secondary)',
+    textTransform: 'uppercase' as const,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  } as React.CSSProperties,
+  cardHeaderTitle: {
+    padding: '12px 16px',
+    borderBottom: '1px solid var(--color-border-subtle)',
+    fontSize: 12,
+    fontWeight: 700,
+    color: 'var(--color-text-secondary)',
+    textTransform: 'uppercase' as const,
+  } as React.CSSProperties,
+  specRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    padding: '12px 16px',
+    borderBottom: '1px solid var(--color-border-subtle)',
+  } as React.CSSProperties,
+  specRowLast: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    padding: '12px 16px',
+  } as React.CSSProperties,
+  specLabel: {
+    fontSize: 13,
+    color: 'var(--color-text-secondary)',
+  } as React.CSSProperties,
+  specVal: {
+    fontSize: 13,
+    fontWeight: 600,
+    color: 'var(--color-text-primary)',
+  } as React.CSSProperties,
+  specValBold: {
+    fontSize: 13,
+    fontWeight: 700,
+    color: 'var(--color-text-primary)',
+  } as React.CSSProperties,
+  skuWrapper: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+  } as React.CSSProperties,
+  assignedCount: {
+    fontSize: 11,
+    fontWeight: 600,
+    color: 'var(--color-primary, #008069)',
+  } as React.CSSProperties,
+  emptySlotNotice: {
+    padding: '16px',
+    textAlign: 'center' as const,
+    color: 'var(--color-text-secondary)',
+    fontSize: 13,
+  } as React.CSSProperties,
+  slotRow: {
+    padding: '12px 16px',
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: 4,
+  } as React.CSSProperties,
+  slotRowBorder: {
+    padding: '12px 16px',
+    borderBottom: '1px solid var(--color-border-subtle)',
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: 4,
+  } as React.CSSProperties,
+  slotRowHeader: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  } as React.CSSProperties,
+  slotBadgesGroup: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap' as const,
+    marginTop: 2,
+  } as React.CSSProperties,
+  slotBadge: {
+    fontSize: 10,
+    fontWeight: 700,
+    padding: '2px 6px',
+    borderRadius: 4,
+    backgroundColor: 'var(--color-primary-light, #EFF6FF)',
+    color: 'var(--color-primary, #2563EB)',
+  } as React.CSSProperties,
+  defaultInwardBadge: {
+    fontSize: 10,
+    fontWeight: 700,
+    padding: '2px 6px',
+    borderRadius: 4,
+    backgroundColor: 'var(--color-warning-light, #FEF3C7)',
+    color: 'var(--color-warning-dark, #B45309)',
+  } as React.CSSProperties,
+  a3plBadge: {
+    fontSize: 10,
+    fontWeight: 700,
+    padding: '2px 6px',
+    borderRadius: 4,
+    backgroundColor: 'var(--color-success-light, #F0FDF4)',
+    color: 'var(--color-success-dark, #15803D)',
+  } as React.CSSProperties,
+  stockSummary: {
+    fontSize: 11,
+    color: 'var(--color-text-secondary)',
+    marginLeft: 'auto',
+  } as React.CSSProperties,
+};
+

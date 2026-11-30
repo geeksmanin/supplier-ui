@@ -1,0 +1,24 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": false,
+    "baseUrl": ".",
+    "paths": {
+      "@geeksman/core-ui": ["../../../core-ui/src"],
+      "@geeksman/core-ui/*": ["../../../core-ui/src/*"],
+      "@geeksman/tenant": ["../../../tenant-ui/packages/tenant/src"],
+      "@geeksman/tenant/*": ["../../../tenant-ui/packages/tenant/src/*"],
+      "@geeksman/notification": ["../../../notification-ui/packages/notification/src"],
+      "@geeksman/notification/*": ["../../../notification-ui/packages/notification/src/*"],
+      "@geeksman/samwad": ["../../../samwad-ui/src"],
+      "@geeksman/samwad/*": ["../../../samwad-ui/src/*"]
+    }
+  },
+  "include": ["src"]
+}

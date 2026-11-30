@@ -1,0 +1,14 @@
+{
+  "name": "@geeksman/purchase",
+  "version": "1.0.0",
+  "private": true,
+  "main": "src/index.ts",
+  "dependencies": {
+    "@geeksman/contacts": "file:../contacts-ui",
+    "@geeksman/catalogue": "file:../catalogue-ui/packages/catalogue",
+    "@geeksman/core-ui": "file:../core-ui",
+    "@geeksman/inventory": "file:../inventory-ui",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  }
+}

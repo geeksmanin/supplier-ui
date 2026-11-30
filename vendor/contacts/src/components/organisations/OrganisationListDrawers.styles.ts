@@ -1,0 +1,197 @@
+import React from 'react';
+
+export const drawerStyles = {
+  drawerContentMaxWidth600: {
+    maxWidth: '600px',
+  } as React.CSSProperties,
+  drawerContentMaxWidth520: {
+    maxWidth: '520px',
+  } as React.CSSProperties,
+  formGroupSpan2: {
+    gridColumn: 'span 2',
+  } as React.CSSProperties,
+  formGroupFlex1: {
+    flex: 1,
+  } as React.CSSProperties,
+  checkboxListCol: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+    marginTop: '1rem',
+  } as React.CSSProperties,
+  checkboxLabel: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '0.5rem',
+    fontSize: '0.85rem',
+  } as React.CSSProperties,
+  sectionDividerTop: {
+    marginTop: '1.5rem',
+    borderTop: '1px solid #f1f5f9',
+    paddingTop: '1.5rem',
+  } as React.CSSProperties,
+  readOnlyInput: {
+    backgroundColor: '#f1f5f9',
+  } as React.CSSProperties,
+  colGap1: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1rem',
+  } as React.CSSProperties,
+  colGap05: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.5rem',
+  } as React.CSSProperties,
+  colGap06Mb15: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.6rem',
+    marginBottom: '1.5rem',
+  } as React.CSSProperties,
+  flexGap1: {
+    display: 'flex',
+    gap: '1rem',
+  } as React.CSSProperties,
+  successBadge: {
+    fontSize: '0.75rem',
+    color: '#10b981',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '4px',
+  } as React.CSSProperties,
+  profileHeaderBox: {
+    textAlign: 'center',
+    paddingBottom: '1rem',
+    borderBottom: '1px solid #f1f5f9',
+    marginBottom: '1.25rem',
+  } as React.CSSProperties,
+  avatarCircle: {
+    width: '64px',
+    height: '64px',
+    borderRadius: '50%',
+    backgroundColor: '#e0e7ff',
+    color: '#4f46e5',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    fontSize: '1.5rem',
+    fontWeight: 800,
+    margin: '0 auto 1rem auto',
+  } as React.CSSProperties,
+  profileTitle: {
+    margin: 0,
+    color: '#0f172a',
+  } as React.CSSProperties,
+  profileSubtitle: {
+    fontSize: '0.85rem',
+    color: '#64748b',
+  } as React.CSSProperties,
+  brandSubtitle: {
+    fontSize: '0.85rem',
+    color: '#4f46e5',
+    fontWeight: 700,
+  } as React.CSSProperties,
+  sidebarValueBold: {
+    fontWeight: 700,
+  } as React.CSSProperties,
+  sidebarValueGreen: {
+    color: '#10b981',
+  } as React.CSSProperties,
+  sidebarValueRed: {
+    color: '#ef4444',
+  } as React.CSSProperties,
+  subBorderBox: {
+    paddingBottom: '1rem',
+    borderBottom: '1px solid #f1f5f9',
+    marginBottom: '1rem',
+  } as React.CSSProperties,
+  remarkBox: {
+    fontSize: '0.85rem',
+    color: '#475569',
+    backgroundColor: '#f8fafc',
+    padding: '0.75rem',
+    borderRadius: '8px',
+    border: '1px solid #e2e8f0',
+  } as React.CSSProperties,
+  modalOverlay: {
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    zIndex: 9999,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backdropFilter: 'blur(2px)',
+  } as React.CSSProperties,
+  modalContent: {
+    backgroundColor: '#ffffff',
+    borderRadius: '12px',
+    width: '90%',
+    maxWidth: '480px',
+    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)',
+    overflow: 'hidden',
+    display: 'flex',
+    flexDirection: 'column',
+    maxHeight: '85vh',
+  } as React.CSSProperties,
+  modalHeader: {
+    padding: '1.5rem',
+    borderBottom: '1px solid #f3f4f6',
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: '#ffffff',
+  } as React.CSSProperties,
+  modalTitle: {
+    margin: 0,
+    fontSize: '1.125rem',
+    fontWeight: 700,
+    color: '#1f2937',
+  } as React.CSSProperties,
+  modalSubtitle: {
+    fontSize: '0.8rem',
+    color: '#6b7280',
+  } as React.CSSProperties,
+  closeBtn: {
+    background: 'none',
+    border: 'none',
+    fontSize: '1.5rem',
+    cursor: 'pointer',
+  } as React.CSSProperties,
+  modalBody: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '1.25rem',
+    padding: '1.5rem',
+    flex: 1,
+    overflowY: 'auto',
+  } as React.CSSProperties,
+  fieldLabel: {
+    display: 'block',
+    fontSize: '0.875rem',
+    fontWeight: 600,
+    color: '#334155',
+    marginBottom: '0.375rem',
+  } as React.CSSProperties,
+  validatingText: {
+    display: 'block',
+    color: '#f59e0b',
+    fontSize: '0.75rem',
+  } as React.CSSProperties,
+  errorText: {
+    display: 'block',
+    color: '#ef4444',
+    fontSize: '0.75rem',
+  } as React.CSSProperties,
+  modalFooter: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '0.75rem',
+    borderTop: '1px solid #e2e8f0',
+    paddingTop: '1.25rem',
+  } as React.CSSProperties,
+};
