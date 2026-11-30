@@ -307,10 +307,11 @@ export async function provisionStaffActor(
       .filter((p: any) => {
         if (!p?.id) return false;
         if (!wanted || wanted.length === 0) return true;
+        const key = String(p.key || '');
         const name = String(p.name || p.key || p.code || p.id);
-        return wanted.includes(name) || wanted.includes(String(p.id));
+        return wanted.includes(key) || wanted.includes(name) || wanted.includes(String(p.id));
       })
-      .slice(0, 25)
+      .slice(0, wanted && wanted.length > 0 ? 100 : 25)
       .map((p: any) => ({ permission_id: String(p.id), scope: 'all' }));
   }
 
