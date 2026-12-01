@@ -158,9 +158,10 @@ export function usePortalManagementPage(): PortalManagementViewProps {
       if (openEditor) {
         setIsEditorOpen(true);
         setMobileEditorOpen(true);
+        navigate(`/settings/portals/${code}`);
       }
     },
-    [portals]
+    [portals, navigate]
   );
 
   const handleFieldChange = useCallback(
@@ -289,10 +290,14 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     isEditorOpen,
     onSearchChange: setSearchQuery,
     onSelectPortal: handleSelectPortal,
-    onCloseEditor: () => setIsEditorOpen(false),
+    onCloseEditor: () => {
+      setIsEditorOpen(false);
+      navigate('/settings/portals');
+    },
     onCloseMobileEditor: () => {
       setMobileEditorOpen(false);
       setIsEditorOpen(false);
+      navigate('/settings/portals');
     },
     onRefresh: () => void loadPortals(),
     onFieldChange: handleFieldChange,
