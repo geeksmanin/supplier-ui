@@ -1,0 +1,127 @@
+import React from 'react';
+import { Ticket as TicketIcon } from 'lucide-react';
+import { WhatsAppDataList, formatWhatsAppTime } from '@geeksman/core-ui';
+import { TicketThreadItem, TicketScopeFilter } from '../hooks/useTicketThreads';
+import { StaffTicketInboxTabViewProps } from '../hooks/useStaffTicketInboxTab';
+
+const getStatusBadgeConfig = (status: string, priority: string) => {
+  if (priority === 'urgent') {
+    return { label: '⚡ Urgent', color: '#DC2626', bg: '#FEE2E2' };
+  }
+  switch (status) {
+    case 'open':
+      return { label: 'Open', color: '#B45309', bg: '#FEF3C7' };
+    case 'in_progress':
+      return { label: 'In Progress', color: '#1D4ED8', bg: '#EFF6FF' };
+    case 'transferred':
+      return { label: 'Transferred', color: '#7E22CE', bg: '#F3E8FF' };
+    case 'resolved':
+    case 'closed':
+      return { label: 'Resolved', color: '#15803D', bg: '#DCFCE7' };
+    default:
+      return { label: status, color: '#475569', bg: '#F1F5F9' };
+  }
+};
+
+const getPriorityBadgeConfig = (priority: string) => {
+  if (priority === 'urgent') {
+    return { label: '🔥 Urgent', color: '#991B1B', bg: '#FEE2E2' };
+  }
+  if (priority === 'high') {
+    return { label: '⚡ High', color: '#C2410C', bg: '#FFEDD5' };
+  }
+  return undefined;
+};
+
+const getAvatarBg = (thread: TicketThreadItem) => {
+  if (thread.priority === 'urgent') return '#FEE2E2';
+  if (thread.title.toLowerCase().includes('order') || thread.ticket_number.toLowerCase().includes('ord')) {
+    return '#E0F2FE';
+  }
+  return '#DCFCE7';
+};
+
+const getAvatarText = (thread: TicketThreadItem) => {
+  if (thread.caller_name) {
+    const parts = thread.caller_name.trim().split(' ');
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return thread.caller_name.slice(0, 2).toUpperCase();
+  }
+  return (thread.ticket_number || 'TC').slice(0, 2).toUpperCase();
+};
+
+const FILTER_PILLS = [
+  { key: 'open', label: 'Open' },
+  { key: 'unassigned', label: 'Unassigned' },
+  { key: 'assigned_to_me', label: 'My Tickets' },
+  { key: 'urgent', label: 'Urgent' },
+  { key: 'resolved', label: 'Resolved' },
+  { key: 'all', label: 'All' },
+];
+
+export const StaffTicketInboxTabMobile: React.FC<StaffTicketInboxTabViewProps> = ({
+  threads,
+  loading,
+  loadingMore,
+  hasMore,
+  totalCount,
+  activeFilter,
+  setActiveFilter,
+  search,
+  setSearch,
+  loadMore,
+  refreshThreads,
+  handleOpenChatForThread,
+}) => (
+  <div
+    style={{
+      display: 'flex',
+      flexDirection: 'column',
+      height: '100%',
+      width: '100%',
+      backgroundColor: '#FFFFFF',
+      overflow: 'hidden',
+    }}
+  >
+    <WhatsAppDataList<TicketThreadItem>
+      items={threads}
+      isMobile={true}
+      isLoading={loading}
+      isLoadingMore={loadingMore}
+      hasMore={hasMore}
+      onLoadMore={loadMore}
+      totalCount={totalCount}
+      onRefresh={refreshThreads}
+      searchPlaceholder="Search support tickets..."
+      searchQuery={search}
+      onSearchChange={setSearch}
+      filterPills={FILTER_PILLS}
+      activeFilter={activeFilter}
+      onFilterChange={(k) => setActiveFilter(k as TicketScopeFilter)}
+      renderItem={(thread) => ({
+        id: thread.id,
+        title: thread.title || `Support #${thread.ticket_number}`,
+        subtitle: thread.last_message_snippet || thread.description || 'Customer support inquiry in progress...',
+        timestamp: formatWhatsAppTime(thread.last_message_at),
+        avatarText: getAvatarText(thread),
+        avatarBg: getAvatarBg(thread),
+        statusBadge: getStatusBadgeConfig(thread.status, thread.priority),
+        priorityBadge: getPriorityBadgeConfig(thread.priority),
+        metadataLine: (
+          <span>
+            <strong style={{ color: '#2563EB' }}>
+              {thread.ticket_number && thread.ticket_number !== 'Support' ? `#${thread.ticket_number}` : 'Ticket'}
+            </strong>
+            {thread.caller_name ? ` • ${thread.caller_name}` : ''}
+            {thread.assigned_staff_name ? ` • 👤 ${thread.assigned_staff_name}` : ' • 👤 Unassigned'}
+          </span>
+        ),
+        raw: thread,
+      })}
+      onItemClick={(thread) => handleOpenChatForThread(thread)}
+      emptyIcon={<TicketIcon size={40} color="#94A3B8" />}
+      emptyTitle="No support tickets found"
+      emptySubtitle={search ? `No tickets matching "${search}"` : 'All helpdesk queues are clear!'}
+    />
+  </div>
+);

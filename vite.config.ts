@@ -21,7 +21,14 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@geeksman/core-ui': resolvePkg(isDev, './vendor/core-ui/src', '../core-ui/src'),
         '@geeksman/notification': resolvePkg(isDev, './vendor/notification-ui/packages/notification/src', '../notification-ui/packages/notification/src'),
-        '@geeksman/tenant': resolvePkg(isDev, './vendor/tenant/src/portal-settings.ts', '../tenant-ui/packages/tenant/src/portal-settings.ts'),
+        '@geeksman/comments': resolvePkg(isDev, './vendor/comments/src', '../comments-ui/packages/comments/src'),
+        '@geeksman/catalogue': resolvePkg(isDev, './vendor/catalogue/src', '../catalogue-ui/packages/catalogue/src'),
+        '@geeksman/sales': resolvePkg(isDev, './vendor/sales/src', '../sales-ui/src'),
+        '@geeksman/ticketing': resolvePkg(isDev, './vendor/ticketing/src', '../ticketing-ui/packages/ticketing/src'),
+        '@geeksman/contacts': resolvePkg(isDev, './vendor/contacts/src', '../contacts-ui/src'),
+        '@geeksman/inventory': resolvePkg(isDev, './vendor/inventory/src', '../inventory-ui/src'),
+        '@geeksman/tenant': resolvePkg(isDev, './vendor/tenant/src', '../tenant-ui/packages/tenant/src/index.ts'),
+        '@geeksman/purchase': resolvePkg(isDev, './vendor/purchase/src', '../purchase-ui/src'),
       },
     },
     server: {
