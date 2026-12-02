@@ -21,16 +21,13 @@ export const WhatsAppMultiPhotoGrid: React.FC<WhatsAppMultiPhotoGridProps> = ({
   const count = photos.length;
 
   return (
-    <div style={{ marginTop: 2, marginBottom: 2 }}>
-      {/* Grid container: 2 columns if 2 items, or 3 columns for 3+ items (clean native WhatsApp layout) */}
+    <div style={{ marginTop: 4, marginBottom: 4 }}>
+      {/* Stock-Card inspired compact thumbnail strip */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: count === 2 ? 'repeat(2, 1fr)' : count >= 3 ? 'repeat(3, 1fr)' : '1fr',
-          gap: 3,
-          maxHeight: 280,
-          overflow: 'hidden',
-          borderRadius: 6,
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: 8,
         }}
       >
         {photos.slice(0, 6).map((photoUrl, idx) => {
@@ -41,11 +38,14 @@ export const WhatsAppMultiPhotoGrid: React.FC<WhatsAppMultiPhotoGridProps> = ({
               key={idx}
               style={{
                 position: 'relative',
-                aspectRatio: '1',
-                borderRadius: 4,
+                width: 60,
+                height: 60,
+                borderRadius: 8,
                 overflow: 'hidden',
                 cursor: 'pointer',
+                border: '1px solid #e2e8f0',
                 backgroundColor: 'rgba(0, 0, 0, 0.05)',
+                flexShrink: 0,
               }}
               onClick={() => onPhotoClick?.(resolved, idx)}
               title={`View photo ${idx + 1} of ${count}`}

@@ -5,9 +5,9 @@ import {
   PhotoProofBar,
   CameraCaptureModal,
   ImageLightboxModal,
-  Support3DIcon,
   Select,
 } from '@geeksman/core-ui';
+import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketOperationCardViewProps } from './TicketOperationCard.types';
 import { CustomerOrderPicker } from './pickers/CustomerOrderPicker';
@@ -77,7 +77,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
       <OperationCardShell
         title="Raise Support Ticket"
         subtitle="Submit your issue and our dedicated support coordinators will assist you"
-        icon={<Support3DIcon size={22} />}
+        icon={<ModernTicketIcon size={22} />}
         statusBadge={
           <span
             style={{

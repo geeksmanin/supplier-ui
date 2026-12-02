@@ -184,7 +184,10 @@ export const mapContactDetailsToFormData = (c: any, role: string): ContactFormDa
     number: doc.number || '',
     notes: doc.notes || ''
   })),
-  linked_organisations: c.organisation_contacts || c.linked_organisations || [],
+  linked_organisations: (c.organisation_contacts || c.linked_organisations || []).map((oc: any) => ({
+    ...oc,
+    organisation_name: oc.organisation_name || oc.organisation?.name || ''
+  })),
   bank_accounts: c.bank_accounts || [],
   credit_limit: c.credit_limit ?? c.customer_profile?.credit_limit ?? 5000,
   payment_terms: c.payment_terms || c.customer_profile?.payment_terms || c.supplier_profile?.payment_terms || 'NET30',

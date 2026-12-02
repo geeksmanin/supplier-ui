@@ -3,6 +3,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  AlertCircle,
   Smile,
   CornerUpLeft,
   RotateCcw,
@@ -87,8 +88,41 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageProps> = (pro
     switch (status) {
       case 'pending':
         return <Clock size={13} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
+      case 'failed':
+      case 'error':
+        return (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#dc2626',
+              fontSize: '0.65rem',
+              fontWeight: 600,
+              marginLeft: '4px',
+            }}
+            title="Error saving message"
+          >
+            <AlertCircle size={12} /> Error
+          </span>
+        );
       case 'sent':
-        return <Check size={14} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
+        return (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#16a34a',
+              fontSize: '0.65rem',
+              fontWeight: 600,
+              marginLeft: '4px',
+            }}
+            title="Saved"
+          >
+            <Check size={12} /> Saved
+          </span>
+        );
       case 'delivered':
         return <CheckCheck size={15} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
       case 'read':

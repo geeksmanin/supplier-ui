@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { apiClient, registerNotificationConsumer } from '@geeksman/core-ui';
+import { apiClient } from '@geeksman/core-ui';
 import { AgentStockSettings } from './useInventoryAgent';
 
 // In-memory module-level cache for AgentStockSettings per branch (AGENTS.md Rule 15)
@@ -66,16 +66,17 @@ export function useAgentStockSetting(branchCode?: string) {
     fetchSettings();
   }, [fetchSettings]);
 
-  // Silent sync event listener via centralized core-ui notification consumer
+  // Silent sync event listener: listens for 'notification_received' events from NotificationContext
   useEffect(() => {
-    const handleNotification = (notif: any) => {
+    const handleNotification = (event: any) => {
+      const notif = event?.detail;
       if (!notif) return;
 
       let meta: any = notif.metadata;
       if (typeof meta === 'string') {
         try {
           meta = JSON.parse(meta);
-        } catch { }
+        } catch {}
       }
 
       const isSilentSync =
@@ -109,7 +110,10 @@ export function useAgentStockSetting(branchCode?: string) {
     };
 
     if (typeof window !== 'undefined') {
-      return registerNotificationConsumer('*', handleNotification);
+      window.addEventListener('notification_received', handleNotification);
+      return () => {
+        window.removeEventListener('notification_received', handleNotification);
+      };
     }
   }, [effectiveBranch, fetchSettings]);
 

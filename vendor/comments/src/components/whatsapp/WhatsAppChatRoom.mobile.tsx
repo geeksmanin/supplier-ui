@@ -28,7 +28,7 @@ import { WhatsAppFormattingToolbar, applyFormattingToEditor, insertEmojiToEditor
 import { focusEditorAndPlaceCaretAtEnd } from '../../utils/editorFocusUtils';
 import { WhatsAppRichInput } from './WhatsAppRichInput';
 import { styles } from './WhatsAppChatRoom.mobile.styles';
-import { CameraCaptureModal } from '@geeksman/core-ui';
+import { CameraCaptureModal, ImageLightboxModal } from '@geeksman/core-ui';
 import { WhatsAppGroupInfoMobile } from './WhatsAppGroupInfo.mobile';
 import { WhatsAppOrderInfoMobile } from './WhatsAppOrderInfo.mobile';
 import { WhatsAppTicketTransferModalMobile } from './WhatsAppTicketTransferModal.mobile';
@@ -1052,9 +1052,19 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
         onSelectOption={handleSelectAttachment}
       />
 
+      {/* 4b. Posted Photo Viewer (same as Stock Cards) */}
+      <ImageLightboxModal
+        isOpen={lightboxState.isOpen && !lightboxState.isComposing}
+        src={lightboxState.url}
+        alt={lightboxState.caption || 'Photo'}
+        images={lightboxState.images?.map((i) => i.url)}
+        initialIndex={lightboxState.initialIndex ?? 0}
+        onClose={handleCloseLightbox}
+      />
+
       {/* 5. Image Lightbox / Composer */}
       <WhatsAppImageLightbox
-        isOpen={lightboxState.isOpen}
+        isOpen={lightboxState.isOpen && lightboxState.isComposing}
         imageUrl={lightboxState.url}
         caption={lightboxState.caption}
         isComposing={lightboxState.isComposing}
