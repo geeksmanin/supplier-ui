@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { Send, CheckCheck, CheckCircle2, Clock, ArrowLeft, Info } from 'lucide-react';
-import { ImageLightboxModal } from '@geeksman/core-ui';
+import {
+  Send,
+  CheckCheck,
+  CheckCircle2,
+  Clock,
+  Info,
+} from 'lucide-react';
+import { ImageLightboxModal, VerifiedBlueTick } from '@geeksman/core-ui';
 import { TicketChatRoomViewProps } from './TicketChatRoom.types';
 import { TicketDetailsDrawer } from './TicketDetailsDrawer';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketCategoryIcon } from '../../../components/icons/TicketCategory3DIcon';
+import { TicketChatHeaderDesktop } from './TicketChatHeader.desktop';
 
 export const TicketChatRoomDesktop: React.FC<TicketChatRoomViewProps> = ({
   ticket,
@@ -17,6 +24,10 @@ export const TicketChatRoomDesktop: React.FC<TicketChatRoomViewProps> = ({
   onResolveTicket,
   onCreateFollowUp,
   onBack,
+  onToggleSidebar,
+  isSidebarCollapsed,
+  onRefresh,
+  hideHeader,
 }) => {
   const [zoomUrl, setZoomUrl] = useState<string | null>(null);
   const [isDetailsOpen, setIsDetailsOpen] = useState<boolean>(false);
@@ -53,150 +64,19 @@ export const TicketChatRoomDesktop: React.FC<TicketChatRoomViewProps> = ({
       }}
     >
       {/* 1. Header Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 18px',
-          backgroundColor: '#008069',
-          color: '#ffffff',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-          zIndex: 10,
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#ffffff',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                padding: '4px',
-              }}
-            >
-              <ArrowLeft size={18} />
-            </button>
-          )}
-
-          {/* Clickable Header Info Block (User feedback: clicking description displays all ticket info) */}
-          <div
-            onClick={() => setIsDetailsOpen(true)}
-            title="Click to view all ticket information"
-            style={{
-              minWidth: 0,
-              cursor: 'pointer',
-              padding: '2px 6px',
-              borderRadius: '8px',
-              transition: 'background-color 0.15s ease',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <span style={{ fontSize: '15px', fontWeight: 700, whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                {catMeta.icon}
-                <span>{ticket.subject || 'Support Ticket'}</span>
-              </span>
-              <span
-                style={{
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  padding: '2px 8px',
-                  borderRadius: '10px',
-                  backgroundColor: isResolved ? '#dcfce7' : '#fef3c7',
-                  color: isResolved ? '#15803d' : '#b45309',
-                }}
-              >
-                {ticket.status}
-              </span>
-              {ticket.priority === 'URGENT' && (
-                <span
-                  style={{
-                    fontSize: '10px',
-                    fontWeight: 700,
-                    padding: '1px 6px',
-                    borderRadius: '6px',
-                    backgroundColor: '#fee2e2',
-                    color: '#dc2626',
-                  }}
-                >
-                  ⚡ Urgent
-                </span>
-              )}
-            </div>
-            <div
-              style={{
-                fontSize: '12px',
-                color: '#bbf7d0',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                maxWidth: '480px',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-              }}
-            >
-              <span>{catMeta.label}</span>
-              {ticket.reference_name && <span>· Ref: {ticket.reference_name}</span>}
-              <span style={{ opacity: 0.85 }}>· Click to view all information ℹ️</span>
-            </div>
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <button
-            type="button"
-            onClick={() => setIsDetailsOpen(true)}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '6px 12px',
-              borderRadius: '18px',
-              backgroundColor: 'rgba(255, 255, 255, 0.2)',
-              color: '#ffffff',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'background-color 0.15s ease',
-            }}
-          >
-            <Info size={15} />
-            <span>Details</span>
-          </button>
-
-          {!isResolved && (
-            <button
-              type="button"
-              onClick={() => onResolveTicket(ticket.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                borderRadius: '18px',
-                backgroundColor: '#ffffff',
-                color: '#008069',
-                border: 'none',
-                fontSize: '12px',
-                fontWeight: 700,
-                cursor: 'pointer',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-              }}
-            >
-              <CheckCircle2 size={15} />
-              <span>Mark Resolved</span>
-            </button>
-          )}
-        </div>
-      </div>
+      {!hideHeader && (
+        <TicketChatHeaderDesktop
+          ticket={ticket}
+          isResolved={isResolved}
+          catMeta={catMeta}
+          onBack={onBack}
+          onToggleSidebar={onToggleSidebar}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onRefresh={onRefresh}
+          onResolveTicket={onResolveTicket}
+          setIsDetailsOpen={setIsDetailsOpen}
+        />
+      )}
 
       {/* 2. Message History Stream */}
       <div

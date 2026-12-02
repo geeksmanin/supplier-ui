@@ -1,25 +1,26 @@
 import React, { useState, useEffect } from 'react';
-import { useIsMobile, apiClient, useToast, useRefreshOnVisible, Button, ConfirmModal, Select } from '@geeksman/core-ui';
+import { useToast, useRefreshOnVisible, Button, ConfirmModal, Select } from '@geeksman/core-ui';
+import { useAttributes, AttributeItem } from './useAttributes';
+import { AttributeValuesDrawer } from './AttributeValuesDrawer';
+import { AttributeFormModal } from './AttributeFormModal';
 
-export interface AttributeItem {
-  id: string | number;
-  name: string;
-  description?: string;
-  parent_attribute_id?: string | null;
-  values?: Array<{
-    id: string | number;
-    value: string;
-    parent_value_id?: string | null;
-  }>;
-}
+export type { AttributeItem };
 
 export const AttributeList: React.FC = () => {
   const { showToast } = useToast();
-  const isMobile = useIsMobile();
+  const {
+    attributes,
+    loading,
+    fetchAttributes,
+    fetchAttributeValues,
+    saveAttribute,
+    deleteAttribute,
+    addAttributeValues,
+    deleteAttributeValue,
+  } = useAttributes();
 
-  const [attributes, setAttributes] = useState<AttributeItem[]>([]);
-  const [loading, setLoading] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedAttrForValues, setSelectedAttrForValues] = useState<AttributeItem | null>(null);
 
   // Create / Edit modal state
   const [showAttrModal, setShowAttrModal] = useState(false);
@@ -36,23 +37,9 @@ export const AttributeList: React.FC = () => {
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [attributeToDelete, setAttributeToDelete] = useState<string | number | null>(null);
 
-  const fetchAttributes = async () => {
-    setLoading(true);
-    try {
-      const res = await apiClient.get('/catalogue/attributes', { params: { limit: 100 } });
-      if (res.data && res.data.data) {
-        setAttributes(res.data.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch attributes', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
   useEffect(() => {
     fetchAttributes();
-  }, []);
+  }, [fetchAttributes]);
 
   useRefreshOnVisible(() => {
     fetchAttributes();
@@ -68,24 +55,14 @@ export const AttributeList: React.FC = () => {
       .map((v) => v.trim())
       .filter((v) => v.length > 0);
 
-    try {
-      if (editingAttrId) {
-        await apiClient.put(`/catalogue/attributes/${editingAttrId}`, {
-          name: newAttrName,
-          description: newAttrDesc,
-          parent_attribute_id: newParentAttrId || null,
-        });
-        showToast('Attribute updated successfully', 'success');
-      } else {
-        await apiClient.post('/catalogue/attributes', {
-          name: newAttrName,
-          description: newAttrDesc,
-          parent_attribute_id: newParentAttrId || null,
-          parent_value_id: newParentValId || null,
-          values: valuesArray,
-        });
-        showToast('Attribute created successfully', 'success');
-      }
+    const ok = await saveAttribute(editingAttrId, {
+      name: newAttrName,
+      description: newAttrDesc,
+      parent_attribute_id: newParentAttrId || null,
+      parent_value_id: newParentValId || null,
+      values: valuesArray,
+    });
+    if (ok) {
       setShowAttrModal(false);
       setEditingAttrId(null);
       setNewAttrName('');
@@ -93,59 +70,22 @@ export const AttributeList: React.FC = () => {
       setNewParentAttrId('');
       setNewParentValId('');
       setNewAttrValues('');
-      fetchAttributes();
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to save attribute', 'error');
     }
   };
 
   const confirmDeleteAttribute = async () => {
     if (attributeToDelete === null) return;
-    try {
-      await apiClient.delete(`/catalogue/attributes/${attributeToDelete}`);
-      showToast('Attribute deleted successfully', 'success');
-      fetchAttributes();
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to delete attribute', 'error');
-    } finally {
-      setDeleteModalOpen(false);
-      setAttributeToDelete(null);
-    }
+    await deleteAttribute(attributeToDelete);
+    setDeleteModalOpen(false);
+    setAttributeToDelete(null);
   };
 
   const handleCreateValue = async (attributeId: string | number, value: string) => {
     if (!value.trim()) return;
     const parentValId = newValueParentMap[attributeId] || null;
-    const items = value
-      .split(',')
-      .map(v => v.trim())
-      .filter(v => v.length > 0);
-
-    if (items.length === 0) return;
-
-    try {
-      for (const item of items) {
-        await apiClient.post('/catalogue/attributes/values', {
-          attribute_id: String(attributeId),
-          value: item,
-          parent_value_id: parentValId || null,
-        });
-      }
-      showToast(items.length > 1 ? `${items.length} values added successfully` : 'Attribute value added', 'success');
-      setNewValueInput(prev => ({ ...prev, [attributeId]: '' }));
-      fetchAttributes();
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to add value', 'error');
-    }
-  };
-
-  const handleDeleteValue = async (id: string | number) => {
-    try {
-      await apiClient.delete(`/catalogue/attributes/values/${id}`);
-      showToast('Value deleted', 'success');
-      fetchAttributes();
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to delete value', 'error');
+    const ok = await addAttributeValues(attributeId, value, parentValId);
+    if (ok) {
+      setNewValueInput((prev) => ({ ...prev, [attributeId]: '' }));
     }
   };
 
@@ -155,7 +95,7 @@ export const AttributeList: React.FC = () => {
   );
 
   return (
-    <div style={{ padding: isMobile ? '1rem' : '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+    <div style={{ padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
       {/* Header bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem', flexWrap: 'wrap' }}>
         <div style={{ position: 'relative', flex: 1, minWidth: '240px', maxWidth: '400px' }}>
@@ -201,10 +141,16 @@ export const AttributeList: React.FC = () => {
         </Button>
       </div>
 
-      {loading && <div style={{ color: '#64748b', fontSize: '0.9rem', textAlign: 'center', padding: '2rem' }}>Loading attributes...</div>}
+      {loading && (
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
+          {[1, 2, 3].map((n) => (
+            <div key={n} style={{ height: '140px', backgroundColor: '#f1f5f9', borderRadius: '12px' }} />
+          ))}
+        </div>
+      )}
 
       {/* Grid of Attribute Cards */}
-      <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(360px, 1fr))', gap: '1.25rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
         {filteredAttributes.map((attr) => {
           const parentAttr = attr.parent_attribute_id
             ? attributes.find(a => String(a.id) === String(attr.parent_attribute_id))
@@ -287,61 +233,26 @@ export const AttributeList: React.FC = () => {
                 </div>
               </div>
 
-              {/* Values Pill Chips */}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.4rem' }}>
-                {(attr.values || []).map((val) => {
-                  const parentVal = (parentAttr && val.parent_value_id)
-                    ? parentAttr.values?.find(pv => String(pv.id) === String(val.parent_value_id))
-                    : null;
-
-                  return (
-                    <span
-                      key={val.id}
-                      style={{
-                        fontSize: '0.78rem',
-                        padding: '0.25rem 0.6rem',
-                        backgroundColor: '#f1f5f9',
-                        border: '1px solid #e2e8f0',
-                        borderRadius: '6px',
-                        color: '#334155',
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        gap: '0.35rem',
-                      }}
-                    >
-                      {parentVal && (
-                        <span style={{
-                          fontSize: '0.68rem',
-                          backgroundColor: '#ede9fe',
-                          color: '#6d28d9',
-                          padding: '0.05rem 0.35rem',
-                          borderRadius: '4px',
-                          fontWeight: 600,
-                        }}>
-                          {parentVal.value}
-                        </span>
-                      )}
-                      {val.value}
-                      <button
-                        onClick={() => handleDeleteValue(val.id)}
-                        style={{
-                          border: 'none',
-                          background: 'none',
-                          color: '#94a3b8',
-                          cursor: 'pointer',
-                          padding: 0,
-                          fontSize: '0.85rem',
-                          lineHeight: 1,
-                        }}
-                      >
-                        &times;
-                      </button>
-                    </span>
-                  );
-                })}
-                {(!attr.values || attr.values.length === 0) && (
-                  <span style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>No values added</span>
-                )}
+              {/* Compact Value Count & Manage Values Action */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '0.6rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px solid #e2e8f0' }}>
+                <span style={{ fontSize: '0.82rem', fontWeight: 600, color: '#334155' }}>
+                  {(attr.values || []).length.toLocaleString()} values
+                </span>
+                <button
+                  onClick={() => setSelectedAttrForValues(attr)}
+                  style={{
+                    border: '1px solid #bfdbfe',
+                    backgroundColor: '#eff6ff',
+                    color: '#2563eb',
+                    borderRadius: '6px',
+                    padding: '0.3rem 0.7rem',
+                    fontSize: '0.78rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Manage Values
+                </button>
               </div>
 
               {/* Add Value Input Row */}
@@ -413,127 +324,23 @@ export const AttributeList: React.FC = () => {
 
       {/* Attribute Create / Edit Modal */}
       {showAttrModal && (
-        <>
-          <div
-            style={{ position: 'fixed', inset: 0, backgroundColor: 'rgba(15, 23, 42, 0.4)', backdropFilter: 'blur(2px)', zIndex: 1000 }}
-            onClick={() => setShowAttrModal(false)}
-          />
-          <div
-            style={{
-              position: 'fixed',
-              top: '50%',
-              left: '50%',
-              transform: 'translate(-50%, -50%)',
-              width: '90%',
-              maxWidth: '450px',
-              backgroundColor: '#ffffff',
-              borderRadius: '16px',
-              boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
-              zIndex: 1001,
-              padding: '1.5rem',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '1.25rem',
-            }}
-          >
-            <h3 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#1e293b' }}>
-              {editingAttrId ? 'Edit Option Attribute' : 'Create New Option Attribute'}
-            </h3>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                  Attribute Name *
-                </label>
-                <input
-                  type="text"
-                  placeholder="e.g. Size, Color, Model, Brand"
-                  value={newAttrName}
-                  onChange={(e) => setNewAttrName(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', boxSizing: 'border-box' }}
-                />
-              </div>
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                  Depends on Parent Attribute (Optional)
-                </label>
-                <Select
-                  value={newParentAttrId}
-                  onChange={(val) => {
-                    const strVal = String(val || '');
-                    setNewParentAttrId(strVal);
-                    setNewParentValId('');
-                  }}
-                  placeholder="-- None (Independent Attribute) --"
-                  options={[
-                    { value: '', label: 'None (Independent Attribute)' },
-                    ...attributes
-                      .filter(a => String(a.id) !== String(editingAttrId))
-                      .map(a => ({ value: String(a.id), label: `${a.name}${a.parent_attribute_id ? ' (Child)' : ''}` }))
-                  ]}
-                />
-                <span style={{ fontSize: '0.72rem', color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
-                  e.g. Select "Brand" if this attribute is "Model", so models are grouped under specific brands.
-                </span>
-              </div>
-
-              {!editingAttrId && newParentAttrId && (() => {
-                const modalParent = attributes.find(a => String(a.id) === newParentAttrId);
-                if (!modalParent || !modalParent.values || modalParent.values.length === 0) return null;
-                return (
-                  <div>
-                    <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                      Assign Initial Values to {modalParent.name} Option (Optional)
-                    </label>
-                    <Select
-                      value={newParentValId}
-                      onChange={(val) => setNewParentValId(String(val || ''))}
-                      placeholder={`-- Generic (All ${modalParent.name}s) --`}
-                      options={[
-                        { value: '', label: `-- Generic (All ${modalParent.name}s) --` },
-                        ...modalParent.values.map(pv => ({ value: String(pv.id), label: pv.value }))
-                      ]}
-                    />
-                  </div>
-                );
-              })()}
-
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                  Description
-                </label>
-                <textarea
-                  placeholder="Attribute description..."
-                  value={newAttrDesc}
-                  onChange={(e) => setNewAttrDesc(e.target.value)}
-                  style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px', minHeight: '60px', fontSize: '0.85rem', boxSizing: 'border-box' }}
-                />
-              </div>
-              {!editingAttrId && (
-                <div>
-                  <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.2rem' }}>
-                    Initial Values (Comma Separated)
-                  </label>
-                  <input
-                    type="text"
-                    placeholder={newParentAttrId ? "e.g. iPhone 15, iPhone 16 Pro, iPhone 17" : "e.g. Red, Blue, Green"}
-                    value={newAttrValues}
-                    onChange={(e) => setNewAttrValues(e.target.value)}
-                    style={{ width: '100%', padding: '0.5rem', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '0.85rem', boxSizing: 'border-box' }}
-                  />
-                </div>
-              )}
-            </div>
-            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.5rem' }}>
-              <Button variant="ghost" onClick={() => setShowAttrModal(false)}>
-                Cancel
-              </Button>
-              <Button onClick={handleCreateAttribute} style={{ backgroundColor: '#2563eb', color: '#ffffff' }}>
-                {editingAttrId ? 'Update Attribute' : 'Save Attribute'}
-              </Button>
-            </div>
-          </div>
-        </>
+        <AttributeFormModal
+          key={editingAttrId || 'new'}
+          editingAttrId={editingAttrId}
+          attributes={attributes}
+          newAttrName={newAttrName}
+          onNameChange={setNewAttrName}
+          newAttrDesc={newAttrDesc}
+          onDescChange={setNewAttrDesc}
+          newParentAttrId={newParentAttrId}
+          onParentAttrChange={setNewParentAttrId}
+          newParentValId={newParentValId}
+          onParentValChange={setNewParentValId}
+          newAttrValues={newAttrValues}
+          onValuesChange={setNewAttrValues}
+          onClose={() => setShowAttrModal(false)}
+          onSave={handleCreateAttribute}
+        />
       )}
 
       {/* Delete Confirmation Modal */}
@@ -551,42 +358,15 @@ export const AttributeList: React.FC = () => {
         variant="danger"
       />
 
-      {/* Floating Action Button (FAB) for Mobile */}
-      {isMobile && (
-        <button
-          type="button"
-          onClick={() => {
-            setEditingAttrId(null);
-            setNewAttrName('');
-            setNewAttrDesc('');
-            setNewParentAttrId('');
-            setNewParentValId('');
-            setNewAttrValues('');
-            setShowAttrModal(true);
-          }}
-          style={{
-            position: 'fixed',
-            bottom: '84px',
-            right: '20px',
-            width: '56px',
-            height: '56px',
-            borderRadius: '28px',
-            backgroundColor: '#2563eb',
-            color: '#ffffff',
-            border: 'none',
-            fontSize: '1.75rem',
-            fontWeight: 700,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 8px 20px -4px rgba(37, 99, 235, 0.45)',
-            cursor: 'pointer',
-            zIndex: 100,
-          }}
-          title="Add New Attribute"
-        >
-          +
-        </button>
+      {selectedAttrForValues && (
+        <AttributeValuesDrawer
+          key={selectedAttrForValues.id}
+          attribute={selectedAttrForValues}
+          onClose={() => setSelectedAttrForValues(null)}
+          fetchValues={fetchAttributeValues}
+          onAddValues={(id, val) => addAttributeValues(id, val)}
+          onDeleteValue={deleteAttributeValue}
+        />
       )}
     </div>
   );

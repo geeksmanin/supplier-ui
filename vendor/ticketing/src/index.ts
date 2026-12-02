@@ -18,6 +18,8 @@ export type { CustomerTicket } from './hooks/useCustomerTickets';
 export { useCustomerSupportAgent } from './hooks/useCustomerSupportAgent';
 export type { UseCustomerSupportAgentOptions } from './hooks/useCustomerSupportAgent';
 export { Support3DIcon } from './components/icons/Support3DIcon';
+export { ModernTicketIcon } from './components/icons/ModernTicketIcon';
+export type { ModernTicketIconProps } from './components/icons/ModernTicketIcon';
 export {
   TicketCategoryIcon,
   OrderIssue3DIcon,

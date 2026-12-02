@@ -5,9 +5,9 @@ import {
   PhotoProofBar,
   CameraCaptureModal,
   ImageLightboxModal,
-  Support3DIcon,
   Select,
 } from '@geeksman/core-ui';
+import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketOperationCardViewProps } from './TicketOperationCard.types';
 import { CustomerOrderPicker } from './pickers/CustomerOrderPicker';
@@ -77,7 +77,7 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
       <OperationCardShellMobile
         title="Raise Support Ticket"
         subtitle="24/7 Priority Resolution"
-        icon={<Support3DIcon size={18} />}
+        icon={<ModernTicketIcon size={18} />}
         accentColor="#008069"
         onClose={onClose}
         onCancel={onClose}

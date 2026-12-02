@@ -5,7 +5,6 @@
  * and broadcasts reactive updates to in-memory listeners and browser tabs with zero page reloads.
  */
 
-import { registerNotificationConsumer } from '@geeksman/core-ui';
 import { upsertLiveStock, LiveInventoryRecord } from './inventoryIndexedDB';
 
 export type StockUpdateListener = (delta: LiveInventoryRecord) => void;
@@ -97,9 +96,10 @@ export async function handleStockDelta(payload: any, isFromBroadcast = false): P
 }
 
 /**
- * Event handler for centralized notification stream events.
+ * Event handler for window 'notification_received' events emitted by NotificationContext.
  */
-function handleNotificationReceived(notif: any): void {
+function handleNotificationReceived(event: any): void {
+  const notif = event?.detail;
   if (!notif) return;
 
   // Mark stream as connected whenever notifications arrive
@@ -109,7 +109,7 @@ function handleNotificationReceived(notif: any): void {
   if (typeof meta === 'string') {
     try {
       meta = JSON.parse(meta);
-    } catch { }
+    } catch {}
   }
 
   const isStockEvent =
@@ -161,7 +161,7 @@ export function initInventorySSE(): void {
                 updated_at: Date.now(),
                 source: 'sse',
               });
-            } catch (_) { }
+            } catch (_) {}
           });
         }
       };
@@ -172,7 +172,7 @@ export function initInventorySSE(): void {
 
   if (!isListenerInitialized) {
     isListenerInitialized = true;
-    registerNotificationConsumer('*', handleNotificationReceived);
+    window.addEventListener('notification_received', handleNotificationReceived);
     window.addEventListener(INVENTORY_STOCK_UPDATED_EVENT, (e: any) => {
       if (e?.detail && (e as any).__fromLiveNotification !== true) {
         const record = e.detail;
@@ -244,7 +244,7 @@ export function notifyCacheCleared(): void {
   if (broadcastChannel) {
     try {
       broadcastChannel.postMessage({ type: 'CACHE_CLEARED', timestamp: Date.now() });
-    } catch (_) { }
+    } catch (_) {}
   }
 }
 

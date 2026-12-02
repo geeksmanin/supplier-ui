@@ -30,6 +30,10 @@ export const CommonChatStream: React.FC<CommonChatStreamProps> = (props) => {
     sending: props.sending || false,
     onPromptChipClick: handlePromptChipClick,
     isSubmittingTicket: props.isSubmittingTicket || false,
+    onToggleSidebar: props.onToggleSidebar,
+    isSidebarCollapsed: props.isSidebarCollapsed,
+    onRefresh: props.onRefresh,
+    hideHeader: props.hideHeader,
   };
 
   return isDesktop ? <CommonChatStreamDesktop {...viewProps} /> : <CommonChatStreamMobile {...viewProps} />;
