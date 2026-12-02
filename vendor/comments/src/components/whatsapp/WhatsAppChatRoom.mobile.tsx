@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   ArrowLeft,
   MoreVertical,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { WhatsAppChatRoomProps } from './WhatsAppChatRoom.types';
 import { WhatsAppMessageBubble, WhatsAppMessageProps } from './WhatsAppMessageBubble';
+import { buildReplyStats, scrollToAndFlashMessage } from './messageBubbleHelpers';
 import { WhatsAppDatePill } from './WhatsAppDatePill';
 import { isSameDay, formatDateDivider, getMessageDate } from '../../utils/dateUtils';
 import { WhatsAppReplyBanner } from './WhatsAppReplyBanner';
@@ -180,25 +181,28 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     setShowScrollBottom(isScrolledUp);
   };
 
+  const replyStats = useMemo(() => buildReplyStats(messages), [messages]);
+  const replyCycleIdxRef = useRef<Record<string, number>>({});
+  const isReplyTrackingEnabled = Boolean(isGroup && groupSettings?.track_reply_status);
+
   const handleReplyQuoteClick = useCallback((targetMsgId: string) => {
-    if (!targetMsgId) return;
-    const el = document.getElementById(`wa-msg-${targetMsgId}`) ||
-      document.querySelector(`[data-msg-id="${targetMsgId}"]`) ||
-      document.getElementById(`msg-${targetMsgId}`);
-    if (el) {
+    if (scrollToAndFlashMessage(targetMsgId)) {
       userHasScrolledUpRef.current = true;
       setShowScrollBottom(true);
-      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      const bubble = el.classList.contains('wa-message-bubble')
-        ? el
-        : el.querySelector('.wa-message-bubble');
-      if (bubble) {
-        bubble.classList.remove('wa-flash-highlight');
-        void (bubble as HTMLElement).offsetWidth;
-        bubble.classList.add('wa-flash-highlight');
-      }
     }
   }, []);
+
+  const handleReplyCountClick = useCallback((parentMsgId: string) => {
+    const replyIds = replyStats.replyIdsByParent.get(String(parentMsgId));
+    if (!replyIds || replyIds.length === 0) return;
+    const prevIdx = replyCycleIdxRef.current[parentMsgId] ?? -1;
+    const nextIdx = (prevIdx + 1) % replyIds.length;
+    replyCycleIdxRef.current[parentMsgId] = nextIdx;
+    if (scrollToAndFlashMessage(replyIds[nextIdx])) {
+      userHasScrolledUpRef.current = true;
+      setShowScrollBottom(true);
+    }
+  }, [replyStats]);
 
   // Dynamically listen to visualViewport resize when virtual keyboard opens on mobile
   useEffect(() => {
@@ -961,6 +965,9 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                 canDiscard={canDiscardMsg}
                 onToggleDiscard={onToggleDiscardMessage}
                 isGroup={isGroup}
+                trackReplyStatus={isReplyTrackingEnabled}
+                replyCount={replyStats.getEffectiveReplyCount(msg)}
+                onReplyCountClick={handleReplyCountClick}
                 isRecomposing={recomposingTableMsgId === msg.id}
                 canDelete={canDeleteMsg}
                 onDelete={onDeleteMessage}
