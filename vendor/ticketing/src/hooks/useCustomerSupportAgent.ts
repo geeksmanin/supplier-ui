@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { apiClient, useToast, getCurrentUser } from '@geeksman/core-ui';
+import { apiClient, useToast, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
 import { useCustomerComments } from '@geeksman/comments';
 import { useCustomerSales } from '@geeksman/sales';
 import { useCustomerTickets } from './useCustomerTickets';
@@ -205,8 +205,8 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       const res = await (apiClient as any).get(`/sales/customer/orders/${orderId}`);
       const data = res.data?.data || res.data;
       const lines = data?.lines || data?.order_lines || [];
-      const items = lines.map((it: any) => ({
-        id: String(it.id || Math.random()),
+      const items = lines.map((it: any, idx: number) => ({
+        id: String(it.id || it.variant_id || it.product_id || `order-item-${orderId}-${idx}`),
         product_id: String(it.product_id || it.variant_id || ''),
         product_name: it.product_name_snapshot || it.product_name || it.item_name || 'Product',
         sku: it.sku || '',
@@ -270,7 +270,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           .map((s) => String(s).trim().toLowerCase())
       );
 
-      const mapped: TicketChatMessage[] = (Array.isArray(commentsList) ? commentsList : []).map((c: any) => {
+      const mapped: TicketChatMessage[] = (Array.isArray(commentsList) ? commentsList : []).map((c: any, idx: number) => {
         const cCreatorId = String(c.created_by?.id || c.created_by_id || c.user_id || c.sender_id || '');
         const cCreatorName = String(c.created_by?.name || c.sender_name || '').trim();
         const cCreatorNameLower = cCreatorName.toLowerCase();
@@ -299,7 +299,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           (isCustomer ? currentUserName : 'Support Coordinator');
 
         return {
-          id: String(c.id || Math.random()),
+          id: String(c.id || `tkt-msg-${ticketId}-${c.created_at || idx}`),
           ticket_id: ticketId,
           sender_type: isCustomer ? 'customer' : 'staff',
           sender_id: cCreatorId || (isCustomer ? currentUserId : 'usr-staff'),
@@ -338,8 +338,8 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         date: o.order_date || o.created_at || '',
         total_amount: Number(o.total_amount || o.net_total || 0),
         status: o.status || 'Confirmed',
-        items: (o.items || o.order_lines || o.lines || []).map((it: any) => ({
-          id: String(it.id || Math.random()),
+        items: (o.items || o.order_lines || o.lines || []).map((it: any, idx: number) => ({
+          id: String(it.id || it.variant_id || it.product_id || `ref-item-${o.id}-${idx}`),
           product_id: String(it.product_id || it.variant_id || ''),
           product_name: it.product_name || it.item_name || 'Product',
           sku: it.sku || '',
@@ -415,7 +415,9 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       }
     };
 
-    window.addEventListener('notification_received', handleNotification);
+    const unsubConsumer = registerNotificationConsumer('*', (event: any) => {
+      handleNotification({ detail: event });
+    });
     window.addEventListener('chat_refresh_trigger', handleNotification);
     window.addEventListener('comment_created', handleNotification);
 
@@ -425,7 +427,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     }, 3000);
 
     return () => {
-      window.removeEventListener('notification_received', handleNotification);
+      unsubConsumer();
       window.removeEventListener('chat_refresh_trigger', handleNotification);
       window.removeEventListener('comment_created', handleNotification);
       clearInterval(timer);
@@ -792,6 +794,19 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     );
   }, [tickets, activeTicketId]);
 
+  const createFollowUpTicket = useCallback((sourceTicket: CustomerTicketSummary) => {
+    setActiveView('COMMON_CHAT');
+    setActiveTicketId(null);
+    openOpCard({
+      category: sourceTicket.category,
+      subject: `Follow-up: ${sourceTicket.subject}`.slice(0, 120),
+      description: `Follow-up to resolved ticket #${sourceTicket.ticket_number}: `,
+      reference_type: sourceTicket.reference_type,
+      reference_id: sourceTicket.reference_id,
+      reference_name: sourceTicket.reference_name,
+    });
+  }, [openOpCard]);
+
   return {
     // View state
     activeView,
@@ -799,6 +814,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     activeTicket,
     selectCommonChat,
     selectTicket,
+    createFollowUpTicket,
 
     // Tickets
     tickets,

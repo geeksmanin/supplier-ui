@@ -23,6 +23,7 @@ export { SalesOrderFormPageMobile } from './components/SalesOrderMobileForm';
 export { SalesOrderFormPageMobileView } from './components/SalesOrderFormPage.mobile';
 export * from './hooks/useSalesInvoices';
 export * from './hooks/useSalesOrders';
+export * from './hooks/useSalesReferenceLookup';
 export { SalesChallanFormPage } from './components/SalesChallanFormPage';
 export { SalesInvoiceFormPage } from './components/SalesInvoiceFormPage';
 export { SalesSettings } from './components/SalesSettings';

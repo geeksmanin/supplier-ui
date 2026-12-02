@@ -1,6 +1,7 @@
 import React, { useRef, useEffect } from 'react';
 import { X, Plus, PackagePlus } from 'lucide-react';
 import { VoucherCatalogConfig } from './FastVoucherEntryLayout.types';
+import { FastVoucherSearchResultThumb } from './FastVoucherSearchResultThumb';
 
 interface FastVoucherCatalogSearchDropdownProps {
   searchResults: any[];
@@ -253,8 +254,9 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
         const isProduct = res._itemType === 'product';
         const pName = isProduct ? res.name : (res.product?.name || res.product_name || res.name || 'Product');
         const sku = res.sku_code || res.sku || '';
-        const price =
-          res.sale_price ?? res.salePrice ?? res.price ?? res.selling_price ?? res.unit_cost ?? res.mrp ?? 0;
+        const price = Number(
+          res.sale_price || res.salePrice || res.price || res.selling_price || res.unit_cost || res.mrp || 0
+        );
         const isSelected = idx === selectedResultIndex;
         const variantCount = Array.isArray(res.variants) ? res.variants.length : 0;
 
@@ -299,10 +301,12 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
                   fontSize: '0.72rem',
                   fontWeight: 800,
                   transition: 'all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
+                  flexShrink: 0,
                 }}
               >
                 {idx + 1}
               </div>
+              <FastVoucherSearchResultThumb item={res} alt={pName} />
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span
