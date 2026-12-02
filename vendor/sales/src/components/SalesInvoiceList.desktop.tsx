@@ -127,7 +127,7 @@ export const SalesInvoiceListDesktop: React.FC<SalesInvoiceListDesktopProps> = (
           }}
           style={{ fontWeight: 700, color: '#2563eb', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
         >
-          <span>{val || `INV-${row.id}`}</span>
+          <span>{val || 'Draft Invoice'}</span>
           <ExternalLink size={12} />
         </span>
       ),

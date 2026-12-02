@@ -1,139 +1,352 @@
 .ptl-shell {
   width: 100%;
-  padding: 1rem 1.5rem 2.5rem;
+  padding: 1.25rem 1.75rem 3rem;
   box-sizing: border-box;
 }
 
-.ptl-toolbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-  flex-wrap: wrap;
-}
-
-.ptl-toolbar-left {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-}
-
-.ptl-toolbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  flex-wrap: wrap;
-}
-
-.ptl-search-wrap {
-  width: 260px;
-  max-width: 100%;
-}
-
-.ptl-grid {
-  display: grid;
-  grid-template-columns: 320px minmax(0, 1fr);
-  gap: 1.25rem;
-  align-items: start;
-}
-
-.ptl-list-panel {
+/* =========================================================================
+   Portals CardDataList Custom Styling (Matching POS Counters structure)
+   ========================================================================= */
+.ptl-datacard {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 12px;
+  border-radius: 16px;
   overflow: hidden;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05), 0 2px 4px -1px rgba(0, 0, 0, 0.02);
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1), box-shadow 0.2s ease, border-color 0.2s ease;
+  box-sizing: border-box;
+  text-align: left;
+  height: 100%;
 }
 
-.ptl-list-header {
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid #f1f5f9;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+.ptl-datacard:hover {
+  transform: translateY(-2px);
+  border-color: #6366f1;
+  box-shadow: 0 12px 24px -4px rgba(79, 70, 229, 0.12), 0 8px 12px -6px rgba(79, 70, 229, 0.05);
 }
 
-.ptl-portal-row {
+.ptl-datacard.is-selected {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 2px rgba(79, 70, 229, 0.25);
+}
+
+.ptl-datacard-header {
+  padding: 1.25rem 1.25rem 0.75rem;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.875rem 1rem;
+  gap: 1rem;
   border-bottom: 1px solid #f1f5f9;
-  cursor: pointer;
-  background: #ffffff;
-  transition: background-color 0.15s ease;
-  text-align: left;
+}
+
+.ptl-datacard-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.ptl-datacard-logo-wrap {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.02);
+}
+
+.ptl-datacard-logo-img {
   width: 100%;
-  border-left: 3px solid transparent;
-  border-top: none;
-  border-right: none;
+  height: 100%;
+  object-fit: cover;
 }
 
-.ptl-portal-row:hover {
-  background: #f8fafc;
+.ptl-datacard-code-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 3px;
 }
 
-.ptl-portal-row.is-selected {
-  background: #eef2ff;
-  border-left-color: #4f46e5;
+.ptl-datacard-code {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background-color: #eff6ff;
+  color: #1d4ed8;
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-.ptl-portal-row-title {
-  font-size: 0.925rem;
+.ptl-datacard-title {
+  margin: 0;
+  font-size: 1.05rem;
   font-weight: 700;
   color: #0f172a;
-  margin-bottom: 0.15rem;
+  letter-spacing: -0.01em;
 }
 
-.ptl-portal-row-meta {
-  font-size: 0.78rem;
+.ptl-datacard-body {
+  padding: 1rem 1.25rem;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.ptl-datacard-desc {
+  font-size: 0.835rem;
+  line-height: 1.45;
+  color: #475569;
+  margin: 0;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ptl-datacard-telemetry {
+  padding: 0.625rem 0.875rem;
+  border-radius: 10px;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.ptl-telemetry-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.79rem;
+}
+
+.ptl-telemetry-label {
+  color: #64748b;
+  font-weight: 500;
+}
+
+.ptl-telemetry-value {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.ptl-datacard-footer {
+  padding: 0.75rem 1.25rem;
+  background-color: #f8fafc;
+  border-top: 1px solid #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* =========================================================================
+   List View Items
+   ========================================================================= */
+.ptl-datalist-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.875rem 1.25rem;
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  gap: 1rem;
+}
+
+.ptl-datalist-row:hover {
+  border-color: #6366f1;
+  background-color: #f8fafc;
+}
+
+.ptl-datalist-row.is-selected {
+  border-color: #4f46e5;
+  background-color: #eff6ff;
+}
+
+.ptl-datalist-row-left {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+
+.ptl-datalist-row-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.ptl-code-font {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  background: #f1f5f9;
+  padding: 0.1rem 0.35rem;
+  border-radius: 4px;
+}
+
+.ptl-action-link {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #4f46e5;
+  transition: color 0.15s ease;
+}
+
+.ptl-datacard:hover .ptl-action-link {
+  color: #3730a3;
+  text-decoration: underline;
+}
+
+/* =========================================================================
+   Complete Portal Management Window / Modal & Modular Cards
+   ========================================================================= */
+.ptl-window-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.65);
+  backdrop-filter: blur(4px);
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+  animation: ptlFadeIn 0.2s ease-out;
+}
+
+.ptl-window-container {
+  width: 100%;
+  max-width: 920px;
+  max-height: 90vh;
+  background: #f8fafc;
+  border-radius: 16px;
+  box-shadow: 0 25px 50px -12px rgba(15, 23, 42, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-sizing: border-box;
+  animation: ptlSlideUp 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ptl-window-header {
+  background: #ffffff;
+  padding: 1.25rem 1.75rem;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.ptl-window-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ptl-window-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.ptl-window-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.ptl-window-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
+.ptl-window-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ptl-window-sub {
+  margin: 0.25rem 0 0;
+  font-size: 0.825rem;
   color: #64748b;
 }
 
-.ptl-badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 0.15rem 0.5rem;
-  border-radius: 999px;
-  font-size: 0.72rem;
-  font-weight: 600;
-  white-space: nowrap;
+.ptl-window-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  transition: all 0.15s ease;
 }
 
-.ptl-badge-active {
-  background: #dcfce7;
-  color: #166534;
+.ptl-window-close-btn:hover {
+  color: #0f172a;
+  background: #f1f5f9;
 }
 
-.ptl-badge-disabled {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.ptl-badge-mode {
-  background: #e0e7ff;
-  color: #3730a3;
-}
-
-.ptl-editor-stack {
+.ptl-window-body {
+  padding: 1.5rem 1.75rem;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  width: 100%;
+  gap: 1.25rem;
+  box-sizing: border-box;
 }
 
+.ptl-window-footer {
+  background: #ffffff;
+  padding: 1rem 1.75rem;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-shrink: 0;
+}
+
+.ptl-window-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+/* =========================================================================
+   Modular Setting Cards
+   ========================================================================= */
 .ptl-card {
   width: 100%;
   background: #ffffff;
   border: 1px solid #e2e8f0;
   border-radius: 12px;
   padding: 1.25rem 1.5rem;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
   box-sizing: border-box;
 }
 
@@ -147,14 +360,14 @@
 }
 
 .ptl-card-title {
-  font-size: 1rem;
+  font-size: 0.975rem;
   font-weight: 700;
   color: #0f172a;
   margin: 0;
 }
 
 .ptl-card-sub {
-  font-size: 0.82rem;
+  font-size: 0.815rem;
   color: #64748b;
   margin: 0.2rem 0 0;
 }
@@ -199,7 +412,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.65rem 0.85rem;
+  padding: 0.75rem 1rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   background: #f8fafc;
@@ -214,30 +427,7 @@
 .ptl-toggle-desc {
   font-size: 0.75rem;
   color: #64748b;
-}
-
-.ptl-chip-row {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.45rem;
-  margin-top: 0.35rem;
-}
-
-.ptl-chip {
-  padding: 0.3rem 0.65rem;
-  border-radius: 999px;
-  border: 1px solid #cbd5e1;
-  background: #f8fafc;
-  color: #334155;
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.ptl-chip.is-active {
-  background: #4f46e5;
-  border-color: #4f46e5;
-  color: #ffffff;
+  margin-top: 0.15rem;
 }
 
 .ptl-checkbox-grid {
@@ -248,24 +438,61 @@
 
 .ptl-checkbox-item {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.55rem;
-  padding: 0.6rem 0.75rem;
+  padding: 0.65rem 0.85rem;
   border: 1px solid #e2e8f0;
   border-radius: 8px;
   cursor: pointer;
   background: #ffffff;
   font-size: 0.84rem;
   color: #0f172a;
+  transition: all 0.15s ease;
 }
 
-.ptl-footer-actions {
-  display: flex;
+.ptl-checkbox-item:hover {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+}
+
+.ptl-agent-item-title {
+  font-weight: 600;
+  font-size: 0.835rem;
+  color: #0f172a;
+}
+
+.ptl-agent-item-route {
+  font-size: 0.74rem;
+  color: #64748b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* =========================================================================
+   Badges & Buttons
+   ========================================================================= */
+.ptl-badge {
+  display: inline-flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding-top: 0.5rem;
-  flex-wrap: wrap;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.725rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.ptl-badge-active {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.ptl-badge-disabled {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.ptl-badge-mode {
+  background: #e0e7ff;
+  color: #3730a3;
 }
 
 .ptl-btn {
@@ -279,11 +506,16 @@
   font-weight: 600;
   cursor: pointer;
   border: 1px solid transparent;
+  transition: all 0.15s ease;
 }
 
 .ptl-btn-primary {
   background: #4f46e5;
   color: #ffffff;
+}
+
+.ptl-btn-primary:hover:not(:disabled) {
+  background: #4338ca;
 }
 
 .ptl-btn-primary:disabled {
@@ -297,10 +529,19 @@
   border-color: #cbd5e1;
 }
 
+.ptl-btn-secondary:hover:not(:disabled) {
+  background: #f8fafc;
+  border-color: #94a3b8;
+}
+
 .ptl-btn-danger-outline {
   background: #ffffff;
   color: #b91c1c;
   border-color: #fecaca;
+}
+
+.ptl-btn-danger-outline:hover:not(:disabled) {
+  background: #fef2f2;
 }
 
 .ptl-modal-backdrop {
@@ -325,30 +566,37 @@
   overflow-y: auto;
 }
 
-/* Mobile specific compact styling */
+/* Animations */
+@keyframes ptlFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes ptlSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* =========================================================================
+   Mobile Specific Styles
+   ========================================================================= */
 .ptl-mobile-wrap {
   width: 100%;
   padding-bottom: 5rem;
   background: #f8fafc;
 }
 
-.ptl-mobile-row {
+.ptl-mobile-cards-wrap {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   gap: 0.75rem;
-  padding: 0.85rem 1rem;
-  border-bottom: 1px solid #e2e8f0;
-  background: #ffffff;
-  width: 100%;
-  text-align: left;
-  border-top: none;
-  border-left: none;
-  border-right: none;
-  cursor: pointer;
-}
-
-.ptl-mobile-row.is-zebra {
-  background: #f8fafc;
+  padding: 0.75rem 1rem;
 }
 
 .ptl-serial-badge {
@@ -366,14 +614,72 @@
   flex-shrink: 0;
 }
 
-.ptl-mobile-body {
-  flex: 1;
-  min-width: 0;
-}
-
 .ptl-mobile-drawer {
   padding: 0.75rem 1rem 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.85rem;
+}
+
+
+/* Full-screen Portal Settings Page Container */
+.ptl-page-container {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  width: 100%;
+  animation: ptlFadeIn 0.2s ease-out;
+}
+
+.ptl-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #ffffff;
+  padding: 1.25rem 1.5rem;
+  border-radius: 14px;
+  border: 1px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+.ptl-page-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.ptl-back-btn {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ptl-page-header-branding {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.ptl-page-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.ptl-page-sub {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.85rem;
+  color: #64748b;
+}
+
+.ptl-page-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.ptl-page-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
 }

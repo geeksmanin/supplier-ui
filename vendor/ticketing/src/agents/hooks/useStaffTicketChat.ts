@@ -3,6 +3,7 @@ import {
   isMessageFromSelf,
   requestThreadMessages,
   postThreadMessage,
+  formatTime,
 } from '@geeksman/core-ui';
 import {
   WhatsAppMessageProps,
@@ -170,9 +171,7 @@ export function useStaffTicketChat({
             content: textContent,
             mediaUrl: mediaUrl ? String(mediaUrl) : undefined,
             mediaType: (typeof m.media_type === 'object' ? m.media_type?.String : m.media_type) || m.mediaType,
-            timestamp: rawTs
-              ? new Date(rawTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-              : '',
+            timestamp: rawTs ? formatTime(rawTs) : '',
             isSelf,
             isInternal: Boolean(m.is_internal || m.isInternal || m.comment_type === 'internal'),
             status: m.status || 'read',
@@ -191,7 +190,7 @@ export function useStaffTicketChat({
             senderName: activeTicket.customer_name || 'Customer',
             content: activeTicket.description,
             timestamp: activeTicket.created_at
-              ? new Date(activeTicket.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              ? formatTime(activeTicket.created_at)
               : '00:00',
             isSelf: false,
             status: 'read',
@@ -236,9 +235,7 @@ export function useStaffTicketChat({
         content: m.content || '',
         mediaUrl: m.media_url || m.mediaUrl,
         mediaType: m.media_type || m.mediaType,
-        timestamp: m.created_at
-          ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-          : '',
+        timestamp: m.created_at ? formatTime(m.created_at) : '',
         isSelf,
         isInternal: Boolean(m.is_internal || (m as any).isInternal || (m as any).comment_type === 'internal'),
         status: (m.status as any) || 'read',
@@ -316,7 +313,7 @@ export function useStaffTicketChat({
       senderId: currentUserId,
       senderName: currentUserName,
       content: trimmed,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: formatTime(new Date()),
       isSelf: true,
       status: 'pending',
       _createdAt: now,
@@ -390,7 +387,7 @@ export function useStaffTicketChat({
       content: caption || '',
       mediaUrl: url,
       mediaType: url.match(/\.(mp4|webm|mov)$/i) ? 'video' : url.match(/\.(pdf|doc|docx|zip)$/i) ? 'document' : 'image',
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: formatTime(new Date()),
       isSelf: true,
       status: 'pending',
       _createdAt: now,
@@ -446,7 +443,7 @@ export function useStaffTicketChat({
       senderId: currentUserId,
       senderName: `${currentUserName} (Internal Note)`,
       content: noteText.trim(),
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: formatTime(new Date()),
       isSelf: true,
       isInternal: true,
       status: 'sent',
@@ -495,9 +492,17 @@ export function useStaffTicketChat({
     }
   };
 
+  const resolvedTicketNumber = useMemo(() => {
+    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    const rawNum = String(detailedTicketInfo?.ticket_number || activeTicket?.ticket_number || '').trim();
+    if (!rawNum || rawNum === 'Support' || UUID_RE.test(rawNum)) return '';
+    return rawNum;
+  }, [detailedTicketInfo, activeTicket]);
+
   return {
     channelId,
     cleanId,
+    ticketNumber: resolvedTicketNumber,
     callerInfo,
     businessInfo,
     mergedMessages,
