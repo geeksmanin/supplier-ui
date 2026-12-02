@@ -19,6 +19,10 @@ export interface WhatsAppMessageProps {
     mediaType?: string;
     messageId?: string;
   };
+  replyToId?: string;
+  replyCount?: number;
+  trackReplyStatus?: boolean;
+  onReplyCountClick?: (msgId: string) => void;
   mediaUrl?: string;
   mediaType?: string;
   mediaName?: string;

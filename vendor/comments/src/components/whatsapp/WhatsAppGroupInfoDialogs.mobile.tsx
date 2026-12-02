@@ -7,7 +7,7 @@ import {
   Trash2,
   AlertTriangle
 } from 'lucide-react';
-import { GroupMemberItem, ThreadSettings } from './WhatsAppGroupInfo.types';
+import { GroupMemberItem, ThreadSettings, GROUP_PERMISSION_TOGGLES } from './WhatsAppGroupInfo.types';
 import { styles } from './WhatsAppGroupInfoDialogs.mobile.styles';
 
 export interface WhatsAppGroupInfoDialogsMobileProps {
@@ -86,74 +86,40 @@ export const WhatsAppGroupInfoDialogsMobile: React.FC<WhatsAppGroupInfoDialogsMo
             </div>
 
             <div>
-              <div style={styles.settingToggleItem}>
-                <div>
-                  <div style={styles.settingToggleLabel}>Delete Messages</div>
-                  <div style={styles.settingToggleSublabel}>Allow members to delete their own messages</div>
-                </div>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.toggleSwitch,
-                    backgroundColor: settingsDraft.allow_member_message_delete ? '#008069' : '#CBD5E1',
-                    justifyContent: settingsDraft.allow_member_message_delete ? 'flex-end' : 'flex-start'
-                  }}
-                  onClick={() =>
-                    onChangeSettingsDraft((prev) => ({
-                      ...prev,
-                      allow_member_message_delete: !prev.allow_member_message_delete
-                    }))
-                  }
-                >
-                  <div style={styles.toggleThumb} />
-                </button>
-              </div>
-
-              <div style={styles.settingToggleItem}>
-                <div>
-                  <div style={styles.settingToggleLabel}>Clear Chat</div>
-                  <div style={styles.settingToggleSublabel}>Allow members to clear group conversation messages</div>
-                </div>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.toggleSwitch,
-                    backgroundColor: settingsDraft.allow_member_clear_chat ? '#008069' : '#CBD5E1',
-                    justifyContent: settingsDraft.allow_member_clear_chat ? 'flex-end' : 'flex-start'
-                  }}
-                  onClick={() =>
-                    onChangeSettingsDraft((prev) => ({
-                      ...prev,
-                      allow_member_clear_chat: !prev.allow_member_clear_chat
-                    }))
-                  }
-                >
-                  <div style={styles.toggleThumb} />
-                </button>
-              </div>
-
-              <div style={{ ...styles.settingToggleItem, borderBottom: 'none' }}>
-                <div>
-                  <div style={styles.settingToggleLabel}>Edit Group Info</div>
-                  <div style={styles.settingToggleSublabel}>Allow members to edit group title and description</div>
-                </div>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.toggleSwitch,
-                    backgroundColor: settingsDraft.allow_member_info_edit ? '#008069' : '#CBD5E1',
-                    justifyContent: settingsDraft.allow_member_info_edit ? 'flex-end' : 'flex-start'
-                  }}
-                  onClick={() =>
-                    onChangeSettingsDraft((prev) => ({
-                      ...prev,
-                      allow_member_info_edit: !prev.allow_member_info_edit
-                    }))
-                  }
-                >
-                  <div style={styles.toggleThumb} />
-                </button>
-              </div>
+              {GROUP_PERMISSION_TOGGLES.map((toggle, idx) => {
+                const enabled = Boolean(settingsDraft[toggle.key]);
+                return (
+                  <div
+                    key={toggle.key}
+                    style={{
+                      ...styles.settingToggleItem,
+                      borderBottom: idx === GROUP_PERMISSION_TOGGLES.length - 1 ? 'none' : styles.settingToggleItem.borderBottom
+                    }}
+                  >
+                    <div>
+                      <div style={styles.settingToggleLabel}>{toggle.label}</div>
+                      <div style={styles.settingToggleSublabel}>{toggle.sublabel}</div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={toggle.label}
+                      style={{
+                        ...styles.toggleSwitch,
+                        backgroundColor: enabled ? '#008069' : '#CBD5E1',
+                        justifyContent: enabled ? 'flex-end' : 'flex-start'
+                      }}
+                      onClick={() =>
+                        onChangeSettingsDraft((prev) => ({
+                          ...prev,
+                          [toggle.key]: !prev[toggle.key]
+                        }))
+                      }
+                    >
+                      <div style={styles.toggleThumb} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
             <div style={styles.confirmActionRow}>
