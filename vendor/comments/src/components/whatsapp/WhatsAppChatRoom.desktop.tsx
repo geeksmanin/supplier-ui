@@ -37,7 +37,7 @@ import { ChatTableEditor } from '../table/ChatTableEditor';
 import { tableDataToHtml, isTableContent, replaceTableInContent, detectAndParseClipboardTable } from '../../utils/tableHtmlConverter';
 import { TableData } from '../../types/table';
 import { createOrderItemsTableData } from '../../utils/orderTableUtils';
-import { CameraCaptureModal } from '@geeksman/core-ui';
+import { CameraCaptureModal, ImageLightboxModal } from '@geeksman/core-ui';
 import { uploadMediaFile } from '../../utils/uploadUtils';
 
 export const WhatsAppChatRoomDesktop: React.FC<WhatsAppChatRoomProps> = ({
@@ -1038,9 +1038,19 @@ export const WhatsAppChatRoomDesktop: React.FC<WhatsAppChatRoomProps> = ({
         onSelectOption={handleSelectAttachment}
       />
 
+      {/* 4b. Posted Photo Viewer (same as Stock Cards) */}
+      <ImageLightboxModal
+        isOpen={lightboxState.isOpen && !lightboxState.isComposing}
+        src={lightboxState.url}
+        alt={lightboxState.caption || 'Photo'}
+        images={lightboxState.images?.map((i) => i.url)}
+        initialIndex={lightboxState.initialIndex ?? 0}
+        onClose={handleCloseLightbox}
+      />
+
       {/* 5. Image Lightbox / Composer */}
       <WhatsAppImageLightbox
-        isOpen={lightboxState.isOpen}
+        isOpen={lightboxState.isOpen && lightboxState.isComposing}
         imageUrl={lightboxState.url}
         caption={lightboxState.caption}
         isComposing={lightboxState.isComposing}

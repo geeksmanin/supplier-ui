@@ -27,6 +27,10 @@ export const TicketChatRoom: React.FC<TicketChatRoomProps> = (props) => {
     onResolveTicket: props.onResolveTicket,
     onCreateFollowUp: props.onCreateFollowUp,
     onBack: props.onBack,
+    onToggleSidebar: props.onToggleSidebar,
+    isSidebarCollapsed: props.isSidebarCollapsed,
+    onRefresh: props.onRefresh,
+    hideHeader: props.hideHeader,
   };
 
   return isDesktop ? <TicketChatRoomDesktop {...viewProps} /> : <TicketChatRoomMobile {...viewProps} />;

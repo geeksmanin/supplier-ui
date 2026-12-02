@@ -3,6 +3,7 @@ import {
   Check,
   CheckCheck,
   Clock,
+  AlertCircle,
   CornerUpLeft,
   RotateCcw,
   ZoomIn,
@@ -38,6 +39,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     status = 'read',
     reactions = [],
     replyTo,
+    onReplyQuoteClick,
     onReply,
     onReact,
     onImageClick,
@@ -85,8 +87,41 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     switch (status) {
       case 'pending':
         return <Clock size={13} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
+      case 'failed':
+      case 'error':
+        return (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#dc2626',
+              fontSize: '0.65rem',
+              fontWeight: 600,
+              marginLeft: '4px',
+            }}
+            title="Error saving message"
+          >
+            <AlertCircle size={12} /> Error
+          </span>
+        );
       case 'sent':
-        return <Check size={14} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
+        return (
+          <span
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '2px',
+              color: '#16a34a',
+              fontSize: '0.65rem',
+              fontWeight: 600,
+              marginLeft: '4px',
+            }}
+            title="Saved"
+          >
+            <Check size={12} /> Saved
+          </span>
+        );
       case 'delivered':
         return <CheckCheck size={15} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
       case 'read':
@@ -215,11 +250,27 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
 
   return (
     <div
+      id={id ? `wa-msg-${id}` : undefined}
+      data-msg-id={id}
+      className="wa-message-bubble-wrapper"
       style={{
         ...styles.bubbleWrapper,
         justifyContent: isSelf ? 'flex-end' : 'flex-start',
       }}
     >
+      <style>{`
+        @keyframes waReplyFlashHighlight {
+          0% {
+            background-color: rgba(0, 168, 132, 0.35);
+          }
+          100% {
+            background-color: transparent;
+          }
+        }
+        .wa-message-bubble.wa-flash-highlight {
+          animation: waReplyFlashHighlight 1.6s ease-out forwards;
+        }
+      `}</style>
       <div
         className="wa-message-bubble"
         style={{
@@ -229,7 +280,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
           borderRadius: isSelf ? '8px 0px 8px 8px' : '0px 8px 8px 8px',
           maxWidth: isRecomposing ? 'min(100%, 680px)' : hasTable ? 'min(100%, 540px)' : detectedImageUrl ? 'min(100%, 420px)' : '88%',
           width: isRecomposing ? '100%' : hasTable || detectedImageUrl ? 'fit-content' : undefined,
-          minWidth: isRecomposing ? 'min(280px, 92vw)' : detectedImageUrl ? '220px' : 0,
+          minWidth: isRecomposing ? 'min(280px, 92vw)' : detectedImageUrl ? '220px' : replyTo ? 'min(200px, 88%)' : 0,
           padding: detectedImageUrl ? '3px 3px 5px 3px' : styles.bubbleContainer.padding,
           boxSizing: 'border-box',
           cursor: 'pointer',
@@ -473,10 +524,34 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
         {/* Replying-To Quote Preview */}
         {replyTo && (
           <div
+            className="wa-reply-quote"
             style={{
               ...styles.replyQuote,
               borderLeftColor: getParticipantColor(undefined, replyTo.senderName),
               paddingRight: replyTo.mediaUrl ? '4px' : '8px',
+              cursor: 'pointer',
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              const targetId = replyTo.messageId;
+              if (onReplyQuoteClick && targetId) {
+                onReplyQuoteClick(targetId);
+              } else if (targetId) {
+                const targetEl = document.getElementById(`wa-msg-${targetId}`) ||
+                  document.querySelector(`[data-msg-id="${targetId}"]`) ||
+                  document.getElementById(`msg-${targetId}`);
+                if (targetEl) {
+                  targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                  const bubble = targetEl.classList.contains('wa-message-bubble')
+                    ? targetEl
+                    : targetEl.querySelector('.wa-message-bubble');
+                  if (bubble) {
+                    bubble.classList.remove('wa-flash-highlight');
+                    void (bubble as HTMLElement).offsetWidth;
+                    bubble.classList.add('wa-flash-highlight');
+                  }
+                }
+              }
             }}
           >
             <div style={styles.replyContentWrapper}>

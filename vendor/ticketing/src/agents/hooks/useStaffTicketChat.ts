@@ -3,8 +3,6 @@ import {
   isMessageFromSelf,
   requestThreadMessages,
   postThreadMessage,
-  formatTime,
-  registerNotificationConsumer,
 } from '@geeksman/core-ui';
 import {
   WhatsAppMessageProps,
@@ -35,18 +33,7 @@ export function useStaffTicketChat({
     fetchTicketDetail: hookFetchTicketDetail,
   } = useStaffTicketing(currentUserId, false);
 
-  const updateTicketStatus = useCallback(
-    async (ticketId: string, status: string): Promise<boolean> => {
-      const ok = await hookUpdateTicketStatus(ticketId, status);
-      if (onTicketStatusChange) {
-        try {
-          await onTicketStatusChange(ticketId, status);
-        } catch (_) {}
-      }
-      return ok;
-    },
-    [hookUpdateTicketStatus, onTicketStatusChange]
-  );
+  const updateTicketStatus = onTicketStatusChange || hookUpdateTicketStatus;
 
   const [httpMessages, setHttpMessages] = useState<WhatsAppMessageProps[]>([]);
   const [detailedTicketInfo, setDetailedTicketInfo] = useState<any>(null);
@@ -116,8 +103,8 @@ export function useStaffTicketChat({
         flatten(cData);
       }
 
-      // B. If ticket is linked to a Samwad thread, also fetch thread messages
-      const threadTargetId = activeTicket.thread_id || (cleanId && !cleanId.startsWith('tck-') && !cleanId.startsWith('tkt-') ? cleanId : null);
+      // B. If ticket is explicitly linked to an actual Samwad thread (starts with 'thr-'), also fetch thread messages
+      const threadTargetId = activeTicket.thread_id && activeTicket.thread_id.startsWith('thr-') ? activeTicket.thread_id : null;
       if (threadTargetId) {
         try {
           const res = await requestThreadMessages(threadTargetId);
@@ -128,22 +115,31 @@ export function useStaffTicketChat({
 
       if (rawMsgs.length > 0) {
         const seenIds = new Set<string>();
+        const seenNearbySignatures = new Set<string>();
         const mapped: WhatsAppMessageProps[] = [];
 
         for (const m of rawMsgs) {
-          const rawTs = m.created_at || m.CreatedAt;
-          const mId = String(m.id || m.ID || `msg-${rawTs || mapped.length}`);
+          const mId = String(m.id || m.ID || `msg-${Math.random()}`);
           if (seenIds.has(mId)) continue;
           seenIds.add(mId);
 
           const sender = typeof m.created_by === 'object' ? m.created_by : null;
           const sId = m.sender_id || m.senderId || m.created_by_id || sender?.id || 'usr-other';
+          const isSenderCustomer =
+            m.sender_type === 'customer' ||
+            m.sender_type === 'user' ||
+            m.is_customer ||
+            String(sId) === String(activeTicket.customer_id) ||
+            String(sId) === String((activeTicket as any).created_by_id) ||
+            String(sId) === String((activeTicket as any).created_by?.id) ||
+            String(sId) === String(detailedTicketInfo?.customer_id) ||
+            String(sId) === String(detailedTicketInfo?.owner_id);
           const sName =
             m.sender_name ||
             m.senderName ||
             sender?.name ||
             (typeof m.created_by === 'string' ? m.created_by : undefined) ||
-            (m.sender_type === 'staff' ? 'Staff' : (activeTicket.customer_name || 'Customer'));
+            (isSenderCustomer ? (activeTicket.customer_name || 'Customer') : 'Support Coordinator');
 
           const textContent =
             (typeof m.text === 'object' ? m.text?.String : m.text) ||
@@ -156,6 +152,17 @@ export function useStaffTicketChat({
             mediaUrl = m.images[0]?.url || m.images[0];
           }
 
+          const rawTs = m.created_at || m.CreatedAt;
+          const createdAtMs = rawTs ? new Date(rawTs).getTime() : 0;
+          const isSelf = isMessageFromSelf(m) || String(sId) === String(currentUserId);
+          const senderKey = isSelf ? 'self' : String(sId);
+
+          // Collapse near-identical duplicate posts within a 4-second window
+          const timeBucket = Math.floor(createdAtMs / 4000);
+          const sig = `${senderKey}_${(textContent || '').trim()}_${mediaUrl || ''}_${timeBucket}`;
+          if (seenNearbySignatures.has(sig)) continue;
+          seenNearbySignatures.add(sig);
+
           mapped.push({
             id: mId,
             senderId: String(sId),
@@ -163,11 +170,13 @@ export function useStaffTicketChat({
             content: textContent,
             mediaUrl: mediaUrl ? String(mediaUrl) : undefined,
             mediaType: (typeof m.media_type === 'object' ? m.media_type?.String : m.media_type) || m.mediaType,
-            timestamp: rawTs ? formatTime(rawTs) : '',
-            isSelf: isMessageFromSelf(m),
+            timestamp: rawTs
+              ? new Date(rawTs).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+              : '',
+            isSelf,
             isInternal: Boolean(m.is_internal || m.isInternal || m.comment_type === 'internal'),
             status: m.status || 'read',
-            _createdAt: rawTs ? new Date(rawTs).getTime() : 0,
+            _createdAt: createdAtMs,
           });
         }
 
@@ -182,7 +191,7 @@ export function useStaffTicketChat({
             senderName: activeTicket.customer_name || 'Customer',
             content: activeTicket.description,
             timestamp: activeTicket.created_at
-              ? formatTime(activeTicket.created_at)
+              ? new Date(activeTicket.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
               : '00:00',
             isSelf: false,
             status: 'read',
@@ -200,7 +209,7 @@ export function useStaffTicketChat({
     fetchMessages();
   }, [fetchMessages]);
 
-  // Global chat refresh + real-time notification listener
+  // Global chat refresh listener
   useEffect(() => {
     const handleRefresh = (e: any) => {
       const targetId = e?.detail?.ticketId;
@@ -208,50 +217,34 @@ export function useStaffTicketChat({
         fetchMessages();
       }
     };
-    const handleRealtimeEvent = (event: any) => {
-      if (!activeTicket) return;
-      let meta: any = event?.metadata;
-      if (typeof meta === 'string') {
-        try { meta = JSON.parse(meta); } catch (_) {}
-      }
-      const targetId = String(
-        meta?.ticket_id || event?.ticket_id || meta?.entity_id || event?.entity_id || meta?.reference_id || ''
-      );
-      const link = typeof event?.link === 'string' ? event.link : '';
-      const linkTicketId = link.match(/\/tickets\/([0-9a-f-]{8,})/i)?.[1] || '';
-      const resolvedTarget = targetId || linkTicketId;
-      if (
-        resolvedTarget &&
-        (resolvedTarget === activeTicket.id || resolvedTarget === activeTicket.thread_id || resolvedTarget === cleanId)
-      ) {
-        fetchMessages();
-      }
-    };
-    const unsubConsumer = registerNotificationConsumer('*', handleRealtimeEvent);
     window.addEventListener('chat_refresh_trigger', handleRefresh);
     return () => {
-      unsubConsumer();
       window.removeEventListener('chat_refresh_trigger', handleRefresh);
     };
-  }, [fetchMessages, activeTicket, cleanId]);
+  }, [fetchMessages, activeTicket]);
 
   // Real-time live messages from IndexedDB bus
   const { messages: liveDbMessages } = useLiveMessages(cleanId || null);
 
   const mergedMessages = useMemo<WhatsAppMessageProps[]>(() => {
-    const liveAsProp: (WhatsAppMessageProps & { _createdAt?: number })[] = liveDbMessages.map((m) => ({
-      id: m.id,
-      senderId: m.sender_id || 'usr-other',
-      senderName: m.sender_name || 'Customer',
-      content: m.content || '',
-      mediaUrl: m.media_url || m.mediaUrl,
-      mediaType: m.media_type || m.mediaType,
-      timestamp: m.created_at ? formatTime(m.created_at) : '',
-      isSelf: isMessageFromSelf(m),
-      isInternal: Boolean(m.is_internal || (m as any).isInternal || (m as any).comment_type === 'internal'),
-      status: (m.status as any) || 'read',
-      _createdAt: m.created_at ? new Date(m.created_at).getTime() : 0,
-    }));
+    const liveAsProp: (WhatsAppMessageProps & { _createdAt?: number })[] = liveDbMessages.map((m) => {
+      const isSelf = isMessageFromSelf(m) || String(m.sender_id) === String(currentUserId);
+      return {
+        id: m.id,
+        senderId: m.sender_id || 'usr-other',
+        senderName: m.sender_name || 'Customer',
+        content: m.content || '',
+        mediaUrl: m.media_url || m.mediaUrl,
+        mediaType: m.media_type || m.mediaType,
+        timestamp: m.created_at
+          ? new Date(m.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+          : '',
+        isSelf,
+        isInternal: Boolean(m.is_internal || (m as any).isInternal || (m as any).comment_type === 'internal'),
+        status: (m.status as any) || 'read',
+        _createdAt: m.created_at ? new Date(m.created_at).getTime() : 0,
+      };
+    });
 
     const map = new Map<string, WhatsAppMessageProps & { _createdAt?: number }>();
     for (const m of httpMessages) {
@@ -263,9 +256,43 @@ export function useStaffTicketChat({
     }
 
     const all = Array.from(map.values());
-    all.sort((a, b) => (a._createdAt || 0) - (b._createdAt || 0));
-    return all;
-  }, [httpMessages, liveDbMessages]);
+
+    // Build confirmed signature set for any real server messages
+    const confirmedSignatures = new Set<string>();
+    for (const m of all) {
+      if (!String(m.id).startsWith('temp-')) {
+        const senderKey = isMessageFromSelf(m) || m.isSelf || String(m.senderId) === String(currentUserId) ? 'self' : (m.senderId || '');
+        confirmedSignatures.add(`${senderKey}_${(m.content || '').trim()}_${m.mediaUrl || ''}`);
+      }
+    }
+
+    // Deduplicate: purge matching temp- messages and near-simultaneous duplicate posts
+    const deduped: (WhatsAppMessageProps & { _createdAt?: number })[] = [];
+    const seenNearbySignatures = new Set<string>();
+
+    for (const m of all) {
+      const isTemp = String(m.id).startsWith('temp-');
+      const senderKey = isMessageFromSelf(m) || m.isSelf || String(m.senderId) === String(currentUserId) ? 'self' : (m.senderId || '');
+      const sigKey = `${senderKey}_${(m.content || '').trim()}_${m.mediaUrl || ''}`;
+
+      // Drop optimistic temp- message if confirmed server message with same content exists
+      if (isTemp && confirmedSignatures.has(sigKey)) {
+        continue;
+      }
+
+      // Proximity duplicate check: 4-second bucket for duplicate identical posts
+      const timeBucket = Math.floor((m._createdAt || 0) / 4000);
+      const fullSig = `${sigKey}_${timeBucket}`;
+      if (seenNearbySignatures.has(fullSig)) {
+        continue;
+      }
+      seenNearbySignatures.add(fullSig);
+      deduped.push(m);
+    }
+
+    deduped.sort((a, b) => (a._createdAt || 0) - (b._createdAt || 0));
+    return deduped;
+  }, [httpMessages, liveDbMessages, currentUserId]);
 
   // 3. Send text message
   const handleSendMessage = async (text: string, replyToMsgId?: string) => {
@@ -289,7 +316,7 @@ export function useStaffTicketChat({
       senderId: currentUserId,
       senderName: currentUserName,
       content: trimmed,
-      timestamp: formatTime(now),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSelf: true,
       status: 'pending',
       _createdAt: now,
@@ -306,13 +333,13 @@ export function useStaffTicketChat({
     setHttpMessages((prev) => [...prev, optimisticMsg]);
 
     try {
-      await postTicketComment({
+      const createdComment = await postTicketComment({
         ticketId: activeTicket.id,
         content: trimmed,
         parentCommentId: replyToMsgId,
       });
 
-      const threadTargetId = activeTicket.thread_id || (cleanId && !cleanId.startsWith('tck-') && !cleanId.startsWith('tkt-') ? cleanId : null);
+      const threadTargetId = activeTicket.thread_id && activeTicket.thread_id.startsWith('thr-') ? activeTicket.thread_id : null;
       if (threadTargetId) {
         try {
           await postThreadMessage(threadTargetId, {
@@ -325,8 +352,9 @@ export function useStaffTicketChat({
         } catch (_) {}
       }
 
+      const serverId = createdComment?.id || tempId;
       setHttpMessages((prev) =>
-        prev.map((m) => (m.id === tempId ? { ...m, status: 'sent' } : m))
+        prev.map((m) => (m.id === tempId ? { ...m, id: serverId, status: 'sent' } : m))
       );
 
       window.dispatchEvent(
@@ -362,7 +390,7 @@ export function useStaffTicketChat({
       content: caption || '',
       mediaUrl: url,
       mediaType: url.match(/\.(mp4|webm|mov)$/i) ? 'video' : url.match(/\.(pdf|doc|docx|zip)$/i) ? 'document' : 'image',
-      timestamp: formatTime(now),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSelf: true,
       status: 'pending',
       _createdAt: now,
@@ -371,13 +399,13 @@ export function useStaffTicketChat({
     setHttpMessages((prev) => [...prev, optimisticMsg]);
 
     try {
-      await postTicketComment({
+      const createdComment = await postTicketComment({
         ticketId: activeTicket.id,
         content: caption || 'Media attachment',
         images: [{ url, caption: caption || '' }],
       });
 
-      const threadTargetId = activeTicket.thread_id || (cleanId && !cleanId.startsWith('tck-') && !cleanId.startsWith('tkt-') ? cleanId : null);
+      const threadTargetId = activeTicket.thread_id && activeTicket.thread_id.startsWith('thr-') ? activeTicket.thread_id : null;
       if (threadTargetId) {
         try {
           await postThreadMessage(threadTargetId, {
@@ -389,8 +417,9 @@ export function useStaffTicketChat({
         } catch (_) {}
       }
 
+      const serverId = createdComment?.id || tempId;
       setHttpMessages((prev) =>
-        prev.map((m) => (m.id === tempId ? { ...m, status: 'sent' } : m))
+        prev.map((m) => (m.id === tempId ? { ...m, id: serverId, status: 'sent' } : m))
       );
 
       window.dispatchEvent(
@@ -417,7 +446,7 @@ export function useStaffTicketChat({
       senderId: currentUserId,
       senderName: `${currentUserName} (Internal Note)`,
       content: noteText.trim(),
-      timestamp: formatTime(now),
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       isSelf: true,
       isInternal: true,
       status: 'sent',
@@ -427,14 +456,14 @@ export function useStaffTicketChat({
     setHttpMessages((prev) => [...prev, internalMsg]);
 
     try {
-      await postTicketComment({
+      const createdComment = await postTicketComment({
         ticketId: activeTicket.id,
         content: noteText.trim(),
         isInternal: true,
         commentType: 'internal',
       });
 
-      const threadTargetId = activeTicket.thread_id || (cleanId && !cleanId.startsWith('tck-') && !cleanId.startsWith('tkt-') ? cleanId : null);
+      const threadTargetId = activeTicket.thread_id && activeTicket.thread_id.startsWith('thr-') ? activeTicket.thread_id : null;
       if (threadTargetId) {
         try {
           await postThreadMessage(threadTargetId, {
@@ -446,6 +475,11 @@ export function useStaffTicketChat({
           });
         } catch (_) {}
       }
+
+      const serverId = createdComment?.id || tempId;
+      setHttpMessages((prev) =>
+        prev.map((m) => (m.id === tempId ? { ...m, id: serverId, status: 'sent' } : m))
+      );
 
       window.dispatchEvent(
         new CustomEvent('chat_refresh_trigger', {
@@ -461,17 +495,9 @@ export function useStaffTicketChat({
     }
   };
 
-  const resolvedTicketNumber = useMemo(() => {
-    const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-    const rawNum = String(detailedTicketInfo?.ticket_number || activeTicket?.ticket_number || '').trim();
-    if (!rawNum || rawNum === 'Support' || UUID_RE.test(rawNum)) return '';
-    return rawNum;
-  }, [detailedTicketInfo, activeTicket]);
-
   return {
     channelId,
     cleanId,
-    ticketNumber: resolvedTicketNumber,
     callerInfo,
     businessInfo,
     mergedMessages,

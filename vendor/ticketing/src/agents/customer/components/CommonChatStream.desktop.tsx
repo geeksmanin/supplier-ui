@@ -1,10 +1,15 @@
 import React from 'react';
-import { Send, Plus, ArrowLeft, CheckCheck } from 'lucide-react';
-import { VerifiedBlueTick, Support3DIcon } from '@geeksman/core-ui';
+import {
+  Send,
+  Plus,
+  CheckCheck,
+} from 'lucide-react';
+import { VerifiedBlueTick } from '@geeksman/core-ui';
 import { CommonChatStreamViewProps } from './CommonChatStream.types';
 import { ConfirmedTicketCard } from './ConfirmedTicketCard';
 import { TicketOperationCard } from './TicketOperationCard';
 import { CustomerTicketActionBar } from './CustomerTicketActionBar';
+import { CommonChatHeaderDesktop } from './CommonChatHeader.desktop';
 
 export const CommonChatStreamDesktop: React.FC<CommonChatStreamViewProps> = ({
   messages,
@@ -27,6 +32,10 @@ export const CommonChatStreamDesktop: React.FC<CommonChatStreamViewProps> = ({
   onFetchOrderLines,
   onSelectTicket,
   onBack,
+  onToggleSidebar,
+  isSidebarCollapsed,
+  onRefresh,
+  hideHeader,
 }) => {
   return (
     <div
@@ -41,71 +50,15 @@ export const CommonChatStreamDesktop: React.FC<CommonChatStreamViewProps> = ({
       }}
     >
       {/* 1. Header Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '10px 20px',
-          backgroundColor: '#008069',
-          color: '#ffffff',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
-          zIndex: 10,
-          flexShrink: 0,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-          {onBack && (
-            <button
-              type="button"
-              onClick={onBack}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: '#ffffff',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                padding: '4px',
-              }}
-            >
-              <ArrowLeft size={20} />
-            </button>
-          )}
-          <Support3DIcon size={40} style={{ flexShrink: 0 }} />
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '15.5px', fontWeight: 700 }}>Support Assistant</span>
-              <VerifiedBlueTick size={15} />
-            </div>
-            <div style={{ fontSize: '12px', color: '#bbf7d0' }}>
-              Ticket Resolution & Inquiries · 24/7 Available
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={() => onOpenOpCard()}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '7px 14px',
-            borderRadius: '20px',
-            backgroundColor: '#ffffff',
-            color: '#008069',
-            border: 'none',
-            fontSize: '12.5px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-          }}
-        >
-          <Plus size={16} />
-          <span>Raise Ticket</span>
-        </button>
-      </div>
+      {!hideHeader && (
+        <CommonChatHeaderDesktop
+          onBack={onBack}
+          onToggleSidebar={onToggleSidebar}
+          isSidebarCollapsed={isSidebarCollapsed}
+          onRefresh={onRefresh}
+          onOpenOpCard={onOpenOpCard}
+        />
+      )}
 
       {/* 2. Messages Stream */}
       <div

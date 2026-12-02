@@ -16,10 +16,14 @@ export const SupportAgentView: React.FC<SupportAgentViewProps> = (props) => {
   const [mobileScreen, setMobileScreen] = useState<'LIST' | 'COMMON_CHAT' | 'TICKET_CHAT'>('LIST');
 
   useEffect(() => {
-    if (support.activeView === 'COMMON_CHAT' && support.isOpCardOpen) {
-      setMobileScreen('COMMON_CHAT');
+    if (support.activeView === 'COMMON_CHAT') {
+      if (support.isOpCardOpen) {
+        setMobileScreen('COMMON_CHAT');
+      }
+    } else if (support.activeView === 'TICKET_CHAT' && support.activeTicketId) {
+      setMobileScreen('TICKET_CHAT');
     }
-  }, [support.activeView, support.isOpCardOpen]);
+  }, [support.activeView, support.activeTicketId, support.isOpCardOpen]);
 
   if (isDesktop) {
     return <SupportAgentViewDesktop {...props} support={support} />;

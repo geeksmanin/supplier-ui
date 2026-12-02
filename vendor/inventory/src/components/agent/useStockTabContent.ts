@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react';
-import { uploadMediaFile, useToast, getCurrentUser, getActiveTenant, registerNotificationConsumer } from '@geeksman/core-ui';
+import { uploadMediaFile, useToast, getCurrentUser, getActiveTenant } from '@geeksman/core-ui';
 import { useInventoryAgent, AgentProductItem, StockMovementPayload, AgentStockSettings, AgentLocation, AgentLedgerEntry, AgentBatchItem } from '../../hooks/useInventoryAgent';
 import { useStockAssistant } from '../../hooks/useStockAssistant';
 import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryIndexedDB';
@@ -123,7 +123,8 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
   }, [inv.fetchAgentStockSettings]);
 
   useEffect(() => {
-    const handleNotification = (notif: any) => {
+    const handleNotification = (event: any) => {
+      const notif = event?.detail;
       if (!notif) return;
       let meta = notif.metadata;
       if (typeof meta === 'string') {
@@ -137,17 +138,18 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
       if (incoming && typeof incoming === 'object') setAgentSettings(incoming);
       else inv.fetchAgentStockSettings().then((s) => { if (s) setAgentSettings(s); });
     };
-    return registerNotificationConsumer('*', handleNotification);
+    window.addEventListener('notification_received', handleNotification);
+    return () => window.removeEventListener('notification_received', handleNotification);
   }, [inv.fetchAgentStockSettings]);
 
   useEffect(() => {
     const hasActiveLayer = isCameraModalOpen || Boolean(editingPhoto) || scannerOpen || inv.drilldownOpen || commonFeedOpen || Boolean(selectedZoomPhoto);
     if (hasActiveLayer && !wasDrilldownPushedRef.current) {
-      try { window.history.pushState({ agentLayer: 'drilldown', ts: Date.now() }, ''); wasDrilldownPushedRef.current = true; } catch { }
+      try { window.history.pushState({ agentLayer: 'drilldown', ts: Date.now() }, ''); wasDrilldownPushedRef.current = true; } catch {}
     } else if (!hasActiveLayer && wasDrilldownPushedRef.current) {
       wasDrilldownPushedRef.current = false;
       if (window.history.state?.agentLayer === 'drilldown') {
-        try { window.history.back(); } catch { }
+        try { window.history.back(); } catch {}
       }
     }
   }, [isCameraModalOpen, editingPhoto, inv.drilldownOpen, commonFeedOpen, selectedZoomPhoto, scannerOpen]);
@@ -341,7 +343,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
 
   const handleOpenProductDetails = useCallback(async (item: AgentProductItem) => {
     inv.openProductDrilldown(item);
-    try { await inv.fetchStockBreakdown(String(item.variant_id)); } catch { }
+    try { await inv.fetchStockBreakdown(String(item.variant_id)); } catch {}
   }, [inv.openProductDrilldown, inv.fetchStockBreakdown]);
 
   const handlePostLiveStockBreakdown = useCallback(async (productToQuery?: AgentProductItem | null, openFeedIfClosed = false) => {
@@ -359,7 +361,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
       setLocalMessages((prev) => prev.map((m) => (m.id === cardId ? { ...m, breakdown: breakdown || null, isLoading: false } : m)));
       if (breakdown) {
         const tenantCode = getActiveTenant ? getActiveTenant() : '';
-        bulkUpsertLiveStocks([{ tenant_code: tenantCode, location_id: 'default', variant_id: String(item.variant_id || item.id), batch_id: null, passed_quantity: Number(breakdown.storage ?? breakdown.total_stock ?? 0), failed_quantity: Number(breakdown.damaged ?? 0), updated_at: Date.now(), source: 'backend' }]).catch(() => { });
+        bulkUpsertLiveStocks([{ tenant_code: tenantCode, location_id: 'default', variant_id: String(item.variant_id || item.id), batch_id: null, passed_quantity: Number(breakdown.storage ?? breakdown.total_stock ?? 0), failed_quantity: Number(breakdown.damaged ?? 0), updated_at: Date.now(), source: 'backend' }]).catch(() => {});
         const authQty = breakdown.storage ?? breakdown.total_stock ?? 0;
         const totQty = breakdown.total_stock ?? authQty;
         const status = authQty > 10 ? 'IN_STOCK' : authQty > 0 ? 'LOW_STOCK' : 'OUT_OF_STOCK';

@@ -7,7 +7,7 @@ export interface WhatsAppMessageProps {
   content: string;
   timestamp: string;
   isSelf: boolean;
-  status?: 'pending' | 'sent' | 'delivered' | 'read';
+  status?: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'error';
   _createdAt?: number;
   createdAt?: string | number | Date;
   created_at?: string | number | Date;

@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   container: {
     position: 'fixed',
     top: 0,
@@ -11,27 +11,31 @@ export const styles: Record<string, React.CSSProperties> = {
     zIndex: 1000,
     display: 'flex',
     flexDirection: 'column',
+    overflow: 'hidden',
     fontFamily: '"Inter", "Segoe UI", sans-serif'
   },
   header: {
-    height: '56px',
     backgroundColor: '#008069',
-    display: 'flex',
-    alignItems: 'center',
-    padding: '0 0.5rem',
+    color: '#ffffff',
+    padding: 'calc(0.5rem + env(safe-area-inset-top, 0px)) 0.75rem 0.5rem 0.75rem',
+    minHeight: 'calc(56px + env(safe-area-inset-top, 0px))',
     boxSizing: 'border-box',
-    color: '#ffffff'
-  },
-  headerTitleRow: {
     display: 'flex',
     alignItems: 'center',
-    gap: '0.75rem',
-    flex: 1
+    justifyContent: 'space-between',
+    boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+    zIndex: 20,
+    flexShrink: 0
   },
-  backBtn: {
+  headerLeft: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '1rem'
+  },
+  iconBtn: {
     background: 'none',
     border: 'none',
-    padding: '8px',
+    padding: '6px',
     cursor: 'pointer',
     display: 'flex',
     alignItems: 'center',
@@ -40,8 +44,8 @@ export const styles: Record<string, React.CSSProperties> = {
     borderRadius: '50%'
   },
   headerTitle: {
-    fontSize: '1.1rem',
-    fontWeight: 600,
+    fontSize: '1.15rem',
+    fontWeight: 700,
     color: '#ffffff'
   },
   scrollBody: {
@@ -49,10 +53,10 @@ export const styles: Record<string, React.CSSProperties> = {
     overflowY: 'auto',
     display: 'flex',
     flexDirection: 'column',
-    gap: '0.5rem',
+    gap: '0.65rem',
     paddingBottom: '2.5rem'
   },
-  profileSection: {
+  profileCard: {
     backgroundColor: '#ffffff',
     padding: '1.5rem 1rem 1rem 1rem',
     display: 'flex',
@@ -70,12 +74,75 @@ export const styles: Record<string, React.CSSProperties> = {
     marginBottom: '0.75rem',
     boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
   },
+  avatarFallbackText: {
+    fontSize: '2.5rem',
+    fontWeight: 700,
+    color: '#334155'
+  },
+  editTitleRow: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    width: '100%',
+    maxWidth: '280px',
+    margin: '0.5rem auto'
+  },
+  editTitleInput: {
+    flex: 1,
+    padding: '6px 10px',
+    borderRadius: '6px',
+    border: '1.5px solid #008069',
+    fontSize: '1rem',
+    fontWeight: 600,
+    outline: 'none',
+    color: '#111B21'
+  },
+  editSaveIconBtn: {
+    padding: '6px',
+    borderRadius: '6px',
+    border: 'none',
+    backgroundColor: '#008069',
+    color: '#FFFFFF',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  editCancelIconBtn: {
+    padding: '6px',
+    borderRadius: '6px',
+    border: '1px solid #CBD5E1',
+    backgroundColor: '#F8FAFC',
+    color: '#64748B',
+    cursor: 'pointer',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  titleDisplayRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: '8px',
+    marginBottom: '0.25rem',
+    maxWidth: '100%'
+  },
   groupTitleText: {
     fontSize: '1.25rem',
     fontWeight: 700,
     color: '#111B21',
-    margin: '0 0 0.25rem 0',
+    margin: 0,
     textAlign: 'center'
+  },
+  editPencilBtn: {
+    border: 'none',
+    background: 'none',
+    cursor: 'pointer',
+    padding: '4px',
+    color: '#54656F',
+    display: 'flex',
+    alignItems: 'center',
+    flexShrink: 0
   },
   groupMetaText: {
     fontSize: '0.85rem',
@@ -86,55 +153,23 @@ export const styles: Record<string, React.CSSProperties> = {
   createdDateText: {
     fontSize: '0.75rem',
     color: '#8696A0',
-    marginTop: '0.25rem'
+    marginTop: '0.25rem',
+    textAlign: 'center'
   },
-  sectionCard: {
+  card: {
     backgroundColor: '#ffffff',
     padding: '0.85rem 1rem',
     boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
     display: 'flex',
     flexDirection: 'column'
   },
-  mediaCard: {
-    backgroundColor: '#ffffff',
-    padding: '0.95rem 1rem',
-    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-    display: 'flex',
-    alignItems: 'center',
-    cursor: 'pointer'
-  },
-  mediaRow: {
+  cardHeaderRow: {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
-    width: '100%'
+    marginBottom: '4px'
   },
-  mediaLabel: {
-    fontSize: '0.92rem',
-    fontWeight: 600,
-    color: '#111B21'
-  },
-  mediaRight: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px'
-  },
-  mediaCountText: {
-    fontSize: '0.85rem',
-    color: '#667781',
-    fontWeight: 500
-  },
-  refreshBtn: {
-    background: '#F0F2F5',
-    border: 'none',
-    cursor: 'pointer',
-    padding: '6px 8px',
-    borderRadius: '8px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  sectionLabel: {
+  cardLabel: {
     fontSize: '0.78rem',
     fontWeight: 700,
     color: '#008069',
@@ -142,11 +177,68 @@ export const styles: Record<string, React.CSSProperties> = {
     letterSpacing: '0.04em',
     marginBottom: '0.4rem'
   },
+  editDescContainer: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    marginTop: '4px'
+  },
+  editDescTextarea: {
+    width: '100%',
+    boxSizing: 'border-box',
+    padding: '8px 10px',
+    borderRadius: '6px',
+    border: '1.5px solid #008069',
+    fontSize: '0.85rem',
+    outline: 'none',
+    color: '#111B21',
+    resize: 'vertical',
+    fontFamily: 'inherit'
+  },
+  editDescActions: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: '8px'
+  },
+  editDescCancelBtn: {
+    padding: '4px 10px',
+    borderRadius: '6px',
+    border: '1px solid #CBD5E1',
+    backgroundColor: '#F8FAFC',
+    fontSize: '0.75rem',
+    color: '#64748B',
+    cursor: 'pointer'
+  },
+  editDescSaveBtn: {
+    padding: '4px 12px',
+    borderRadius: '6px',
+    border: 'none',
+    backgroundColor: '#008069',
+    fontSize: '0.75rem',
+    fontWeight: 600,
+    color: '#FFFFFF',
+    cursor: 'pointer'
+  },
   descriptionText: {
     fontSize: '0.9rem',
     color: '#111B21',
     lineHeight: 1.45,
     whiteSpace: 'pre-wrap'
+  },
+  mediaRow: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    width: '100%'
+  },
+  mediaLabelText: {
+    fontSize: '0.9rem',
+    fontWeight: 600,
+    color: '#111B21'
+  },
+  mediaCountText: {
+    fontSize: '0.85rem',
+    color: '#667781'
   },
   membersHeaderRow: {
     display: 'flex',
@@ -229,6 +321,11 @@ export const styles: Record<string, React.CSSProperties> = {
     marginRight: '0.75rem',
     flexShrink: 0
   },
+  memberAvatarInitials: {
+    fontSize: '0.95rem',
+    fontWeight: 700,
+    color: '#334155'
+  },
   memberInfo: {
     flex: 1,
     minWidth: 0
@@ -264,138 +361,18 @@ export const styles: Record<string, React.CSSProperties> = {
     overflow: 'hidden',
     textOverflow: 'ellipsis'
   },
-  messageBtn: {
+  removeIconBtn: {
     background: 'none',
     border: 'none',
     padding: '6px',
     cursor: 'pointer',
-    borderRadius: '50%',
+    borderRadius: '6px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    marginLeft: '6px'
+    marginLeft: '4px',
+    flexShrink: 0
   },
-  removeBtn: {
-    background: 'none',
-    border: 'none',
-    padding: '6px',
-    cursor: 'pointer',
-    borderRadius: '50%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginLeft: '4px'
-  },
-  staffPickerRow: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: '0.65rem 0',
-    borderBottom: '1px solid #F1F5F9',
-    cursor: 'pointer'
-  },
-  checkboxCircle: {
-    width: '20px',
-    height: '20px',
-    borderRadius: '50%',
-    border: '2px solid #CBD5E1',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    transition: 'all 0.15s ease'
-  },
-  footerActionContainer: {
-    display: 'flex',
-    gap: '0.75rem',
-    padding: '0.75rem 1rem',
-    backgroundColor: '#ffffff',
-    borderTop: '1px solid #E2E8F0'
-  },
-  primarySubmitBtn: {
-    flex: 1,
-    padding: '0.7rem 1rem',
-    backgroundColor: '#008069',
-    color: '#ffffff',
-    border: 'none',
-    borderRadius: '8px',
-    fontWeight: 650,
-    fontSize: '0.9rem',
-    cursor: 'pointer'
-  },
-  cancelBtn: {
-    padding: '0.7rem 1.25rem',
-    backgroundColor: '#F1F5F9',
-    color: '#475569',
-    border: '1px solid #E2E8F0',
-    borderRadius: '8px',
-    fontWeight: 600,
-    fontSize: '0.9rem',
-    cursor: 'pointer'
-  },
-  modalBackdrop: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0,0,0,0.5)',
-    zIndex: 1100,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: '1rem'
-  },
-  confirmModalContent: {
-    backgroundColor: '#ffffff',
-    borderRadius: '16px',
-    width: '100%',
-    maxWidth: '340px',
-    padding: '1.5rem 1.25rem',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    textAlign: 'center',
-    gap: '0.75rem',
-    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
-  },
-  dangerIconCircle: {
-    width: '44px',
-    height: '44px',
-    borderRadius: '50%',
-    backgroundColor: '#FEE2E2',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: '0.25rem'
-  },
-  confirmTitle: {
-    fontSize: '1.1rem',
-    fontWeight: 700,
-    color: '#111B21',
-    margin: 0
-  },
-  confirmDesc: {
-    fontSize: '0.85rem',
-    color: '#64748B',
-    lineHeight: 1.45,
-    margin: '0 0 0.5rem 0'
-  },
-  confirmActionRow: {
-    display: 'flex',
-    width: '100%',
-    gap: '0.75rem'
-  },
-  confirmDeleteBtn: {
-    flex: 1,
-    padding: '0.7rem 1rem',
-    backgroundColor: '#EA4335',
-    border: 'none',
-    borderRadius: '8px',
-    color: '#ffffff',
-    fontWeight: 700,
-    fontSize: '0.9rem',
-    cursor: 'pointer'
-  },
-  // Settings & Danger rows
   settingsRow: {
     display: 'flex',
     alignItems: 'center',
@@ -430,53 +407,5 @@ export const styles: Record<string, React.CSSProperties> = {
     fontSize: '0.925rem',
     fontWeight: 650,
     color: '#EA4335'
-  },
-  settingsModalContent: {
-    backgroundColor: '#ffffff',
-    borderRadius: '16px',
-    width: '100%',
-    maxWidth: '360px',
-    padding: '1.25rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '1rem',
-    boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)'
-  },
-  settingToggleItem: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    padding: '0.65rem 0',
-    borderBottom: '1px solid #F1F5F9'
-  },
-  settingToggleLabel: {
-    fontSize: '0.875rem',
-    fontWeight: 600,
-    color: '#111B21'
-  },
-  settingToggleSublabel: {
-    fontSize: '0.75rem',
-    color: '#667781',
-    marginTop: '2px'
-  },
-  toggleSwitch: {
-    width: '44px',
-    height: '24px',
-    borderRadius: '12px',
-    padding: '2px',
-    display: 'flex',
-    alignItems: 'center',
-    cursor: 'pointer',
-    transition: 'background-color 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
-    border: 'none',
-    boxSizing: 'border-box'
-  },
-  toggleThumb: {
-    width: '20px',
-    height: '20px',
-    borderRadius: '50%',
-    backgroundColor: '#ffffff',
-    boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
-    transition: 'transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)'
   }
-};
+} satisfies Record<string, React.CSSProperties>;

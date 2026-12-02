@@ -1,5 +1,6 @@
 import React from 'react';
-import { registerAgent, AgentConfig, Support3DIcon } from '@geeksman/core-ui';
+import { registerAgent, AgentConfig } from '@geeksman/core-ui';
+import { ModernTicketIcon } from '../../components/icons/ModernTicketIcon';
 import { TicketAgentView } from './TicketAgentView';
 
 export { TicketAgentView };
@@ -15,7 +16,7 @@ export const customerTicketingAgentConfig: AgentConfig = {
   isVerified: true,
   isPinned: true,
   avatarBg: 'transparent',
-  avatarIcon: React.createElement(Support3DIcon, { size: 36 }),
+  avatarIcon: React.createElement(ModernTicketIcon, { size: 36 }),
   searchPlaceholder: 'Describe your issue or search tickets...',
   component: TicketAgentView,
   quickPrompts: [

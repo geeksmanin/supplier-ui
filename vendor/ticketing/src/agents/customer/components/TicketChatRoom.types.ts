@@ -9,6 +9,10 @@ export interface TicketChatRoomProps {
   onResolveTicket: (ticketId: string) => Promise<void>;
   onCreateFollowUp?: (ticket: CustomerTicketSummary) => void;
   onBack?: () => void;
+  onToggleSidebar?: () => void;
+  isSidebarCollapsed?: boolean;
+  onRefresh?: () => void;
+  hideHeader?: boolean;
 }
 
 export interface TicketChatRoomViewProps {
@@ -22,4 +26,8 @@ export interface TicketChatRoomViewProps {
   onResolveTicket: (ticketId: string) => void;
   onCreateFollowUp?: (ticket: CustomerTicketSummary) => void;
   onBack?: () => void;
+  onToggleSidebar?: () => void;
+  isSidebarCollapsed?: boolean;
+  onRefresh?: () => void;
+  hideHeader?: boolean;
 }
