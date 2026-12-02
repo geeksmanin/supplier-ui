@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { getCurrentUser, useRefreshOnVisible, useToast } from '@geeksman/core-ui';
 import { usePortalManagement } from './usePortalManagement';
@@ -73,14 +73,6 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   const [isRegisterModalOpen, setIsRegisterModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [mobileEditorOpen, setMobileEditorOpen] = useState(false);
-  const [isEditorOpen, setIsEditorOpen] = useState(Boolean(routePortalCode));
-
-  const selectedCodeRef = useRef<string>(routePortalCode || 'customer');
-  const isDirtyRef = useRef<boolean>(false);
-
-  useEffect(() => {
-    selectedCodeRef.current = selectedCode;
-  }, [selectedCode]);
 
   const isPlatformAdmin = useMemo(() => {
     const user = getCurrentUser();
@@ -97,31 +89,26 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     );
   }, []);
 
-  const loadPortals = useCallback(async (isBackgroundRefresh = false) => {
+  const loadPortals = useCallback(async () => {
     try {
       const list = await fetchPortals();
       if (list.length > 0) {
-        const activeCode = selectedCodeRef.current;
         const target =
-          list.find((p) => p.portal_code === (routePortalCode || activeCode)) || list[0];
+          list.find((p) => p.portal_code === (routePortalCode || selectedCode)) || list[0];
         setSelectedCode(target.portal_code);
-        // Do not clobber user-edited form state on background window re-focus
-        if (!isBackgroundRefresh || !isDirtyRef.current) {
-          setFormData(toFormState(target));
-          isDirtyRef.current = false;
-        }
+        setFormData(toFormState(target));
       }
     } catch (err: any) {
       showToast(err?.response?.data?.message || 'Failed to load portals', 'error');
     }
-  }, [fetchPortals, routePortalCode, showToast]);
+  }, [fetchPortals, routePortalCode, selectedCode, showToast]);
 
   useEffect(() => {
-    loadPortals(false);
+    loadPortals();
   }, [loadPortals]);
 
   useRefreshOnVisible(() => {
-    loadPortals(true);
+    loadPortals();
   });
 
   useEffect(() => {
@@ -147,26 +134,24 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   );
 
   const handleSelectPortal = useCallback(
-    (code: string, openEditor = true) => {
+    (code: string, openMobileDrawer = false) => {
       setSelectedCode(code);
-      selectedCodeRef.current = code;
-      isDirtyRef.current = false;
       const target = portals.find((p) => p.portal_code === code);
       if (target) {
         setFormData(toFormState(target));
       }
-      if (openEditor) {
-        setIsEditorOpen(true);
+      if (openMobileDrawer) {
         setMobileEditorOpen(true);
+      }
+      if (routePortalCode) {
         navigate(`/settings/portals/${code}`);
       }
     },
-    [portals, navigate]
+    [portals, navigate, routePortalCode]
   );
 
   const handleFieldChange = useCallback(
     <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => {
-      isDirtyRef.current = true;
       setFormData((prev) => ({ ...prev, [field]: value }));
     },
     []
@@ -180,7 +165,6 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   );
 
   const handleSettingChange = useCallback((key: string, value: any) => {
-    isDirtyRef.current = true;
     setFormData((prev) => ({
       ...prev,
       settings: { ...prev.settings, [key]: value },
@@ -188,7 +172,6 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   }, []);
 
   const handleToggleVisibleAgent = useCallback((agentId: string) => {
-    isDirtyRef.current = true;
     setFormData((prev) => {
       const exists = prev.visible_agents.includes(agentId);
       const next = exists
@@ -220,7 +203,6 @@ export function usePortalManagementPage(): PortalManagementViewProps {
         settings: formData.settings,
       })
         .then((updated) => {
-          isDirtyRef.current = false;
           setFormData(toFormState(updated));
           if (closeDrawerAfter) {
             setMobileEditorOpen(false);
@@ -287,18 +269,9 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     isRegisterModalOpen,
     isResetConfirmOpen,
     mobileEditorOpen,
-    isEditorOpen,
     onSearchChange: setSearchQuery,
     onSelectPortal: handleSelectPortal,
-    onCloseEditor: () => {
-      setIsEditorOpen(false);
-      navigate('/settings/portals');
-    },
-    onCloseMobileEditor: () => {
-      setMobileEditorOpen(false);
-      setIsEditorOpen(false);
-      navigate('/settings/portals');
-    },
+    onCloseMobileEditor: () => setMobileEditorOpen(false),
     onRefresh: () => void loadPortals(),
     onFieldChange: handleFieldChange,
     onRegisterFieldChange: handleRegisterFieldChange,

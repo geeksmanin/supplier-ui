@@ -12,7 +12,6 @@ import {
   apiClient,
   broadcastEvent,
   getAppConfig,
-  registerNotificationConsumer,
   subscribeBroadcast,
   useNotificationConsumer,
   useRefreshOnVisible,
@@ -287,8 +286,8 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
       refreshPortalSettings(latestTenant);
     };
 
-    const handleNotificationReceived = (notif: any) => {
-      const update = extractPortalUpdateFromPayload(notif);
+    const handleNotificationReceived = (evt: any) => {
+      const update = extractPortalUpdateFromPayload(evt?.detail);
       if (!update) return;
       const currentTc = getActiveTenantCode(propTenantCode);
       if (update.tenant_code && update.tenant_code !== currentTc) return;
@@ -323,7 +322,7 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
     };
 
     window.addEventListener('app_login_event', handleAuthOrTenantChange);
-    const unsubscribeNotification = registerNotificationConsumer('*', handleNotificationReceived);
+    window.addEventListener('notification_received', handleNotificationReceived);
     window.addEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomConfigUpdated);
     window.addEventListener('storage', handleStorage);
 
@@ -338,7 +337,7 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
 
     return () => {
       window.removeEventListener('app_login_event', handleAuthOrTenantChange);
-      unsubscribeNotification();
+      window.removeEventListener('notification_received', handleNotificationReceived);
       window.removeEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomConfigUpdated);
       window.removeEventListener('storage', handleStorage);
       unsubscribeBroadcast();
@@ -407,8 +406,8 @@ const useStandalonePortalStore = (portalCode: string) => {
         setLastSyncedAt(new Date().toISOString());
       }
     };
-    const handleNotif = (notif: any) => {
-      const update = extractPortalUpdateFromPayload(notif);
+    const handleNotif = (evt: any) => {
+      const update = extractPortalUpdateFromPayload(evt?.detail);
       if (update && update.portal_code === code) {
         const currentTc = getActiveTenantCode();
         setPortals((prev) => {
@@ -420,10 +419,10 @@ const useStandalonePortalStore = (portalCode: string) => {
       }
     };
     window.addEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomUpdated);
-    const unsubscribeNotification = registerNotificationConsumer('*', handleNotif);
+    window.addEventListener('notification_received', handleNotif);
     return () => {
       window.removeEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomUpdated);
-      unsubscribeNotification();
+      window.removeEventListener('notification_received', handleNotif);
     };
   }, [portalCode]);
 

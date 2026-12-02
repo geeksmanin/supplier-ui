@@ -1,6 +1,7 @@
 import React from 'react';
 import { Send, Plus, ArrowLeft, CheckCheck } from 'lucide-react';
-import { VerifiedBlueTick, Support3DIcon } from '@geeksman/core-ui';
+import { VerifiedBlueTick } from '@geeksman/core-ui';
+import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CommonChatStreamViewProps } from './CommonChatStream.types';
 import { ConfirmedTicketCard } from './ConfirmedTicketCard';
 import { TicketOperationCard } from './TicketOperationCard';
@@ -72,7 +73,7 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
               <ArrowLeft size={18} />
             </button>
           )}
-          <Support3DIcon size={32} style={{ flexShrink: 0 }} />
+          <ModernTicketIcon size={32} style={{ flexShrink: 0 }} />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{ fontSize: '14px', fontWeight: 700 }}>Support</span>

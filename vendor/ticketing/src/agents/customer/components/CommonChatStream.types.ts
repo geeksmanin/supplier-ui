@@ -26,6 +26,10 @@ export interface CommonChatStreamProps {
   onFetchOrderLines?: (orderId: string) => Promise<void>;
   onSelectTicket?: (ticketId: string) => void;
   onBack?: () => void;
+  onToggleSidebar?: () => void;
+  isSidebarCollapsed?: boolean;
+  onRefresh?: () => void;
+  hideHeader?: boolean;
 }
 
 export interface CommonChatStreamViewProps {
@@ -49,4 +53,8 @@ export interface CommonChatStreamViewProps {
   onFetchOrderLines?: (orderId: string) => Promise<void>;
   onSelectTicket?: (ticketId: string) => void;
   onBack?: () => void;
+  onToggleSidebar?: () => void;
+  isSidebarCollapsed?: boolean;
+  onRefresh?: () => void;
+  hideHeader?: boolean;
 }
