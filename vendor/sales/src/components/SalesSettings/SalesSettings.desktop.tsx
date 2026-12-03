@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Save, Sliders, Truck, DollarSign, Hash, FileText } from 'lucide-react';
-import { Button, Input, Select } from '@geeksman/core-ui';
+import { Button, Input, Select, DocumentSeriesManager } from '@geeksman/core-ui';
 import { SalesSettingsProps } from './SalesSettings.types';
 
 const CURRENCY_OPTIONS = [
@@ -365,6 +365,24 @@ export const SalesSettingsDesktop: React.FC<SalesSettingsProps> = ({
             />
             <span style={styles.hint}>These terms will be automatically printed on all POS receipts and sales invoices (seller/company details are picked directly from the Branch).</span>
           </div>
+        </div>
+
+        {/* Section 5: Document Series Configuration (Sales & POS) */}
+        <div style={styles.card}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div style={{ width: '32px', height: '32px', borderRadius: '6px', backgroundColor: '#eff6ff', color: '#2563eb', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Hash size={18} />
+            </div>
+            <div>
+              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: '#0f172a' }}>
+                Series-Wise Document Numbering (Sales &amp; POS)
+              </h3>
+              <p style={{ margin: '0.15rem 0 0 0', fontSize: '0.78rem', color: '#64748b' }}>
+                Configure multi-series sequences (e.g. Series A, B, C, GST, CASH) and defaults per branch.
+              </p>
+            </div>
+          </div>
+          <DocumentSeriesManager domain="SALES" />
         </div>
       </div>
     </div>

@@ -110,6 +110,8 @@ export interface UnifiedVoucherPosting {
 
 export interface CreatePurchaseInvoicePayload {
   vendor_invoice_number: string;
+  series_id?: number;
+  series_code?: string;
   purchase_order_id?: string;
   purchase_order_number?: string;
   supplier_id: string;
@@ -158,6 +160,8 @@ export interface BuildPurchaseInvoicePayloadParams {
   supplierId: string | number;
   supplierName: string;
   vendorInvoiceNumber?: string;
+  seriesId?: number;
+  seriesCode?: string;
   invoiceDate?: string;
   entryDate?: string;
   dueDate?: string;
@@ -195,6 +199,8 @@ export interface BuildPurchaseInvoicePayloadParams {
 export function buildCreatePurchaseInvoicePayload(params: BuildPurchaseInvoicePayloadParams): CreatePurchaseInvoicePayload {
   return {
     vendor_invoice_number: params.vendorInvoiceNumber ? params.vendorInvoiceNumber.trim() : '',
+    series_id: params.seriesId || undefined,
+    series_code: params.seriesCode || undefined,
     purchase_order_id: params.purchaseOrderId || undefined,
     purchase_order_number: params.purchaseOrderNumber || undefined,
     supplier_id: String(params.supplierId),

@@ -1,3 +1,5 @@
+import type { useDocumentSeries } from '@geeksman/core-ui';
+
 export interface SalesChallanLine {
   id?: number;
   product_id: string;
@@ -57,6 +59,7 @@ export interface SalesChallanFormPageProps {
   handleRemoveLine: (index: number) => void;
   handleLineChange: (index: number, field: keyof SalesChallanLine, value: any) => void;
   handleSelectSalesOrder: (orderId: string) => Promise<void>;
+  documentSeries?: ReturnType<typeof useDocumentSeries>;
   onBack: () => void;
 }
 

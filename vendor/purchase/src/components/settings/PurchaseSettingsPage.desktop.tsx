@@ -1,6 +1,6 @@
 import React from 'react';
 import { Save, Settings } from 'lucide-react';
-import { Select } from '@geeksman/core-ui';
+import { Select, DocumentSeriesManager } from '@geeksman/core-ui';
 import { PurchaseSettingsPageViewProps } from './PurchaseSettingsPage.types';
 import { PurchaseAgentSettingsFormFields } from '../agent/settings/PurchaseAgentSettingsFormFields';
 
@@ -80,6 +80,16 @@ export const PurchaseSettingsPageDesktop: React.FC<PurchaseSettingsPageViewProps
             setFormData={setFormData}
           />
         )}
+      </div>
+
+      <div className="mt-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+        <h2 className="text-base font-bold text-slate-900 mb-1">
+          Series-Wise Document Numbering (Purchase)
+        </h2>
+        <p className="text-xs text-slate-500 mb-4">
+          Configure multi-series sequences for Purchase Orders, Purchase Invoices, GRNs, PRs, and RFQs.
+        </p>
+        <DocumentSeriesManager domain="PURCHASE" />
       </div>
     </div>
   );

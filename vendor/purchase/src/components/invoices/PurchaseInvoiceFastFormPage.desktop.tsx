@@ -210,6 +210,13 @@ export const PurchaseInvoiceFastFormPageDesktop: React.FC<PurchaseInvoiceFastFor
     onVoucherNumberChange: form.setVendorInvoiceNumber,
     voucherNumberLabel: 'Bill No.',
     voucherNumberPlaceholder: 'Vendor Inv No. *',
+    ...(!form.isEditMode && form.documentSeries?.seriesList?.length
+      ? {
+          seriesList: form.documentSeries.seriesList,
+          selectedSeriesCode: form.documentSeries.selectedSeriesCode,
+          onSeriesChange: (s: any) => form.documentSeries?.selectSeriesById(s.id),
+        }
+      : {}),
     voucherDate: form.invoiceDate,
     onVoucherDateChange: form.setInvoiceDate,
     dueDate: form.dueDate,

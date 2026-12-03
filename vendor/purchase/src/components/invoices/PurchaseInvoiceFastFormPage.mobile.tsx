@@ -205,6 +205,13 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
     voucherType: 'PURCHASE_INVOICE',
     documentTitle: form.isEditMode ? 'Edit Purchase Invoice' : 'New Purchase Invoice',
     voucherNumber: form.vendorInvoiceNumber || 'INV-NEW',
+    ...(!form.isEditMode && form.documentSeries?.seriesList?.length
+      ? {
+          seriesList: form.documentSeries.seriesList,
+          selectedSeriesCode: form.documentSeries.selectedSeriesCode,
+          onSeriesChange: (s: any) => form.documentSeries?.selectSeriesById(s.id),
+        }
+      : {}),
     voucherDate: form.invoiceDate,
     onVoucherDateChange: form.setInvoiceDate,
     status: 'DRAFT',
