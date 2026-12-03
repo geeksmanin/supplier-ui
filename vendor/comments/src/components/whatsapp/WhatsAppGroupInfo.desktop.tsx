@@ -14,7 +14,7 @@ import {
   AlertTriangle,
   Pencil
 } from 'lucide-react';
-import { WhatsAppGroupInfoProps, GroupMemberItem, ThreadSettings } from './WhatsAppGroupInfo.types';
+import { WhatsAppGroupInfoProps, GroupMemberItem, ThreadSettings, GROUP_PERMISSION_TOGGLES } from './WhatsAppGroupInfo.types';
 import { styles } from './WhatsAppGroupInfo.desktop.styles';
 
 export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
@@ -58,6 +58,7 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
     allow_member_message_delete: groupSettings?.allow_member_message_delete ?? false,
     allow_member_clear_chat: groupSettings?.allow_member_clear_chat ?? false,
     allow_member_info_edit: groupSettings?.allow_member_info_edit ?? false,
+    track_reply_status: groupSettings?.track_reply_status ?? false,
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
@@ -689,6 +690,7 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                     allow_member_message_delete: groupSettings?.allow_member_message_delete ?? false,
                     allow_member_clear_chat: groupSettings?.allow_member_clear_chat ?? false,
                     allow_member_info_edit: groupSettings?.allow_member_info_edit ?? false,
+                    track_reply_status: groupSettings?.track_reply_status ?? false,
                   });
                   setIsSettingsModalOpen(true);
                 }}
@@ -760,62 +762,35 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
             </div>
 
             <div>
-              {/* Toggle 1: Delete Messages */}
-              <div style={styles.settingToggleItem}>
-                <div>
-                  <div style={styles.settingToggleLabel}>Delete Messages</div>
-                  <div style={styles.settingToggleSublabel}>Allow members to delete their own sent messages</div>
-                </div>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.toggleSwitch,
-                    backgroundColor: settingsDraft.allow_member_message_delete ? '#008069' : '#CBD5E1',
-                    justifyContent: settingsDraft.allow_member_message_delete ? 'flex-end' : 'flex-start',
-                  }}
-                  onClick={() => setSettingsDraft((prev) => ({ ...prev, allow_member_message_delete: !prev.allow_member_message_delete }))}
-                >
-                  <div style={styles.toggleThumb} />
-                </button>
-              </div>
-
-              {/* Toggle 2: Clear Chat */}
-              <div style={styles.settingToggleItem}>
-                <div>
-                  <div style={styles.settingToggleLabel}>Clear Chat</div>
-                  <div style={styles.settingToggleSublabel}>Allow members to clear group conversation messages</div>
-                </div>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.toggleSwitch,
-                    backgroundColor: settingsDraft.allow_member_clear_chat ? '#008069' : '#CBD5E1',
-                    justifyContent: settingsDraft.allow_member_clear_chat ? 'flex-end' : 'flex-start',
-                  }}
-                  onClick={() => setSettingsDraft((prev) => ({ ...prev, allow_member_clear_chat: !prev.allow_member_clear_chat }))}
-                >
-                  <div style={styles.toggleThumb} />
-                </button>
-              </div>
-
-              {/* Toggle 3: Edit Group Info */}
-              <div style={{ ...styles.settingToggleItem, borderBottom: 'none' }}>
-                <div>
-                  <div style={styles.settingToggleLabel}>Edit Group Info</div>
-                  <div style={styles.settingToggleSublabel}>Allow members to edit group title and description</div>
-                </div>
-                <button
-                  type="button"
-                  style={{
-                    ...styles.toggleSwitch,
-                    backgroundColor: settingsDraft.allow_member_info_edit ? '#008069' : '#CBD5E1',
-                    justifyContent: settingsDraft.allow_member_info_edit ? 'flex-end' : 'flex-start',
-                  }}
-                  onClick={() => setSettingsDraft((prev) => ({ ...prev, allow_member_info_edit: !prev.allow_member_info_edit }))}
-                >
-                  <div style={styles.toggleThumb} />
-                </button>
-              </div>
+              {GROUP_PERMISSION_TOGGLES.map((item, idx) => {
+                const enabled = Boolean(settingsDraft[item.key]);
+                return (
+                  <div
+                    key={item.key}
+                    style={{
+                      ...styles.settingToggleItem,
+                      borderBottom: idx === GROUP_PERMISSION_TOGGLES.length - 1 ? 'none' : styles.settingToggleItem.borderBottom,
+                    }}
+                  >
+                    <div>
+                      <div style={styles.settingToggleLabel}>{item.label}</div>
+                      <div style={styles.settingToggleSublabel}>{item.sublabel}</div>
+                    </div>
+                    <button
+                      type="button"
+                      aria-label={item.label}
+                      style={{
+                        ...styles.toggleSwitch,
+                        backgroundColor: enabled ? '#008069' : '#CBD5E1',
+                        justifyContent: enabled ? 'flex-end' : 'flex-start',
+                      }}
+                      onClick={() => setSettingsDraft((prev) => ({ ...prev, [item.key]: !prev[item.key] }))}
+                    >
+                      <div style={styles.toggleThumb} />
+                    </button>
+                  </div>
+                );
+              })}
             </div>
 
             <div style={styles.confirmActionRow}>

@@ -1,9 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import {
   Check,
-  CheckCheck,
   Clock,
-  AlertCircle,
   CornerUpLeft,
   RotateCcw,
   ZoomIn,
@@ -27,6 +25,8 @@ import { styles } from './WhatsAppMessageBubble.styles';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { useMessageBubbleMedia } from './useMessageBubbleMedia';
 import { WhatsAppMultiPhotoGrid } from './WhatsAppMultiPhotoGrid';
+import { getBubbleVisualTheme } from './messageBubbleHelpers';
+import { MessageBubbleFooter } from './MessageBubbleFooter';
 
 export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (props) => {
   const {
@@ -34,7 +34,6 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     senderId,
     senderName,
     content,
-    timestamp,
     isSelf,
     status = 'read',
     reactions = [],
@@ -54,6 +53,9 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     onRecompose,
     onRecomposeSend,
     onRecomposeCancel,
+    replyCount = 0,
+    trackReplyStatus = false,
+    onReplyCountClick,
   } = props;
 
   const [showMenu, setShowMenu] = useState(false);
@@ -81,54 +83,15 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
   } = useMessageBubbleMedia(props, () => setShowMenu(false));
 
   const hasTable = isTableContent(content);
-
-  const renderStatusTick = () => {
-    if (!isSelf) return null;
-    switch (status) {
-      case 'pending':
-        return <Clock size={13} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
-      case 'failed':
-      case 'error':
-        return (
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '2px',
-              color: '#dc2626',
-              fontSize: '0.65rem',
-              fontWeight: 600,
-              marginLeft: '4px',
-            }}
-            title="Error saving message"
-          >
-            <AlertCircle size={12} /> Error
-          </span>
-        );
-      case 'sent':
-        return (
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '2px',
-              color: '#16a34a',
-              fontSize: '0.65rem',
-              fontWeight: 600,
-              marginLeft: '4px',
-            }}
-            title="Saved"
-          >
-            <Check size={12} /> Saved
-          </span>
-        );
-      case 'delivered':
-        return <CheckCheck size={15} color="var(--color-text-muted, #8696A0)" style={{ marginLeft: '3px' }} />;
-      case 'read':
-      default:
-        return <CheckCheck size={15} color="var(--color-info, #53BDEB)" style={{ marginLeft: '3px' }} />;
-    }
-  };
+  const effectiveReplyCount = Number(replyCount ?? 0);
+  const bubbleTheme = getBubbleVisualTheme({
+    isDiscarded,
+    isInternal,
+    isSelf,
+    trackReplyStatus,
+    replyCount: effectiveReplyCount,
+    hasReplyTo: Boolean(replyTo || props.replyToId),
+  });
 
   const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
@@ -273,15 +236,18 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
       `}</style>
       <div
         className="wa-message-bubble"
+        data-reply-state={bubbleTheme.replyState}
+        data-reply-count={effectiveReplyCount}
         style={{
           ...styles.bubbleContainer,
-          backgroundColor: isDiscarded ? '#F1F5F9' : isInternal ? '#FEF3C7' : isSelf ? '#D9FDD3' : '#FFFFFF',
-          border: isDiscarded ? '1px dashed #CBD5E1' : isInternal ? '1px solid var(--color-warning-subtle, #FDE68A)' : undefined,
+          backgroundColor: bubbleTheme.backgroundColor,
+          border: bubbleTheme.border,
           borderRadius: isSelf ? '8px 0px 8px 8px' : '0px 8px 8px 8px',
           maxWidth: isRecomposing ? 'min(100%, 680px)' : hasTable ? 'min(100%, 540px)' : detectedImageUrl ? 'min(100%, 420px)' : '88%',
           width: isRecomposing ? '100%' : hasTable || detectedImageUrl ? 'fit-content' : undefined,
-          minWidth: isRecomposing ? 'min(280px, 92vw)' : detectedImageUrl ? '220px' : replyTo ? 'min(200px, 88%)' : 0,
+          minWidth: isRecomposing ? 'min(280px, 92vw)' : detectedImageUrl ? '220px' : replyTo || trackReplyStatus || effectiveReplyCount > 0 ? 'min(200px, 88%)' : 0,
           padding: detectedImageUrl ? '3px 3px 5px 3px' : styles.bubbleContainer.padding,
+          paddingBottom: reactions.length > 0 ? '14px' : undefined,
           boxSizing: 'border-box',
           cursor: 'pointer',
           opacity: isDiscarded ? 0.88 : 1,
@@ -302,12 +268,12 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
         {isSelf ? (
           <svg style={styles.tailRight} viewBox="0 0 8 13" width="8" height="13">
             <path opacity="0.13" fill="#000000" d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" />
-            <path fill={isDiscarded ? '#F1F5F9' : isInternal ? '#FEF3C7' : '#D9FDD3'} d="M5.188 0H0v11.193l6.467-8.625C7.526 1.156 6.958 0 5.188 0z" />
+            <path fill={bubbleTheme.tailFill} d="M5.188 0H0v11.193l6.467-8.625C7.526 1.156 6.958 0 5.188 0z" />
           </svg>
         ) : (
           <svg style={styles.tailLeft} viewBox="0 0 8 13" width="8" height="13">
             <path opacity="0.13" fill="#000000" d="M1.533 2.568L8 11.193V1H2.812C1.042 1 .474 2.156 1.533 2.568z" />
-            <path fill={isDiscarded ? '#F1F5F9' : isInternal ? '#FEF3C7' : '#FFFFFF'} d="M1.533 1.568L8 10.193V0H2.812C1.042 0 .474 1.156 1.533 1.568z" />
+            <path fill={bubbleTheme.tailFill} d="M1.533 1.568L8 10.193V0H2.812C1.042 0 .474 1.156 1.533 1.568z" />
           </svg>
         )}
 
@@ -816,16 +782,17 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
           </div>
         )}
 
-        {/* Meta Line: Timestamp & Delivery Ticks */}
-        <div
-          style={{
-            ...styles.metaRow,
-            paddingRight: detectedImageUrl && !displayContent ? '4px' : undefined,
-          }}
-        >
-          <span style={styles.timestamp}>{timestamp}</span>
-          {renderStatusTick()}
-        </div>
+        {/* Meta Line: Reply Count, Saved Status & Formatted Timestamp */}
+        <MessageBubbleFooter
+          message={props}
+          effectiveReplyCount={effectiveReplyCount}
+          trackReplyStatus={trackReplyStatus}
+          isDiscarded={isDiscarded}
+          isInternal={isInternal}
+          hasReplyTo={Boolean(replyTo || props.replyToId)}
+          compactMediaOverlay={Boolean(detectedImageUrl && !displayContent)}
+          onReplyCountClick={onReplyCountClick}
+        />
 
         {/* Reaction badge pill pinned to bottom */}
         {reactions.length > 0 && (

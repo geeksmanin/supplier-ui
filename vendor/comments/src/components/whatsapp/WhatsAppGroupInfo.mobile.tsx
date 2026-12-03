@@ -57,7 +57,8 @@ export const WhatsAppGroupInfoMobile: React.FC<WhatsAppGroupInfoProps> = ({
   const [settingsDraft, setSettingsDraft] = useState<ThreadSettings>({
     allow_member_message_delete: groupSettings?.allow_member_message_delete ?? false,
     allow_member_clear_chat: groupSettings?.allow_member_clear_chat ?? false,
-    allow_member_info_edit: groupSettings?.allow_member_info_edit ?? false
+    allow_member_info_edit: groupSettings?.allow_member_info_edit ?? false,
+    track_reply_status: groupSettings?.track_reply_status ?? false,
   });
   const [isSavingSettings, setIsSavingSettings] = useState(false);
 
@@ -472,7 +473,8 @@ export const WhatsAppGroupInfoMobile: React.FC<WhatsAppGroupInfoProps> = ({
                 setSettingsDraft({
                   allow_member_message_delete: groupSettings?.allow_member_message_delete ?? false,
                   allow_member_clear_chat: groupSettings?.allow_member_clear_chat ?? false,
-                  allow_member_info_edit: groupSettings?.allow_member_info_edit ?? false
+                  allow_member_info_edit: groupSettings?.allow_member_info_edit ?? false,
+                  track_reply_status: groupSettings?.track_reply_status ?? false,
                 });
                 setIsSettingsModalOpen(true);
               }}
