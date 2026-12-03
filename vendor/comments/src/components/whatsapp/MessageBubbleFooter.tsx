@@ -9,7 +9,7 @@ interface MessageBubbleFooterProps {
   trackReplyStatus: boolean;
   isDiscarded: boolean;
   isInternal: boolean;
-  hasReplyTo: boolean;
+  hasReplyTo?: boolean;
   compactMediaOverlay?: boolean;
   onReplyCountClick?: (msgId: string) => void;
 }
@@ -20,7 +20,6 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
   trackReplyStatus,
   isDiscarded,
   isInternal,
-  hasReplyTo,
   compactMediaOverlay = false,
   onReplyCountClick,
 }) => {
@@ -28,7 +27,7 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
   const formattedTime = resolveMessageTimeLabel(message);
 
   const showRepliedPill = !isDiscarded && !isInternal && effectiveReplyCount > 0;
-  const showPendingPill = !isDiscarded && !isInternal && trackReplyStatus && effectiveReplyCount === 0 && !hasReplyTo;
+  const showPendingPill = !isDiscarded && !isInternal && trackReplyStatus && effectiveReplyCount === 0;
 
   const renderSavedBadge = () => {
     if (status === 'pending') {
@@ -124,9 +123,9 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '3px',
-                border: '1px solid #86EFAC',
-                backgroundColor: '#BBF7D0',
-                color: '#15803D',
+                border: '1px solid #93C5FD',
+                backgroundColor: '#DBEAFE',
+                color: '#1D4ED8',
                 borderRadius: '9999px',
                 padding: '2px 7px',
                 fontSize: '0.66rem',
@@ -146,7 +145,7 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '3px',
+                gap: '4px',
                 border: '1px solid #FCA5A5',
                 backgroundColor: '#FEE2E2',
                 color: '#B91C1C',
@@ -158,7 +157,8 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
               }}
               title="No replies yet"
             >
-              <span>Pending · 0 replies</span>
+              <span>Pending ·</span>
+              <span style={{ color: '#1D4ED8' }}>0 replies</span>
             </span>
           )}
         </div>
