@@ -282,6 +282,43 @@ export { useCurrentUserPhoto } from './hooks/useCurrentUserPhoto';
 export type { UseCurrentUserPhotoResult, UserPhotoCandidate } from './hooks/useCurrentUserPhoto';
 export { fetchLocationsList } from './services/locationService';
 export type { CoreLocationItem, FetchLocationsOptions } from './services/locationService';
+export {
+  formatSeriesPreview,
+  fetchDocumentSeriesTypes,
+  fetchDocumentSeriesList,
+  createDocumentSeries,
+  updateDocumentSeries,
+  deleteDocumentSeries,
+  setDefaultDocumentSeries,
+} from './services/documentSeriesService';
+export type {
+  SeriesDomain,
+  DocumentType,
+  ResetPolicy,
+  DocumentTypeMeta,
+  DocumentSeries,
+  ListSeriesParams,
+  ListSeriesResponse,
+  CreateSeriesPayload,
+  UpdateSeriesPayload,
+} from './services/documentSeriesService';
+export { useDocumentSeries, dispatchDocumentSeriesUpdated, DOCUMENT_SERIES_UPDATED_EVENT } from './hooks/useDocumentSeries';
+export type { UseDocumentSeriesOptions, UseDocumentSeriesResult } from './hooks/useDocumentSeries';
+export { useDocumentSeriesManager } from './hooks/useDocumentSeriesManager';
+export type { SeriesFormState, UseDocumentSeriesManagerOptions } from './hooks/useDocumentSeriesManager';
+export {
+  DocumentSeriesManager,
+  DocumentSeriesManagerDesktop,
+  DocumentSeriesManagerMobile,
+  DocumentSeriesFormModal,
+  SeriesPickerModal,
+  SeriesSelectorPill,
+} from './components/DocumentSeries';
+export type {
+  DocumentSeriesManagerProps,
+  SeriesPickerModalProps,
+  SeriesSelectorPillProps,
+} from './components/DocumentSeries';
 export * from './components/FastPayment';
 export { Z_INDEX } from './constants';
 export {

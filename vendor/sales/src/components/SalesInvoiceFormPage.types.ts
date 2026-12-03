@@ -1,5 +1,5 @@
 import React from 'react';
-import { FastPaymentBankAccount, FastPaymentValue } from '@geeksman/core-ui';
+import { FastPaymentBankAccount, FastPaymentValue, UseDocumentSeriesResult } from '@geeksman/core-ui';
 
 export interface SalesInvoiceLineItem {
   id?: number;
@@ -22,6 +22,9 @@ export interface SalesInvoiceLineItem {
 export interface SalesInvoiceFormData {
   invoice_number: string;
   auto_generate_invoice_number: boolean;
+  series_id?: number;
+  series_code?: string;
+  offline_bill_number?: string;
   company_id: string;
   customer_id: string;
   customer_gstin?: string;
@@ -85,5 +88,6 @@ export interface SalesInvoiceFormPageProps {
   customerBanksLoading?: boolean;
   onFastPaymentChange?: (val: FastPaymentValue) => void;
   onPaymentRecorded?: () => void;
+  documentSeries?: UseDocumentSeriesResult;
 }
 

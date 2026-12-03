@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Select, ConfirmModal, resolveMediaUrl, BranchTeamStaffPicker } from '@geeksman/core-ui';
+import { Button, Select, ConfirmModal, resolveMediaUrl, BranchTeamStaffPicker, SeriesSelectorPill } from '@geeksman/core-ui';
 import { OrganisationSelect } from '@geeksman/contacts';
 import { ArrowLeft, Plus, Trash2, RefreshCw, Eye, Pencil, ExternalLink, Package, PackageCheck } from 'lucide-react';
 import { EntityAttachmentsField } from '../EntityAttachmentsField';
@@ -66,6 +66,7 @@ export const PurchaseOrderFormPageMobile: React.FC<PurchaseOrderFormMobileProps>
     requestClosePO,
     handleAttachmentChange,
     handleSubmit,
+    documentSeries,
   } = form;
 
   return (
@@ -100,9 +101,21 @@ export const PurchaseOrderFormPageMobile: React.FC<PurchaseOrderFormMobileProps>
             </div>
             <div className="po-mobile-stack" style={{ textAlign: 'left' }}>
               <div>
-                <label className="po-field-label">Purchase Order Number *</label>
+                <label className="po-field-label">Purchase Order Number {!isEdit && documentSeries?.selectedSeries ? '' : '*'}</label>
+                {!isEdit && !isLocked && documentSeries && documentSeries.seriesList.length > 0 && (
+                  <div style={{ marginBottom: '0.35rem' }}>
+                    <SeriesSelectorPill
+                      seriesList={documentSeries.seriesList}
+                      selectedSeriesId={documentSeries.selectedSeriesId}
+                      selectedSeriesCode={documentSeries.selectedSeriesCode}
+                      nextPreview={documentSeries.nextPreview}
+                      onSelectSeries={(s) => documentSeries.selectSeriesById(s.id)}
+                      compact
+                    />
+                  </div>
+                )}
                 <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <input type="text" required value={purchaseOrderNumber} onChange={(e) => { setPurchaseOrderNumber(e.target.value); setIsDirty(true); }} className="po-input" style={{ flex: 1 }} disabled={isEdit || isLocked} />
+                  <input type="text" required={isEdit || !documentSeries?.selectedSeries} placeholder={!isEdit && documentSeries?.selectedSeries ? `Auto (${documentSeries.selectedSeries.next_preview || documentSeries.selectedSeries.series_code})` : 'PO number'} value={purchaseOrderNumber} onChange={(e) => { setPurchaseOrderNumber(e.target.value); setIsDirty(true); }} className="po-input" style={{ flex: 1 }} disabled={isEdit || isLocked} />
                   {!isEdit && !isLocked && (
                     <Button type="button" variant="secondary" onClick={generatePONumber}><RefreshCw size={16} /></Button>
                   )}

@@ -172,10 +172,13 @@ export const SalesOrderFastFormPageDesktop: React.FC<SalesOrderFastFormPageDeskt
         documentTitle={form.docTitle}
         hideDocumentTitle={true}
         partyLayout="side-by-side"
-        voucherNumber={form.docNumber}
-        onVoucherNumberChange={form.setDocNumber}
+        voucherNumber={form.docNumber || form.documentSeries?.nextPreview || ''}
+        onVoucherNumberChange={form.documentSeries?.allowManualOverride ? form.setDocNumber : undefined}
         voucherNumberLabel={form.isInvoice ? 'Inv No.' : 'SO No.'}
-        voucherNumberPlaceholder={form.isInvoice ? 'Auto / Invoice No.' : 'Auto / SO No.'}
+        voucherNumberPlaceholder={form.documentSeries?.nextPreview || (form.isInvoice ? 'Auto / Invoice No.' : 'Auto / SO No.')}
+        seriesList={form.documentSeries?.seriesList}
+        selectedSeriesCode={form.documentSeries?.selectedSeriesCode}
+        onSeriesChange={(s) => form.documentSeries?.selectSeriesById(s.id)}
         voucherDate={form.voucherDate}
         onVoucherDateChange={form.setVoucherDate}
         dueDate={form.dueDate}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowLeft, Save, Sliders, Truck, DollarSign, Hash, FileText } from 'lucide-react';
-import { Button, Input, Select } from '@geeksman/core-ui';
+import { Button, Input, Select, DocumentSeriesManager } from '@geeksman/core-ui';
 import { SalesSettingsProps } from './SalesSettings.types';
 
 const CURRENCY_OPTIONS = [
@@ -294,6 +294,15 @@ export const SalesSettingsMobile: React.FC<SalesSettingsProps> = ({
             style={mobileStyles.textarea}
           />
           <span style={mobileStyles.fieldHint}>Automatically printed on POS receipts and invoices (seller details are picked from the Branch).</span>
+        </div>
+
+        {/* Section 5: Series-Wise Numbering */}
+        <div style={mobileStyles.card}>
+          <div style={mobileStyles.cardHeader}>
+            <Hash size={16} color="#2563eb" />
+            <h2 style={mobileStyles.cardTitle}>Document Series (Sales &amp; POS)</h2>
+          </div>
+          <DocumentSeriesManager domain="SALES" />
         </div>
       </div>
 

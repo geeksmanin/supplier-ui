@@ -51,6 +51,7 @@ export const SalesInvoiceFormPageDesktop: React.FC<SalesInvoiceFormPageProps> = 
   customerBanksLoading = false,
   onFastPaymentChange,
   onPaymentRecorded,
+  documentSeries,
 }) => {
   const getStatusBadge = (statusVal: string) => {
     switch (statusVal) {
@@ -196,6 +197,7 @@ export const SalesInvoiceFormPageDesktop: React.FC<SalesInvoiceFormPageProps> = 
             handleRemoveLine={handleRemoveLine}
             handleLineChange={handleLineChange}
             handleSelectSalesOrder={handleSelectSalesOrder}
+            documentSeries={documentSeries}
           />
 
           {/* Right Column Sidebar */}

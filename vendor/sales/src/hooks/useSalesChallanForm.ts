@@ -9,6 +9,7 @@ import {
   useSalesOrderLookup,
   INDIAN_STATES_GST_OPTIONS,
   fetchLocationsList,
+  useDocumentSeries,
 } from '@geeksman/core-ui';
 import { organisationService } from '@geeksman/contacts';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
@@ -17,7 +18,7 @@ import { fetchSalesOrdersList } from './useSalesOrders';
 import { fetchSalesChallanById } from './useSalesChallans';
 
 const DEFAULT_FORM_DATA: SalesChallanFormData = {
-  challan_number: `CH-${Date.now().toString().slice(-6)}`,
+  challan_number: '',
   company_id: '1',
   customer_id: '',
   customer_gstin: '',
@@ -57,6 +58,10 @@ export function useSalesChallanForm() {
   const { fetchSalesOrder } = useSalesOrderLookup();
   const isEdit = !!id;
   const isView = isEdit && !window.location.pathname.includes('/edit') && !window.location.hash.includes('/edit');
+  const documentSeries = useDocumentSeries({
+    documentType: 'DELIVERY_CHALLAN',
+    enabled: !isEdit && !isView,
+  });
 
   const [formData, setFormData] = useState<SalesChallanFormData>(DEFAULT_FORM_DATA);
   const [organisations, setOrganisations] = useState<any[]>([]);
@@ -329,7 +334,6 @@ export function useSalesChallanForm() {
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!formData.challan_number) { showToast('Challan Number is required', 'error'); return; }
     if (!formData.customer_id) { showToast('Customer is required', 'error'); return; }
     if (formData.lines.length === 0) { showToast('Please add at least one line item', 'error'); return; }
     setSaving(true);
@@ -338,7 +342,9 @@ export function useSalesChallanForm() {
       const payload = {
         challan: {
           company_id: formData.company_id || '1',
-          challan_number: formData.challan_number,
+          challan_number: formData.challan_number || '',
+          series_id: documentSeries.selectedSeriesId || undefined,
+          series_code: documentSeries.selectedSeriesCode || undefined,
           customer_id: formData.customer_id,
           customer_gstin: formData.customer_gstin || null,
           customer_pan: formData.customer_pan || null,
@@ -413,6 +419,7 @@ export function useSalesChallanForm() {
     handleRemoveLine,
     handleLineChange,
     handleSelectSalesOrder,
+    documentSeries,
     onBack: () => navigate('/sales-challans' + window.location.search),
   };
 }

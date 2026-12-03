@@ -45,9 +45,9 @@ export function getBubbleVisualTheme(params: {
   isSelf: boolean;
   trackReplyStatus: boolean;
   replyCount: number;
-  hasReplyTo: boolean;
+  hasReplyTo?: boolean;
 }): BubbleVisualTheme {
-  const { isDiscarded, isInternal, isSelf, trackReplyStatus, replyCount, hasReplyTo } = params;
+  const { isDiscarded, isInternal, isSelf, trackReplyStatus, replyCount } = params;
 
   if (isDiscarded) {
     return {
@@ -74,14 +74,12 @@ export function getBubbleVisualTheme(params: {
         replyState: 'replied',
       };
     }
-    if (!hasReplyTo) {
-      return {
-        backgroundColor: '#FEF2F2',
-        border: '1px solid #FCA5A5',
-        tailFill: '#FEF2F2',
-        replyState: 'pending',
-      };
-    }
+    return {
+      backgroundColor: '#FEF2F2',
+      border: '1px solid #FCA5A5',
+      tailFill: '#FEF2F2',
+      replyState: 'pending',
+    };
   }
   return {
     backgroundColor: isSelf ? '#D9FDD3' : '#FFFFFF',

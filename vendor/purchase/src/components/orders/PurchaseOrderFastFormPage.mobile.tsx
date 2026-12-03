@@ -116,7 +116,10 @@ export const PurchaseOrderFastFormPageMobile: React.FC<PurchaseOrderFastFormPage
         layoutMode="card"
         voucherType="PURCHASE_ORDER"
         documentTitle="Purchase Order"
-        voucherNumber={form.poNumber || 'PO-NEW'}
+        voucherNumber={form.poNumber || form.documentSeries?.nextPreview || 'PO-NEW'}
+        seriesList={form.documentSeries?.seriesList}
+        selectedSeriesCode={form.documentSeries?.selectedSeriesCode}
+        onSeriesChange={(s) => form.documentSeries?.selectSeriesById(s.id)}
         voucherDate={form.orderDate}
         onVoucherDateChange={form.setOrderDate}
         status="DRAFT"

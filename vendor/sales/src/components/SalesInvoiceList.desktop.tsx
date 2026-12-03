@@ -119,17 +119,29 @@ export const SalesInvoiceListDesktop: React.FC<SalesInvoiceListDesktopProps> = (
       sortable: true,
       filterType: 'text' as const,
       filterPlaceholder: 'Search invoice #...',
-      render: (val: string, row: SalesInvoice) => (
-        <span
-          onClick={(e) => {
-            e.stopPropagation();
-            onViewInvoice(row.id);
-          }}
-          style={{ fontWeight: 700, color: '#2563eb', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-        >
-          <span>{val || 'Draft Invoice'}</span>
-          <ExternalLink size={12} />
-        </span>
+      render: (val: string, row: SalesInvoice & { series_code?: string; offline_bill_number?: string }) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span
+            onClick={(e) => {
+              e.stopPropagation();
+              onViewInvoice(row.id);
+            }}
+            style={{ fontWeight: 700, color: '#2563eb', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+          >
+            {row.series_code && (
+              <span style={{ fontSize: '0.68rem', fontWeight: 800, backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '1px 5px', borderRadius: '4px', border: '1px solid #bfdbfe' }}>
+                {row.series_code}
+              </span>
+            )}
+            <span>{val || 'Draft Invoice'}</span>
+            <ExternalLink size={12} />
+          </span>
+          {row.offline_bill_number && (
+            <span style={{ fontSize: '0.68rem', color: '#64748b', fontFamily: 'monospace' }}>
+              Offline: {row.offline_bill_number}
+            </span>
+          )}
+        </div>
       ),
     },
     ...(activeBranch === 'ALL' || isMultiBranch

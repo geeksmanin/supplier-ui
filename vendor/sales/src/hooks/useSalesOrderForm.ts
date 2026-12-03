@@ -6,6 +6,7 @@ import {
   useFormDraft,
   useSalesOrderLookup,
   INDIAN_STATES_GST_OPTIONS,
+  useDocumentSeries,
 } from '@geeksman/core-ui';
 import { organisationService } from '@geeksman/contacts';
 import { fetchCatalogueVariants, fetchCatalogueVariantById, fetchCatalogueCurrencies } from '@geeksman/catalogue';
@@ -85,6 +86,10 @@ export function useSalesOrderForm() {
 
   const [autoGenerateOrderNumber, setAutoGenerateOrderNumber] = useState(!isEdit);
   const [salesOrderNumber, setSalesOrderNumber] = useState('');
+  const documentSeries = useDocumentSeries({
+    documentType: 'SALES_ORDER',
+    enabled: !isEdit && !isView,
+  });
   const [externalReference, setExternalReference] = useState('');
   const [customerId, setCustomerId] = useState('');
   const [customerNameSnapshot, setCustomerNameSnapshot] = useState('');
@@ -414,6 +419,8 @@ export function useSalesOrderForm() {
       const payload = {
         order: {
           order_number: orderNumToSave,
+          series_id: documentSeries.selectedSeriesId || undefined,
+          series_code: documentSeries.selectedSeriesCode || undefined,
           company_id: '1',
           branch_id: '1',
           customer_id: String(customerId),
@@ -716,6 +723,7 @@ export function useSalesOrderForm() {
     setAutoGenerateOrderNumber,
     salesOrderNumber,
     setSalesOrderNumber,
+    documentSeries,
     externalReference,
     customerId,
     setCustomerId,

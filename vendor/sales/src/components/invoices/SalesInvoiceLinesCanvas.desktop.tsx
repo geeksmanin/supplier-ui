@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Input, Select } from '@geeksman/core-ui';
+import { Button, Input, Select, SeriesSelectorPill, UseDocumentSeriesResult } from '@geeksman/core-ui';
 import { Plus, Trash2, Edit2, Package, Receipt } from 'lucide-react';
 import { SalesInvoiceFormData, SalesInvoiceLineItem } from '../SalesInvoiceFormPage.types';
 
@@ -16,6 +16,7 @@ interface SalesInvoiceLinesCanvasDesktopProps {
   handleRemoveLine: (index: number) => void;
   handleLineChange: (index: number, field: keyof SalesInvoiceLineItem, value: any, extraMeta?: any) => void;
   handleSelectSalesOrder: (orderId: string) => Promise<void>;
+  documentSeries?: UseDocumentSeriesResult;
 }
 
 export const SalesInvoiceLinesCanvasDesktop: React.FC<SalesInvoiceLinesCanvasDesktopProps> = ({
@@ -31,6 +32,7 @@ export const SalesInvoiceLinesCanvasDesktop: React.FC<SalesInvoiceLinesCanvasDes
   handleRemoveLine,
   handleLineChange,
   handleSelectSalesOrder,
+  documentSeries,
 }) => {
   const getVariantOptions = (currentVariantId?: string) => {
     const list = [...variants];
@@ -103,7 +105,19 @@ export const SalesInvoiceLinesCanvasDesktop: React.FC<SalesInvoiceLinesCanvasDes
             <span style={{ fontSize: '0.84rem', fontWeight: 700, color: '#0f172a' }}>Invoice Details</span>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+            {!isView && documentSeries && documentSeries.seriesList.length > 0 && (
+              <SeriesSelectorPill
+                compact
+                seriesList={documentSeries.seriesList}
+                selectedSeriesCode={documentSeries.selectedSeriesCode}
+                onSelectSeries={(s) => {
+                  documentSeries.selectSeriesById(s.id);
+                  updateField('series_id', s.id);
+                  updateField('series_code', s.series_code);
+                }}
+              />
+            )}
             <span style={{ fontSize: '0.72rem', fontWeight: 600, color: '#64748b' }}>Status:</span>
             <Select
               value={formData.status || 'UNPAID'}
@@ -127,7 +141,13 @@ export const SalesInvoiceLinesCanvasDesktop: React.FC<SalesInvoiceLinesCanvasDes
             <Input
               containerStyle={{ marginBottom: 0 }}
               type="text"
-              placeholder={formData.auto_generate_invoice_number ? 'Auto #' : 'INV-001'}
+              placeholder={
+                formData.auto_generate_invoice_number
+                  ? documentSeries?.nextPreview
+                    ? `Auto (${documentSeries.nextPreview})`
+                    : 'Auto #'
+                  : 'INV-001'
+              }
               value={formData.invoice_number}
               disabled={isView || formData.auto_generate_invoice_number}
               onChange={(e) => updateField('invoice_number', e.target.value)}

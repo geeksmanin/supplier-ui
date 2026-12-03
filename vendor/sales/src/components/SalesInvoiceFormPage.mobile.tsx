@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Button, Input, Select, DraftBanner, FastPayment, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
+import { Button, Input, Select, DraftBanner, FastPayment, INDIAN_STATES_GST_OPTIONS, SeriesSelectorPill } from '@geeksman/core-ui';
 import { ArrowLeft, Building2, Receipt, Save, Copy } from 'lucide-react';
 import { SalesInvoiceFormPageProps } from './SalesInvoiceFormPage.types';
 import { SalesInvoiceSettlementAndPostings } from './invoices/SalesInvoiceSettlementAndPostings';
@@ -38,6 +38,7 @@ export const SalesInvoiceFormPageMobile: React.FC<SalesInvoiceFormPageProps> = (
   customerBanksLoading = false,
   onFastPaymentChange,
   onPaymentRecorded,
+  documentSeries,
 }) => {
   const customerOptions = useMemo(() => {
     const list = [...organisations];
@@ -109,11 +110,31 @@ export const SalesInvoiceFormPageMobile: React.FC<SalesInvoiceFormPageProps> = (
           <span>1. Invoice &amp; Order Reference</span>
         </div>
 
+        {!isView && !isEdit && documentSeries && documentSeries.seriesList.length > 0 && (
+          <div style={{ marginBottom: '0.5rem' }}>
+            <SeriesSelectorPill
+              seriesList={documentSeries.seriesList}
+              selectedSeriesCode={documentSeries.selectedSeriesCode}
+              onSelectSeries={(s) => {
+                documentSeries.selectSeriesById(s.id);
+                updateField('series_id', s.id);
+                updateField('series_code', s.series_code);
+              }}
+            />
+          </div>
+        )}
+
         <div>
           <label className="si-m-label">Invoice Number</label>
           <Input
             type="text"
-            placeholder={formData.auto_generate_invoice_number ? 'Auto-generated on save' : 'e.g. INV-2026-001'}
+            placeholder={
+              formData.auto_generate_invoice_number
+                ? documentSeries?.nextPreview
+                  ? `Auto (${documentSeries.nextPreview})`
+                  : 'Auto-generated on save'
+                : 'e.g. INV-2026-001'
+            }
             value={formData.invoice_number}
             disabled={isView || formData.auto_generate_invoice_number}
             onChange={(e) => updateField('invoice_number', e.target.value)}

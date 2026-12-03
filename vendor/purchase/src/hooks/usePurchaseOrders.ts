@@ -122,9 +122,11 @@ export interface BuildPurchaseOrderPayloadParams {
   }>;
 }
 
-export function buildCreatePurchaseOrderPayload(params: BuildPurchaseOrderPayloadParams): any {
+export function buildCreatePurchaseOrderPayload(params: BuildPurchaseOrderPayloadParams & { seriesId?: number; seriesCode?: string }): any {
   return {
     purchase_order_number: params.poNumber?.trim() || undefined,
+    series_id: params.seriesId || undefined,
+    series_code: params.seriesCode || undefined,
     company_id: 1,
     branch_id: 1,
     supplier_id: String(params.supplierId),
