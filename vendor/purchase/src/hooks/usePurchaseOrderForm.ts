@@ -3,6 +3,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import {
   useToast,
   useFormKeyboardShortcuts,
+  useDocumentSeries,
   resolveMediaUrl,
   fetchLocationsList,
 } from '@geeksman/core-ui';
@@ -169,6 +170,11 @@ export function usePurchaseOrderForm() {
 
   const [purchaseOrderNumber, setPurchaseOrderNumber] = useState('');
   const [businessCode, setBusinessCode] = useState('');
+  const documentSeries = useDocumentSeries({
+    documentType: 'PURCHASE_ORDER',
+    enabled: !isEdit,
+    businessCode: businessCode || undefined,
+  });
   const [supplierId, setSupplierId] = useState<string>('');
   const [supplierName, setSupplierName] = useState('');
   const [status, setStatus] = useState('DRAFT');
@@ -723,6 +729,8 @@ export function usePurchaseOrderForm() {
     try {
       const payload = {
         purchase_order_number: purchaseOrderNumber,
+        series_id: !isEdit && documentSeries.selectedSeriesId ? documentSeries.selectedSeriesId : undefined,
+        series_code: !isEdit && documentSeries.selectedSeries?.series_code ? documentSeries.selectedSeries.series_code : undefined,
         business_code: businessCode || undefined,
         company_id: 1,
         branch_id: 1,
@@ -873,5 +881,6 @@ export function usePurchaseOrderForm() {
     handleMarkAsFullyReceived,
     handleAttachmentChange,
     handleSubmit,
+    documentSeries,
   };
 }

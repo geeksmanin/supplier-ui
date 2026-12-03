@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Select, DraftBanner } from '@geeksman/core-ui';
+import { Button, Select, DraftBanner, SeriesSelectorPill } from '@geeksman/core-ui';
 import { Plus, Trash2 } from 'lucide-react';
 import type { useSalesOrderMobileForm } from '../hooks/useSalesOrderMobileForm';
 import './SalesOrderFormPage.css';
@@ -25,6 +25,20 @@ export const SalesOrderFormPageMobileView: React.FC<SalesOrderFormPageMobileView
 
       <div className="so-mobile-card">
         <div className="so-mobile-card-title">Customer &amp; Details</div>
+
+        {!m.isEdit && m.documentSeries && m.documentSeries.seriesList.length > 0 && (
+          <div>
+            <label className="so-mobile-label">Numbering Series</label>
+            <SeriesSelectorPill
+              seriesList={m.documentSeries.seriesList}
+              selectedSeriesId={m.documentSeries.selectedSeriesId}
+              selectedSeriesCode={m.documentSeries.selectedSeriesCode}
+              nextPreview={m.documentSeries.nextPreview}
+              onSelectSeries={(s) => m.documentSeries.selectSeriesById(s.id)}
+              compact
+            />
+          </div>
+        )}
 
         <div>
           <label className="so-mobile-label">

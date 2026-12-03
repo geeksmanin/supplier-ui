@@ -8,6 +8,7 @@ import {
   computeVoucherSummary,
   useToast,
   useBranch,
+  useDocumentSeries,
   FastPaymentValue,
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
@@ -20,6 +21,7 @@ export function usePurchaseInvoiceFastForm() {
   const isEditMode = Boolean(id);
   const { showToast } = useToast();
   const { createInvoice, updateInvoice, getInvoiceById, loading } = usePurchaseInvoices();
+  const documentSeries = useDocumentSeries({ documentType: 'PURCHASE_INVOICE', enabled: !isEditMode });
 
   // Form State
   const [selectedSupplier, setSelectedSupplier] = useState<VoucherPartyOption | null>(null);
@@ -181,6 +183,8 @@ export function usePurchaseInvoiceFastForm() {
       supplierId: selectedSupplier.value,
       supplierName: selectedSupplier.label,
       vendorInvoiceNumber,
+      seriesId: !isEditMode ? documentSeries.selectedSeriesId : undefined,
+      seriesCode: !isEditMode ? documentSeries.selectedSeries?.series_code : undefined,
       invoiceDate,
       entryDate,
       dueDate,
@@ -354,5 +358,6 @@ export function usePurchaseInvoiceFastForm() {
     supplierBanksLoading,
     immediatePayment,
     setImmediatePayment,
+    documentSeries,
   };
 }

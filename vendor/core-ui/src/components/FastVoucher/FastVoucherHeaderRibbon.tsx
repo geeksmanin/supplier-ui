@@ -3,6 +3,9 @@ import { ArrowLeft, Calendar, Clock, RotateCcw, Hash } from 'lucide-react';
 import { VoucherPartyConfig, VoucherPartyOption } from './FastVoucherEntryLayout.types';
 import { FastVoucherHeaderPartySelect } from './FastVoucherHeaderPartySelect';
 
+import type { DocumentSeries } from '../../services/documentSeriesService';
+import { SeriesSelectorPill } from '../DocumentSeries';
+
 interface FastVoucherHeaderRibbonProps {
   documentTitle: string;
   hideDocumentTitle?: boolean;
@@ -11,6 +14,10 @@ interface FastVoucherHeaderRibbonProps {
   onVoucherNumberChange?: (val: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  seriesList?: DocumentSeries[];
+  selectedSeriesCode?: string;
+  onSeriesChange?: (series: DocumentSeries) => void;
+  onOpenSeriesPicker?: () => void;
   onCancel?: () => void;
   partyLayout?: 'side-by-side' | 'header';
   partyConfig: VoucherPartyConfig;
@@ -55,6 +62,10 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   onVoucherNumberChange,
   voucherNumberLabel,
   voucherNumberPlaceholder,
+  seriesList,
+  selectedSeriesCode,
+  onSeriesChange,
+  onOpenSeriesPicker,
   onCancel,
   partyLayout = 'side-by-side',
   partyConfig,
@@ -151,6 +162,17 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a', whiteSpace: 'nowrap', flexShrink: 0 }}>
             {documentTitle}
           </span>
+        )}
+
+        {/* Optional Document Series Pill */}
+        {seriesList && seriesList.length > 0 && onSeriesChange && (
+          <SeriesSelectorPill
+            compact
+            seriesList={seriesList}
+            selectedSeriesCode={selectedSeriesCode}
+            onSelectSeries={onSeriesChange}
+            onOpenPicker={onOpenSeriesPicker}
+          />
         )}
 
         {/* Vendor Invoice / Bill Number Input (if onVoucherNumberChange is provided) */}

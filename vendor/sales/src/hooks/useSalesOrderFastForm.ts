@@ -10,6 +10,7 @@ import {
   computeVoucherSummary,
   useBranch,
   useToast,
+  useDocumentSeries,
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { useHsnTaxResolver, fetchCatalogueVariantById } from '@geeksman/catalogue';
@@ -57,6 +58,10 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
   const [immediatePayment, setImmediatePayment] = useState<ImmediateSalesPaymentInput | null>(null);
 
   const { activeBranchDetails } = useBranch();
+  const documentSeries = useDocumentSeries({
+    documentType: isInvoice ? 'SALES_INVOICE' : 'SALES_ORDER',
+    businessCode: activeBranchDetails?.code || undefined,
+  });
   const { bankAccounts: branchBankAccountsRaw, loading: branchBanksLoading } = useOrganisationBankAccounts(
     activeBranchDetails?.organisation_id
   );
@@ -179,7 +184,9 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
         const invoicePayload = {
           invoice: {
             company_id: '1',
-            invoice_number: docNumber.trim() || `INV-${Date.now().toString().slice(-6)}`,
+            invoice_number: docNumber.trim() || '',
+            series_id: documentSeries.selectedSeriesId || undefined,
+            series_code: documentSeries.selectedSeriesCode || undefined,
             customer_id: selectedCustomer.value,
             customer_gstin: selectedCustomer.gstin || null,
             customer_pan: customerMeta.pan || null,
@@ -271,7 +278,9 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
       } else {
         const orderPayload = {
           order: {
-            order_number: docNumber.trim() || undefined,
+            order_number: docNumber.trim() || '',
+            series_id: documentSeries.selectedSeriesId || undefined,
+            series_code: documentSeries.selectedSeriesCode || undefined,
             company_id: '1',
             branch_id: '1',
             customer_id: String(selectedCustomer.value),
@@ -464,6 +473,7 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
     handleRemoveItem,
     handleClearForm,
     handleSave,
+    documentSeries,
     isDirty,
     onCancel: handleCancel,
   };
