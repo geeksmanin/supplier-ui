@@ -18,7 +18,35 @@ export interface ThreadSettings {
   allow_member_message_delete?: boolean;
   allow_member_clear_chat?: boolean;
   allow_member_info_edit?: boolean;
+  track_reply_status?: boolean;
 }
+
+export const GROUP_PERMISSION_TOGGLES: Array<{
+  key: keyof ThreadSettings;
+  label: string;
+  sublabel: string;
+}> = [
+  {
+    key: 'allow_member_message_delete',
+    label: 'Delete Messages',
+    sublabel: 'Allow members to delete their own messages',
+  },
+  {
+    key: 'allow_member_clear_chat',
+    label: 'Clear Chat',
+    sublabel: 'Allow members to clear group conversation messages',
+  },
+  {
+    key: 'allow_member_info_edit',
+    label: 'Edit Group Info',
+    sublabel: 'Allow members to edit group title and description',
+  },
+  {
+    key: 'track_reply_status',
+    label: 'Track Message Replies',
+    sublabel: 'Highlight unreplied messages in red and replied messages in green',
+  },
+];
 
 export interface WhatsAppGroupInfoProps {
   isOpen: boolean;
