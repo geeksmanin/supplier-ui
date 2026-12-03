@@ -6,6 +6,7 @@ import {
   VoucherPartyOption,
   computeVoucherSummary,
   useToast,
+  useDocumentSeries,
 } from '@geeksman/core-ui';
 import { useOrganisations, Organisation } from '@geeksman/contacts';
 import { usePurchaseOrders, buildCreatePurchaseOrderPayload } from './usePurchaseOrders';
@@ -28,6 +29,7 @@ export function usePurchaseOrderFastForm() {
   const [orderDate, setOrderDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [expectedReceiptDate, setExpectedReceiptDate] = useState<string>('');
   const [poNumber, setPoNumber] = useState<string>('');
+  const documentSeries = useDocumentSeries({ documentType: 'PURCHASE_ORDER' });
   const [notes, setNotes] = useState<string>('');
   const [warehouseId, setWarehouseId] = useState<string>('');
   const [warehouses, setWarehouses] = useState<{ id: string; name: string }[]>([]);
@@ -121,6 +123,8 @@ export function usePurchaseOrderFastForm() {
         supplierId: selectedSupplier.value,
         supplierName: selectedSupplier.label,
         poNumber,
+        seriesId: documentSeries.selectedSeriesId,
+        seriesCode: documentSeries.selectedSeriesCode,
         orderDate,
         expectedReceiptDate,
         warehouseId,
@@ -235,6 +239,7 @@ export function usePurchaseOrderFastForm() {
     setExpectedReceiptDate,
     poNumber,
     setPoNumber,
+    documentSeries,
     notes,
     setNotes,
     warehouseId,

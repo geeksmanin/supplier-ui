@@ -1,6 +1,6 @@
 import React from 'react';
 import { Save, Settings } from 'lucide-react';
-import { Select } from '@geeksman/core-ui';
+import { Select, DocumentSeriesManager } from '@geeksman/core-ui';
 import { PurchaseSettingsPageViewProps } from './PurchaseSettingsPage.types';
 import { PurchaseAgentSettingsFormFields } from '../agent/settings/PurchaseAgentSettingsFormFields';
 
@@ -71,6 +71,13 @@ export const PurchaseSettingsPageMobile: React.FC<PurchaseSettingsPageViewProps>
               setFormData={setFormData}
             />
           )}
+        </div>
+
+        <div className="mt-4 bg-white rounded-2xl border border-slate-200 p-4 shadow-xs">
+          <h2 className="text-sm font-bold text-slate-900 mb-3">
+            Document Series (Purchase)
+          </h2>
+          <DocumentSeriesManager domain="PURCHASE" />
         </div>
       </div>
     </div>

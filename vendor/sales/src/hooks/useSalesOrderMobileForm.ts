@@ -3,6 +3,7 @@ import {
   type SelectAsyncConfig,
   useToast,
   useFormDraft,
+  useDocumentSeries,
   INDIAN_STATES_GST_OPTIONS,
 } from '@geeksman/core-ui';
 import { organisationService } from '@geeksman/contacts';
@@ -33,6 +34,7 @@ export function useSalesOrderMobileForm({ onClose, onSuccess, orderId }: UseSale
   const { showToast } = useToast();
   const { createSalesOrder, updateSalesOrder } = useSalesOrders();
   const isEdit = Boolean(orderId);
+  const documentSeries = useDocumentSeries({ documentType: 'SALES_ORDER', enabled: !isEdit });
 
   const [organisations, setOrganisations] = useState<any[]>([]);
   const [variants, setVariants] = useState<any[]>([]);
@@ -362,6 +364,12 @@ export function useSalesOrderMobileForm({ onClose, onSuccess, orderId }: UseSale
         })),
       };
       if (orderNumber.trim()) payload.order_number = orderNumber.trim();
+      if (!isEdit && documentSeries.selectedSeriesId) {
+        payload.series_id = documentSeries.selectedSeriesId;
+        if (documentSeries.selectedSeries?.series_code) {
+          payload.series_code = documentSeries.selectedSeries.series_code;
+        }
+      }
 
       if (isEdit && orderId) {
         await updateSalesOrder(orderId, payload);
@@ -383,7 +391,7 @@ export function useSalesOrderMobileForm({ onClose, onSuccess, orderId }: UseSale
     customerId, lines, organisations, customerGstin, customerPan, customerRegType, placeOfSupply,
     orderDate, currencyCode, exchangeRate, status, fulfillmentStatus, paymentStatus,
     billingAddress, shippingAddress, discountAmount, shippingAmount, subtotal, taxTotal,
-    grandTotal, notes, orderNumber, isEdit, orderId, updateSalesOrder, createSalesOrder,
+    grandTotal, notes, orderNumber, isEdit, orderId, documentSeries.selectedSeriesId, documentSeries.selectedSeries, updateSalesOrder, createSalesOrder,
     handleClearDraft, showToast, onSuccess, onClose,
   ]);
 
@@ -489,6 +497,7 @@ export function useSalesOrderMobileForm({ onClose, onSuccess, orderId }: UseSale
     customerOptions,
     variantOptions,
     currencyOptions,
+    documentSeries,
     customerSelectProps: { async: asyncCustomerConfig },
     variantSelectProps: { async: asyncVariantConfig },
     handleCustomerChange,

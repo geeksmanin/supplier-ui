@@ -10,6 +10,7 @@ import {
   useSalesOrderLookup,
   INDIAN_STATES_GST_OPTIONS,
   computeVoucherSummary,
+  useDocumentSeries,
 } from '@geeksman/core-ui';
 import { useOrganisations, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { fetchCatalogueVariants, fetchCatalogueCurrencies, lookupHSNReference } from '@geeksman/catalogue';
@@ -85,6 +86,11 @@ export function useSalesInvoiceForm() {
   const [immediatePayment, setImmediatePayment] = useState<ImmediateSalesPaymentInput | null>(null);
 
   const { activeBranchDetails } = useBranch();
+  const documentSeries = useDocumentSeries({
+    documentType: 'SALES_INVOICE',
+    businessCode: activeBranchDetails?.code || undefined,
+    enabled: !isEdit && !isView,
+  });
   const { bankAccounts: branchBankAccountsRaw, loading: branchBanksLoading } = useOrganisationBankAccounts(
     activeBranchDetails?.organisation_id
   );
@@ -600,7 +606,9 @@ export function useSalesInvoiceForm() {
     const payload = {
       invoice: {
         company_id: formData.company_id || '1',
-        invoice_number: formData.auto_generate_invoice_number ? `INV-${Date.now().toString().slice(-6)}` : formData.invoice_number,
+        invoice_number: formData.auto_generate_invoice_number ? '' : formData.invoice_number,
+        series_id: formData.series_id ?? documentSeries.selectedSeriesId ?? undefined,
+        series_code: formData.series_code || documentSeries.selectedSeriesCode || undefined,
         customer_id: formData.customer_id,
         customer_gstin: formData.customer_gstin || null,
         customer_pan: formData.customer_pan || null,
@@ -718,5 +726,6 @@ export function useSalesInvoiceForm() {
     setIsItemModalOpen,
     editingLineIndex,
     handleSaveModalItem,
+    documentSeries,
   };
 }

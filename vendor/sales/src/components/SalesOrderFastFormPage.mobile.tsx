@@ -168,7 +168,10 @@ export const SalesOrderFastFormPageMobile: React.FC<SalesOrderFastFormPageMobile
         layoutMode="card"
         voucherType={form.voucherType}
         documentTitle={form.docTitle}
-        voucherNumber={form.docNumber || (form.isInvoice ? 'INV-NEW' : 'SO-NEW')}
+        voucherNumber={form.docNumber || form.documentSeries?.nextPreview || (form.isInvoice ? 'INV-NEW' : 'SO-NEW')}
+        seriesList={form.documentSeries?.seriesList}
+        selectedSeriesCode={form.documentSeries?.selectedSeriesCode}
+        onSeriesChange={(s) => form.documentSeries?.selectSeriesById(s.id)}
         voucherDate={form.voucherDate}
         onVoucherDateChange={form.setVoucherDate}
         status="DRAFT"

@@ -24,6 +24,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     onVoucherNumberChange,
     voucherNumberLabel,
     voucherNumberPlaceholder,
+    seriesList,
+    selectedSeriesCode,
+    onSeriesChange,
+    onOpenSeriesPicker,
     voucherDate,
     onVoucherDateChange,
     dueDate,
@@ -167,6 +171,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         onVoucherNumberChange={onVoucherNumberChange}
         voucherNumberLabel={voucherNumberLabel}
         voucherNumberPlaceholder={voucherNumberPlaceholder}
+        seriesList={seriesList}
+        selectedSeriesCode={selectedSeriesCode}
+        onSeriesChange={onSeriesChange}
+        onOpenSeriesPicker={onOpenSeriesPicker}
         onCancel={onCancel ? handleRequestCancel : undefined}
         partyLayout={partyLayout}
         partyConfig={partyConfig}

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Select, ConfirmModal, BranchTeamStaffPicker } from '@geeksman/core-ui';
+import { Button, Select, ConfirmModal, BranchTeamStaffPicker, SeriesSelectorPill } from '@geeksman/core-ui';
 import { OrganisationSelect } from '@geeksman/contacts';
 import { RefreshCw, Pencil, ExternalLink, ArrowLeft, PackageCheck } from 'lucide-react';
 import { EntityAttachmentsField } from '../EntityAttachmentsField';
@@ -61,6 +61,7 @@ export const PurchaseOrderFormPageDesktop: React.FC<PurchaseOrderFormDesktopProp
     handleMarkAsFullyReceived,
     handleAttachmentChange,
     handleSubmit,
+    documentSeries,
   } = form;
 
   return (
@@ -174,11 +175,24 @@ export const PurchaseOrderFormPageDesktop: React.FC<PurchaseOrderFormDesktopProp
                 </div>
 
                 <div>
-                  <label className="po-field-label">PO Number *</label>
+                  <label className="po-field-label">PO Number {!isEdit && documentSeries?.selectedSeries ? '' : '*'}</label>
+                  {!isEdit && !isLocked && documentSeries && documentSeries.seriesList.length > 0 && (
+                    <div style={{ marginBottom: '0.35rem' }}>
+                      <SeriesSelectorPill
+                        seriesList={documentSeries.seriesList}
+                        selectedSeriesId={documentSeries.selectedSeriesId}
+                        selectedSeriesCode={documentSeries.selectedSeriesCode}
+                        nextPreview={documentSeries.nextPreview}
+                        onSelectSeries={(s) => documentSeries.selectSeriesById(s.id)}
+                        compact
+                      />
+                    </div>
+                  )}
                   <div style={{ display: 'flex', gap: '0.35rem' }}>
                     <input
                       type="text"
-                      required
+                      required={isEdit || !documentSeries?.selectedSeries}
+                      placeholder={!isEdit && documentSeries?.selectedSeries ? `Auto (${documentSeries.selectedSeries.next_preview || documentSeries.selectedSeries.series_code})` : 'Auto or manual PO number'}
                       value={purchaseOrderNumber}
                       onChange={(e) => { setPurchaseOrderNumber(e.target.value); setIsDirty(true); }}
                       className="po-input"

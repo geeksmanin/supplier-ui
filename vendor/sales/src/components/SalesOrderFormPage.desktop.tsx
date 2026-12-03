@@ -4,6 +4,7 @@ import {
   Select,
   DraftBanner,
   INDIAN_STATES_GST_OPTIONS,
+  SeriesSelectorPill,
 } from '@geeksman/core-ui';
 import { ExternalLink, ArrowLeft, MessageSquare } from 'lucide-react';
 import { MaxxOrganisationSyncButton } from './MaxxSyncButton';
@@ -86,6 +87,7 @@ export const SalesOrderFormPageDesktop: React.FC<SalesOrderFormPageDesktopProps>
     setAutoGenerateOrderNumber,
     salesOrderNumber,
     setSalesOrderNumber,
+    documentSeries,
     customerId,
     setCustomerId,
     customerNameSnapshot,
@@ -181,11 +183,13 @@ export const SalesOrderFormPageDesktop: React.FC<SalesOrderFormPageDesktopProps>
       <form onSubmit={handleSubmit} className="so-form-stack">
         <div className="so-card">
           <div className="so-card-header">
-            <h3 className="so-card-title">
-              <span>📋</span>
-              <span>Customer & Order Essentials</span>
-            </h3>
-            {isEdit && <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Order #{id}</span>}
+            <h3 className="so-card-title"><span>📋</span> <span>Customer &amp; Order Essentials</span></h3>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              {!isEdit && !isView && documentSeries?.seriesList?.length > 0 && (
+                <SeriesSelectorPill compact seriesList={documentSeries.seriesList} selectedSeriesCode={documentSeries.selectedSeriesCode} onSelectSeries={(s) => documentSeries.selectSeriesById(s.id)} />
+              )}
+              {isEdit && <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Order #{id}</span>}
+            </div>
           </div>
 
           <div className="so-field-row">
