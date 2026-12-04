@@ -34,7 +34,13 @@ export * from './components/organisations';
 export { useCustomerContacts } from './hooks/useCustomerContacts';
 export { useContacts } from './hooks/useContacts';
 export { useCustomerOrganisations } from './hooks/useCustomerOrganisations';
-export type { CustomerAddress, CustomerLoginPayload } from './hooks/useCustomerContacts';
+export type {
+  CustomerAddress,
+  CustomerLoginPayload,
+  CustomerProfileData,
+  CustomerProfileUpdatePayload,
+} from './hooks/useCustomerContacts';
+export * from './components/contacts/CustomerSelfProfileAgent';
 export {
   useContactsAuth,
   loginCustomer,

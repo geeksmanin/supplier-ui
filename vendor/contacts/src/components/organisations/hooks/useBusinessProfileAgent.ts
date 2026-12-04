@@ -34,6 +34,8 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
     saveCustomerOrganisationStatutory,
     fetchCustomerOrganisationContacts,
     saveCustomerOrganisationContact,
+    updateCustomerOrganisationContact,
+    unmapCustomerOrganisationContact,
   } = useCustomerOrganisations();
 
   const fetchGstCaptcha = useCallback(async (): Promise<GstCaptchaData | null> => {
@@ -271,6 +273,44 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
     [saveCustomerOrganisationContact]
   );
 
+  const updateContactPerson = useCallback(
+    async (
+      orgId: string,
+      contactId: string,
+      payload: { designation?: string; department?: string; is_poc?: boolean; is_primary?: boolean }
+    ) => {
+      setLoading(true);
+      setError(null);
+      try {
+        return await updateCustomerOrganisationContact(orgId, contactId, payload);
+      } catch (err: any) {
+        const msg = err?.response?.data?.message || err?.message || 'Failed to update contact person';
+        setError(msg);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [updateCustomerOrganisationContact]
+  );
+
+  const removeContactPerson = useCallback(
+    async (orgId: string, contactId: string) => {
+      setLoading(true);
+      setError(null);
+      try {
+        await unmapCustomerOrganisationContact(orgId, contactId);
+      } catch (err: any) {
+        const msg = err?.response?.data?.message || err?.message || 'Failed to remove contact person';
+        setError(msg);
+        throw err;
+      } finally {
+        setLoading(false);
+      }
+    },
+    [unmapCustomerOrganisationContact]
+  );
+
   const fetchBankAccounts = useCallback(async (orgId: string): Promise<BankAccountItemData[]> => {
     try {
       return await organisationService.getOrganisationBankAccounts(orgId);
@@ -314,6 +354,8 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
     saveAddress,
     fetchContactPersons,
     saveContactPerson,
+    updateContactPerson,
+    removeContactPerson,
     fetchBankAccounts,
     saveBankAccount,
   };

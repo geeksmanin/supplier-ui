@@ -1,6 +1,6 @@
 import React from 'react';
 import { UIRegistry, registerOperationalCard, registerAgent, Contacts3DIcon, Tenant3DIcon, Masters3DIcon, Settings3DIcon, CRM3DIcon } from '@geeksman/core-ui';
-import { customerProfileAgentConfig, staffProfileAgentConfig } from './agents';
+import { customerProfileAgentConfig, customerSelfProfileAgentConfig, staffProfileAgentConfig } from './agents';
 import { fetchContactTypes } from './hooks/useContacts';
 import {
   QuickGstOnboardingCard,
@@ -788,8 +788,9 @@ export function registerContactsModule() {
   registerOperationalCard('contact_persons', ContactPersonsCard as any);
   registerOperationalCard('bank_accounts', BankAccountsCard as any);
 
-  // Pluggable Business Profile Management Agents (Phases 186-187)
+  // Pluggable Business & Self-Profile Management Agents
   registerAgent(customerProfileAgentConfig);
+  registerAgent(customerSelfProfileAgentConfig);
   registerAgent(staffProfileAgentConfig);
 }
 

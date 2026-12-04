@@ -12,10 +12,14 @@ import {
   Settings,
   Trash2,
   AlertTriangle,
-  Pencil
+  Pencil,
+  Camera
 } from 'lucide-react';
 import { WhatsAppGroupInfoProps, GroupMemberItem, ThreadSettings, GROUP_PERMISSION_TOGGLES } from './WhatsAppGroupInfo.types';
 import { styles } from './WhatsAppGroupInfo.desktop.styles';
+import { WhatsAppGroupIconPickerModal, isImageAvatarUrl } from './WhatsAppGroupIconPicker';
+import { GROUP_AVATAR_WRAPPER_STYLE, GROUP_AVATAR_EDIT_BADGE_STYLE } from './WhatsAppGroupIconPicker.types';
+import { resolveMediaUrl } from '../../utils/uploadUtils';
 
 export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
   isOpen,
@@ -33,6 +37,7 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
   isAdmin = false,
   canDeleteGroup,
   onUpdateGroupInfo,
+  onUploadGroupIcon,
   groupSettings,
   onUpdateGroupSettings,
   onAddMember,
@@ -86,6 +91,8 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
   const [isEditingDescription, setIsEditingDescription] = useState(false);
   const [editedDescription, setEditedDescription] = useState(groupDescription || '');
   const [isSavingDescription, setIsSavingDescription] = useState(false);
+
+  const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
 
   const canEditInfo = isAdmin || groupSettings?.allow_member_info_edit !== false;
 
@@ -316,13 +323,51 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
         <div style={styles.scrollBody}>
           {/* Profile Header */}
           <div style={styles.profileSection}>
-            <div style={{ ...styles.avatarLarge, backgroundColor: groupAvatarBg, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              {groupAvatarIcon ? (
-                groupAvatarIcon
-              ) : (
-                <span style={{ fontSize: '3rem', fontWeight: 700, color: '#334155' }}>
-                  {groupAvatarText}
-                </span>
+            <div style={{ ...GROUP_AVATAR_WRAPPER_STYLE, marginBottom: '1rem' }}>
+              <div
+                style={{
+                  ...styles.avatarLarge,
+                  backgroundColor: groupAvatarBg,
+                  cursor: canEditInfo && onUpdateGroupInfo ? 'pointer' : 'default'
+                }}
+                onClick={() => {
+                  if (canEditInfo && onUpdateGroupInfo) setIsIconPickerOpen(true);
+                }}
+                role={canEditInfo && onUpdateGroupInfo ? 'button' : undefined}
+                tabIndex={canEditInfo && onUpdateGroupInfo ? 0 : undefined}
+                aria-label={canEditInfo && onUpdateGroupInfo ? 'Change group icon' : undefined}
+                onKeyDown={(e) => {
+                  if (canEditInfo && onUpdateGroupInfo && (e.key === 'Enter' || e.key === ' ')) {
+                    e.preventDefault();
+                    setIsIconPickerOpen(true);
+                  }
+                }}
+              >
+                {groupAvatarIcon ? (
+                  groupAvatarIcon
+                ) : isImageAvatarUrl(groupAvatarText) ? (
+                  <img
+                    src={resolveMediaUrl(groupAvatarText)}
+                    alt={groupTitle}
+                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                  />
+                ) : (
+                  <span style={{ fontSize: '3rem', fontWeight: 700, color: '#334155' }}>
+                    {groupAvatarText}
+                  </span>
+                )}
+              </div>
+              {canEditInfo && onUpdateGroupInfo && (
+                <button
+                  type="button"
+                  title="Change group icon"
+                  aria-label="Change group icon"
+                  data-testid="desktop-edit-group-icon-btn"
+                  onClick={() => setIsIconPickerOpen(true)}
+                  style={GROUP_AVATAR_EDIT_BADGE_STYLE}
+                >
+                  <Camera size={16} color="#FFFFFF" />
+                </button>
               )}
             </div>
 
@@ -946,6 +991,20 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {isIconPickerOpen && onUpdateGroupInfo && (
+        <WhatsAppGroupIconPickerModal
+          key={`${groupId}-icon-${groupAvatarText}-${groupAvatarBg}`}
+          initialIcon={groupAvatarText}
+          initialColor={groupAvatarBg}
+          variant="desktop"
+          onClose={() => setIsIconPickerOpen(false)}
+          onUploadPhoto={onUploadGroupIcon}
+          onSave={async (icon, color) => {
+            await onUpdateGroupInfo(groupTitle, groupDescription, icon, color);
+          }}
+        />
       )}
     </div>
   );

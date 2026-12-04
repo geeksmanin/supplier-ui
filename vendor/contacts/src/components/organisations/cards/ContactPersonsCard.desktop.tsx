@@ -1,62 +1,36 @@
-import React, { useState } from 'react';
-import { Users, Plus, Check, X, Phone, Mail, Copy } from 'lucide-react';
-import { useBusinessProfileAgent } from '../../../hooks/useBusinessProfileAgent';
-import { ContactPersonsCardProps } from './types';
+import React from 'react';
+import { Users, Plus, Check, X, Phone, Mail, Copy, Star, Trash2, Lock } from 'lucide-react';
+import { ConfirmModal } from '@geeksman/core-ui';
+import { ContactPersonsCardViewProps } from './useContactPersonsCard';
 import './ProfileAgentCards.css';
 
-export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardProps> = ({
-  organisationId,
-  persons = [],
-  onPersonSaved,
+export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardViewProps> = ({
+  persons,
+  canManage,
+  loading,
+  isAdding,
+  setIsAdding,
+  firstName,
+  setFirstName,
+  lastName,
+  setLastName,
+  designation,
+  setDesignation,
+  phone,
+  setPhone,
+  email,
+  setEmail,
+  isPoc,
+  setIsPoc,
+  copiedKey,
+  confirmAction,
+  setConfirmAction,
+  isPersonPrimary,
+  handleSave,
+  handleKeyDown,
+  handleCopy,
+  handleConfirmAction,
 }) => {
-  const { saveContactPerson, loading } = useBusinessProfileAgent();
-  const [isAdding, setIsAdding] = useState(false);
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [designation, setDesignation] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [isPoc, setIsPoc] = useState(true);
-  const [copiedKey, setCopiedKey] = useState<string | null>(null);
-
-  const handleSave = async () => {
-    if (!firstName.trim() || !phone.trim()) return;
-    const payload = {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      designation: designation.trim() || 'Key Contact',
-      phone_number: phone.trim(),
-      email: email.trim(),
-      is_poc: isPoc,
-      is_primary: persons.length === 0,
-    };
-    const saved = await saveContactPerson(organisationId, payload);
-    if (saved && onPersonSaved) {
-      onPersonSaved(saved);
-    }
-    setFirstName('');
-    setLastName('');
-    setDesignation('');
-    setPhone('');
-    setEmail('');
-    setIsAdding(false);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      handleSave();
-    } else if (e.key === 'Escape') {
-      setIsAdding(false);
-    }
-  };
-
-  const handleCopy = (key: string, val: string) => {
-    navigator.clipboard.writeText(val);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1500);
-  };
-
   return (
     <div className="profile-card-container" onKeyDown={isAdding ? handleKeyDown : undefined}>
       <div className="profile-card-header">
@@ -65,30 +39,50 @@ export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardProps> = ({
             <Users size={18} />
           </div>
           <div>
-            <h5 className="profile-card-title">Authorized Signatories & POCs ({persons.length})</h5>
-            <span className="profile-card-subtitle">Key personnel and representatives</span>
+            <h5 className="profile-card-title">Authorized Signatories &amp; POCs ({persons.length})</h5>
+            <span className="profile-card-subtitle">Key personnel and Primary Contact authority</span>
           </div>
         </div>
 
-        {!isAdding && (
+        {canManage && !isAdding && (
           <button type="button" onClick={() => setIsAdding(true)} className="profile-card-btn-action">
             <Plus size={14} /> Add Person
           </button>
         )}
       </div>
 
+      {!canManage && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '8px 10px',
+            marginBottom: '10px',
+            borderRadius: '8px',
+            backgroundColor: 'var(--bg-subtle, #f8fafc)',
+            border: '1px solid var(--border-color, #e2e8f0)',
+            color: 'var(--text-secondary, #475569)',
+            fontSize: '12px',
+          }}
+        >
+          <Lock size={14} />
+          <span>View only — only the Primary Contact can assign or manage organisation contacts.</span>
+        </div>
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {persons.map((p, idx) => {
           const itemKey = p.id || String(idx);
+          const primaryFlag = isPersonPrimary(p);
+          const fullName = `${p.first_name} ${p.last_name || ''}`.trim();
           return (
             <div key={itemKey} className="profile-card-item-box">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '2px' }}>
-                <span className="profile-card-addr-title">
-                  {p.first_name} {p.last_name || ''}
-                </span>
-                <div style={{ display: 'flex', gap: '4px' }}>
-                  {p.is_primary && (
-                    <span className="profile-card-badge-pill profile-card-badge-primary-poc">Primary</span>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginBottom: '2px' }}>
+                <span className="profile-card-addr-title">{fullName}</span>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  {primaryFlag && (
+                    <span className="profile-card-badge-pill profile-card-badge-primary-poc">Primary Contact</span>
                   )}
                   {p.is_poc && (
                     <span className="profile-card-badge-pill profile-card-badge-poc">POC</span>
@@ -96,28 +90,56 @@ export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardProps> = ({
                 </div>
               </div>
               {p.designation && <div className="profile-card-addr-sub" style={{ marginBottom: '4px' }}>{p.designation}</div>}
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '11px', marginTop: '4px' }}>
-                {p.phone_number && (
-                  <span
-                    onClick={() => handleCopy(`tel-${itemKey}`, p.phone_number)}
-                    title="Click to copy phone"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                    className="profile-card-addr-sub"
-                  >
-                    <Phone size={11} /> {p.phone_number}
-                    {copiedKey === `tel-${itemKey}` && <span className="profile-card-copied-text">Copied</span>}
-                  </span>
-                )}
-                {p.email && (
-                  <span
-                    onClick={() => handleCopy(`email-${itemKey}`, p.email!)}
-                    title="Click to copy email"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
-                    className="profile-card-addr-sub"
-                  >
-                    <Mail size={11} /> {p.email}
-                    {copiedKey === `email-${itemKey}` && <span className="profile-card-copied-text">Copied</span>}
-                  </span>
+              <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '4px' }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '11px' }}>
+                  {p.phone_number && (
+                    <span
+                      onClick={() => handleCopy(`tel-${itemKey}`, p.phone_number)}
+                      title="Click to copy phone"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                      className="profile-card-addr-sub"
+                    >
+                      <Phone size={11} /> {p.phone_number}
+                      <Copy size={10} />
+                      {copiedKey === `tel-${itemKey}` && <span className="profile-card-copied-text">Copied</span>}
+                    </span>
+                  )}
+                  {p.email && (
+                    <span
+                      onClick={() => handleCopy(`email-${itemKey}`, p.email!)}
+                      title="Click to copy email"
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', cursor: 'pointer' }}
+                      className="profile-card-addr-sub"
+                    >
+                      <Mail size={11} /> {p.email}
+                      {copiedKey === `email-${itemKey}` && <span className="profile-card-copied-text">Copied</span>}
+                    </span>
+                  )}
+                </div>
+
+                {canManage && p.id && !primaryFlag && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => setConfirmAction({ type: 'promote', person: p })}
+                      className="profile-card-btn-action"
+                      style={{ fontSize: '11px', padding: '3px 8px' }}
+                      title="Transfer Primary Contact authority to this member"
+                    >
+                      <Star size={11} /> Make Primary
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => setConfirmAction({ type: 'remove', person: p })}
+                      className="profile-card-btn-cancel profile-card-btn-cancel-desktop"
+                      style={{ fontSize: '11px', padding: '3px 8px' }}
+                      title="Remove contact from organisation"
+                    >
+                      <Trash2 size={11} /> Remove
+                    </button>
+                  </div>
                 )}
               </div>
             </div>
@@ -125,8 +147,8 @@ export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardProps> = ({
         })}
       </div>
 
-      {isAdding && (
-        <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid #f3f4f6' }}>
+      {canManage && isAdding && (
+        <div style={{ marginTop: '12px', paddingTop: '10px', borderTop: '1px solid var(--border-subtle, #f3f4f6)' }}>
           <div className="profile-card-grid-2" style={{ marginBottom: '6px' }}>
             <input
               type="text"
@@ -192,7 +214,7 @@ export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={loading || !firstName.trim() || !phone.trim()}
               className="profile-card-btn-save profile-card-btn-desktop"
             >
@@ -201,7 +223,22 @@ export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        key={confirmAction ? `${confirmAction.type}-${confirmAction.person.id}` : 'confirm-contact-action'}
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.type === 'promote' ? 'Transfer Primary Contact' : 'Remove Contact'}
+        message={
+          confirmAction?.type === 'promote'
+            ? `Make ${confirmAction.person.first_name} the Primary Contact? Only the Primary Contact can manage organisation settings and team assignments.`
+            : `Remove ${confirmAction?.person.first_name || 'this contact'} from this organisation?`
+        }
+        confirmText={confirmAction?.type === 'promote' ? 'Make Primary' : 'Remove'}
+        cancelText="Cancel"
+        variant={confirmAction?.type === 'remove' ? 'danger' : 'primary'}
+        onConfirm={() => void handleConfirmAction()}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };
-

@@ -86,7 +86,22 @@ function openMediaIDB(): Promise<IDBDatabase> {
         store.createIndex('lastAccessed', 'lastAccessed', { unique: false });
       }
     };
-    req.onsuccess = () => resolve(req.result);
+    req.onsuccess = () => {
+      const db = req.result;
+      const clearCached = () => {
+        idbPromise = null;
+      };
+      db.onversionchange = () => {
+        clearCached();
+        db.close();
+      };
+      db.onclose = clearCached;
+      db.onabort = clearCached;
+      resolve(db);
+    };
+    req.onblocked = () => {
+      idbPromise = null;
+    };
     req.onerror = () => {
       idbPromise = null;
       reject(req.error);

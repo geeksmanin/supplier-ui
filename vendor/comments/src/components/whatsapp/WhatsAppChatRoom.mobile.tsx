@@ -71,6 +71,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   isAdmin = false,
   canDeleteGroup,
   onUpdateGroupInfo,
+  onUploadGroupIcon,
   groupSettings,
   onUpdateGroupSettings,
   onDeleteGroup,
@@ -875,6 +876,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
           isAdmin={isAdmin}
           canDeleteGroup={canDeleteGroup}
           onUpdateGroupInfo={onUpdateGroupInfo}
+          onUploadGroupIcon={onUploadGroupIcon}
           groupSettings={groupSettings}
           onUpdateGroupSettings={onUpdateGroupSettings}
           staffList={staffList}
