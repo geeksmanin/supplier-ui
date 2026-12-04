@@ -31,6 +31,7 @@ export interface BusinessProfileStreamProps {
   hasMultipleBusinesses?: boolean;
   onEdit?: () => void;
   hideChatActions?: boolean;
+  canManage?: boolean;
 }
 
 interface StreamMessage {
@@ -48,6 +49,7 @@ export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
   onSetPrimary,
   onEdit,
   hideChatActions = false,
+  canManage = true,
 }) => {
   const [activeSheet, setActiveSheet] = useState<ProfileSheetType>(null);
   const [chatInput, setChatInput] = useState('');
@@ -229,11 +231,11 @@ export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
           primaryContact={primaryContact}
           bankAccount={primaryBank}
           isPrimary={isPrimary}
-          onEdit={onEdit || (() => setActiveSheet('edit'))}
-          onManageStatutory={() => setActiveSheet('statutory')}
-          onManageAddresses={() => setActiveSheet('address')}
+          onEdit={canManage ? (onEdit || (() => setActiveSheet('edit'))) : undefined}
+          onManageStatutory={canManage ? () => setActiveSheet('statutory') : undefined}
+          onManageAddresses={canManage ? () => setActiveSheet('address') : undefined}
           onManageContacts={() => setActiveSheet('contacts')}
-          onSetPrimary={onSetPrimary}
+          onSetPrimary={canManage ? onSetPrimary : undefined}
         />
 
         {/* Conversational Stream Chat Bubbles (Staff Concierge Mode) */}
@@ -280,6 +282,7 @@ export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
           business={business}
           addresses={addresses}
           contacts={contacts}
+          canManage={canManage}
           onClose={() => setActiveSheet(null)}
           onBusinessUpdated={onBusinessUpdated}
           onSetPrimary={onSetPrimary}

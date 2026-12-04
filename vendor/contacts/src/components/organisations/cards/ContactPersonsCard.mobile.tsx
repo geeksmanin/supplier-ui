@@ -1,46 +1,33 @@
-import React, { useState } from 'react';
-import { Users, Plus, Check, X, Phone, Mail } from 'lucide-react';
-import { useBusinessProfileAgent } from '../../../hooks/useBusinessProfileAgent';
-import { ContactPersonsCardProps } from './types';
+import React from 'react';
+import { Users, Plus, Check, X, Phone, Mail, Star, Trash2, Lock } from 'lucide-react';
+import { ConfirmModal } from '@geeksman/core-ui';
+import { ContactPersonsCardViewProps } from './useContactPersonsCard';
 import './ProfileAgentCards.css';
 
-export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
-  organisationId,
-  persons = [],
-  onPersonSaved,
+export const ContactPersonsCardMobile: React.FC<ContactPersonsCardViewProps> = ({
+  persons,
+  canManage,
+  loading,
+  isAdding,
+  setIsAdding,
+  firstName,
+  setFirstName,
+  lastName,
+  setLastName,
+  designation,
+  setDesignation,
+  phone,
+  setPhone,
+  email,
+  setEmail,
+  isPoc,
+  setIsPoc,
+  confirmAction,
+  setConfirmAction,
+  isPersonPrimary,
+  handleSave,
+  handleConfirmAction,
 }) => {
-  const { saveContactPerson, loading } = useBusinessProfileAgent();
-  const [isAdding, setIsAdding] = useState(false);
-  const [firstName, setFirstName] = useState('');
-  const [lastName, setLastName] = useState('');
-  const [designation, setDesignation] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [isPoc, setIsPoc] = useState(true);
-
-  const handleSave = async () => {
-    if (!firstName.trim() || !phone.trim()) return;
-    const payload = {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
-      designation: designation.trim() || 'Key Contact',
-      phone_number: phone.trim(),
-      email: email.trim(),
-      is_poc: isPoc,
-      is_primary: persons.length === 0,
-    };
-    const saved = await saveContactPerson(organisationId, payload);
-    if (saved && onPersonSaved) {
-      onPersonSaved(saved);
-    }
-    setFirstName('');
-    setLastName('');
-    setDesignation('');
-    setPhone('');
-    setEmail('');
-    setIsAdding(false);
-  };
-
   return (
     <div className="profile-card-container">
       <div className="profile-card-header">
@@ -53,13 +40,13 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
           </div>
           <div>
             <h5 className="profile-card-title" style={{ fontSize: '15px' }}>
-              Signatories & POCs ({persons.length})
+              Signatories &amp; POCs ({persons.length})
             </h5>
-            <span className="profile-card-subtitle">Key personnel</span>
+            <span className="profile-card-subtitle">Key personnel &amp; Primary Contact</span>
           </div>
         </div>
 
-        {!isAdding && (
+        {canManage && !isAdding && (
           <button
             type="button"
             onClick={() => setIsAdding(true)}
@@ -71,9 +58,30 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
         )}
       </div>
 
+      {!canManage && (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            padding: '10px 12px',
+            marginBottom: '10px',
+            borderRadius: '10px',
+            backgroundColor: 'var(--bg-subtle, #f8fafc)',
+            border: '1px solid var(--border-color, #e2e8f0)',
+            color: 'var(--text-secondary, #475569)',
+            fontSize: '12px',
+          }}
+        >
+          <Lock size={14} />
+          <span>View only — only the Primary Contact can assign or manage organisation contacts.</span>
+        </div>
+      )}
+
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {persons.map((p, idx) => {
           const itemKey = p.id || String(idx);
+          const primaryFlag = isPersonPrimary(p);
           return (
             <div key={itemKey} className="profile-card-item-box" style={{ padding: '12px 14px' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '4px' }}>
@@ -81,8 +89,8 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
                   {p.first_name} {p.last_name || ''}
                 </span>
                 <div style={{ display: 'flex', gap: '4px' }}>
-                  {p.is_primary && (
-                    <span className="profile-card-badge-pill profile-card-badge-primary-poc">Primary</span>
+                  {primaryFlag && (
+                    <span className="profile-card-badge-pill profile-card-badge-primary-poc">Primary Contact</span>
                   )}
                   {p.is_poc && (
                     <span className="profile-card-badge-pill profile-card-badge-poc">POC</span>
@@ -94,7 +102,7 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
                   {p.designation}
                 </div>
               )}
-              <div style={{ display: 'flex', gap: '8px', marginTop: '6px' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '6px' }}>
                 {p.phone_number && (
                   <a
                     href={`tel:${p.phone_number}`}
@@ -134,13 +142,36 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
                   </a>
                 )}
               </div>
+
+              {canManage && p.id && !primaryFlag && (
+                <div style={{ display: 'flex', gap: '8px', marginTop: '10px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle, #f1f5f9)' }}>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => setConfirmAction({ type: 'promote', person: p })}
+                    className="profile-card-btn-action"
+                    style={{ flex: 1, minHeight: '40px', justifyContent: 'center', fontSize: '12px' }}
+                  >
+                    <Star size={13} /> Make Primary
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={() => setConfirmAction({ type: 'remove', person: p })}
+                    className="profile-card-btn-cancel profile-card-btn-cancel-mobile"
+                    style={{ flex: 1, minHeight: '40px', justifyContent: 'center', fontSize: '12px' }}
+                  >
+                    <Trash2 size={13} /> Remove
+                  </button>
+                </div>
+              )}
             </div>
           );
         })}
       </div>
 
-      {isAdding && (
-        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #f3f4f6' }}>
+      {canManage && isAdding && (
+        <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle, #f3f4f6)' }}>
           <div className="profile-card-form-group">
             <input
               type="text"
@@ -211,7 +242,7 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
             </button>
             <button
               type="button"
-              onClick={handleSave}
+              onClick={() => void handleSave()}
               disabled={loading || !firstName.trim() || !phone.trim()}
               className="profile-card-btn-save profile-card-btn-mobile"
               style={{ flex: 1, justifyContent: 'center' }}
@@ -221,7 +252,22 @@ export const ContactPersonsCardMobile: React.FC<ContactPersonsCardProps> = ({
           </div>
         </div>
       )}
+
+      <ConfirmModal
+        key={confirmAction ? `${confirmAction.type}-${confirmAction.person.id}` : 'confirm-contact-action-mob'}
+        isOpen={Boolean(confirmAction)}
+        title={confirmAction?.type === 'promote' ? 'Transfer Primary Contact' : 'Remove Contact'}
+        message={
+          confirmAction?.type === 'promote'
+            ? `Make ${confirmAction.person.first_name} the Primary Contact? Only the Primary Contact can manage organisation settings and team assignments.`
+            : `Remove ${confirmAction?.person.first_name || 'this contact'} from this organisation?`
+        }
+        confirmText={confirmAction?.type === 'promote' ? 'Make Primary' : 'Remove'}
+        cancelText="Cancel"
+        variant={confirmAction?.type === 'remove' ? 'danger' : 'primary'}
+        onConfirm={() => void handleConfirmAction()}
+        onCancel={() => setConfirmAction(null)}
+      />
     </div>
   );
 };
-

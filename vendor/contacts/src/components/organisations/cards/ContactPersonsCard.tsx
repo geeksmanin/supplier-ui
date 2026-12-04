@@ -1,17 +1,18 @@
 import React from 'react';
-import { useMediaQuery } from '@geeksman/core-ui';
+import { useIsMobile } from '@geeksman/core-ui';
 import { ContactPersonsCardProps } from './types';
+import { useContactPersonsCard } from './useContactPersonsCard';
 import { ContactPersonsCardDesktop } from './ContactPersonsCard.desktop';
 import { ContactPersonsCardMobile } from './ContactPersonsCard.mobile';
 
 export const ContactPersonsCard: React.FC<ContactPersonsCardProps> = (props) => {
-  const isMobile = useMediaQuery('(max-width: 768px)');
+  const isMobile = useIsMobile();
+  const viewProps = useContactPersonsCard(props);
 
   if (isMobile) {
-    return <ContactPersonsCardMobile {...props} />;
+    return <ContactPersonsCardMobile {...viewProps} />;
   }
-
-  return <ContactPersonsCardDesktop {...props} />;
+  return <ContactPersonsCardDesktop {...viewProps} />;
 };
 
 export { ContactPersonsCardDesktop } from './ContactPersonsCard.desktop';

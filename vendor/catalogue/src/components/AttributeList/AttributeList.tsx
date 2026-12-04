@@ -141,15 +141,14 @@ export const AttributeList: React.FC = () => {
         </Button>
       </div>
 
-      {loading && (
+      {loading && attributes.length === 0 ? (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
           {[1, 2, 3].map((n) => (
             <div key={n} style={{ height: '140px', backgroundColor: '#f1f5f9', borderRadius: '12px' }} />
           ))}
         </div>
-      )}
-
-      {/* Grid of Attribute Cards */}
+      ) : (
+      /* Grid of Attribute Cards */
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '1.25rem' }}>
         {filteredAttributes.map((attr) => {
           const parentAttr = attr.parent_attribute_id
@@ -321,6 +320,7 @@ export const AttributeList: React.FC = () => {
           </div>
         )}
       </div>
+      )}
 
       {/* Attribute Create / Edit Modal */}
       {showAttrModal && (

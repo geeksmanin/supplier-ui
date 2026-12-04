@@ -234,29 +234,34 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
       const summaryText = buildVoucherSummary(payload.operation, moveQty, unit, prodName, payload.batch_code || 'DEFAULT', resolvedLocName, resolvedDestLocName, payload.narration, payload.reference_number, newBalance);
       const photoList = payload.photos || [];
 
-      const outboxEntry = await enqueueStockMovement(clientMsgId, {
-        operation: payload.operation,
-        variant_id: String(payload.variant_id),
-        quantity: moveQty,
-        unit_name: unit,
-        item_name: prodName,
-        sku_code: skuCode,
-        location_id: payload.location_id,
-        location_name: resolvedLocName,
-        destination_location_id: payload.destination_location_id,
-        destination_location_name: resolvedDestLocName,
-        batch_code: payload.batch_code || 'DEFAULT',
-        narration: payload.narration,
-        reference_number: payload.reference_number,
-        photos: photoList,
-        balance_photos: payload.balance_photos || [],
-        transaction_date: capturedAt,
-        _optimistic_summary: summaryText,
-        _item_name_display: prodName,
-        _quantity_display: moveQty,
-        _unit_display: unit,
-        _enqueued_at: capturedAt,
-      });
+      let outboxEntry: Awaited<ReturnType<typeof enqueueStockMovement>> | null = null;
+      try {
+        outboxEntry = await enqueueStockMovement(clientMsgId, {
+          operation: payload.operation,
+          variant_id: String(payload.variant_id),
+          quantity: moveQty,
+          unit_name: unit,
+          item_name: prodName,
+          sku_code: skuCode,
+          location_id: payload.location_id,
+          location_name: resolvedLocName,
+          destination_location_id: payload.destination_location_id,
+          destination_location_name: resolvedDestLocName,
+          batch_code: payload.batch_code || 'DEFAULT',
+          narration: payload.narration,
+          reference_number: payload.reference_number,
+          photos: photoList,
+          balance_photos: payload.balance_photos || [],
+          transaction_date: capturedAt,
+          _optimistic_summary: summaryText,
+          _item_name_display: prodName,
+          _quantity_display: moveQty,
+          _unit_display: unit,
+          _enqueued_at: capturedAt,
+        });
+      } catch (outboxErr) {
+        console.warn('[StockMovement] Outbox enqueue failed, continuing with direct API submission:', outboxErr);
+      }
 
       const optVoucherMsg = buildOptimisticVoucherMsg({ clientMsgId, payload, summaryText, prodName, skuCode, moveQty, unit, newBalance, resolvedLocName, resolvedDestLocName, photoList });
       setLocalMessages((prev) => {
@@ -273,7 +278,13 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
         const confirmedPhotos = res.data?.photos?.length ? res.data.photos : photoList;
         const confirmedBalPhotos = resData?.balance_photos?.length ? resData.balance_photos : (payload.balance_photos || []);
         const serverBal = typeof res.data?.new_stock === 'number' ? res.data.new_stock : (typeof res.data?.running_balance === 'number' ? res.data.running_balance : undefined);
-        await removeStockOutboxItem(clientMsgId);
+        if (outboxEntry) {
+          try {
+            await removeStockOutboxItem(clientMsgId);
+          } catch (removeErr) {
+            console.warn('[StockMovement] Failed to remove outbox item:', removeErr);
+          }
+        }
         setLocalMessages((prev) => prev.map((m) => {
           if (m.id !== clientMsgId && m.client_msg_id !== clientMsgId && m.metadata?.client_msg_id !== clientMsgId) return m;
           const updatedBal = serverBal !== undefined ? serverBal : m.running_balance;
@@ -285,7 +296,13 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
         }));
       } else {
         const errorMsg = (res as any)?.error || (res as any)?.message || 'Failed to record stock movement';
-        await markStockMovementFailed(outboxEntry, errorMsg);
+        if (outboxEntry) {
+          try {
+            await markStockMovementFailed(outboxEntry, errorMsg);
+          } catch (markErr) {
+            console.warn('[StockMovement] Failed to mark outbox item failed:', markErr);
+          }
+        }
         setLocalMessages((prev) => prev.map((m) => (m.id === clientMsgId || m.client_msg_id === clientMsgId || m.metadata?.client_msg_id === clientMsgId ? { ...m, status: 'failed', error: errorMsg, voucher_number: 'Not saved', metadata: { ...m.metadata, status: 'failed', error: errorMsg } } : m)));
       }
       return res;

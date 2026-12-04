@@ -26,6 +26,7 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
   viewMode,
   setViewMode,
   profileApi,
+  canManageActiveBusiness,
   handleSelectOrg,
   handleFormSuccess,
   handleRefresh,
@@ -61,6 +62,7 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
         <BusinessProfileStream
           business={activeBusiness}
           isPrimary={activeBusiness.is_primary}
+          canManage={canManageActiveBusiness}
           onBack={() => setViewMode('directory')}
           onBusinessUpdated={handleRefresh}
           onEdit={() => setViewMode('update')}

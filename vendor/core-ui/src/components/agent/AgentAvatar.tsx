@@ -1,6 +1,7 @@
 import React from 'react';
 import { VerifiedBlueTick } from './VerifiedBlueTick';
 import { ModernTicketIcon } from '../icons3d/ModernTicketIcon';
+import { CustomerProfile3DIcon } from '../icons3d/CustomerProfile3DIcon';
 
 export interface AgentAvatarProps {
   size?: number;
@@ -31,6 +32,16 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
     ) {
       const s = Math.round(size * 0.72);
       return <ModernTicketIcon size={s} />;
+    }
+
+    // 0b. High-definition 3D volumetric glyph for Customer Self Profile Agent
+    if (
+      icon === 'customer-self-profile' ||
+      icon === 'my-profile' ||
+      icon === 'user-profile'
+    ) {
+      const s = Math.round(size * 0.78);
+      return <CustomerProfile3DIcon size={s} />;
     }
 
     // 1. High-definition vector glyph for Support / Triage Agent

@@ -67,7 +67,7 @@ export const styles: Record<string, React.CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: '1rem',
+    overflow: 'hidden',
     boxShadow: '0 2px 10px rgba(0,0,0,0.08)'
   },
   groupTitleText: {

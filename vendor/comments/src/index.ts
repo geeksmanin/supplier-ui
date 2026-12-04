@@ -99,6 +99,13 @@ export { WhatsAppCreateGroupModal, WhatsAppCreateGroupModalMobile, WhatsAppCreat
 export type { WhatsAppCreateGroupModalProps } from './components/whatsapp/WhatsAppCreateGroupModal.types';
 export { WhatsAppGroupInfo, WhatsAppGroupInfoMobile, WhatsAppGroupInfoDesktop } from './components/whatsapp/WhatsAppGroupInfo';
 export type { WhatsAppGroupInfoProps, GroupMemberItem } from './components/whatsapp/WhatsAppGroupInfo.types';
+export {
+  WhatsAppGroupIconPickerModal,
+  PRESET_GROUP_ICONS,
+  PRESET_GROUP_COLORS,
+  isImageAvatarUrl,
+} from './components/whatsapp/WhatsAppGroupIconPicker';
+export type { WhatsAppGroupIconPickerModalProps } from './components/whatsapp/WhatsAppGroupIconPicker';
 export { WhatsAppOrderInfo, WhatsAppOrderInfoMobile, WhatsAppOrderInfoDesktop } from './components/whatsapp/WhatsAppOrderInfo';
 export type { WhatsAppOrderInfoProps } from './components/whatsapp/WhatsAppOrderInfo.types';
 export { WhatsAppTicketTransferModal, WhatsAppTicketTransferModalMobile, WhatsAppTicketTransferModalDesktop } from './components/whatsapp/WhatsAppTicketTransferModal';

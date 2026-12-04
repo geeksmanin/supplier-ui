@@ -61,11 +61,20 @@ export function openInventoryDB(): Promise<IDBDatabase> {
 
     request.onsuccess = (event: Event) => {
       const db = (event.target as IDBOpenDBRequest).result;
-      db.onversionchange = () => {
-        db.close();
+      const clearCachedDB = () => {
         dbPromise = null;
       };
+      db.onversionchange = () => {
+        clearCachedDB();
+        db.close();
+      };
+      db.onclose = clearCachedDB;
+      db.onabort = clearCachedDB;
       resolve(db);
+    };
+
+    request.onblocked = () => {
+      dbPromise = null;
     };
 
     request.onerror = (event: Event) => {
@@ -77,11 +86,53 @@ export function openInventoryDB(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+export function resetInventoryDBCache(): void {
+  dbPromise = null;
+}
+
+function isIDBClosingError(err: unknown): boolean {
+  if (!err) return false;
+  const name = (err as any)?.name || '';
+  const msg = String((err as any)?.message || err || '');
+  return (
+    name === 'InvalidStateError' ||
+    /database connection is closing|connection is closing|database is closed/i.test(msg)
+  );
+}
+
+async function withInventoryTx<T>(
+  mode: IDBTransactionMode,
+  executor: (tx: IDBTransaction, resolve: (value: T) => void, reject: (reason?: any) => void) => void
+): Promise<T> {
+  const attempt = async (): Promise<T> => {
+    const db = await openInventoryDB();
+    return new Promise<T>((resolve, reject) => {
+      let tx: IDBTransaction;
+      try {
+        tx = db.transaction(STORE_NAME, mode);
+      } catch (err) {
+        reject(err);
+        return;
+      }
+      executor(tx, resolve, reject);
+    });
+  };
+
+  try {
+    return await attempt();
+  } catch (err) {
+    if (!isIDBClosingError(err)) {
+      throw err;
+    }
+    resetInventoryDBCache();
+    return attempt();
+  }
+}
+
 /**
  * Upserts a single live inventory record into IndexedDB.
  */
 export async function upsertLiveStock(record: LiveInventoryRecord): Promise<void> {
-  const db = await openInventoryDB();
   const key = record.key || buildLiveStockKey(record.tenant_code, record.location_id, record.variant_id, record.batch_id);
   const entry: LiveInventoryRecord = {
     ...record,
@@ -89,8 +140,7 @@ export async function upsertLiveStock(record: LiveInventoryRecord): Promise<void
     updated_at: record.updated_at || Date.now(),
   };
 
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
+  return withInventoryTx<void>('readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORE_NAME);
     const req = store.put(entry);
 
@@ -104,10 +154,8 @@ export async function upsertLiveStock(record: LiveInventoryRecord): Promise<void
  */
 export async function bulkUpsertLiveStocks(records: LiveInventoryRecord[]): Promise<void> {
   if (!records || records.length === 0) return;
-  const db = await openInventoryDB();
 
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
+  return withInventoryTx<void>('readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORE_NAME);
 
     for (const record of records) {
@@ -133,11 +181,9 @@ export async function getLiveStock(
   variantId: string,
   batchId?: number | null
 ): Promise<LiveInventoryRecord | null> {
-  const db = await openInventoryDB();
   const key = buildLiveStockKey(tenantCode, locationId, variantId, batchId);
 
-  return new Promise<LiveInventoryRecord | null>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
+  return withInventoryTx<LiveInventoryRecord | null>('readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORE_NAME);
     const req = store.get(key);
 
@@ -154,10 +200,7 @@ export async function getLiveStocksByVariant(
   variantId: string,
   locationId?: string
 ): Promise<LiveInventoryRecord[]> {
-  const db = await openInventoryDB();
-
-  return new Promise<LiveInventoryRecord[]>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readonly');
+  return withInventoryTx<LiveInventoryRecord[]>('readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORE_NAME);
     const index = store.index('by_variant');
     const req = index.getAll(IDBKeyRange.only(String(variantId)));
@@ -180,10 +223,7 @@ export async function getLiveStocksByVariant(
  * Used during manual refresh or re-sync to ensure stale local records are wiped.
  */
 export async function clearLiveInventoryCache(): Promise<void> {
-  const db = await openInventoryDB();
-
-  return new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE_NAME, 'readwrite');
+  return withInventoryTx<void>('readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORE_NAME);
     const req = store.clear();
 

@@ -39,7 +39,7 @@ export const GROUP_PERMISSION_TOGGLES: Array<{
   {
     key: 'allow_member_info_edit',
     label: 'Edit Group Info',
-    sublabel: 'Allow members to edit group title and description',
+    sublabel: 'Allow members to edit group icon, title, and description',
   },
   {
     key: 'track_reply_status',
@@ -63,7 +63,8 @@ export interface WhatsAppGroupInfoProps {
   staffList?: Array<{ id: string; name: string; role?: string; branch?: string; branchCode?: string; avatarText?: string; avatarBg?: string }>;
   isAdmin?: boolean;
   canDeleteGroup?: boolean;
-  onUpdateGroupInfo?: (title: string, description?: string) => Promise<void> | void;
+  onUpdateGroupInfo?: (title: string, description?: string, icon?: string, color?: string) => Promise<void> | void;
+  onUploadGroupIcon?: (file: File) => Promise<string>;
   groupSettings?: ThreadSettings;
   onUpdateGroupSettings?: (settings: ThreadSettings) => Promise<void> | void;
   onAddMember?: () => void;
