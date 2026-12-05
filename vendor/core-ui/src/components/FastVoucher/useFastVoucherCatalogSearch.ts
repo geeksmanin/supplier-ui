@@ -65,6 +65,7 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
           params: {
             limit: 25,
             is_active: true,
+            skip_count: 'true',
             ...(catalogConfig?.searchParams || {}),
           },
         }),
@@ -205,6 +206,7 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
               search: searchQuery,
               ...(catalogConfig?.searchParams || {}),
               limit: 25,
+              skip_count: 'true',
             },
             signal: controller.signal,
           }),
