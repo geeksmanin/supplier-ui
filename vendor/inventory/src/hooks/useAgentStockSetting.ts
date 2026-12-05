@@ -39,7 +39,6 @@ export function useAgentStockSetting(branchCode?: string) {
       try {
         const reqConfig = effectiveBranch ? { headers: { 'X-Branch-Code': effectiveBranch } } : undefined;
         const res = await apiClient.get('/inventory/agent-settings', reqConfig)
-          .catch(() => apiClient.get('/api/v1/inventory/agent-settings', reqConfig))
           .catch(() => null);
 
         const data: AgentStockSettings | null = res?.data?.data || null;
@@ -117,7 +116,6 @@ export function useAgentStockSetting(branchCode?: string) {
     try {
       const reqConfig = effectiveBranch ? { headers: { 'X-Branch-Code': effectiveBranch } } : undefined;
       const res = await apiClient.put('/inventory/agent-settings', newSettings, reqConfig)
-        .catch(() => apiClient.put('/api/v1/inventory/agent-settings', newSettings, reqConfig))
         .catch(() => null);
 
       if (res?.data) {
