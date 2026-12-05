@@ -628,9 +628,9 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageProps> = (pro
           <div
             style={{
               ...styles.messageContent,
-              display: hasTable ? 'block' : 'inline',
-              marginTop: detectedImageUrl ? '4px' : 0,
-              padding: detectedImageUrl ? '2px 8px 2px 6px' : undefined,
+              display: hasTable || detectedImageUrl || (detectedPhotos && detectedPhotos.length > 1) ? 'block' : 'inline',
+              marginTop: detectedImageUrl || (detectedPhotos && detectedPhotos.length > 1) ? '4px' : 0,
+              padding: detectedImageUrl || (detectedPhotos && detectedPhotos.length > 1) ? '2px 8px 2px 6px' : undefined,
             }}
           >
             {hasTable ? (

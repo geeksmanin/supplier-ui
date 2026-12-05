@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import { resolveMediaUrl, useCachedMediaUrl, isDocumentFile, isUrlString, extractMediaUrl, downloadFile } from '@geeksman/core-ui';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
-import { writeCleanClipboardText } from './WhatsAppFormattingToolbar.utils';
+import { writeCleanClipboardText, normalizeMessageTextForCopy } from './WhatsAppFormattingToolbar.utils';
 
 export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?: () => void) {
   const {
@@ -207,11 +207,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?:
       return;
     }
     try {
-      const cleanText = textToCopy
-        .replace(/<br\s*\/?>/gi, '\n')
-        .replace(/\r\n?/g, '\n')
-        .replace(/<[^>]*>/g, '')
-        .trim();
+      const cleanText = normalizeMessageTextForCopy(textToCopy);
       await writeCleanClipboardText(cleanText);
       setCopied(true);
       setTimeout(() => {
