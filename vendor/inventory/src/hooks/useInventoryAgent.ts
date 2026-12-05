@@ -216,11 +216,13 @@ export function useInventoryAgent() {
   const currentSearchRef = useRef<string>('');
   const currentLocationRef = useRef<string>('');
   const locationsRef = useRef<AgentLocation[]>([]);
+  const loadSeqRef = useRef<number>(0);
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
+      loadSeqRef.current += 1;
     };
   }, []);
 
@@ -266,6 +268,8 @@ export function useInventoryAgent() {
     currentSearchRef.current = searchQuery;
     currentLocationRef.current = locationId;
 
+    const reqSeq = ++loadSeqRef.current;
+
     if (append) {
       setLoadingMore(true);
     } else {
@@ -295,6 +299,10 @@ export function useInventoryAgent() {
         fetchStockSummary(stockParams),
         fetchStocksList({ limit: 1000 }),
       ]);
+
+      if (reqSeq !== loadSeqRef.current) {
+        return;
+      }
 
       if (catData) {
         const rawVariants = catData.data || [];
@@ -452,11 +460,14 @@ export function useInventoryAgent() {
         }
       }
     } catch (err: any) {
+      if (reqSeq !== loadSeqRef.current) {
+        return;
+      }
       if (isMountedRef.current) {
         setProductsError(err?.message || 'Failed to load catalogue stock');
       }
     } finally {
-      if (isMountedRef.current) {
+      if (isMountedRef.current && reqSeq === loadSeqRef.current) {
         setLoadingProducts(false);
         setLoadingMore(false);
       }

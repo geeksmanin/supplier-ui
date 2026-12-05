@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { apiClient, getActiveTenant } from '@geeksman/core-ui';
+import { fetchStocksList } from './useInventoryStock';
 import {
   LiveInventoryRecord,
   getLiveStock,
@@ -138,9 +139,7 @@ export function useLiveInventory(options: UseLiveInventoryOptions = {}): UseLive
         params.location_id = locationIdStr;
       }
 
-      const res = await apiClient
-        .get('/api/v1/inventory/stocks', { params })
-        .catch(() => apiClient.get('/inventory/stocks', { params }));
+      const res = await fetchStocksList(params);
 
       const items: any[] = res?.data?.data || [];
       const records: LiveInventoryRecord[] = [];
