@@ -170,7 +170,7 @@ export const openNotificationSSE = async (params: NotificationSSEParams): Promis
     es.onerror = () => {
       cleanupSSEConnection(refs, setSseActive);
       refs.reconnectTimeoutRef.current = window.setTimeout(() => {
-        refs.backoffRef.current = Math.min(refs.backoffRef.current * 2, 30000);
+        refs.backoffRef.current = Math.min(refs.backoffRef.current * 2, 300000);
         if (runTabChecks()) void openNotificationSSE(params);
       }, refs.backoffRef.current);
     };

@@ -4,10 +4,14 @@ import {
   getWorkspaceFromUrl,
   getStreamEvents,
   saveStreamEvents,
+  markStreamEventsRead,
+  normalizeReadEntityId,
+  broadcastEvent,
   syncCatchUp,
   rebuildFromBootstrap,
 } from '@geeksman/core-ui';
 import { Notification } from './types';
+import { matchesEntityOrThread } from './notificationHelpers';
 
 export const buildNotificationApiClient = (baseUrl?: string, tenantCode?: string, token?: string) => {
   if (baseUrl) {
@@ -131,4 +135,95 @@ export const executeCatchUpSync = async (
       setUnreadCount(computeUnreadCount(cached as any, alertCheck));
     }
   } catch {}
+};
+
+export interface MarkReadActionDeps {
+  tenantCode?: string;
+  userId?: string;
+  alertCheck: (n: Notification) => boolean;
+  setNotifications: React.Dispatch<React.SetStateAction<Notification[]>>;
+  setUnreadCount: React.Dispatch<React.SetStateAction<number>>;
+  readBatcher: { enqueue: (payload: { ids?: string[]; entityIds?: string[] }) => void };
+}
+
+export const executeMarkNotificationAsRead = (
+  id: string,
+  deps: MarkReadActionDeps
+): void => {
+  if (!id || id === 'undefined' || id === 'evt_undefined') return;
+  const { tenantCode, userId, alertCheck, setNotifications, setUnreadCount, readBatcher } = deps;
+  setNotifications((prev) => {
+    const next = prev.map((n) => (n.id === id ? { ...n, is_read: true } : n));
+    setUnreadCount(computeUnreadCount(next, alertCheck));
+    return next;
+  });
+  markStreamEventsRead([id]).catch(() => {});
+  broadcastEvent('READ_STATE_CHANGED', { tenant_code: tenantCode, user_id: userId, payload: { id, ids: [id] } });
+  readBatcher.enqueue({ ids: [id] });
+};
+
+export const executeMarkEntityNotificationsAsRead = async (
+  entityOrThreadId: string,
+  deps: MarkReadActionDeps & {
+    lastMarkedEntityAtRef: React.MutableRefObject<Map<string, number>>;
+    markInFlightRef: React.MutableRefObject<Set<string>>;
+  }
+): Promise<void> => {
+  if (!entityOrThreadId || entityOrThreadId === 'undefined' || entityOrThreadId === 'evt_undefined') return;
+  const cleanId = normalizeReadEntityId(entityOrThreadId);
+  if (!cleanId || cleanId === 'undefined' || cleanId === 'evt_undefined') return;
+
+  const {
+    tenantCode,
+    userId,
+    alertCheck,
+    setNotifications,
+    setUnreadCount,
+    readBatcher,
+    lastMarkedEntityAtRef,
+    markInFlightRef,
+  } = deps;
+
+  const now = Date.now();
+  const lastMarkedAt = lastMarkedEntityAtRef.current.get(cleanId) || 0;
+  if (markInFlightRef.current.has(cleanId) || now - lastMarkedAt < 5000) return;
+
+  markInFlightRef.current.add(cleanId);
+  lastMarkedEntityAtRef.current.set(cleanId, now);
+  try {
+    const matchedSet = new Set<string>();
+    setNotifications((prev) => {
+      let changed = false;
+      const next = prev.map((n) => {
+        if (!n.is_read && matchesEntityOrThread(n, cleanId)) {
+          matchedSet.add(n.id);
+          changed = true;
+          return { ...n, is_read: true };
+        }
+        return n;
+      });
+      if (changed) setUnreadCount(computeUnreadCount(next, alertCheck));
+      return changed ? next : prev;
+    });
+    if (tenantCode && userId) {
+      try {
+        const cached = await getStreamEvents({ tenant_code: tenantCode, user_id: userId });
+        for (const item of cached || []) {
+          if (!item.is_read && matchesEntityOrThread(item as any, cleanId)) matchedSet.add(item.id);
+        }
+      } catch {}
+    }
+    const matchingIds = Array.from(matchedSet);
+    if (matchingIds.length > 0) {
+      markStreamEventsRead(matchingIds).catch(() => {});
+      broadcastEvent('READ_STATE_CHANGED', {
+        tenant_code: tenantCode,
+        user_id: userId,
+        payload: { id: matchingIds[0], ids: matchingIds, entity_id: cleanId },
+      });
+    }
+    readBatcher.enqueue({ ids: matchingIds, entityIds: [cleanId] });
+  } finally {
+    markInFlightRef.current.delete(cleanId);
+  }
 };

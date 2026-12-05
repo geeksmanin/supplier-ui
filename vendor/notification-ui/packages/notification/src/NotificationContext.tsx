@@ -1,13 +1,11 @@
 import React, { createContext, useContext, useEffect, useState, useRef, useMemo } from 'react';
 import {
   getStreamEvents,
-  markStreamEventsRead,
   markAllStreamEventsRead,
   markReadStatesSynced,
   subscribeBroadcast,
   broadcastEvent,
   ReadReceiptBatcher,
-  normalizeReadEntityId,
 } from '@geeksman/core-ui';
 import { Notification } from './types';
 import {
@@ -23,6 +21,8 @@ import {
   hydrateNotificationsSnapshot,
   executeRebuildDatabase,
   executeCatchUpSync,
+  executeMarkNotificationAsRead,
+  executeMarkEntityNotificationsAsRead,
 } from './notificationApiSync';
 import { cleanupSSEConnection, openNotificationSSE, NotificationSSERefs } from './notificationSSEManager';
 
@@ -86,7 +86,13 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     setUnreadCount(computeUnreadCount(notifications, alertCheck));
   }, [notifications]);
 
-  const tabIdRef = useRef(Math.random().toString(36).substring(2, 11));
+  const tabIdRef = useRef(
+    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+      ? crypto.randomUUID()
+      : `tab-${Date.now().toString(36)}`
+  );
+  const lastMarkedEntityAtRef = useRef<Map<string, number>>(new Map());
+  const markInFlightRef = useRef<Set<string>>(new Set());
   const tabHeartbeatIntervalRef = useRef<number | null>(null);
   const fallbackPollingIntervalRef = useRef<number | null>(null);
   const sseRefs: NotificationSSERefs = {
@@ -121,7 +127,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
             : null),
         onFlushed: (payload) => {
           if (payload.ids && payload.ids.length > 0) {
-            markReadStatesSynced(payload.ids).catch(() => {});
+            markReadStatesSynced(payload.ids).catch(() => { });
           }
         },
       }),
@@ -144,7 +150,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
         .then((permission) => {
           if (permission === 'granted') window.dispatchEvent(new Event('notification-permission-granted'));
         })
-        .catch(() => {});
+        .catch(() => { });
     }
   }, []);
 
@@ -164,7 +170,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
         window.dispatchEvent(new Event('notification-permission-granted'));
         await registerPushSubscription();
       }
-    } catch {}
+    } catch { }
   };
 
   const fetchNotifications = async () => {
@@ -196,61 +202,34 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
   };
 
   const markAsRead = async (id: string) => {
-    if (!id) return;
-    setNotifications((prev) => {
-      const next = prev.map((n) => (n.id === id ? { ...n, is_read: true } : n));
-      setUnreadCount(computeUnreadCount(next, alertCheck));
-      return next;
+    executeMarkNotificationAsRead(id, {
+      tenantCode,
+      userId,
+      alertCheck,
+      setNotifications,
+      setUnreadCount,
+      readBatcher,
     });
-    markStreamEventsRead([id]).catch(() => {});
-    broadcastEvent('READ_STATE_CHANGED', { tenant_code: tenantCode, user_id: userId, payload: { id, ids: [id] } });
-    readBatcher.enqueue({ ids: [id] });
   };
 
-  const markNotificationsForEntity = async (entityOrThreadId: string) => {
-    if (!entityOrThreadId) return;
-    const cleanId = normalizeReadEntityId(entityOrThreadId);
-    if (!cleanId) return;
-    const matchedSet = new Set<string>();
-    setNotifications((prev) => {
-      let changed = false;
-      const next = prev.map((n) => {
-        if (!n.is_read && matchesEntityOrThread(n, cleanId)) {
-          matchedSet.add(n.id);
-          changed = true;
-          return { ...n, is_read: true };
-        }
-        return n;
-      });
-      if (changed) setUnreadCount(computeUnreadCount(next, alertCheck));
-      return changed ? next : prev;
+  const markNotificationsForEntity = (entityOrThreadId: string) =>
+    executeMarkEntityNotificationsAsRead(entityOrThreadId, {
+      tenantCode,
+      userId,
+      alertCheck,
+      setNotifications,
+      setUnreadCount,
+      readBatcher,
+      lastMarkedEntityAtRef,
+      markInFlightRef,
     });
-    if (tenantCode && userId) {
-      try {
-        const cached = await getStreamEvents({ tenant_code: tenantCode, user_id: userId });
-        for (const item of cached || []) {
-          if (!item.is_read && matchesEntityOrThread(item as any, cleanId)) matchedSet.add(item.id);
-        }
-      } catch {}
-    }
-    const matchingIds = Array.from(matchedSet);
-    if (matchingIds.length > 0) {
-      markStreamEventsRead(matchingIds).catch(() => {});
-      broadcastEvent('READ_STATE_CHANGED', {
-        tenant_code: tenantCode,
-        user_id: userId,
-        payload: { id: matchingIds[0], ids: matchingIds, entity_id: cleanId },
-      });
-    }
-    readBatcher.enqueue({ ids: matchingIds, entityIds: [cleanId] });
-  };
 
   const markAllAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
     setUnreadCount(0);
-    markAllStreamEventsRead(tenantCode, userId).catch(() => {});
+    markAllStreamEventsRead(tenantCode, userId).catch(() => { });
     broadcastEvent('READ_ALL_STATE_CHANGED', { tenant_code: tenantCode, user_id: userId });
-    try { await api.post('/read-all'); } catch {}
+    try { await api.post('/read-all'); } catch { }
   };
 
   const rebuildDatabase = async () => {
@@ -345,7 +324,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
               setUnreadCount(computeUnreadCount(cached as any, alertCheck));
             }
           })
-          .catch(() => {});
+          .catch(() => { });
       }
     });
 
@@ -400,7 +379,7 @@ export const NotificationProvider: React.FC<NotificationProviderProps> = ({
     const handleLogin = () =>
       userId && 'Notification' in window && window.Notification.permission === 'granted' && registerPushSubscription();
     const handleLogout = async () => {
-      await unsubscribePush().catch(() => {});
+      await unsubscribePush().catch(() => { });
       cleanupSSE();
       setNotifications([]);
       setUnreadCount(0);
