@@ -1,0 +1,340 @@
+import React from 'react';
+import { AgentAvatar, ImageUpload, Select } from '@geeksman/core-ui';
+import type { PortalAgentOption, TenantPortalRecord } from '../../types/portal';
+import type { PortalFormState } from './PortalManagement.types';
+import { getPortalDisplayName } from './PortalLogoAvatar';
+
+const CUSTOMER_TAB_OPTIONS = [
+  { value: 'chat', label: 'Agent Chat First' },
+  { value: 'catalog', label: 'Catalog First' },
+  { value: 'tickets', label: 'Support Tickets First' },
+];
+
+const SAMWAD_TAB_OPTIONS = [
+  { value: 'chats', label: 'Chats Inbox' },
+  { value: 'agents', label: 'AI & Workflow Agents' },
+  { value: 'contacts', label: 'Contacts' },
+];
+
+const SAMWAD_FILTER_OPTIONS = [
+  { value: 'all', label: 'All Conversations' },
+  { value: 'unread', label: 'Unread Only' },
+  { value: 'agents', label: 'Agents' },
+  { value: 'groups', label: 'Groups' },
+];
+
+const TICKET_REFERENCE_TYPE_OPTIONS = [
+  { value: 'subscription', label: 'Subscription Plan' },
+  { value: 'order', label: 'Sales Order' },
+  { value: 'invoice', label: 'Sales Invoice' },
+  { value: 'enquiry', label: 'Sales Enquiry' },
+  { value: 'general', label: 'General (No Document)' },
+];
+
+const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
+  customer: [
+    { id: 'agent-ticket', slug: 'ticket', name: 'Support Agent (Create Ticket)', route: '/agent/ticket', description: 'Raise support tickets and chat with help desk' },
+    { id: 'agent-sales', slug: 'sales', name: 'Sales & Orders Agent', route: '/agent/sales', description: 'Place orders, check quotes and invoices' },
+    { id: 'agent-catalog', slug: 'catalog', name: 'Product Catalogue', route: '/catalog', description: 'Browse products and pricing' },
+    { id: 'agent-customer-subscriptions', slug: 'my-subscriptions', name: 'My Subscriptions', route: '/agent/my-subscriptions', description: 'View software subscriptions and license keys' },
+    { id: 'agent-customer-profile', slug: 'my-businesses', name: 'My Businesses', route: '/agent/my-businesses', description: 'Manage company profiles and GSTIN' },
+  ],
+  samwad: [
+    { id: 'agent-system', slug: 'system', name: 'Samvad Assistant', route: '/agent/system', description: 'System operations, branch switching, and settings' },
+    { id: 'agent-stock', slug: 'stock', name: 'Agent Stock', route: '/agent/stock', description: 'Real-time stock ledger and warehouse alerts' },
+    { id: 'agent-purchase', slug: 'purchase', name: 'Purchase Assistant', route: '/agent/purchase', description: 'Purchase orders, bills, and stock inwarding' },
+    { id: 'agent-support', slug: 'support', name: 'Support Agent', route: '/agent/support', description: 'Customer support triage and ticket helpdesk' },
+    { id: 'agent-subscriptions-manager', slug: 'subscriptions-manager', name: 'Subscriptions Manager', route: '/agent/subscriptions-manager', description: 'Manage customer subscriptions and renewals' },
+    { id: 'agent-business-profile-manager', slug: 'business-profile-manager', name: 'Business Profile Manager', route: '/agent/business-profile-manager', description: 'Organisation identity and statutory profiles' },
+  ],
+};
+
+interface AgentToggleSpec {
+  key: string;
+  label: string;
+  defaultValue: boolean;
+}
+
+interface AgentSelectSpec {
+  key: string;
+  label: string;
+  defaultValue: string;
+  options: Array<{ value: string; label: string }>;
+}
+
+interface AgentSettingsSpec {
+  selects?: AgentSelectSpec[];
+  toggles?: AgentToggleSpec[];
+}
+
+// Strictly maps only real, wired settings enforced in Customer Portal and Samwad UI.
+const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
+  'agent-ticket': {
+    selects: [
+      { key: 'default_agent_tab', label: 'Default Customer Agent Tab', defaultValue: 'chat', options: CUSTOMER_TAB_OPTIONS },
+      { key: 'default_ticket_reference_type', label: 'Help Desk Default Reference Type', defaultValue: 'subscription', options: TICKET_REFERENCE_TYPE_OPTIONS },
+    ],
+    toggles: [{ key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true }],
+  },
+  'agent-catalog': {
+    toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
+  },
+  'agent-system': {
+    selects: [
+      { key: 'default_workspace_tab', label: 'Default Workspace Tab', defaultValue: 'chats', options: SAMWAD_TAB_OPTIONS },
+      { key: 'default_filter_tab', label: 'Default Filter Tab', defaultValue: 'all', options: SAMWAD_FILTER_OPTIONS },
+    ],
+    toggles: [{ key: 'enable_voice_notes', label: 'Enable Voice Notes', defaultValue: true }],
+  },
+};
+
+const AGENT_SCOPED_SETTING_KEYS = new Set(
+  Object.values(AGENT_SETTINGS_MAP).flatMap((spec) => [
+    ...(spec.toggles || []).map((t) => t.key),
+    ...(spec.selects || []).map((s) => s.key),
+  ])
+);
+
+function formatSettingLabel(key: string): string {
+  return key
+    .split('_')
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ');
+}
+
+function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
+  const fromBackend = Array.isArray(portal.available_agents) ? portal.available_agents : [];
+  const canonical = CANONICAL_PORTAL_AGENTS[portal.portal_code] || [];
+  if (canonical.length === 0) return fromBackend;
+
+  const byId = new Map<string, PortalAgentOption>();
+  for (const agent of fromBackend) {
+    byId.set(agent.id, agent);
+  }
+  const merged: PortalAgentOption[] = [];
+  for (const canon of canonical) {
+    const existing = byId.get(canon.id);
+    merged.push(
+      existing
+        ? { ...canon, ...existing, description: existing.description || canon.description }
+        : canon
+    );
+    byId.delete(canon.id);
+  }
+  for (const extra of byId.values()) {
+    merged.push(extra);
+  }
+  return merged;
+}
+
+export interface PortalSettingsSectionsProps {
+  selectedPortal: TenantPortalRecord;
+  formData: PortalFormState;
+  idPrefix?: string;
+  showAppNameInput?: boolean;
+  onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;
+  onSettingChange: (key: string, value: any) => void;
+  onToggleVisibleAgent: (agentId: string) => void;
+}
+
+const renderAgentSpecificSettings = (
+  agent: PortalAgentOption,
+  settings: Record<string, any>,
+  onSettingChange: (key: string, value: any) => void
+) => {
+  const spec = AGENT_SETTINGS_MAP[agent.id];
+  if (!spec) {
+    return (
+      <div className="ptl-agent-controls">
+        <div className="ptl-agent-visibility-hint">
+          Visibility toggle controls whether this agent appears in the portal hub and sidebar.
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="ptl-agent-controls">
+      {spec.selects && spec.selects.length > 0 && (
+        <div className="ptl-agent-fields-stack">
+          {spec.selects.map((sel) => (
+            <div key={sel.key} className="ptl-field">
+              <label className="ptl-label">{sel.label}</label>
+              <Select
+                value={String(settings?.[sel.key] || sel.defaultValue)}
+                onChange={(val) => onSettingChange(sel.key, val)}
+                options={sel.options}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {spec.toggles && spec.toggles.length > 0 && (
+        <div
+          className="ptl-agent-toggles-stack"
+          style={{ marginTop: spec.selects && spec.selects.length > 0 ? '0.75rem' : 0 }}
+        >
+          {spec.toggles.map((tog) => (
+            <label key={tog.key} className="ptl-checkbox-item">
+              <input
+                type="checkbox"
+                checked={settings?.[tog.key] !== undefined ? Boolean(settings[tog.key]) : tog.defaultValue}
+                onChange={(e) => onSettingChange(tog.key, e.target.checked)}
+              />
+              <span>{tog.label}</span>
+            </label>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
+  selectedPortal,
+  formData,
+  idPrefix = 'ptl-page',
+  showAppNameInput = true,
+  onFieldChange,
+  onSettingChange,
+  onToggleVisibleAgent,
+}) => {
+  const settings = formData.settings || {};
+  const commonBooleanEntries = Object.entries(settings).filter(
+    ([key, val]) => typeof val === 'boolean' && !AGENT_SCOPED_SETTING_KEYS.has(key)
+  );
+  const availableAgents = mergeAvailableAgents(selectedPortal);
+
+  return (
+    <>
+      {/* Common Portal Settings */}
+      <div className="ptl-card" data-testid="portal-common-settings">
+        <div className="ptl-card-head">
+          <div>
+            <h3 className="ptl-card-title">Common Portal Settings</h3>
+            <p className="ptl-card-sub">
+              Portal-wide branding, theme colors, registration, and shared global options.
+            </p>
+          </div>
+        </div>
+
+        <div className="ptl-field-grid">
+          {showAppNameInput && (
+            <div className="ptl-field">
+              <label className="ptl-label" htmlFor={`${idPrefix}-app-name-input`}>
+                Portal App Name
+              </label>
+              <input
+                id={`${idPrefix}-app-name-input`}
+                className="ptl-input"
+                value={formData.app_name}
+                onChange={(e) => onFieldChange('app_name', e.target.value)}
+                placeholder={getPortalDisplayName(selectedPortal)}
+              />
+            </div>
+          )}
+
+          <div className="ptl-field">
+            <label className="ptl-label" htmlFor={`${idPrefix}-theme-color-input`}>
+              Theme Accent Color
+            </label>
+            <input
+              id={`${idPrefix}-theme-color-input`}
+              className="ptl-input"
+              value={formData.theme_color}
+              onChange={(e) => onFieldChange('theme_color', e.target.value)}
+              placeholder="#4f46e5 or #008069"
+            />
+          </div>
+
+          <div className="ptl-field">
+            <label className="ptl-label">Portal Logo</label>
+            <ImageUpload
+              folder="portal-logos"
+              value={formData.logo_url ? [formData.logo_url] : []}
+              onChange={(urls) =>
+                onFieldChange('logo_url', Array.isArray(urls) && urls.length > 0 ? urls[0] : '')
+              }
+              maxFiles={1}
+            />
+          </div>
+        </div>
+
+        {commonBooleanEntries.length > 0 && (
+          <div className="ptl-checkbox-grid" style={{ marginTop: '1.25rem' }}>
+            {commonBooleanEntries.map(([key, val]) => (
+              <label key={key} className="ptl-checkbox-item">
+                <input
+                  type="checkbox"
+                  checked={Boolean(val)}
+                  onChange={(e) => onSettingChange(key, e.target.checked)}
+                />
+                <span>{formatSettingLabel(key)}</span>
+              </label>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {/* Agent-Wise Settings Cards */}
+      {availableAgents.length > 0 && (
+        <div className="ptl-card" data-testid="portal-agent-wise-settings">
+          <div className="ptl-card-head">
+            <div>
+              <h3 className="ptl-card-title">Agent-Wise Settings</h3>
+              <p className="ptl-card-sub">
+                Configure agent visibility and active operational settings per agent card. Leave visibility toggles unchecked to show all agents by default.
+              </p>
+            </div>
+          </div>
+
+          <div className="ptl-agent-list">
+            {availableAgents.map((agent) => {
+              const isVisible = formData.visible_agents.includes(agent.id);
+              return (
+                <div
+                  key={agent.id}
+                  className="ptl-agent-card"
+                  data-testid={`portal-agent-card-${agent.id}`}
+                >
+                  <div className="ptl-agent-card-head">
+                    <div className="ptl-agent-identity">
+                      <div data-testid={`agent-avatar-${agent.id}`}>
+                        <AgentAvatar
+                          icon={agent.id}
+                          bg="#FFFFFF"
+                          size={44}
+                          isVerified={true}
+                        />
+                      </div>
+                      <div className="ptl-agent-meta">
+                        <div className="ptl-agent-title-row">
+                          <span className="ptl-agent-name">{agent.name}</span>
+                          <span className="ptl-agent-route-pill">{agent.route}</span>
+                        </div>
+                        {agent.description && (
+                          <div className="ptl-agent-desc">{agent.description}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    <label className="ptl-toggle-pill">
+                      <input
+                        type="checkbox"
+                        checked={isVisible}
+                        onChange={() => onToggleVisibleAgent(agent.id)}
+                      />
+                      <span>{isVisible ? 'Visible' : 'Default'}</span>
+                    </label>
+                  </div>
+
+                  {renderAgentSpecificSettings(agent, settings, onSettingChange)}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </>
+  );
+};

@@ -110,9 +110,8 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
         borderBottom: '1px solid #e2e8f0',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         zIndex: 30,
-        gap: '0.75rem',
-        flexWrap: 'nowrap',
-        overflowX: 'auto',
+        gap: '0.5rem 0.75rem',
+        flexWrap: 'wrap',
       }}
     >
       {/* Left: Navigation, Title/Status & Direct Voucher Details */}
@@ -318,7 +317,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
       </div>
 
       {/* Right: Discard, Bill Parking, More Info, and Custom Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
         {/* Discard Voucher Entry Button */}
         {onDiscard && (
           <button

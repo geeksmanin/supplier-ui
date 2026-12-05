@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Repeat, Loader2, ArrowUpRight, Plus, AlertCircle, X, RefreshCw, Calendar } from 'lucide-react';
+import { Repeat, ArrowUpRight, Plus, AlertCircle, X, RefreshCw, Calendar } from 'lucide-react';
 import { useOrganisations } from '../../../hooks/useOrganisations';
 import './ProfileAgentCards.css';
 
@@ -83,9 +83,10 @@ export const PartySubscriptionsCard: React.FC<PartySubscriptionsCardProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ padding: '24px', textAlign: 'center', color: '#64748B' }}>
-          <Loader2 className="animate-spin" size={20} style={{ margin: '0 auto 8px' }} />
-          <span style={{ fontSize: 12 }}>Loading subscriptions...</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}>
+          {[1, 2, 3].map((row) => (
+            <div key={row} className="animate-pulse" style={{ height: 48, borderRadius: 10, backgroundColor: '#F1F5F9' }} />
+          ))}
         </div>
       ) : error ? (
         <div style={{ padding: '16px', color: '#DC2626', fontSize: 12, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -115,11 +116,12 @@ export const PartySubscriptionsCard: React.FC<PartySubscriptionsCardProps> = ({
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxHeight: '340px', overflowY: 'auto' }}>
           {subscriptions.map((sub, idx) => {
-            const planName = sub.plan_name || sub.name || `Subscription Plan #${sub.id || idx + 1}`;
-            const amount = Number(sub.amount || sub.price || sub.recurring_amount || 0);
+            const planName = sub.subscription_name || sub.plan_name || sub.name || `Subscription Plan #${sub.id || idx + 1}`;
+            const amount = Number(sub.unit_price ?? sub.renewal_price ?? sub.amount ?? sub.price ?? sub.recurring_amount ?? 0);
             const status = (sub.status || 'ACTIVE').toUpperCase();
-            const renewal = sub.renewal_date || sub.next_billing_date || '';
+            const renewal = sub.end_date || sub.renewal_date || sub.next_billing_date || '';
             const renewalStr = renewal ? new Date(renewal).toLocaleDateString('en-IN') : '';
+            const licenseKey = sub.license_number || sub.licenseNumber || '';
 
             return (
               <div
@@ -154,7 +156,10 @@ export const PartySubscriptionsCard: React.FC<PartySubscriptionsCardProps> = ({
                   </div>
                   <div style={{ fontSize: 11, color: '#64748B', marginTop: 2, display: 'flex', alignItems: 'center', gap: 4 }}>
                     <Calendar size={11} />
-                    <span>{renewalStr ? `Renews on ${renewalStr}` : (sub.billing_frequency || 'Monthly')}</span>
+                    <span>
+                      {renewalStr ? `Valid till ${renewalStr}` : (sub.billing_frequency || 'Recurring')}
+                      {licenseKey ? ` • ${licenseKey}` : ''}
+                    </span>
                   </div>
                 </div>
 

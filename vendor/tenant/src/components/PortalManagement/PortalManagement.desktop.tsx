@@ -1,13 +1,13 @@
 import React, { useState, useMemo } from 'react';
 import {
   CardDataList,
-  Portals3DIcon,
   Select,
 } from '@geeksman/core-ui';
 import type { TenantPortalRecord } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
 import { PortalSettingsPage } from './PortalSettingsPage';
 import { RegisterPortalModal } from './RegisterPortalModal';
+import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
 import './PortalManagement.css';
 
 export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
@@ -50,11 +50,12 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
 
   const renderPortalCard = (portal: TenantPortalRecord) => {
     const isSelected = selectedPortal?.portal_code === portal.portal_code;
+    const displayName = getPortalDisplayName(portal);
     return (
       <div
         key={portal.portal_code}
         id={`row-${portal.portal_code}`}
-        data-testid={`portal-card-${portal.portal_code}`}
+        data-testid={`portal-row-${portal.portal_code}`}
         className={`ptl-datacard ${isSelected ? 'is-selected' : ''}`}
         onClick={() => onSelectPortal(portal.portal_code, true)}
         role="button"
@@ -69,15 +70,12 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
         <div className="ptl-datacard-header">
           <div className="ptl-datacard-brand">
             <div className="ptl-datacard-logo-wrap">
-              {portal.logo_url ? (
-                <img
-                  src={portal.logo_url}
-                  alt={portal.display_name}
-                  className="ptl-datacard-logo-img"
-                />
-              ) : (
-                <Portals3DIcon size={44} />
-              )}
+              <PortalLogoAvatar
+                portalCode={portal.portal_code}
+                logoUrl={portal.logo_url}
+                displayName={displayName}
+                size={44}
+              />
             </div>
             <div>
               <div className="ptl-datacard-code-row">
@@ -90,7 +88,7 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
                   {portal.is_enabled ? 'Active' : 'Disabled'}
                 </span>
               </div>
-              <h4 className="ptl-datacard-title">{portal.display_name}</h4>
+              <h4 className="ptl-datacard-title">{displayName}</h4>
             </div>
           </div>
           <span className="ptl-badge ptl-badge-mode">
@@ -100,7 +98,7 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
 
         <div className="ptl-datacard-body">
           <p className="ptl-datacard-desc">
-            {portal.description || `Manage settings for ${portal.display_name}.`}
+            {portal.description || `Manage settings for ${displayName}.`}
           </p>
 
           <div className="ptl-datacard-telemetry">
@@ -124,6 +122,7 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
 
   const renderPortalListItem = (portal: TenantPortalRecord) => {
     const isSelected = selectedPortal?.portal_code === portal.portal_code;
+    const displayName = getPortalDisplayName(portal);
     return (
       <div
         key={portal.portal_code}
@@ -136,16 +135,17 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
       >
         <div className="ptl-datalist-row-left">
           <div className="ptl-datacard-logo-wrap" style={{ width: '42px', height: '42px' }}>
-            {portal.logo_url ? (
-              <img src={portal.logo_url} alt={portal.display_name} className="ptl-datacard-logo-img" />
-            ) : (
-              <Portals3DIcon size={30} />
-            )}
+            <PortalLogoAvatar
+              portalCode={portal.portal_code}
+              logoUrl={portal.logo_url}
+              displayName={displayName}
+              size={30}
+            />
           </div>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <span className="ptl-datacard-code">{portal.portal_code}</span>
-              <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{portal.display_name}</strong>
+              <strong style={{ fontSize: '0.95rem', color: '#0f172a' }}>{displayName}</strong>
               <span className={`ptl-badge ${portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'}`}>
                 {portal.is_enabled ? 'Active' : 'Disabled'}
               </span>

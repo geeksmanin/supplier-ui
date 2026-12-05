@@ -14,6 +14,7 @@ export interface CustomerSettingsContentProps {
     display_name: string;
     email: string;
     phone: string;
+    photo?: string;
   };
   orgData: {
     legal_name: string;

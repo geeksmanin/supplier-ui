@@ -487,6 +487,17 @@ export function useCustomerPortalSettings() {
         ? Boolean(settings.allow_self_registration)
         : true,
     defaultAgentTab: String(settings.default_agent_tab || 'chat'),
+    defaultTicketReferenceType: (settings.default_ticket_reference_type as
+      | 'order'
+      | 'invoice'
+      | 'enquiry'
+      | 'general'
+      | 'subscription'
+      | '') || 'subscription',
+    enableTicketChat:
+      settings.enable_ticket_chat !== undefined
+        ? Boolean(settings.enable_ticket_chat)
+        : false,
     appName: base.portal?.app_name || base.portal?.display_name || 'Customer Portal',
     logoUrl: base.portal?.logo_url || '',
     faviconUrl: base.portal?.favicon_url || '/favicon.png',
