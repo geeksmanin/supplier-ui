@@ -1,7 +1,6 @@
 import {
   saveStreamEvents,
   saveChatMessages,
-  deleteChatMessage,
   saveCachedConversations,
   clearStreamEvents,
   getWatermark,
@@ -12,100 +11,6 @@ import {
 } from './db';
 import { broadcastEvent, dispatchToNotificationConsumers } from './broadcast';
 import { StreamEventRecord, ChatMessageRecord } from './types';
-
-function parseEventMetadata(raw: any): any {
-  if (!raw || typeof raw !== 'string') return raw;
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return raw;
-  }
-}
-
-function isDeletedMessageEvent(r: StreamEventRecord, meta: any): boolean {
-  const action = meta?.action || meta?.event_action;
-  const eventType = meta?.event_type || meta?.canonical_event || r.type;
-  return (
-    action === 'message_deleted' ||
-    eventType === 'samwad_message_deleted' ||
-    eventType === 'samwad.message_deleted' ||
-    eventType === 'samwad.message.deleted' ||
-    eventType === 'message_deleted'
-  );
-}
-
-function mapRawStreamRecords(rawEvents: any[], tenantCode: string, userId: string): StreamEventRecord[] {
-  return rawEvents.map((e: any) => ({
-    id: e.id || e.event_id || `evt_${e.seq}`,
-    seq: Number(e.seq) || 0,
-    tenant_code: e.tenant_code || tenantCode,
-    user_id: e.user_id || userId,
-    module: e.module || (e.payload && e.payload.module) || undefined,
-    type: e.type || 'notification',
-    title: e.title || (e.payload && e.payload.title) || '',
-    message: e.message || (e.payload && e.payload.message) || '',
-    link: e.link || (e.payload && e.payload.link) || '',
-    metadata: e.metadata || (e.payload && e.payload.metadata),
-    is_read: Boolean(e.is_read || (e.payload && e.payload.is_read)),
-    created_at: e.created_at || (e.payload && e.payload.created_at) || new Date().toISOString(),
-  }));
-}
-
-async function applyStreamRecordsToLocalCache(records: StreamEventRecord[]): Promise<void> {
-  const chatRecordMap = new Map<string, ChatMessageRecord>();
-  const deletedMessageIds: string[] = [];
-  const ticketRecords: any[] = [];
-
-  for (const r of records) {
-    const meta = parseEventMetadata(r.metadata);
-
-    if (isDeletedMessageEvent(r, meta)) {
-      const deletedMsgId = meta?.message_id || meta?.id;
-      if (deletedMsgId) {
-        const msgIdStr = String(deletedMsgId);
-        chatRecordMap.delete(msgIdStr);
-        deletedMessageIds.push(msgIdStr);
-      }
-      continue;
-    }
-
-    const convId = meta?.conversation_id || meta?.thread_id || (meta?.entity_name === 'ticket' ? meta?.entity_id : undefined);
-    const content = meta?.content || r.message || '';
-    if (convId && (content || meta?.media_url || (Array.isArray(meta?.photos) && meta.photos.length > 0))) {
-      const msgId = String(meta?.message_id || meta?.id || r.id);
-      chatRecordMap.set(msgId, {
-        id: msgId,
-        conversation_id: String(convId).replace(/^(tkt|ord|po|room|ticket|thr)-/, ''),
-        sender_id: meta?.created_by?.id || meta?.sender_id || 'unknown',
-        sender_name: meta?.created_by?.name || meta?.sender_name || 'User',
-        content,
-        images: meta?.images,
-        attachments: meta?.attachments,
-        status: 'sent',
-        timestamp: r.created_at,
-        metadata: meta,
-      });
-    }
-    if (meta?.ticket && meta.ticket.id) {
-      ticketRecords.push(meta.ticket);
-    }
-  }
-
-  const chatRecords = Array.from(chatRecordMap.values());
-  if (chatRecords.length > 0) {
-    await saveChatMessages(chatRecords);
-  }
-  for (const msgId of deletedMessageIds) {
-    try {
-      await deleteChatMessage(msgId);
-    } catch {
-      // Ignore missing IDB item
-    }
-  }
-  if (ticketRecords.length > 0) {
-    await saveCachedConversations(ticketRecords);
-  }
-}
 
 export interface SyncEngineOptions {
   apiClient: any; // apiClient from @geeksman/core-ui
@@ -166,12 +71,21 @@ export async function syncCatchUp(
     const latestSeq = Number(data.latest_seq) || lastSeq;
 
     if (rawEvents.length > 0) {
-      const records = mapRawStreamRecords(rawEvents, tenantCode, userId);
+      const records: StreamEventRecord[] = rawEvents.map((e: any) => ({
+        id: e.id || e.event_id || `evt_${e.seq}`,
+        seq: Number(e.seq) || 0,
+        tenant_code: e.tenant_code || tenantCode,
+        user_id: e.user_id || userId,
+        type: e.type || 'notification',
+        title: e.title || (e.payload && e.payload.title) || '',
+        message: e.message || (e.payload && e.payload.message) || '',
+        link: e.link || (e.payload && e.payload.link) || '',
+        metadata: e.metadata || (e.payload && e.payload.metadata),
+        is_read: Boolean(e.is_read || (e.payload && e.payload.is_read)),
+        created_at: e.created_at || (e.payload && e.payload.created_at) || new Date().toISOString(),
+      }));
 
       await saveStreamEvents(records);
-
-      // Extract complete chat messages, deletions, and tickets from notifications before notifying consumers
-      await applyStreamRecordsToLocalCache(records);
 
       // Dispatch every caught-up event record to registered module consumers (e.g. samwad-ui, ticketing)
       for (const r of records) {
@@ -180,6 +94,43 @@ export async function syncCatchUp(
         } catch (consumerErr) {
           console.warn('[SyncEngine] Error dispatching caught-up record to consumer:', consumerErr);
         }
+      }
+
+      // Extract complete chat messages and tickets from notifications so local stores process them independently
+      const chatRecords: ChatMessageRecord[] = [];
+      const ticketRecords: any[] = [];
+      for (const r of records) {
+        let meta = r.metadata;
+        if (typeof meta === 'string') {
+          try {
+            meta = JSON.parse(meta);
+          } catch (e) {}
+        }
+        const convId = meta?.conversation_id || (meta?.entity_name === 'ticket' ? meta?.entity_id : undefined);
+        const content = meta?.content || r.message || '';
+        if (convId && content) {
+          chatRecords.push({
+            id: meta?.id || r.id,
+            conversation_id: convId,
+            sender_id: meta?.created_by?.id || meta?.sender_id || 'unknown',
+            sender_name: meta?.created_by?.name || meta?.sender_name || 'User',
+            content: content,
+            images: meta?.images,
+            attachments: meta?.attachments,
+            status: 'sent',
+            timestamp: r.created_at,
+            metadata: meta,
+          });
+        }
+        if (meta?.ticket && meta.ticket.id) {
+          ticketRecords.push(meta.ticket);
+        }
+      }
+      if (chatRecords.length > 0) {
+        await saveChatMessages(chatRecords);
+      }
+      if (ticketRecords.length > 0) {
+        await saveCachedConversations(ticketRecords);
       }
 
       await saveWatermark(tenantCode, userId, latestSeq);
@@ -241,10 +192,57 @@ export async function rebuildFromBootstrap(
 
     // 2. Hydrate fresh snapshot records
     if (rawEvents.length > 0) {
-      const records = mapRawStreamRecords(rawEvents, tenantCode, userId);
+      const records: StreamEventRecord[] = rawEvents.map((e: any) => ({
+        id: e.id || e.event_id || `evt_${e.seq}`,
+        seq: Number(e.seq) || 0,
+        tenant_code: e.tenant_code || tenantCode,
+        user_id: e.user_id || userId,
+        type: e.type || 'notification',
+        title: e.title || (e.payload && e.payload.title) || '',
+        message: e.message || (e.payload && e.payload.message) || '',
+        link: e.link || (e.payload && e.payload.link) || '',
+        metadata: e.metadata || (e.payload && e.payload.metadata),
+        is_read: Boolean(e.is_read || (e.payload && e.payload.is_read)),
+        created_at: e.created_at || (e.payload && e.payload.created_at) || new Date().toISOString(),
+      }));
 
       await saveStreamEvents(records);
-      await applyStreamRecordsToLocalCache(records);
+
+      const chatRecords: ChatMessageRecord[] = [];
+      const ticketRecords: any[] = [];
+      for (const r of records) {
+        let meta = r.metadata;
+        if (typeof meta === 'string') {
+          try {
+            meta = JSON.parse(meta);
+          } catch (e) {}
+        }
+        const convId = meta?.conversation_id || (meta?.entity_name === 'ticket' ? meta?.entity_id : undefined);
+        const content = meta?.content || r.message || '';
+        if (convId && content) {
+          chatRecords.push({
+            id: meta?.id || r.id,
+            conversation_id: convId,
+            sender_id: meta?.created_by?.id || meta?.sender_id || 'unknown',
+            sender_name: meta?.created_by?.name || meta?.sender_name || 'User',
+            content: content,
+            images: meta?.images,
+            attachments: meta?.attachments,
+            status: 'sent',
+            timestamp: r.created_at,
+            metadata: meta,
+          });
+        }
+        if (meta?.ticket && meta.ticket.id) {
+          ticketRecords.push(meta.ticket);
+        }
+      }
+      if (chatRecords.length > 0) {
+        await saveChatMessages(chatRecords);
+      }
+      if (ticketRecords.length > 0) {
+        await saveCachedConversations(ticketRecords);
+      }
     }
 
     // 3. Update watermark
