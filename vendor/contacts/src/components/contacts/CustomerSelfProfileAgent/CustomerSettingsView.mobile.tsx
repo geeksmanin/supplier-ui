@@ -10,6 +10,7 @@ import {
   User as UserIcon,
 } from 'lucide-react';
 import { CustomerSettingsContentProps } from './CustomerSettingsView.types';
+import { resolveMediaUrl } from '@geeksman/core-ui';
 import './CustomerSettingsView.css';
 
 export const CustomerSettingsViewMobile: React.FC<CustomerSettingsContentProps> = ({
@@ -31,7 +32,17 @@ export const CustomerSettingsViewMobile: React.FC<CustomerSettingsContentProps> 
           style={{ flexDirection: 'column', alignItems: 'flex-start', gap: '12px' }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px', width: '100%' }}>
-            <div className="cust-settings-avatar">{initials || <UserIcon size={24} />}</div>
+            <div className="cust-settings-avatar">
+              {selfProfile.photo ? (
+                <img
+                  src={resolveMediaUrl(selfProfile.photo)}
+                  alt={selfProfile.display_name || 'Customer Avatar'}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+                />
+              ) : (
+                initials || <UserIcon size={24} />
+              )}
+            </div>
             <div className="cust-settings-user-meta">
               <div className="cust-settings-user-name">
                 {selfProfile.display_name || 'Customer Account'}
@@ -119,7 +130,7 @@ export const CustomerSettingsViewMobile: React.FC<CustomerSettingsContentProps> 
           <div
             className="cust-settings-nav-row cust-settings-border-b"
             style={{ minHeight: '56px' }}
-            onClick={() => navigate('/agent/my-profile/addresses')}
+            onClick={() => navigate('/agent/my-profile')}
           >
             <div className="cust-settings-nav-left">
               <MapPin size={18} />

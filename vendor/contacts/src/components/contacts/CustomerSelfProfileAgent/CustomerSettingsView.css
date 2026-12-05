@@ -43,6 +43,7 @@
   font-size: 22px;
   font-weight: 700;
   flex-shrink: 0;
+  overflow: hidden;
 }
 
 .cust-settings-user-meta {

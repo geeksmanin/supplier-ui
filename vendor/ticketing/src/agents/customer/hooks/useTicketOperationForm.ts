@@ -8,6 +8,28 @@ import {
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
 
+function resolveConfiguredReferenceType(
+  explicit?: 'order' | 'subscription' | 'invoice' | 'product' | 'none'
+): 'order' | 'subscription' | 'invoice' | 'product' | 'none' {
+  if (explicit) return explicit;
+  if (typeof window === 'undefined') return 'subscription';
+  try {
+    const user = getCurrentUser() as any;
+    const tc = user?.tenantCode || localStorage.getItem('tenant_code') || 'platform';
+    const raw = localStorage.getItem(`portal_configs_${tc}`);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      const val = String(parsed?.customer?.settings?.default_ticket_reference_type || '').toLowerCase();
+      if (val === 'order' || val === 'subscription' || val === 'invoice') return val;
+      if (val === 'enquiry') return 'product';
+      if (val === 'general') return 'none';
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'subscription';
+}
+
 export function useTicketOperationForm({
   prefill,
   orders = [],
@@ -24,7 +46,7 @@ export function useTicketOperationForm({
     prefill?.category || 'ORDER_ISSUE'
   );
   const [referenceType, setReferenceType] = useState<'order' | 'subscription' | 'invoice' | 'product' | 'none'>(
-    prefill?.reference_type || 'order'
+    resolveConfiguredReferenceType(prefill?.reference_type)
   );
   const [referenceId, setReferenceId] = useState<string>(prefill?.reference_id || '');
   const [referenceName, setReferenceName] = useState<string>(prefill?.reference_name || '');

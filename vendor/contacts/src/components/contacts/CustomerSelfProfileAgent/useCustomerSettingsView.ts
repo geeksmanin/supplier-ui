@@ -14,6 +14,7 @@ export function useCustomerSettingsView(navigate: (path: string) => void) {
     display_name: currentUser?.userName || 'Customer Account',
     email: currentUser?.userEmail || '',
     phone: '',
+    photo: '',
   });
 
   const [orgData, setOrgData] = useState({
@@ -47,6 +48,7 @@ export function useCustomerSettingsView(navigate: (path: string) => void) {
             display_name: prof.display_name || currentUser?.userName || 'Customer Account',
             email: prof.email || currentUser?.userEmail || '',
             phone: prof.mobile || prof.phone || '',
+            photo: prof.photo || '',
           });
         }
       } catch (err) {

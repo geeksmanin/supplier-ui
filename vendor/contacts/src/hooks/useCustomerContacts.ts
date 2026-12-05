@@ -19,6 +19,59 @@ export interface CustomerAddress {
   [key: string]: any;
 }
 
+export interface CustomerContactPhone {
+  id?: string;
+  phone: string;
+  is_primary?: boolean;
+}
+
+export interface CustomerContactEmail {
+  id?: string;
+  email: string;
+  is_primary?: boolean;
+}
+
+export interface CustomerContactDocument {
+  id?: string;
+  name: string;
+  document_type: string;
+  file_id: string;
+  file_url?: string;
+  number?: string;
+  notes?: string;
+  created_at?: string;
+}
+
+export interface CustomerBankAccount {
+  id?: string;
+  bank_name: string;
+  account_holder_name?: string;
+  account_holder?: string;
+  account_number: string;
+  ifsc_code?: string;
+  ifsc?: string;
+  branch_name?: string;
+  account_type?: string;
+  upi_id?: string;
+  is_primary?: boolean;
+  is_active?: boolean;
+}
+
+export interface CustomerLinkedOrganisation {
+  id?: string;
+  organisation_id: string;
+  designation?: string;
+  department?: string;
+  is_primary?: boolean;
+  is_poc?: boolean;
+  organisation?: {
+    id?: string;
+    name?: string;
+    code?: string;
+    tax_number?: string;
+  };
+}
+
 export interface CustomerProfileData {
   id: string;
   code?: string;
@@ -42,6 +95,12 @@ export interface CustomerProfileData {
   status?: string;
   contact_type?: string;
   organisation_id?: string;
+  phones?: CustomerContactPhone[];
+  emails?: CustomerContactEmail[];
+  addresses?: CustomerAddress[];
+  documents?: CustomerContactDocument[];
+  bank_accounts?: CustomerBankAccount[];
+  organisation_contacts?: CustomerLinkedOrganisation[];
   [key: string]: any;
 }
 
@@ -63,6 +122,11 @@ export interface CustomerProfileUpdatePayload {
   religion?: string;
   profession?: string;
   notes?: string;
+  phones?: CustomerContactPhone[];
+  emails?: CustomerContactEmail[];
+  addresses?: Partial<CustomerAddress>[];
+  documents?: Partial<CustomerContactDocument>[];
+  bank_accounts?: CustomerBankAccount[];
 }
 
 import { loginCustomer as performCustomerLogin, logoutCustomer } from './useContactsAuth';
@@ -90,6 +154,7 @@ function syncUpdatedProfileToSession(updated: CustomerProfileData): void {
       id: updated.id || parsed.id,
       name: updated.display_name || parsed.name,
       email: updated.email ?? parsed.email,
+      photo: updated.photo ?? parsed.photo ?? '',
     };
     localStorage.setItem('user', JSON.stringify(nextUser));
   } catch {
