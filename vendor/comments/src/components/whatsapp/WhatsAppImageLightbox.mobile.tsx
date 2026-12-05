@@ -9,6 +9,8 @@ import {
 } from '@geeksman/core-ui';
 import { WhatsAppImageLightboxProps, LightboxImageItem } from './WhatsAppImageLightbox.types';
 import { lightboxMobileStyles as styles } from './WhatsAppImageLightbox.mobile.styles';
+import { applyCleanedPasteToTextarea } from './WhatsAppFormattingToolbar.utils';
+import { parseFormattedText } from '../../utils/textParser';
 
 export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> = ({
   isOpen,
@@ -34,6 +36,7 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
   const [unifiedCaption, setUnifiedCaption] = useState<string>(caption);
 
   const addMoreInputRef = useRef<HTMLInputElement>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
   const touchStartXRef = useRef<number | null>(null);
   const touchStartYRef = useRef<number | null>(null);
   const prevOpenRef = useRef(false);
@@ -107,6 +110,13 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
     touchStartXRef.current = null;
     touchStartYRef.current = null;
   };
+
+  useEffect(() => {
+    const el = captionRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [unifiedCaption, isOpen]);
 
   if (!isOpen) return null;
 
@@ -325,7 +335,7 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
 
       {/* Embedded Styles for Scoped WhatsApp Lightbox Caption Input */}
       <style>{`
-        input.wa-image-caption-input-mobile {
+        .wa-image-caption-input-mobile {
           flex: 1;
           background-color: #202c33 !important;
           color: #ffffff !important;
@@ -333,16 +343,22 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
           border-radius: 24px !important;
           padding: 10px 16px !important;
           font-size: 0.95rem !important;
+          line-height: 1.35 !important;
+          min-height: 42px !important;
+          max-height: 120px !important;
+          resize: none !important;
+          overflow-y: auto !important;
+          box-sizing: border-box !important;
           outline: none !important;
           box-shadow: none !important;
           font-family: inherit !important;
           transition: border-color 0.2s cubic-bezier(0.25, 1, 0.5, 1), background-color 0.2s cubic-bezier(0.25, 1, 0.5, 1) !important;
         }
-        input.wa-image-caption-input-mobile::placeholder {
+        .wa-image-caption-input-mobile::placeholder {
           color: #8696a0 !important;
         }
-        input.wa-image-caption-input-mobile:focus,
-        input.wa-image-caption-input-mobile:focus-visible {
+        .wa-image-caption-input-mobile:focus,
+        .wa-image-caption-input-mobile:focus-visible {
           background-color: #2a3942 !important;
           color: #ffffff !important;
           border-color: #00a884 !important;
@@ -547,8 +563,9 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
       {/* Bottom Caption Bar */}
       {isComposing && (onSendWithCaption || onSendMultipleImages) ? (
         <div style={styles.composingBar}>
-          <input
-            type="text"
+          <textarea
+            ref={captionRef}
+            rows={1}
             className="wa-image-caption-input wa-image-caption-input-mobile"
             data-dark-input="true"
             placeholder={imageList.length > 1 ? `Add a caption for all ${imageList.length} photos...` : "Add a caption..."}
@@ -557,8 +574,19 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
               setUnifiedCaption(e.target.value);
               handleCaptionChange(e.target.value);
             }}
+            onPaste={(e) => {
+              applyCleanedPasteToTextarea(
+                e,
+                unifiedCaption,
+                (nextVal) => {
+                  setUnifiedCaption(nextVal);
+                  handleCaptionChange(nextVal);
+                },
+                captionRef
+              );
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSend();
               }
@@ -577,7 +605,7 @@ export const WhatsAppImageLightboxMobile: React.FC<WhatsAppImageLightboxProps> =
       ) : (
         currentCaption && (
           <div style={styles.viewCaptionBar}>
-            <span>{currentCaption}</span>
+            <span dangerouslySetInnerHTML={{ __html: parseFormattedText(currentCaption) }} />
           </div>
         )
       )}

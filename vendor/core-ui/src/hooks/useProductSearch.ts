@@ -34,20 +34,24 @@ export function useProductSearch(options: UseProductSearchOptions = {}): UseProd
   const { limit = 20, endpoint = '/catalogue/variants' } = options;
   const [searching, setSearching] = useState(false);
   const cacheRef = useRef<Map<string, ProductVariantItem[]>>(new Map());
+  const inFlightRef = useRef<Map<string, Promise<ProductVariantItem[]>>>(new Map());
 
   const searchProducts = useCallback(async (query: string): Promise<ProductVariantItem[]> => {
     const cleanQuery = query.trim();
     if (cacheRef.current.has(cleanQuery)) {
       return cacheRef.current.get(cleanQuery)!;
     }
+    const existingFlight = inFlightRef.current.get(cleanQuery);
+    if (existingFlight) {
+      return existingFlight;
+    }
 
-    setSearching(true);
-    try {
-      const res = await apiClient.get(endpoint, {
-        params: { search: cleanQuery, limit },
-      }).catch(() => apiClient.get('/api/v1/catalogue/variants', {
-        params: { search: cleanQuery, limit },
-      })).catch(() => ({ data: { data: [] } }));
+    const requestPromise = (async () => {
+      setSearching(true);
+      try {
+        const res = await apiClient.get(endpoint, {
+          params: { search: cleanQuery, limit },
+        }).catch(() => ({ data: { data: [] } }));
 
       const raw = res?.data?.data || res?.data || [];
       const list: any[] = Array.isArray(raw) ? raw : [];
@@ -93,11 +97,16 @@ export function useProductSearch(options: UseProductSearchOptions = {}): UseProd
 
       cacheRef.current.set(cleanQuery, formatted);
       return formatted;
-    } catch {
-      return [];
-    } finally {
-      setSearching(false);
-    }
+      } catch {
+        return [];
+      } finally {
+        inFlightRef.current.delete(cleanQuery);
+        setSearching(false);
+      }
+    })();
+
+    inFlightRef.current.set(cleanQuery, requestPromise);
+    return requestPromise;
   }, [endpoint, limit]);
 
   const lookupBarcode = useCallback(async (code: string): Promise<ProductVariantItem | null> => {

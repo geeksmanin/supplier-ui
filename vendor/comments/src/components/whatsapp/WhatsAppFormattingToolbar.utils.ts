@@ -1,3 +1,4 @@
+import type React from 'react';
 import { FormattingType } from './WhatsAppFormattingToolbar.types';
 
 /**
@@ -286,10 +287,66 @@ export function cleanClipboardPasteText(plainText: string, htmlText?: string): s
   if (htmlText && !/<table[\s>]/i.test(htmlText) && /<(?:p|div|br|li|blockquote|pre|h[1-6]|tr)[\s>/]/i.test(htmlText)) {
     const fromHtml = extractCleanTextFromHtml(htmlText);
     if (fromHtml) {
+      // If plainText has multi-line structure that HTML extraction collapsed into spaces
+      // (e.g. source used CSS class `white-space: pre-wrap` without inline style or <br>),
+      // keep normalizedPlain so line breaks are never lost.
+      const countNonEmptyLines = (s: string) => s.split('\n').filter((line) => line.trim().length > 0).length;
+      if (normalizedPlain.includes('\n') && countNonEmptyLines(fromHtml) < countNonEmptyLines(normalizedPlain)) {
+        return normalizedPlain;
+      }
       return fromHtml;
     }
   }
   return normalizedPlain;
+}
+
+/**
+ * Normalizes message content before copying to clipboard so explicit newlines and
+ * HTML line/block boundaries (<br>, <div>, <p>, <li>) are preserved cleanly.
+ */
+export function normalizeMessageTextForCopy(text: string): string {
+  if (!text) return '';
+  return text
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/(?:p|div|li|blockquote|pre|h[1-6]|tr)>/gi, '\n')
+    .replace(/<(?:p|div|li|blockquote|pre|h[1-6]|tr)(?:\s[^>]*)?>/gi, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
+}
+
+/**
+ * Inserts cleaned, newline-preserving clipboard text into a controlled <textarea> at the active selection.
+ */
+export function applyCleanedPasteToTextarea(
+  e: React.ClipboardEvent<HTMLTextAreaElement>,
+  currentValue: string,
+  onUpdate: (nextValue: string) => void,
+  textareaRef?: React.RefObject<HTMLTextAreaElement | null>
+): void {
+  const plainText = e.clipboardData?.getData('text/plain') || '';
+  const htmlText = e.clipboardData?.getData('text/html') || '';
+  const cleaned = cleanClipboardPasteText(plainText, htmlText || undefined);
+  if (!cleaned) return;
+
+  e.preventDefault();
+  const el = e.currentTarget;
+  const start = el.selectionStart ?? currentValue.length;
+  const end = el.selectionEnd ?? currentValue.length;
+  const nextValue = currentValue.slice(0, start) + cleaned + currentValue.slice(end);
+  onUpdate(nextValue);
+
+  if (typeof requestAnimationFrame === 'function') {
+    requestAnimationFrame(() => {
+      const target = textareaRef?.current;
+      if (target) {
+        const caret = start + cleaned.length;
+        target.selectionStart = caret;
+        target.selectionEnd = caret;
+      }
+    });
+  }
 }
 
 const INTERNAL_CLIPBOARD_KEY = 'samwad_internal_clipboard_v1';

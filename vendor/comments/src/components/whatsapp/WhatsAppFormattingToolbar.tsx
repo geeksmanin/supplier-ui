@@ -2,7 +2,12 @@ import React from 'react';
 import { Maximize2, Minimize2 } from 'lucide-react';
 import { FormattingType, WhatsAppFormattingToolbarProps } from './WhatsAppFormattingToolbar.types';
 import { styles } from './WhatsAppFormattingToolbar.styles';
-import { detectActiveFormatting, readCleanClipboardTextWithStatus, writeCleanClipboardText } from './WhatsAppFormattingToolbar.utils';
+import {
+  detectActiveFormatting,
+  htmlToWhatsAppMarkdown,
+  readCleanClipboardTextWithStatus,
+  writeCleanClipboardText
+} from './WhatsAppFormattingToolbar.utils';
 import { getToolbarItemDefinitions } from './WhatsAppFormattingToolbar.items';
 
 export * from './WhatsAppFormattingToolbar.types';
@@ -52,19 +57,29 @@ export const WhatsAppFormattingToolbar: React.FC<WhatsAppFormattingToolbarProps>
     } catch {}
   }, [editorRef]);
 
+  const getSelectedMarkdownText = React.useCallback((): string => {
+    const sel = window.getSelection();
+    if (!sel || sel.rangeCount === 0 || sel.isCollapsed) return '';
+    try {
+      const frag = sel.getRangeAt(0).cloneContents();
+      const md = htmlToWhatsAppMarkdown(frag);
+      if (md) return md;
+    } catch {}
+    return sel.toString();
+  }, []);
+
   const handleCopy = React.useCallback(() => {
     restoreSavedSelection();
-    const sel = window.getSelection();
-    const text = sel ? sel.toString() : '';
+    const text = getSelectedMarkdownText();
     if (text) {
       void writeCleanClipboardText(text);
     }
-  }, [restoreSavedSelection]);
+  }, [restoreSavedSelection, getSelectedMarkdownText]);
 
   const handleCut = React.useCallback(() => {
     restoreSavedSelection();
     const sel = window.getSelection();
-    const text = sel ? sel.toString() : '';
+    const text = getSelectedMarkdownText();
     if (text) {
       void writeCleanClipboardText(text);
       if (sel && sel.rangeCount > 0) {
@@ -75,7 +90,7 @@ export const WhatsAppFormattingToolbar: React.FC<WhatsAppFormattingToolbarProps>
         editorRef.current.dispatchEvent(new Event('input', { bubbles: true }));
       }
     }
-  }, [editorRef, restoreSavedSelection]);
+  }, [editorRef, restoreSavedSelection, getSelectedMarkdownText]);
 
   const handlePaste = React.useCallback(async () => {
     restoreSavedSelection();
