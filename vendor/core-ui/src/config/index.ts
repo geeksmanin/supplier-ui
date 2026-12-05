@@ -425,9 +425,13 @@ export const resolveAppConfig = <T = Record<string, any>>(
       const override = localStorage.getItem('portal_override_backend_url') === 'true';
       const savedUrl = localStorage.getItem('portal_backend_url');
       if (override && savedUrl) {
+        const cleanUrl = savedUrl.replace(/\/$/, '');
         return {
           ...activeLocal,
-          apiBaseUrl: savedUrl.replace(/\/$/, ''),
+          apiBaseUrl: cleanUrl,
+          ticketingApiBaseUrl: `${cleanUrl}/ticketing`,
+          commentsApiBaseUrl: `${cleanUrl}/comments`,
+          notificationApiBaseUrl: undefined,
         };
       }
     } catch (e) {}
@@ -455,7 +459,26 @@ export const resolveAppConfig = <T = Record<string, any>>(
     }
   }
 
-  // 3. Build-Time Environment Flags (Vite MODE / VITE_APP_ENV)
+  // 3. Explicit Build-Time / QA Runner API Override (VITE_API_URL)
+  // Ensures fresh unauthenticated browser sessions (before localStorage is seeded)
+  // talk directly to the dynamic backend port launched by the QA orchestrator.
+  if (typeof import.meta !== 'undefined' && (import.meta as any).env) {
+    const env = (import.meta as any).env;
+    const rawViteApi = typeof env.VITE_API_URL === 'string' ? env.VITE_API_URL.trim().replace(/\/+$/, '') : '';
+    if (rawViteApi) {
+      const modeHint = String(env.VITE_APP_ENV || env.MODE || '').toLowerCase();
+      const baseTemplate = (modeHint === 'testing' || modeHint === 'test') ? activeTesting : activeLocal;
+      return {
+        ...baseTemplate,
+        apiBaseUrl: rawViteApi,
+        ticketingApiBaseUrl: `${rawViteApi}/ticketing`,
+        commentsApiBaseUrl: `${rawViteApi}/comments`,
+        notificationApiBaseUrl: rawViteApi.replace(/\/api\/v1$/, ''),
+      };
+    }
+  }
+
+  // 4. Build-Time Environment Flags (Vite MODE / VITE_APP_ENV)
   let buildMode = '';
   if (typeof import.meta !== 'undefined' && (import.meta as any).env) {
     const env = (import.meta as any).env;

@@ -37,8 +37,10 @@ export interface PortalManagementViewProps {
   isRegisterModalOpen: boolean;
   isResetConfirmOpen: boolean;
   mobileEditorOpen: boolean;
+  isEditorOpen: boolean;
   onSearchChange: (q: string) => void;
-  onSelectPortal: (portalCode: string, openMobileDrawer?: boolean) => void;
+  onSelectPortal: (portalCode: string, openEditor?: boolean) => void;
+  onCloseEditor: () => void;
   onCloseMobileEditor: () => void;
   onRefresh: () => void;
   onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;

@@ -3,6 +3,7 @@ export interface CurrentUser {
   userEmail: string;
   userName: string;
   tenantCode: string;
+  roles?: string[];
 }
 
 /**
@@ -26,6 +27,7 @@ export function getCurrentUser(): CurrentUser {
   if (tenantCode === 'business') {
     tenantCode = '';
   }
+  let roles: string[] = [];
 
   const token = localStorage.getItem('token');
   if (token) {
@@ -34,6 +36,9 @@ export function getCurrentUser(): CurrentUser {
       if (parts.length > 1) {
         const payloadBase64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
         const decoded = JSON.parse(decodeURIComponent(escape(atob(payloadBase64))));
+        if (Array.isArray(decoded.roles)) {
+          roles = decoded.roles;
+        }
 
         if (!userId && (decoded.user_id || decoded.id || decoded.sub)) {
           userId = decoded.user_id || decoded.id || decoded.sub;
@@ -73,6 +78,7 @@ export function getCurrentUser(): CurrentUser {
     userEmail: userEmail || 'user@example.com',
     userName: userName || (userEmail ? userEmail.split('@')[0] : 'Staff Member'),
     tenantCode: tenantCode || '',
+    roles,
   };
 }
 

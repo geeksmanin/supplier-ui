@@ -1,6 +1,14 @@
 import React from 'react';
 import { VerifiedBlueTick } from './VerifiedBlueTick';
 import { ModernTicketIcon } from '../icons3d/ModernTicketIcon';
+import { CustomerProfile3DIcon } from '../icons3d/CustomerProfile3DIcon';
+import { Sales3DIcon } from '../icons3d/Sales3DIcon';
+import { Catalogue3DIcon } from '../icons3d/Catalogue3DIcon';
+import { Subscription3DIcon } from '../icons3d/Subscription3DIcon';
+import { Inventory3DIcon } from '../icons3d/Inventory3DIcon';
+import { PurchaseOrder3DIcon } from '../icons3d/PurchaseOrder3DIcon';
+import { Samwad3DIcon } from '../icons3d/Samwad3DIcon';
+import { Support3DIcon } from '../icons3d/Support3DIcon';
 
 export interface AgentAvatarProps {
   size?: number;
@@ -33,6 +41,52 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
       return <ModernTicketIcon size={s} />;
     }
 
+    if (icon === 'agent-support') {
+      const s = Math.round(size * 0.76);
+      return <Support3DIcon size={s} />;
+    }
+
+    if (icon === 'agent-sales' || icon === 'sales') {
+      const s = Math.round(size * 0.76);
+      return <Sales3DIcon size={s} />;
+    }
+
+    if (icon === 'agent-catalog' || icon === 'catalog' || icon === 'catalogue') {
+      const s = Math.round(size * 0.76);
+      return <Catalogue3DIcon size={s} />;
+    }
+
+    if (icon === 'agent-customer-subscriptions' || icon === 'agent-subscriptions-manager') {
+      const s = Math.round(size * 0.76);
+      return <Subscription3DIcon size={s} />;
+    }
+
+    if (icon === 'agent-stock' || icon === 'stock' || icon === 'inventory') {
+      const s = Math.round(size * 0.76);
+      return <Inventory3DIcon size={s} />;
+    }
+
+    if (icon === 'agent-purchase' || icon === 'purchase') {
+      const s = Math.round(size * 0.76);
+      return <PurchaseOrder3DIcon size={s} />;
+    }
+
+    if (icon === 'agent-system' || icon === 'system' || icon === 'samwad') {
+      const s = Math.round(size * 0.76);
+      return <Samwad3DIcon size={s} />;
+    }
+
+    // 0b. High-definition 3D volumetric glyph for Customer Self Profile Agent
+    if (
+      icon === 'agent-customer-profile' ||
+      icon === 'customer-self-profile' ||
+      icon === 'my-profile' ||
+      icon === 'user-profile'
+    ) {
+      const s = Math.round(size * 0.78);
+      return <CustomerProfile3DIcon size={s} />;
+    }
+
     // 1. High-definition vector glyph for Support / Triage Agent
     if (icon === '🛠️' || icon === 'tools' || icon === 'support') {
       return (
@@ -52,6 +106,7 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
     }
     // 2. High-definition 3D volumetric glyph for Business Profile Manager
     if (
+      icon === 'agent-business-profile-manager' ||
       icon === 'business-profile-manager' ||
       icon === 'business' ||
       icon === 'profile-manager' ||

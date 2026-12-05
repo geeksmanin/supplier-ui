@@ -121,6 +121,7 @@ export { STATES_MAP, INDIAN_STATES_GST_OPTIONS, INDIAN_STATES_OPTIONS, findMatch
 export { ImportWizard } from './components/ImportWizard/ImportWizard';
 export { ImportHistoryPage } from './components/ImportWizard/ImportHistoryPage';
 export type { ImportHistoryPageProps } from './components/ImportWizard/ImportHistoryPage';
+export { useImportService } from './hooks/useImportService';
 export { downloadFile, isDesktopEnvironment } from './utils/downloader';
 export { Loader } from './components/Loader';
 export type { LoaderProps } from './components/Loader';
@@ -281,6 +282,43 @@ export { useCurrentUserPhoto } from './hooks/useCurrentUserPhoto';
 export type { UseCurrentUserPhotoResult, UserPhotoCandidate } from './hooks/useCurrentUserPhoto';
 export { fetchLocationsList } from './services/locationService';
 export type { CoreLocationItem, FetchLocationsOptions } from './services/locationService';
+export {
+  formatSeriesPreview,
+  fetchDocumentSeriesTypes,
+  fetchDocumentSeriesList,
+  createDocumentSeries,
+  updateDocumentSeries,
+  deleteDocumentSeries,
+  setDefaultDocumentSeries,
+} from './services/documentSeriesService';
+export type {
+  SeriesDomain,
+  DocumentType,
+  ResetPolicy,
+  DocumentTypeMeta,
+  DocumentSeries,
+  ListSeriesParams,
+  ListSeriesResponse,
+  CreateSeriesPayload,
+  UpdateSeriesPayload,
+} from './services/documentSeriesService';
+export { useDocumentSeries, dispatchDocumentSeriesUpdated, DOCUMENT_SERIES_UPDATED_EVENT } from './hooks/useDocumentSeries';
+export type { UseDocumentSeriesOptions, UseDocumentSeriesResult } from './hooks/useDocumentSeries';
+export { useDocumentSeriesManager } from './hooks/useDocumentSeriesManager';
+export type { SeriesFormState, UseDocumentSeriesManagerOptions } from './hooks/useDocumentSeriesManager';
+export {
+  DocumentSeriesManager,
+  DocumentSeriesManagerDesktop,
+  DocumentSeriesManagerMobile,
+  DocumentSeriesFormModal,
+  SeriesPickerModal,
+  SeriesSelectorPill,
+} from './components/DocumentSeries';
+export type {
+  DocumentSeriesManagerProps,
+  SeriesPickerModalProps,
+  SeriesSelectorPillProps,
+} from './components/DocumentSeries';
 export * from './components/FastPayment';
 export { Z_INDEX } from './constants';
 export {
