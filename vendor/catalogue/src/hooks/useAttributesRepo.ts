@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { apiClient } from '@geeksman/core-ui';
 
 export interface AttributeValueItem {
@@ -66,14 +66,26 @@ export const useAttributesRepo = () => {
     await apiClient.delete(`/catalogue/attributes/values/${id}`);
   }, []);
 
-  return {
-    listAttributes,
-    getAttributeById,
-    listAttributeValues,
-    createAttribute,
-    updateAttribute,
-    removeAttribute,
-    createAttributeValue,
-    removeAttributeValue,
-  };
+  return useMemo(
+    () => ({
+      listAttributes,
+      getAttributeById,
+      listAttributeValues,
+      createAttribute,
+      updateAttribute,
+      removeAttribute,
+      createAttributeValue,
+      removeAttributeValue,
+    }),
+    [
+      listAttributes,
+      getAttributeById,
+      listAttributeValues,
+      createAttribute,
+      updateAttribute,
+      removeAttribute,
+      createAttributeValue,
+      removeAttributeValue,
+    ]
+  );
 };

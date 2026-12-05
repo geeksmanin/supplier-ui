@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { apiClient, useToast, getCurrentUser } from '@geeksman/core-ui';
+import { useToast, getCurrentUser } from '@geeksman/core-ui';
+import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
 import {
   BusinessOverviewData,
   AddressItemData,
@@ -73,6 +74,7 @@ function mapOrganisationToOverview(org: any, isPrimary = false): BusinessOvervie
     is_primary: isPrimary || org.is_primary === true,
     is_active: org.is_active !== undefined ? org.is_active : true,
     assigned_branch_code: org.assigned_branch_code || '',
+    primary_contact_id: org.primary_contact_id || primaryContact?.id || '',
     primary_contact_name:
       primaryContact?.full_name ||
       primaryContact?.name ||
@@ -159,6 +161,15 @@ function mapOrganisationToOverview(org: any, isPrimary = false): BusinessOvervie
 export function useCustomerOrganisations() {
   const currentUser = getCurrentUser();
   const currentUserId = currentUser?.userId || '';
+  const {
+    fetchCustomerOrganisationsList,
+    putCustomerOrganisation,
+    postCustomerOrganisationStatutory,
+    getCustomerOrganisationContactsList,
+    postCustomerOrganisationContact,
+    patchCustomerOrganisationContact,
+    deleteCustomerOrganisationContact,
+  } = useCustomerBusinessApi();
 
   // Invalidate memory cache if logged-in user changed
   if (cachedUserId && cachedUserId !== currentUserId) {
@@ -230,9 +241,7 @@ export function useCustomerOrganisations() {
 
       try {
         // 1. Fetch current authenticated customer organisations from canonical customer endpoint
-        const res = await apiClient.get('/contacts/customer/organisations');
-        const rawList = res.data?.data || res.data || [];
-        const orgList = Array.isArray(rawList) ? rawList : [];
+        const orgList = await fetchCustomerOrganisationsList();
 
         const loadedOrgs: BusinessOverviewData[] = orgList.map((org: any, idx: number) =>
           mapOrganisationToOverview(org, org.is_primary === true || (idx === 0 && !orgList.some((o: any) => o.is_primary)))
@@ -264,7 +273,7 @@ export function useCustomerOrganisations() {
         return [];
       }
     },
-    []
+    [fetchCustomerOrganisationsList]
   );
 
   useEffect(() => {
@@ -286,8 +295,7 @@ export function useCustomerOrganisations() {
       setLoading(true);
       setError(null);
       try {
-        const res = await apiClient.put(`/contacts/customer/organisations/${orgId}`, payload);
-        const updated = res?.data?.data || res?.data;
+        const updated = await putCustomerOrganisation(orgId, payload);
         await fetchCustomerOrganisations(true);
         showToast('Business details updated', 'success');
         return updated;
@@ -300,7 +308,7 @@ export function useCustomerOrganisations() {
         setLoading(false);
       }
     },
-    [fetchCustomerOrganisations, showToast]
+    [fetchCustomerOrganisations, putCustomerOrganisation, showToast]
   );
 
   const setPrimaryOrganisation = useCallback(
@@ -322,8 +330,7 @@ export function useCustomerOrganisations() {
   const saveCustomerOrganisationStatutory = useCallback(
     async (orgId: string, statutory: any) => {
       try {
-        const res = await apiClient.post(`/contacts/customer/organisations/${orgId}/statutory`, statutory);
-        const data = res?.data?.data || res?.data;
+        const data = await postCustomerOrganisationStatutory(orgId, statutory);
         showToast('Statutory details saved', 'success');
         return data;
       } catch (err: any) {
@@ -332,26 +339,54 @@ export function useCustomerOrganisations() {
         throw err;
       }
     },
-    [showToast]
+    [postCustomerOrganisationStatutory, showToast]
   );
 
   const fetchCustomerOrganisationContacts = useCallback(
     async (orgId: string): Promise<ContactPersonItemData[]> => {
       try {
-        const res = await apiClient.get(`/contacts/customer/organisations/${orgId}/contacts`);
-        return res?.data?.data || res?.data || [];
+        return await getCustomerOrganisationContactsList(orgId);
       } catch (_) {
         return [];
       }
     },
-    []
+    [getCustomerOrganisationContactsList]
   );
 
   const saveCustomerOrganisationContact = useCallback(
     async (orgId: string, person: Partial<ContactPersonItemData>) => {
       try {
-        const res = await apiClient.post(`/contacts/customer/organisations/${orgId}/contacts`, person);
-        const data = res?.data?.data || res?.data;
+        const anyPerson = person as any;
+        const phoneVal = (person.phone_number || anyPerson.phone || '').trim();
+        const displayNameVal =
+          [person.first_name, person.last_name].filter(Boolean).join(' ').trim() ||
+          anyPerson.display_name ||
+          phoneVal;
+        const payload = anyPerson.contact_id
+          ? {
+              contact_id: anyPerson.contact_id,
+              contact_type: anyPerson.contact_type || 'CUSTOMER',
+              designation: person.designation || 'Key Contact',
+              department: person.department || '',
+              is_poc: Boolean(person.is_poc),
+              is_primary: Boolean(person.is_primary),
+            }
+          : {
+              phone: phoneVal,
+              contact_type: 'CUSTOMER',
+              designation: person.designation || 'Key Contact',
+              department: person.department || '',
+              is_poc: Boolean(person.is_poc),
+              is_primary: Boolean(person.is_primary),
+              create_contact: {
+                display_name: displayNameVal,
+                phone: phoneVal,
+                email: person.email || '',
+                contact_type: 'CUSTOMER',
+              },
+            };
+        const data = await postCustomerOrganisationContact(orgId, payload);
+        await fetchCustomerOrganisations(true);
         showToast('Contact person saved', 'success');
         return data;
       } catch (err: any) {
@@ -360,7 +395,45 @@ export function useCustomerOrganisations() {
         throw err;
       }
     },
-    [showToast]
+    [fetchCustomerOrganisations, postCustomerOrganisationContact, showToast]
+  );
+
+  const updateCustomerOrganisationContact = useCallback(
+    async (
+      orgId: string,
+      contactId: string,
+      payload: { designation?: string; department?: string; is_poc?: boolean; is_primary?: boolean }
+    ) => {
+      try {
+        const data = await patchCustomerOrganisationContact(orgId, contactId, payload);
+        await fetchCustomerOrganisations(true);
+        showToast(
+          payload.is_primary ? 'Primary contact transferred successfully' : 'Contact role updated',
+          'success'
+        );
+        return data;
+      } catch (err: any) {
+        const msg = err?.response?.data?.message || err?.message || 'Failed to update contact role';
+        showToast(msg, 'error');
+        throw err;
+      }
+    },
+    [fetchCustomerOrganisations, patchCustomerOrganisationContact, showToast]
+  );
+
+  const unmapCustomerOrganisationContact = useCallback(
+    async (orgId: string, contactId: string) => {
+      try {
+        await deleteCustomerOrganisationContact(orgId, contactId);
+        await fetchCustomerOrganisations(true);
+        showToast('Contact removed from organisation', 'success');
+      } catch (err: any) {
+        const msg = err?.response?.data?.message || err?.message || 'Failed to remove contact person';
+        showToast(msg, 'error');
+        throw err;
+      }
+    },
+    [deleteCustomerOrganisationContact, fetchCustomerOrganisations, showToast]
   );
 
   const activeOrganisation =
@@ -379,6 +452,8 @@ export function useCustomerOrganisations() {
     saveCustomerOrganisationStatutory,
     fetchCustomerOrganisationContacts,
     saveCustomerOrganisationContact,
+    updateCustomerOrganisationContact,
+    unmapCustomerOrganisationContact,
     refresh: () => fetchCustomerOrganisations(true),
   };
 }

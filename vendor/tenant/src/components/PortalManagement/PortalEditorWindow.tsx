@@ -1,29 +1,17 @@
 import React from 'react';
 import {
   ConfirmModal,
-  ImageUpload,
-  Portals3DIcon,
   Select,
 } from '@geeksman/core-ui';
 import type { PortalLandingMode, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
+import { PortalSettingsSections } from './PortalSettingsSections';
+import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
 
 const LANDING_MODE_OPTIONS = [
   { value: 'AGENT', label: 'Direct Conversational Agent UI' },
   { value: 'DASHBOARD', label: 'Portal Dashboard' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
-];
-
-const CUSTOMER_TAB_OPTIONS = [
-  { value: 'chat', label: 'Agent Chat First' },
-  { value: 'catalog', label: 'Catalog First' },
-  { value: 'tickets', label: 'Support Tickets First' },
-];
-
-const SAMWAD_TAB_OPTIONS = [
-  { value: 'chats', label: 'Chats Inbox' },
-  { value: 'agents', label: 'AI & Workflow Agents' },
-  { value: 'contacts', label: 'Contacts' },
 ];
 
 export interface PortalEditorWindowProps {
@@ -65,9 +53,6 @@ export const PortalEditorWindow: React.FC<PortalEditorWindowProps> = ({
     label: `${r.label} (${r.route})`,
   }));
 
-  const formatLabel = (key: string) =>
-    key.replace(/_/g, ' ').replace(/\b\w/g, (ch) => ch.toUpperCase());
-
   return (
     <div className="ptl-window-backdrop" onClick={onClose}>
       <div
@@ -81,20 +66,18 @@ export const PortalEditorWindow: React.FC<PortalEditorWindowProps> = ({
         <div className="ptl-window-header">
           <div className="ptl-window-header-left">
             <div className="ptl-window-avatar">
-              {selectedPortal.logo_url ? (
-                <img
-                  src={selectedPortal.logo_url}
-                  alt={selectedPortal.display_name}
-                  className="ptl-window-logo-img"
-                />
-              ) : (
-                <Portals3DIcon size={36} />
-              )}
+              <PortalLogoAvatar
+                portalCode={selectedPortal.portal_code}
+                logoUrl={selectedPortal.logo_url}
+                displayName={getPortalDisplayName(selectedPortal)}
+                size={36}
+                imgClassName="ptl-window-logo-img"
+              />
             </div>
             <div>
               <div className="ptl-window-title-row">
                 <h2 id="ptl-window-title" className="ptl-window-title">
-                  {selectedPortal.display_name}
+                  {getPortalDisplayName(selectedPortal)}
                 </h2>
                 <span
                   className={`ptl-badge ${
@@ -255,111 +238,16 @@ export const PortalEditorWindow: React.FC<PortalEditorWindowProps> = ({
             </div>
           </div>
 
-          {/* Card 3: Visible Agent Modules */}
-          {selectedPortal.available_agents && selectedPortal.available_agents.length > 0 && (
-            <div className="ptl-card">
-              <div className="ptl-card-head">
-                <div>
-                  <h3 className="ptl-card-title">Visible Agent Modules</h3>
-                  <p className="ptl-card-sub">
-                    Select which agents appear in the portal hub. Leave all unchecked to show all available agents.
-                  </p>
-                </div>
-              </div>
-              <div className="ptl-checkbox-grid">
-                {selectedPortal.available_agents.map((agent) => (
-                  <label key={agent.id} className="ptl-checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={formData.visible_agents.includes(agent.id)}
-                      onChange={() => onToggleVisibleAgent(agent.id)}
-                    />
-                    <div>
-                      <div className="ptl-agent-item-title">{agent.name}</div>
-                      <div className="ptl-agent-item-route">{agent.route}</div>
-                    </div>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Card 4: Branding & Feature Settings */}
-          <div className="ptl-card">
-            <div className="ptl-card-head">
-              <div>
-                <h3 className="ptl-card-title">Branding & Portal Feature Settings</h3>
-                <p className="ptl-card-sub">
-                  Customize portal theme colors, logos, and operational feature switches.
-                </p>
-              </div>
-            </div>
-
-            <div className="ptl-field-grid">
-              <div className="ptl-field">
-                <label className="ptl-label" htmlFor="ptl-theme-color">
-                  Theme Accent Color
-                </label>
-                <input
-                  id="ptl-theme-color"
-                  className="ptl-input"
-                  value={formData.theme_color}
-                  onChange={(e) => onFieldChange('theme_color', e.target.value)}
-                  placeholder="#4f46e5 or #008069"
-                />
-              </div>
-              <div className="ptl-field">
-                <ImageUpload
-                  folder="portal-branding"
-                  label="Portal Logo"
-                  value={formData.logo_url ? [formData.logo_url] : []}
-                  onChange={(urls) => onFieldChange('logo_url', urls[0] || '')}
-                  maxFiles={1}
-                />
-              </div>
-            </div>
-
-            {selectedPortal.portal_code === 'customer' && (
-              <div className="ptl-field-grid" style={{ marginTop: '0.75rem' }}>
-                <div className="ptl-field">
-                  <label className="ptl-label">Default Customer Agent Tab</label>
-                  <Select
-                    value={String(formData.settings.default_agent_tab || 'chat')}
-                    onChange={(val) => onSettingChange('default_agent_tab', val)}
-                    options={CUSTOMER_TAB_OPTIONS}
-                  />
-                </div>
-              </div>
-            )}
-
-            {selectedPortal.portal_code === 'samwad' && (
-              <div className="ptl-field-grid" style={{ marginTop: '0.75rem' }}>
-                <div className="ptl-field">
-                  <label className="ptl-label">Default Workspace Tab</label>
-                  <Select
-                    value={String(formData.settings.default_workspace_tab || 'chats')}
-                    onChange={(val) => onSettingChange('default_workspace_tab', val)}
-                    options={SAMWAD_TAB_OPTIONS}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="ptl-checkbox-grid" style={{ marginTop: '1rem' }}>
-              {Object.entries(formData.settings)
-                .filter(([, val]) => typeof val === 'boolean')
-                .map(([key, val]) => (
-                  <label key={key} className="ptl-checkbox-item">
-                    <input
-                      type="checkbox"
-                      checked={Boolean(val)}
-                      onChange={(e) => onSettingChange(key, e.target.checked)}
-                    />
-                    <span>{formatLabel(key)}</span>
-                  </label>
-                ))}
-            </div>
-          </div>
+          {/* Common Portal Settings & Agent-Wise Settings */}
+          <PortalSettingsSections
+            selectedPortal={selectedPortal}
+            formData={formData}
+            idPrefix="ptl-window"
+            showAppNameInput={false}
+            onFieldChange={onFieldChange}
+            onSettingChange={onSettingChange}
+            onToggleVisibleAgent={onToggleVisibleAgent}
+          />
         </div>
 
         {/* Window Footer Actions */}

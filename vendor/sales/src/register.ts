@@ -30,9 +30,14 @@ import { SalesSettings } from './components/SalesSettings';
 import { fetchSalesOrdersList } from './hooks/useSalesOrders';
 import { fetchSalesInvoicesList } from './hooks/useSalesInvoices';
 import { fetchSalesChallansList } from './hooks/useSalesChallans';
+import { fetchSubscriptionsList, extractSubscriptionsArray } from './hooks/useSubscription';
 
-export function registerSalesOrderModule() {
+export function registerSalesPartyDataBridge() {
   UIRegistry.registerPartyDataBridge({
+    fetchSubscriptions: async (orgId: string) => {
+      const body = await fetchSubscriptionsList({ customer_id: orgId, limit: 100 });
+      return extractSubscriptionsArray(body);
+    },
     fetchSalesOrders: async (orgId: string, params?: any) => {
       const body = await fetchSalesOrdersList({ customer_id: orgId, ...params });
       return body?.data || body || [];
@@ -46,6 +51,10 @@ export function registerSalesOrderModule() {
       return body?.data || body || [];
     },
   });
+}
+
+export function registerSalesOrderModule() {
+  registerSalesPartyDataBridge();
   // 1. Register Routes for each document type
   UIRegistry.registerRoute({
     path: '/sales-settings',

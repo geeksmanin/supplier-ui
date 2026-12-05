@@ -4,12 +4,12 @@ import {
   MobileBottomBanner,
   MobileFAB,
   MobileSearchBar,
-  Portals3DIcon,
   Select,
 } from '@geeksman/core-ui';
 import type { PortalLandingMode } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
 import { RegisterPortalModal } from './RegisterPortalModal';
+import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
@@ -77,11 +77,13 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
                 <span className="ptl-serial-badge">{index + 1}</span>
                 <div className="ptl-portal-card-icon-wrap" style={{ width: '40px', height: '40px' }}>
-                  {portal.logo_url ? (
-                    <img src={portal.logo_url} alt={portal.display_name} className="ptl-portal-card-logo" />
-                  ) : (
-                    <Portals3DIcon size={28} />
-                  )}
+                  <PortalLogoAvatar
+                    portalCode={portal.portal_code}
+                    logoUrl={portal.logo_url}
+                    displayName={getPortalDisplayName(portal)}
+                    size={28}
+                    imgClassName="ptl-portal-card-logo"
+                  />
                 </div>
               </div>
               <div className="ptl-portal-card-badges">
@@ -92,7 +94,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
             </div>
 
             <div className="ptl-portal-card-body">
-              <h4 className="ptl-portal-card-title">{portal.display_name}</h4>
+              <h4 className="ptl-portal-card-title">{getPortalDisplayName(portal)}</h4>
               <div className="ptl-portal-card-code">portal_code: {portal.portal_code}</div>
               <div className="ptl-portal-card-meta-item">
                 <span className="ptl-meta-label">Landing:</span>
