@@ -1,5 +1,5 @@
 import React from 'react';
-import { CheckCircle2, Clock, AlertCircle, CornerUpLeft } from 'lucide-react';
+import { CheckCircle2, Clock, AlertCircle, CornerUpLeft, RotateCw } from 'lucide-react';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { resolveMessageTimeLabel } from './messageBubbleHelpers';
 
@@ -23,11 +23,51 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
   compactMediaOverlay = false,
   onReplyCountClick,
 }) => {
-  const { id, status = 'sent' } = message;
+  const { id, status = 'sent', canRetry = false, onRetry } = message;
   const formattedTime = resolveMessageTimeLabel(message);
 
   const showRepliedPill = !isDiscarded && !isInternal && effectiveReplyCount > 0;
   const showPendingPill = !isDiscarded && !isInternal && trackReplyStatus && effectiveReplyCount === 0;
+
+  const renderRetryButton = (isError: boolean) => {
+    if (!onRetry || !id) return null;
+    return (
+      <button
+        type="button"
+        className="wa-message-retry-btn"
+        data-msg-id={id}
+        onClick={(e) => {
+          e.stopPropagation();
+          onRetry(id);
+        }}
+        style={{
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: '3px',
+          marginLeft: '4px',
+          padding: '1px 6px',
+          borderRadius: '9999px',
+          border: `1px solid ${
+            isError
+              ? 'var(--color-danger-border, #FCA5A5)'
+              : 'var(--color-warning-border, #FCD34D)'
+          }`,
+          backgroundColor: 'var(--color-surface, #FFFFFF)',
+          color: isError
+            ? 'var(--color-danger, #DC2626)'
+            : 'var(--color-warning-text, #92400E)',
+          fontSize: '0.62rem',
+          fontWeight: 700,
+          cursor: 'pointer',
+          lineHeight: 1.2,
+        }}
+        title="Retry sending message"
+      >
+        <RotateCw size={10} />
+        <span>Retry</span>
+      </button>
+    );
+  };
 
   const renderSavedBadge = () => {
     if (status === 'pending') {
@@ -45,6 +85,7 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
         >
           <Clock size={11} />
           <span>Sending…</span>
+          {canRetry && renderRetryButton(false)}
         </span>
       );
     }
@@ -67,6 +108,7 @@ export const MessageBubbleFooter: React.FC<MessageBubbleFooterProps> = ({
         >
           <AlertCircle size={11} />
           <span>Not saved</span>
+          {renderRetryButton(true)}
         </span>
       );
     }

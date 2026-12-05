@@ -9,6 +9,8 @@ import {
 } from '@geeksman/core-ui';
 import { WhatsAppImageLightboxProps, LightboxImageItem } from './WhatsAppImageLightbox.types';
 import { lightboxDesktopStyles as styles } from './WhatsAppImageLightbox.desktop.styles';
+import { applyCleanedPasteToTextarea } from './WhatsAppFormattingToolbar.utils';
+import { parseFormattedText } from '../../utils/textParser';
 
 export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> = ({
   isOpen,
@@ -33,6 +35,7 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
   const [unifiedCaption, setUnifiedCaption] = useState<string>(caption);
 
   const addMoreInputRef = useRef<HTMLInputElement>(null);
+  const captionRef = useRef<HTMLTextAreaElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -81,17 +84,26 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
   useEffect(() => {
     if (!isOpen || isEditorOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      const activeTag = (document.activeElement as HTMLElement | null)?.tagName?.toLowerCase();
+      const isTypingInInput = activeTag === 'input' || activeTag === 'textarea';
       if (e.key === 'Escape') {
         onCloseRef.current();
-      } else if (e.key === 'ArrowLeft') {
+      } else if (!isTypingInInput && e.key === 'ArrowLeft') {
         handlePrev();
-      } else if (e.key === 'ArrowRight') {
+      } else if (!isTypingInInput && e.key === 'ArrowRight') {
         handleNext();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isEditorOpen, handlePrev, handleNext]);
+
+  useEffect(() => {
+    const el = captionRef.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 120)}px`;
+  }, [unifiedCaption, isOpen]);
 
   if (!isOpen) return null;
 
@@ -314,6 +326,12 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
           border-radius: 24px !important;
           padding: 10px 16px !important;
           font-size: 0.95rem !important;
+          line-height: 1.35 !important;
+          min-height: 42px !important;
+          max-height: 120px !important;
+          resize: none !important;
+          overflow-y: auto !important;
+          box-sizing: border-box !important;
           outline: none !important;
           box-shadow: none !important;
           font-family: inherit !important;
@@ -528,8 +546,9 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
       {/* Bottom Caption Bar */}
       {isComposing && (onSendWithCaption || onSendMultipleImages) ? (
         <div style={styles.composingBar}>
-          <input
-            type="text"
+          <textarea
+            ref={captionRef}
+            rows={1}
             className="wa-image-caption-input"
             data-dark-input="true"
             placeholder={imageList.length > 1 ? `Add a caption for all ${imageList.length} photos...` : "Add a caption..."}
@@ -538,8 +557,19 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
               setUnifiedCaption(e.target.value);
               handleCaptionChange(e.target.value);
             }}
+            onPaste={(e) => {
+              applyCleanedPasteToTextarea(
+                e,
+                unifiedCaption,
+                (nextVal) => {
+                  setUnifiedCaption(nextVal);
+                  handleCaptionChange(nextVal);
+                },
+                captionRef
+              );
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter') {
+              if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) {
                 e.preventDefault();
                 handleSend();
               }
@@ -558,7 +588,7 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
       ) : (
         currentCaption && (
           <div style={styles.viewCaptionBar}>
-            <span>{currentCaption}</span>
+            <span dangerouslySetInnerHTML={{ __html: parseFormattedText(currentCaption) }} />
           </div>
         )
       )}

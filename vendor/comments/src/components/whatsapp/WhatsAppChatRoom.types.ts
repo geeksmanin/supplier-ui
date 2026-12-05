@@ -43,6 +43,7 @@ export interface WhatsAppChatRoomProps {
   onClearChat?: () => Promise<void> | void;
   onDeleteMessage?: (messageId: string) => Promise<void> | void;
   onToggleDiscardMessage?: (messageId: string, isDiscarded: boolean) => Promise<void> | void;
+  onRetryMessage?: (messageId: string) => Promise<void> | void;
   // Order & Ticket Specific Props
   orderCode?: string;
   customerName?: string;

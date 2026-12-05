@@ -118,7 +118,12 @@ export const lightboxMobileStyles: Record<string, React.CSSProperties> = {
     backgroundColor: 'rgba(11, 20, 26, 0.75)',
     color: '#ffffff',
     fontSize: '0.92rem',
-    textAlign: 'center',
+    lineHeight: '1.38',
+    textAlign: 'left',
+    whiteSpace: 'pre-wrap',
+    wordBreak: 'break-word',
+    maxHeight: '140px',
+    overflowY: 'auto',
   },
   navChevronBtn: {
     position: 'absolute',
