@@ -43,5 +43,6 @@ export * from './ModernTicketIcon';
 export * from './Support3DIcon';
 export * from './HelpDeskIcon';
 export * from './CustomerCareIcon';
+export * from './CustomerProfile3DIcon';
 export * from './TicketCategory3DIcon';
 export * from './Portals3DIcon';

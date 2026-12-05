@@ -1,4 +1,5 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
+import { getCurrentUser } from '@geeksman/core-ui';
 import { BusinessProfileApiAdapter } from '../cards/types';
 import { useCustomerBusinessProfileAdapter } from '../hooks/useBusinessProfileAdapters';
 import { useCustomerOrganisations } from '../hooks/useCustomerOrganisations';
@@ -83,6 +84,17 @@ export function useBusinessWorkspace(
     })();
   }, [activeBusiness?.id, selectActiveOrganisation, refresh]);
 
+  const canManageActiveBusiness = useMemo(() => {
+    if (!activeBusiness) return false;
+    if (profileApi?.scope === 'staff') return true;
+    const currentUser = getCurrentUser();
+    const currentUserId = currentUser?.userId || (currentUser as any)?.id || '';
+    const primaryFromList = activeBusiness.contacts?.find((c) => c.is_primary)?.id || '';
+    const effectivePrimaryId = activeBusiness.primary_contact_id || primaryFromList;
+    if (!effectivePrimaryId || !currentUserId) return true;
+    return effectivePrimaryId === currentUserId;
+  }, [activeBusiness, profileApi?.scope]);
+
   return {
     organisations,
     filteredOrganisations,
@@ -94,6 +106,7 @@ export function useBusinessWorkspace(
     viewMode,
     setViewMode,
     profileApi,
+    canManageActiveBusiness,
     handleSelectOrg,
     handleFormSuccess,
     handleRefresh,

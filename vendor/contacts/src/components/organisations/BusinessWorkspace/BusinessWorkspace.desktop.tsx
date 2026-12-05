@@ -28,6 +28,7 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
   viewMode,
   setViewMode,
   profileApi,
+  canManageActiveBusiness,
   handleSelectOrg,
   handleFormSuccess,
   handleRefresh,
@@ -190,6 +191,7 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
               <BusinessProfileStream
                 business={activeBusiness}
                 isPrimary={activeBusiness.is_primary}
+                canManage={canManageActiveBusiness}
                 onBusinessUpdated={handleRefresh}
                 onEdit={() => setViewMode('update')}
                 onSetPrimary={handleSetPrimary}
@@ -243,10 +245,16 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
               <button
                 key="btn-action-update-org"
                 type="button"
-                disabled={!activeBusiness}
+                disabled={!activeBusiness || !canManageActiveBusiness}
+                title={
+                  activeBusiness && !canManageActiveBusiness
+                    ? 'Only the Primary Contact can update this organisation'
+                    : undefined
+                }
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
+                  if (!canManageActiveBusiness) return;
                   setViewMode('update');
                 }}
                 className="business-btn-update"

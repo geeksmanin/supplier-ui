@@ -16,6 +16,7 @@ export interface BusinessOverviewData {
   is_active?: boolean;
   created_at?: string;
   reg_type?: string;
+  primary_contact_id?: string;
   primary_contact_name?: string;
   primary_contact_designation?: string;
   primary_contact_phone?: string;
@@ -160,6 +161,8 @@ export interface AddressListCardProps {
 export interface ContactPersonsCardProps {
   organisationId: string;
   persons?: ContactPersonItemData[];
+  primaryContactId?: string;
+  canManage?: boolean;
   onPersonSaved?: (newPerson: ContactPersonItemData) => void;
 }
 

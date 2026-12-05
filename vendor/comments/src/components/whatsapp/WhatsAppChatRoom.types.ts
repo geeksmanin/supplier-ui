@@ -33,7 +33,8 @@ export interface WhatsAppChatRoomProps {
   onExitGroup?: () => void;
   isAdmin?: boolean;
   canDeleteGroup?: boolean;
-  onUpdateGroupInfo?: (title: string, description?: string) => Promise<void> | void;
+  onUpdateGroupInfo?: (title: string, description?: string, icon?: string, color?: string) => Promise<void> | void;
+  onUploadGroupIcon?: (file: File) => Promise<string>;
   groupSettings?: import('./WhatsAppGroupInfo.types').ThreadSettings;
   onUpdateGroupSettings?: (settings: import('./WhatsAppGroupInfo.types').ThreadSettings) => Promise<void> | void;
   onDeleteGroup?: () => Promise<void> | void;

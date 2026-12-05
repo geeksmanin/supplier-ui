@@ -71,7 +71,7 @@ export const styles = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: '0.75rem',
+    overflow: 'hidden',
     boxShadow: '0 2px 8px rgba(0,0,0,0.08)'
   },
   avatarFallbackText: {

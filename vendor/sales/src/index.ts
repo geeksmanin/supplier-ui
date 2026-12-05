@@ -1,4 +1,4 @@
-export { registerSalesOrderModule } from './register';
+export { registerSalesOrderModule, registerSalesPartyDataBridge } from './register';
 export { SalesOrderList } from './components/SalesOrderList';
 export { EnquiryList } from './components/EnquiryList';
 export { QuotationList } from './components/QuotationList';
@@ -47,6 +47,7 @@ export { SubscriptionProductSelectorModal } from './components/SubscriptionProdu
 export { customerSalesAgentConfig } from './agents/sales';
 export { customerSubscriptionAgentConfig, staffSubscriptionAgentConfig } from './agents';
 export * from './agents';
+export * from './hooks/useSubscription';
 export * from './hooks/useSubscriptionManagement';
 export * from './hooks/useCustomerSubscriptionRenew';
 export * from './hooks/useCustomerSubscriptionBuy';
