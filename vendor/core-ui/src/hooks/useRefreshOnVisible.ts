@@ -28,6 +28,7 @@ export const useRefreshOnVisible = (
 ): void => {
   const isTabActive = useIsTabActive();
   const lastRefreshRef = useRef<number>(Date.now());
+  const wasTabActiveRef = useRef<boolean>(isTabActive);
   const onRefreshRef = useRef(onRefresh);
 
   // Keep the callback ref up to date without causing effect re-runs
@@ -50,6 +51,21 @@ export const useRefreshOnVisible = (
       console.debug(`[useRefreshOnVisible] ⏳ refresh SKIPPED via "${source}" (elapsed ${elapsed}ms < ${minIntervalMs}ms interval)`);
     }
   }, [minIntervalMs, isTabActive]);
+
+  // Refresh immediately when switching back to a cached tab inside TabContentWrapper
+  // (e.g., returning from /new create form or /:id/edit back to the still-mounted list tab).
+  useEffect(() => {
+    const wasActive = wasTabActiveRef.current;
+    wasTabActiveRef.current = isTabActive;
+    if (!wasActive && isTabActive) {
+      const now = Date.now();
+      const reactivateFloor = Math.min(minIntervalMs, 300);
+      if (now - lastRefreshRef.current >= reactivateFloor) {
+        lastRefreshRef.current = now;
+        onRefreshRef.current();
+      }
+    }
+  }, [isTabActive, minIntervalMs]);
 
   useEffect(() => {
     const handleVisibilityChange = () => {
