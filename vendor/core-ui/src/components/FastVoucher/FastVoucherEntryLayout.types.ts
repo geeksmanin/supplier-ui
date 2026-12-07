@@ -147,6 +147,10 @@ export interface FastVoucherEntryLayoutProps {
   onVoucherNumberChange?: (number: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  seriesList?: any[];
+  selectedSeriesCode?: string;
+  onSeriesChange?: (series: any) => void;
+  onOpenSeriesPicker?: () => void;
   voucherDate: string;
   onVoucherDateChange?: (date: string) => void;
   dueDate?: string;
@@ -206,6 +210,7 @@ export interface FastVoucherEntryLayoutProps {
   saveButtonLabel?: string;
   onAddItems?: (items: VoucherLineItem[]) => void;
   headerExtraActions?: React.ReactNode;
+  renderSalesPersonSelect?: () => React.ReactNode;
 
   // Bill Parking (F6 / F7)
   enableBillParking?: boolean;

@@ -85,7 +85,17 @@ export class DynamicDataModel {
       }
     }
 
-    // Default fallback: match prefix from doc number or DocNo
+    const explicitSeries =
+      this.raw?.series_code ||
+      this.raw?.seriesCode ||
+      this.raw?.series ||
+      this.getValue('doc.series_code') ||
+      this.getValue('series_code');
+    if (explicitSeries && typeof explicitSeries === 'string') {
+      return explicitSeries.trim();
+    }
+
+    // Default fallback: match prefix from doc number or DocNo (e.g. A/0001, INV-0001, or C000017)
     const docNo =
       this.getValue('doc.no') ||
       this.getValue('DocNo') ||
@@ -93,8 +103,10 @@ export class DynamicDataModel {
       '';
 
     if (docNo) {
-      const match = String(docNo).match(/^([A-Za-z0-9_-]+)[/-]/);
-      if (match) return match[1].trim();
+      const sepMatch = String(docNo).match(/^([A-Za-z0-9_-]+)[/-]/);
+      if (sepMatch) return sepMatch[1].trim();
+      const alphaNumMatch = String(docNo).match(/^([A-Za-z]{1,6})\d{3,}/);
+      if (alphaNumMatch) return alphaNumMatch[1].trim();
     }
 
     return 'DEFAULT';
