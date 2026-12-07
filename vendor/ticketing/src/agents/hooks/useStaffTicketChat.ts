@@ -38,6 +38,10 @@ export function useStaffTicketChat({
 
   const [httpMessages, setHttpMessages] = useState<WhatsAppMessageProps[]>([]);
   const [detailedTicketInfo, setDetailedTicketInfo] = useState<any>(null);
+  const [visitRequiredOverride, setVisitRequiredOverride] = useState<{
+    ticketId: string;
+    value: boolean;
+  } | null>(null);
   const lastSentMsgRef = useRef<{ text: string; time: number } | null>(null);
 
   const channelId = activeTicket
@@ -500,9 +504,11 @@ export function useStaffTicketChat({
   }, [detailedTicketInfo, activeTicket]);
 
   const visitRequired = Boolean(
-    detailedTicketInfo?.visit_required ??
-      detailedTicketInfo?.metadata?.visit_required ??
-      activeTicket?.visit_required
+    visitRequiredOverride && visitRequiredOverride.ticketId === activeTicket?.id
+      ? visitRequiredOverride.value
+      : detailedTicketInfo?.visit_required ??
+          detailedTicketInfo?.metadata?.visit_required ??
+          activeTicket?.visit_required
   );
 
   const updateTicket = useCallback(
@@ -514,6 +520,35 @@ export function useStaffTicketChat({
       return updated;
     },
     [hookUpdateTicket]
+  );
+
+  const updateVisitRequired = useCallback(
+    async (nextVisitRequired: boolean): Promise<boolean> => {
+      if (!activeTicket?.id) return false;
+      const ticketId = activeTicket.id;
+      const prevVisitRequired = visitRequired;
+      setVisitRequiredOverride({ ticketId, value: nextVisitRequired });
+      try {
+        const updated = await updateTicket(ticketId, { visit_required: nextVisitRequired });
+        const confirmed =
+          typeof updated?.visit_required === 'boolean'
+            ? updated.visit_required
+            : nextVisitRequired;
+        setVisitRequiredOverride({ ticketId, value: confirmed });
+        window.dispatchEvent(
+          new CustomEvent('ticket_visit_required_updated', {
+            detail: { ticketId, visit_required: confirmed },
+          })
+        );
+        showToast?.(`Visit Required set to ${confirmed ? 'Yes' : 'No'}`, 'info');
+        return true;
+      } catch (err) {
+        setVisitRequiredOverride({ ticketId, value: prevVisitRequired });
+        showToast?.('Failed to update Visit Required setting', 'error');
+        return false;
+      }
+    },
+    [activeTicket?.id, visitRequired, updateTicket, showToast]
   );
 
   return {
@@ -529,6 +564,7 @@ export function useStaffTicketChat({
     handlePostInternalNote,
     updateTicketStatus,
     updateTicket,
+    updateVisitRequired,
     fetchMessages,
   };
 }

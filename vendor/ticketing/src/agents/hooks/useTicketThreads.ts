@@ -271,6 +271,8 @@ export function useTicketThreads(customStaffId?: string) {
           params.assignee_id = currentStaffId;
         } else if (activeFilter === 'urgent') {
           params.priority = 'urgent';
+        } else if (activeFilter === 'visit_required') {
+          params.visit_required = 'true';
         } else if (activeFilter === 'resolved') {
           params.status = 'resolved';
         }
@@ -300,7 +302,9 @@ export function useTicketThreads(customStaffId?: string) {
           } else {
             const sorted = sortThreadsByRecent(normalized);
             setThreads(sorted);
-            saveCachedConversations(sorted as any, DB_NAME).catch(() => { });
+            if (activeFilter === 'all' && !search.trim()) {
+              saveCachedConversations(sorted as any, DB_NAME).catch(() => { });
+            }
           }
         }
       } catch (err) {
