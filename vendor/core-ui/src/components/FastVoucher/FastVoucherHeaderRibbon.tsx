@@ -3,6 +3,9 @@ import { ArrowLeft, Calendar, Clock, RotateCcw, Hash } from 'lucide-react';
 import { VoucherPartyConfig, VoucherPartyOption } from './FastVoucherEntryLayout.types';
 import { FastVoucherHeaderPartySelect } from './FastVoucherHeaderPartySelect';
 
+import type { DocumentSeries } from '../../services/documentSeriesService';
+import { SeriesSelectorPill } from '../DocumentSeries';
+
 interface FastVoucherHeaderRibbonProps {
   documentTitle: string;
   hideDocumentTitle?: boolean;
@@ -11,6 +14,10 @@ interface FastVoucherHeaderRibbonProps {
   onVoucherNumberChange?: (val: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  seriesList?: DocumentSeries[];
+  selectedSeriesCode?: string;
+  onSeriesChange?: (series: DocumentSeries) => void;
+  onOpenSeriesPicker?: () => void;
   onCancel?: () => void;
   partyLayout?: 'side-by-side' | 'header';
   partyConfig: VoucherPartyConfig;
@@ -56,6 +63,10 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   onVoucherNumberChange,
   voucherNumberLabel,
   voucherNumberPlaceholder,
+  seriesList,
+  selectedSeriesCode,
+  onSeriesChange,
+  onOpenSeriesPicker,
   onCancel,
   partyLayout = 'side-by-side',
   partyConfig,
@@ -101,9 +112,8 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
         borderBottom: '1px solid #e2e8f0',
         boxShadow: '0 1px 3px rgba(0, 0, 0, 0.04)',
         zIndex: 30,
-        gap: '0.75rem',
-        flexWrap: 'nowrap',
-        overflowX: 'auto',
+        gap: '0.5rem 0.75rem',
+        flexWrap: 'wrap',
       }}
     >
       {/* Left: Navigation, Title/Status & Direct Voucher Details */}
@@ -153,6 +163,17 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           <span style={{ fontWeight: 800, fontSize: '0.9rem', color: '#0f172a', whiteSpace: 'nowrap', flexShrink: 0 }}>
             {documentTitle}
           </span>
+        )}
+
+        {/* Optional Document Series Pill */}
+        {seriesList && seriesList.length > 0 && onSeriesChange && (
+          <SeriesSelectorPill
+            compact
+            seriesList={seriesList}
+            selectedSeriesCode={selectedSeriesCode}
+            onSelectSeries={onSeriesChange}
+            onOpenPicker={onOpenSeriesPicker}
+          />
         )}
 
         {/* Vendor Invoice / Bill Number Input (if onVoucherNumberChange is provided) */}
@@ -298,7 +319,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
       </div>
 
       {/* Right: Discard, Bill Parking, More Info, and Custom Actions */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap', marginLeft: 'auto' }}>
         {/* Discard Voucher Entry Button */}
         {onDiscard && (
           <button

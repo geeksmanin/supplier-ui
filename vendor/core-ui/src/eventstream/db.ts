@@ -120,15 +120,27 @@ export function openEventStreamDB(): Promise<IDBDatabase> {
 
     req.onsuccess = () => {
       dbInstance = req.result;
-      dbInstance.onversionchange = () => {
-        dbInstance?.close();
+      const clearCachedInstance = () => {
         dbInstance = null;
         dbPromise = null;
       };
+      dbInstance.onversionchange = () => {
+        const closingDb = dbInstance;
+        clearCachedInstance();
+        closingDb?.close();
+      };
+      dbInstance.onclose = clearCachedInstance;
+      dbInstance.onabort = clearCachedInstance;
       resolve(dbInstance);
     };
 
+    req.onblocked = () => {
+      dbInstance = null;
+      dbPromise = null;
+    };
+
     req.onerror = () => {
+      dbInstance = null;
       dbPromise = null;
       reject(req.error);
     };
@@ -137,15 +149,58 @@ export function openEventStreamDB(): Promise<IDBDatabase> {
   return dbPromise;
 }
 
+export function resetEventStreamDBCache(): void {
+  dbInstance = null;
+  dbPromise = null;
+}
+
+function isIDBConnectionClosingError(err: unknown): boolean {
+  if (!err) return false;
+  const name = (err as any)?.name || '';
+  const msg = String((err as any)?.message || err || '');
+  return (
+    name === 'InvalidStateError' ||
+    /database connection is closing|connection is closing|database is closed/i.test(msg)
+  );
+}
+
+async function withEventStreamTx<T>(
+  storeNames: string | string[],
+  mode: IDBTransactionMode,
+  executor: (tx: IDBTransaction, resolve: (value: T) => void, reject: (reason?: any) => void) => void
+): Promise<T> {
+  const attempt = async (): Promise<T> => {
+    const db = await openEventStreamDB();
+    return new Promise<T>((resolve, reject) => {
+      let tx: IDBTransaction;
+      try {
+        tx = db.transaction(storeNames, mode);
+      } catch (err) {
+        reject(err);
+        return;
+      }
+      executor(tx, resolve, reject);
+    });
+  };
+
+  try {
+    return await attempt();
+  } catch (err) {
+    if (!isIDBConnectionClosingError(err)) {
+      throw err;
+    }
+    resetEventStreamDBCache();
+    return attempt();
+  }
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Stream Events Operations
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function saveStreamEvents(events: StreamEventRecord[]): Promise<void> {
   if (!events || events.length === 0) return;
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.STREAM_EVENTS, 'readwrite');
+  return withEventStreamTx<void>(STORES.STREAM_EVENTS, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.STREAM_EVENTS);
 
     for (const evt of events) {
@@ -165,9 +220,7 @@ export async function getStreamEvents(options: {
   type?: string;
   is_read?: boolean;
 }): Promise<StreamEventRecord[]> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.STREAM_EVENTS, 'readonly');
+  return withEventStreamTx<StreamEventRecord[]>(STORES.STREAM_EVENTS, 'readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.STREAM_EVENTS);
     const req = store.openCursor(null, 'prev'); // newest first
     const results: StreamEventRecord[] = [];
@@ -219,9 +272,7 @@ export async function getStreamEvents(options: {
 
 export async function markStreamEventsRead(ids: string[]): Promise<void> {
   if (!ids || ids.length === 0) return;
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORES.STREAM_EVENTS, STORES.READ_STATES], 'readwrite');
+  return withEventStreamTx<void>([STORES.STREAM_EVENTS, STORES.READ_STATES], 'readwrite', (tx, resolve, reject) => {
     const streamStore = tx.objectStore(STORES.STREAM_EVENTS);
     const readStore = tx.objectStore(STORES.READ_STATES);
     const now = new Date().toISOString();
@@ -251,9 +302,7 @@ export async function markStreamEventsRead(ids: string[]): Promise<void> {
 }
 
 export async function markAllStreamEventsRead(tenant_code?: string, user_id?: string): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction([STORES.STREAM_EVENTS, STORES.READ_STATES], 'readwrite');
+  return withEventStreamTx<void>([STORES.STREAM_EVENTS, STORES.READ_STATES], 'readwrite', (tx, resolve, reject) => {
     const streamStore = tx.objectStore(STORES.STREAM_EVENTS);
     const readStore = tx.objectStore(STORES.READ_STATES);
     const req = streamStore.openCursor();
@@ -293,9 +342,7 @@ export async function markAllStreamEventsRead(tenant_code?: string, user_id?: st
  * Cleanly wipe stream events for a fresh rebuild
  */
 export async function clearStreamEvents(tenant_code?: string, user_id?: string): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.STREAM_EVENTS, 'readwrite');
+  return withEventStreamTx<void>(STORES.STREAM_EVENTS, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.STREAM_EVENTS);
 
     if (!tenant_code && !user_id) {
@@ -331,9 +378,7 @@ export async function clearStreamEvents(tenant_code?: string, user_id?: string):
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function saveChatMessage(msg: ChatMessageRecord): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CHAT_MESSAGES, 'readwrite');
+  return withEventStreamTx<void>(STORES.CHAT_MESSAGES, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CHAT_MESSAGES);
     store.put(msg);
     tx.oncomplete = () => resolve();
@@ -343,9 +388,7 @@ export async function saveChatMessage(msg: ChatMessageRecord): Promise<void> {
 
 export async function saveChatMessages(msgs: ChatMessageRecord[]): Promise<void> {
   if (!msgs || msgs.length === 0) return;
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CHAT_MESSAGES, 'readwrite');
+  return withEventStreamTx<void>(STORES.CHAT_MESSAGES, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CHAT_MESSAGES);
     for (const m of msgs) {
       store.put(m);
@@ -359,9 +402,7 @@ export async function getChatMessagesByConversation(
   conversation_id: string,
   limit: number = 200
 ): Promise<ChatMessageRecord[]> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CHAT_MESSAGES, 'readonly');
+  return withEventStreamTx<ChatMessageRecord[]>(STORES.CHAT_MESSAGES, 'readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CHAT_MESSAGES);
     const index = store.index('conversation_id');
     const req = index.openCursor(IDBKeyRange.only(conversation_id), 'prev');
@@ -390,9 +431,7 @@ export async function updateChatMessageStatus(
   status: MessageDeliveryStatus,
   newId?: string
 ): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CHAT_MESSAGES, 'readwrite');
+  return withEventStreamTx<void>(STORES.CHAT_MESSAGES, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CHAT_MESSAGES);
     const getReq = store.get(id);
 
@@ -416,9 +455,7 @@ export async function updateChatMessageStatus(
 }
 
 export async function deleteChatMessage(id: string): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CHAT_MESSAGES, 'readwrite');
+  return withEventStreamTx<void>(STORES.CHAT_MESSAGES, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CHAT_MESSAGES);
     store.delete(id);
     tx.oncomplete = () => resolve();
@@ -432,9 +469,7 @@ export async function deleteChatMessage(id: string): Promise<void> {
 
 export async function saveCachedConversations(conversations: any[]): Promise<void> {
   if (!conversations || conversations.length === 0) return;
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CONVERSATIONS, 'readwrite');
+  return withEventStreamTx<void>(STORES.CONVERSATIONS, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CONVERSATIONS);
     for (const c of conversations) {
       if (c && c.id) {
@@ -448,9 +483,7 @@ export async function saveCachedConversations(conversations: any[]): Promise<voi
 
 export async function upsertCachedConversation(conversation: any): Promise<void> {
   if (!conversation || !conversation.id) return;
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CONVERSATIONS, 'readwrite');
+  return withEventStreamTx<void>(STORES.CONVERSATIONS, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CONVERSATIONS);
     store.put(conversation);
     tx.oncomplete = () => resolve();
@@ -459,9 +492,7 @@ export async function upsertCachedConversation(conversation: any): Promise<void>
 }
 
 export async function getCachedConversations(): Promise<any[]> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.CONVERSATIONS, 'readonly');
+  return withEventStreamTx<any[]>(STORES.CONVERSATIONS, 'readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.CONVERSATIONS);
     const req = store.getAll();
     req.onsuccess = () => resolve((req.result as any[]) || []);
@@ -474,9 +505,7 @@ export async function getCachedConversations(): Promise<any[]> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function addOutboxItem(item: OutboxItem): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.OUTBOX, 'readwrite');
+  return withEventStreamTx<void>(STORES.OUTBOX, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.OUTBOX);
     store.put(item);
     tx.oncomplete = () => resolve();
@@ -485,9 +514,7 @@ export async function addOutboxItem(item: OutboxItem): Promise<void> {
 }
 
 export async function getPendingOutboxItems(): Promise<OutboxItem[]> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.OUTBOX, 'readonly');
+  return withEventStreamTx<OutboxItem[]>(STORES.OUTBOX, 'readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.OUTBOX);
     const req = store.openCursor();
     const results: OutboxItem[] = [];
@@ -510,9 +537,7 @@ export async function getPendingOutboxItems(): Promise<OutboxItem[]> {
 }
 
 export async function updateOutboxItem(item: OutboxItem): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.OUTBOX, 'readwrite');
+  return withEventStreamTx<void>(STORES.OUTBOX, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.OUTBOX);
     store.put(item);
     tx.oncomplete = () => resolve();
@@ -521,9 +546,7 @@ export async function updateOutboxItem(item: OutboxItem): Promise<void> {
 }
 
 export async function removeOutboxItem(id: string): Promise<void> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.OUTBOX, 'readwrite');
+  return withEventStreamTx<void>(STORES.OUTBOX, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.OUTBOX);
     store.delete(id);
     tx.oncomplete = () => resolve();
@@ -536,9 +559,7 @@ export async function removeOutboxItem(id: string): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function getUnsyncedReadStates(): Promise<ReadStateRecord[]> {
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.READ_STATES, 'readonly');
+  return withEventStreamTx<ReadStateRecord[]>(STORES.READ_STATES, 'readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.READ_STATES);
     const req = store.openCursor();
     const results: ReadStateRecord[] = [];
@@ -562,9 +583,7 @@ export async function getUnsyncedReadStates(): Promise<ReadStateRecord[]> {
 
 export async function markReadStatesSynced(ids: string[]): Promise<void> {
   if (!ids || ids.length === 0) return;
-  const db = await openEventStreamDB();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.READ_STATES, 'readwrite');
+  return withEventStreamTx<void>(STORES.READ_STATES, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.READ_STATES);
 
     for (const id of ids) {
@@ -588,10 +607,8 @@ export async function markReadStatesSynced(ids: string[]): Promise<void> {
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function getWatermark(tenant_code: string, user_id: string): Promise<number> {
-  const db = await openEventStreamDB();
   const key = `watermark_${tenant_code || 'default'}_${user_id || 'default'}`;
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.META, 'readonly');
+  return withEventStreamTx<number>(STORES.META, 'readonly', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.META);
     const req = store.get(key);
 
@@ -614,10 +631,8 @@ export async function saveWatermark(
   last_seq: number,
   bootstrapped_at?: string
 ): Promise<void> {
-  const db = await openEventStreamDB();
   const key = `watermark_${tenant_code || 'default'}_${user_id || 'default'}`;
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.META, 'readwrite');
+  return withEventStreamTx<void>(STORES.META, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.META);
     const getReq = store.get(key);
 
@@ -637,10 +652,8 @@ export async function saveWatermark(
 }
 
 export async function resetWatermark(tenant_code: string, user_id: string): Promise<void> {
-  const db = await openEventStreamDB();
   const key = `watermark_${tenant_code || 'default'}_${user_id || 'default'}`;
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORES.META, 'readwrite');
+  return withEventStreamTx<void>(STORES.META, 'readwrite', (tx, resolve, reject) => {
     const store = tx.objectStore(STORES.META);
     store.delete(key);
     tx.oncomplete = () => resolve();

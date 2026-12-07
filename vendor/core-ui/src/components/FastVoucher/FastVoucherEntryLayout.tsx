@@ -24,6 +24,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     onVoucherNumberChange,
     voucherNumberLabel,
     voucherNumberPlaceholder,
+    seriesList,
+    selectedSeriesCode,
+    onSeriesChange,
+    onOpenSeriesPicker,
     voucherDate,
     onVoucherDateChange,
     dueDate,
@@ -110,6 +114,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     setSelectedResultIndex,
     liveStockMap,
     renderVariantMatrixModal,
+    openCreateVariant,
+    renderCreateVariantModal,
     handleSelectProduct,
     handleCommitStepperItem,
     memoizedStepperBatches,
@@ -167,6 +173,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         onVoucherNumberChange={onVoucherNumberChange}
         voucherNumberLabel={voucherNumberLabel}
         voucherNumberPlaceholder={voucherNumberPlaceholder}
+        seriesList={seriesList}
+        selectedSeriesCode={selectedSeriesCode}
+        onSeriesChange={onSeriesChange}
+        onOpenSeriesPicker={onOpenSeriesPicker}
         onCancel={onCancel ? handleRequestCancel : undefined}
         partyLayout={partyLayout}
         partyConfig={partyConfig}
@@ -230,6 +240,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             partySearchQuery={partySearchQuery}
             setPartySearchQuery={setPartySearchQuery}
             partyLoading={partyLoading}
+            onOpenCreateVariant={openCreateVariant}
             partyOptions={partyOptions}
             searchInputRef={searchInputRef}
             searchContainerRef={searchContainerRef}
@@ -348,6 +359,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
 
       {/* Product Variant Matrix Modal */}
       {renderVariantMatrixModal()}
+
+      {/* Quick Create Variant Modal */}
+      {renderCreateVariantModal()}
 
       {/* Unsaved Changes Confirmation Modal */}
       <ConfirmModal {...unsavedGuard.confirmModalProps} />

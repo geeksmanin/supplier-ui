@@ -1,6 +1,8 @@
 import React, { useRef, useEffect } from 'react';
 import { X, Plus, PackagePlus } from 'lucide-react';
 import { VoucherCatalogConfig } from './FastVoucherEntryLayout.types';
+import { FastVoucherSearchResultThumb } from './FastVoucherSearchResultThumb';
+import { FastVoucherProductBadge } from './FastVoucherProductBadge';
 
 interface FastVoucherCatalogSearchDropdownProps {
   searchResults: any[];
@@ -12,6 +14,7 @@ interface FastVoucherCatalogSearchDropdownProps {
   onClose?: () => void;
   searchQuery?: string;
   onNavigateToCreateProduct?: (query?: string) => void;
+  onOpenCreateVariant?: (product: any) => void;
 }
 
 export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearchDropdownProps> = ({
@@ -24,6 +27,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
   onClose,
   searchQuery,
   onNavigateToCreateProduct,
+  onOpenCreateVariant,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -253,8 +257,9 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
         const isProduct = res._itemType === 'product';
         const pName = isProduct ? res.name : (res.product?.name || res.product_name || res.name || 'Product');
         const sku = res.sku_code || res.sku || '';
-        const price =
-          res.sale_price ?? res.salePrice ?? res.price ?? res.selling_price ?? res.unit_cost ?? res.mrp ?? 0;
+        const price = Number(
+          res.sale_price || res.salePrice || res.price || res.selling_price || res.unit_cost || res.mrp || 0
+        );
         const isSelected = idx === selectedResultIndex;
         const variantCount = Array.isArray(res.variants) ? res.variants.length : 0;
 
@@ -299,10 +304,12 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
                   fontSize: '0.72rem',
                   fontWeight: 800,
                   transition: 'all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
+                  flexShrink: 0,
                 }}
               >
                 {idx + 1}
               </div>
+              <FastVoucherSearchResultThumb item={res} alt={pName} />
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <span
@@ -315,19 +322,13 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
                     {pName}
                   </span>
                   {isProduct ? (
-                    <span
-                      style={{
-                        fontSize: '0.65rem',
-                        fontWeight: 800,
-                        padding: '2px 6px',
-                        borderRadius: '9999px',
-                        backgroundColor: '#e0e7ff',
-                        color: '#4338ca',
-                        border: '1px solid #c7d2fe',
-                      }}
-                    >
-                      🏷️ Main Product {variantCount > 0 ? `(${variantCount} variants)` : ''}
-                    </span>
+                    <FastVoucherProductBadge
+                      res={res}
+                      idx={idx}
+                      variantCount={variantCount}
+                      catalogConfig={catalogConfig}
+                      onOpenCreateVariant={onOpenCreateVariant}
+                    />
                   ) : (
                     <span
                       style={{

@@ -12,6 +12,7 @@ import {
   apiClient,
   broadcastEvent,
   getAppConfig,
+  registerNotificationConsumer,
   subscribeBroadcast,
   useNotificationConsumer,
   useRefreshOnVisible,
@@ -286,8 +287,8 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
       refreshPortalSettings(latestTenant);
     };
 
-    const handleNotificationReceived = (evt: any) => {
-      const update = extractPortalUpdateFromPayload(evt?.detail);
+    const handleNotificationReceived = (notif: any) => {
+      const update = extractPortalUpdateFromPayload(notif);
       if (!update) return;
       const currentTc = getActiveTenantCode(propTenantCode);
       if (update.tenant_code && update.tenant_code !== currentTc) return;
@@ -322,7 +323,7 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
     };
 
     window.addEventListener('app_login_event', handleAuthOrTenantChange);
-    window.addEventListener('notification_received', handleNotificationReceived);
+    const unsubscribeNotification = registerNotificationConsumer('*', handleNotificationReceived);
     window.addEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomConfigUpdated);
     window.addEventListener('storage', handleStorage);
 
@@ -337,7 +338,7 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
 
     return () => {
       window.removeEventListener('app_login_event', handleAuthOrTenantChange);
-      window.removeEventListener('notification_received', handleNotificationReceived);
+      unsubscribeNotification();
       window.removeEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomConfigUpdated);
       window.removeEventListener('storage', handleStorage);
       unsubscribeBroadcast();
@@ -406,8 +407,8 @@ const useStandalonePortalStore = (portalCode: string) => {
         setLastSyncedAt(new Date().toISOString());
       }
     };
-    const handleNotif = (evt: any) => {
-      const update = extractPortalUpdateFromPayload(evt?.detail);
+    const handleNotif = (notif: any) => {
+      const update = extractPortalUpdateFromPayload(notif);
       if (update && update.portal_code === code) {
         const currentTc = getActiveTenantCode();
         setPortals((prev) => {
@@ -419,10 +420,10 @@ const useStandalonePortalStore = (portalCode: string) => {
       }
     };
     window.addEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomUpdated);
-    window.addEventListener('notification_received', handleNotif);
+    const unsubscribeNotification = registerNotificationConsumer('*', handleNotif);
     return () => {
       window.removeEventListener(PORTAL_CONFIG_UPDATED_EVENT, handleCustomUpdated);
-      window.removeEventListener('notification_received', handleNotif);
+      unsubscribeNotification();
     };
   }, [portalCode]);
 
@@ -486,6 +487,17 @@ export function useCustomerPortalSettings() {
         ? Boolean(settings.allow_self_registration)
         : true,
     defaultAgentTab: String(settings.default_agent_tab || 'chat'),
+    defaultTicketReferenceType: (settings.default_ticket_reference_type as
+      | 'order'
+      | 'invoice'
+      | 'enquiry'
+      | 'general'
+      | 'subscription'
+      | '') || 'subscription',
+    enableTicketChat:
+      settings.enable_ticket_chat !== undefined
+        ? Boolean(settings.enable_ticket_chat)
+        : false,
     appName: base.portal?.app_name || base.portal?.display_name || 'Customer Portal',
     logoUrl: base.portal?.logo_url || '',
     faviconUrl: base.portal?.favicon_url || '/favicon.png',

@@ -72,6 +72,12 @@ export interface VoucherCatalogConfig {
     onClose: () => void;
     onAddVariants: (items: VoucherLineItem[]) => void;
   }) => React.ReactNode;
+  renderCreateVariant?: (props: {
+    isOpen: boolean;
+    product: any;
+    onClose: () => void;
+    onVariantCreated: (variant: any) => void;
+  }) => React.ReactNode;
   onSelectProductWithVariants?: (product: any) => void;
   resolveTaxRate?: (product: any) => Promise<number | null | undefined> | number | null | undefined;
   allowProductCreation?: boolean;
@@ -147,6 +153,10 @@ export interface FastVoucherEntryLayoutProps {
   onVoucherNumberChange?: (number: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  seriesList?: any[];
+  selectedSeriesCode?: string;
+  onSeriesChange?: (series: any) => void;
+  onOpenSeriesPicker?: () => void;
   voucherDate: string;
   onVoucherDateChange?: (date: string) => void;
   dueDate?: string;
@@ -236,6 +246,12 @@ export interface FastVoucherEntryLayoutProps {
     product: any;
     onClose: () => void;
     onAddVariants: (items: VoucherLineItem[]) => void;
+  }) => React.ReactNode;
+  renderCreateVariant?: (props: {
+    isOpen: boolean;
+    product: any;
+    onClose: () => void;
+    onVariantCreated: (variant: any) => void;
   }) => React.ReactNode;
   onSelectProductWithVariants?: (product: any) => void;
 
