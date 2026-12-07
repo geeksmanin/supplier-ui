@@ -206,6 +206,7 @@ export interface FastVoucherEntryLayoutProps {
   saveButtonLabel?: string;
   onAddItems?: (items: VoucherLineItem[]) => void;
   headerExtraActions?: React.ReactNode;
+  renderSalesPersonSelect?: () => React.ReactNode;
 
   // Bill Parking (F6 / F7)
   enableBillParking?: boolean;

@@ -44,6 +44,7 @@ interface FastVoucherHeaderRibbonProps {
   setIsParkedModalOpen: (open: boolean) => void;
   activeParkedCount: number;
   headerExtraActions?: React.ReactNode;
+  renderSalesPersonSelect?: () => React.ReactNode;
   onDiscard?: () => void;
 }
 
@@ -86,6 +87,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   setIsParkedModalOpen,
   activeParkedCount,
   headerExtraActions,
+  renderSalesPersonSelect,
   onDiscard,
 }) => {
   return (
@@ -410,6 +412,13 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
               <span>Held ({activeParkedCount})</span>
               <span style={{ fontSize: '0.65rem', color: activeParkedCount > 0 ? '#b45309' : '#94a3b8' }}>[F7]</span>
             </button>
+          </div>
+        )}
+
+        {/* Salesperson Selector Slot */}
+        {renderSalesPersonSelect && (
+          <div style={{ display: 'inline-flex', alignItems: 'center', minWidth: '170px' }}>
+            {renderSalesPersonSelect()}
           </div>
         )}
 

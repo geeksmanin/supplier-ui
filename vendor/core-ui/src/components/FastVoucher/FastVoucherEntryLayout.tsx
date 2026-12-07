@@ -200,6 +200,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         setIsParkedModalOpen={setIsParkedModalOpen}
         activeParkedCount={activeParkedCount}
         headerExtraActions={headerExtraActions}
+        renderSalesPersonSelect={props.renderSalesPersonSelect}
         onDiscard={handleDiscard}
       />
 
