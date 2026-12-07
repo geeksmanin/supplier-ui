@@ -601,11 +601,17 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       closeOpCard();
 
       try {
+        const isOrderOrEnquiry =
+          input.reference_type === 'order' ||
+          input.category === 'ORDER_ISSUE' ||
+          input.category === 'PRODUCT_ENQUIRY';
+
         const payload = {
           title: input.subject,
           subject: input.subject,
           description: input.description,
           category: input.category,
+          ...(isOrderOrEnquiry ? {} : { ticket_type: 'support_ticket' }),
           priority: input.urgency === 'URGENT' ? 'urgent' : 'medium',
           visit_required: Boolean(input.visit_required),
           reference_type: input.reference_type,

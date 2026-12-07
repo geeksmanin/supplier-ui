@@ -268,7 +268,6 @@ export function useTicketThreads(customStaffId?: string) {
 
         if (activeFilter === 'visit_required') {
           const ticketPage = await fetchTicketsPage(targetPage, PAGE_LIMIT, {
-            ticket_type: 'support_chat',
             visit_required: true,
           });
           dataList = ticketPage.items;
