@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { apiClient, useToast, DataTable, Column, useRefreshOnVisible, useMediaQuery, downloadFile } from '@geeksman/core-ui';
+import { useToast, DataTable, Column, useRefreshOnVisible, useMediaQuery, downloadFile } from '@geeksman/core-ui';
+import { useImportService } from '../../hooks/useImportService';
 
 interface ImportJob {
   id: string;
@@ -25,6 +26,7 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
   hideHeader = false,
 }) => {
   const { showToast } = useToast();
+  const { fetchImportHistory } = useImportService();
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const [jobs, setJobs] = useState<ImportJob[]>([]);
   const [loading, setLoading] = useState(false);
@@ -40,9 +42,8 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
     setLoading(true);
     setError('');
     try {
-      const res = await apiClient.get('/import/history');
-      if (res.data && res.data.data) {
-        const allJobs = res.data.data as ImportJob[];
+      const allJobs = (await fetchImportHistory()) as ImportJob[];
+      if (Array.isArray(allJobs)) {
         const filtered = allJobs.filter(job => {
           const matchEntity = entityType ? job.entity_type?.toLowerCase() === entityType.toLowerCase() : true;
           const matchQuery = searchQuery ? (
