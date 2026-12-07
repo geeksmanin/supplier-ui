@@ -27,6 +27,7 @@ export interface TicketDetailDrawerProps {
   businessInfo?: TicketBusinessInfo;
   onStatusChange?: (newStatus: string) => Promise<boolean | void> | void;
   onPriorityChange?: (newPriority: string) => Promise<boolean | void> | void;
+  onVisitRequiredChange?: (visitRequired: boolean) => Promise<boolean | void> | void;
   onLevelChange?: (newLevel: string) => Promise<boolean | void> | void;
   onTransferClick?: () => void;
   onPostInternalNote?: (note: string) => Promise<boolean | void> | void;
@@ -42,8 +43,10 @@ export interface TicketDetailDrawerViewState {
   activeLevel: string;
   currentStatus: string;
   currentPriority: string;
+  currentVisitRequired: boolean;
   handleStatusClick: (status: string) => void;
   handlePriorityClick: (priority: string) => void;
+  handleVisitRequiredToggle: (visitRequired: boolean) => void;
   handleLevelClick: (level: string) => void;
   handleNoteSubmit: (e: React.FormEvent) => void;
   createdDateStr: string;

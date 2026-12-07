@@ -17,6 +17,7 @@ export interface TicketThreadItem {
   description?: string;
   status: 'open' | 'in_progress' | 'resolved' | 'closed' | string;
   priority: 'low' | 'medium' | 'normal' | 'high' | 'urgent' | string;
+  visit_required?: boolean;
   channel?: string;
   assignee_id?: string;
   assigned_staff_id?: string;
@@ -47,7 +48,7 @@ export interface TicketThreadItem {
   [key: string]: any;
 }
 
-export type TicketScopeFilter = 'all' | 'open' | 'unassigned' | 'assigned_to_me' | 'urgent' | 'resolved';
+export type TicketScopeFilter = 'all' | 'open' | 'unassigned' | 'assigned_to_me' | 'urgent' | 'visit_required' | 'resolved';
 
 const DB_NAME = 'samwad_ticket_threads';
 
@@ -105,6 +106,7 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
     description: (typeof raw.description === 'object' ? raw.description?.String : raw.description) || '',
     status: (raw.status || 'open').toLowerCase(),
     priority: (raw.priority || 'normal').toLowerCase(),
+    visit_required: Boolean(raw.visit_required ?? raw.metadata?.visit_required),
     channel: raw.channel || 'in_app',
     assignee_id: raw.assignee_id || assignedStaff,
     assigned_staff_id: assignedStaff,
@@ -374,6 +376,7 @@ export function useTicketThreads(customStaffId?: string) {
 
       const newStatus = notif.status || meta?.status || notif.new_status || meta?.new_status;
       const newPriority = notif.priority || meta?.priority;
+      const newVisitRequired = notif.visit_required ?? meta?.visit_required;
       const newAssigneeId = notif.assignee_id || meta?.assignee_id || notif.staff_id;
       const newSnippet = notif.snippet || notif.message || notif.body || meta?.snippet;
 
@@ -388,6 +391,7 @@ export function useTicketThreads(customStaffId?: string) {
         const patch: Partial<TicketThreadItem> = {};
         if (newStatus) patch.status = newStatus.toLowerCase();
         if (newPriority) patch.priority = newPriority.toLowerCase();
+        if (typeof newVisitRequired === 'boolean') patch.visit_required = newVisitRequired;
         if (newAssigneeId) patch.assignee_id = newAssigneeId;
         if (newSnippet) {
           patch.last_message_snippet = newSnippet;
@@ -426,15 +430,30 @@ export function useTicketThreads(customStaffId?: string) {
       }
     };
 
+    const handleVisitUpdated = (e: any) => {
+      const ticketId = e?.detail?.ticketId;
+      const visitRequiredVal = e?.detail?.visit_required;
+      if (!ticketId || typeof visitRequiredVal !== 'boolean') return;
+
+      const existing = threads.find(
+        (t) => t.ticket_number === ticketId || t.entity_id === ticketId || t.id === ticketId || t.id.includes(ticketId)
+      );
+      if (existing) {
+        patchThreadInPlace(existing.id, { visit_required: visitRequiredVal });
+      }
+    };
+
     const unsubConsumer = registerNotificationConsumer('*', (event: any) => {
       handleNotification({ detail: event });
     });
 
     window.addEventListener('chat_refresh_trigger', handleChatRefresh);
+    window.addEventListener('ticket_visit_required_updated', handleVisitUpdated);
 
     return () => {
       unsubConsumer();
       window.removeEventListener('chat_refresh_trigger', handleChatRefresh);
+      window.removeEventListener('ticket_visit_required_updated', handleVisitUpdated);
     };
   }, [threads, patchThreadInPlace]);
 
@@ -445,6 +464,7 @@ export function useTicketThreads(customStaffId?: string) {
       if (activeFilter === 'unassigned' && (Boolean(t.assigned_staff_id) || Boolean(t.assignee_id) || t.status === 'resolved' || t.status === 'closed')) return false;
       if (activeFilter === 'assigned_to_me' && t.assignee_id !== currentStaffId && t.assigned_staff_id !== currentStaffId) return false;
       if (activeFilter === 'urgent' && t.priority !== 'urgent') return false;
+      if (activeFilter === 'visit_required' && !t.visit_required) return false;
       if (activeFilter === 'resolved' && t.status !== 'resolved' && t.status !== 'closed') return false;
 
       if (search.trim()) {

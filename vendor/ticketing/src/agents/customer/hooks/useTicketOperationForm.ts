@@ -54,6 +54,7 @@ export function useTicketOperationForm({
   const [subject, setSubject] = useState<string>(prefill?.subject || '');
   const [description, setDescription] = useState<string>(prefill?.description || '');
   const [urgency, setUrgency] = useState<CustomerTicketPriority>(prefill?.urgency || 'NORMAL');
+  const [visitRequired, setVisitRequired] = useState<boolean>(Boolean(prefill?.visit_required));
   const [photos, setPhotos] = useState<string[]>(prefill?.photos || []);
   const [callbackContact, setCallbackContact] = useState<string>(prefill?.callback_contact || '');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -101,11 +102,11 @@ export function useTicketOperationForm({
       setQueryTypeId(newId);
       setSubqueryTypeId('');
       const qt = queryTypes.find((q) => q.id === newId);
-      if (qt && (!subject || subject.startsWith('Inquiry'))) {
-        setSubject(`${qt.name} Inquiry`);
+      if (qt) {
+        setSubject((prev) => (!prev || prev.startsWith('Inquiry') ? `${qt.name} Inquiry` : prev));
       }
     },
-    [queryTypes, subject]
+    [queryTypes]
   );
 
   const handleSubqueryTypeChange = useCallback(
@@ -113,11 +114,13 @@ export function useTicketOperationForm({
       setSubqueryTypeId(newSubId);
       const sq = selectedQueryType?.subqueries?.find((s) => s.id === newSubId);
       if (sq) {
-        if (sq.title_template && (!subject || subject.startsWith('Inquiry'))) {
-          setSubject(sq.title_template);
+        if (sq.title_template) {
+          const tpl = sq.title_template;
+          setSubject((prev) => (!prev || prev.startsWith('Inquiry') ? tpl : prev));
         }
-        if (sq.description_template && !description) {
-          setDescription(sq.description_template);
+        if (sq.description_template) {
+          const descTpl = sq.description_template;
+          setDescription((prev) => (!prev ? descTpl : prev));
         }
         if (sq.default_priority) {
           const p = sq.default_priority.toUpperCase();
@@ -127,34 +130,32 @@ export function useTicketOperationForm({
         }
       }
     },
-    [selectedQueryType, subject, description]
+    [selectedQueryType]
   );
 
   // Auto-sync reference type when category changes
   const handleCategoryChange = useCallback((newCat: CustomerTicketCategory) => {
     setCategory(newCat);
+    const shouldAutofill = (prev: string) =>
+      !prev || prev.startsWith('Inquiry') || prev.startsWith('Issue');
     if (newCat === 'ORDER_ISSUE') {
       setReferenceType('order');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Issue with Order');
-      }
+      setSubject((prev) => (shouldAutofill(prev) ? 'Issue with Order' : prev));
     } else if (newCat === 'SUBSCRIPTION') {
       setReferenceType('subscription');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Subscription & License Key Inquiry');
-      }
+      setSubject((prev) =>
+        shouldAutofill(prev) ? 'Subscription & License Key Inquiry' : prev
+      );
     } else if (newCat === 'PRODUCT_ENQUIRY') {
       setReferenceType('product');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Product Specification & Availability');
-      }
+      setSubject((prev) =>
+        shouldAutofill(prev) ? 'Product Specification & Availability' : prev
+      );
     } else {
       setReferenceType('none');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Technical Support Request');
-      }
+      setSubject((prev) => (shouldAutofill(prev) ? 'Technical Support Request' : prev));
     }
-  }, [subject]);
+  }, []);
 
   // Handle affected item toggle (for orders)
   const handleToggleAffectedItem = useCallback((item: AffectedItem) => {
@@ -178,6 +179,7 @@ export function useTicketOperationForm({
       if (prefill.subject) setSubject(prefill.subject);
       if (prefill.description) setDescription(prefill.description);
       if (prefill.urgency) setUrgency(prefill.urgency);
+      if (typeof prefill.visit_required === 'boolean') setVisitRequired(prefill.visit_required);
       if (prefill.photos) setPhotos(prefill.photos);
       if (prefill.callback_contact) setCallbackContact(prefill.callback_contact);
       if (prefill.caller_name) setCallerName(prefill.caller_name);
@@ -199,6 +201,7 @@ export function useTicketOperationForm({
     subject,
     description,
     urgency,
+    visitRequired,
     photos,
     callbackContact,
     callerName,
@@ -209,7 +212,13 @@ export function useTicketOperationForm({
     subqueryTypeId,
   };
 
-  const { handleClearDraft } = useFormDraft({
+  const {
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
+    handleClearDraft,
+  } = useFormDraft({
     formKey: 'customer-support-ticket-draft',
     formData: draftPayload,
     isEdit: false,
@@ -221,6 +230,7 @@ export function useTicketOperationForm({
       if (draft.referenceId) setReferenceId(draft.referenceId);
       if (draft.referenceName) setReferenceName(draft.referenceName);
       if (draft.urgency) setUrgency(draft.urgency);
+      if (typeof draft.visitRequired === 'boolean') setVisitRequired(draft.visitRequired);
       if (draft.photos) setPhotos(draft.photos);
       if (draft.callbackContact) setCallbackContact(draft.callbackContact);
       if (draft.callerName) setCallerName(draft.callerName);
@@ -277,6 +287,7 @@ export function useTicketOperationForm({
         subject: subject.trim(),
         description: description.trim(),
         urgency,
+        visit_required: visitRequired,
         photos: photos.length > 0 ? photos : undefined,
         callback_contact: callbackContact.trim() || callerPhone.trim() || undefined,
         caller_name: callerName.trim() || undefined,
@@ -306,6 +317,7 @@ export function useTicketOperationForm({
     referenceName,
     affectedItems,
     urgency,
+    visitRequired,
     photos,
     callbackContact,
     callerName,
@@ -337,6 +349,8 @@ export function useTicketOperationForm({
     setDescription,
     urgency,
     setUrgency,
+    visitRequired,
+    setVisitRequired,
     photos,
     handlePhotoUpload,
     handleRemovePhoto,
@@ -356,6 +370,10 @@ export function useTicketOperationForm({
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
     isSubmitting,
     handleSubmit,
   };

@@ -9,6 +9,7 @@ export interface StaffTicketItem {
   category: string;
   status: 'open' | 'in_progress' | 'transferred' | 'resolved' | 'closed' | string;
   priority: 'low' | 'medium' | 'high' | 'urgent' | string;
+  visit_required?: boolean;
   created_at: string;
   updated_at?: string;
   customer_id?: string;
@@ -248,6 +249,7 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
           category: item.category || item.ticket_type || item.type || 'General Support',
           status: (item.status || 'open').toLowerCase(),
           priority: (item.priority || 'medium').toLowerCase(),
+          visit_required: Boolean(item.visit_required ?? item.metadata?.visit_required),
           created_at: item.created_at || new Date().toISOString(),
           updated_at: item.updated_at || item.last_message_at,
           customer_id: item.customer_id || item.owner_id || item.caller_id,

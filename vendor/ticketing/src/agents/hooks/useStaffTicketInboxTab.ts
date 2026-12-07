@@ -68,6 +68,7 @@ export function useStaffTicketInboxTab(context?: AgentContext) {
             category: activeThread.query || 'Support',
             status: activeThread.status,
             priority: activeThread.priority,
+            visit_required: Boolean(activeThread.visit_required),
             assigned_to_id: activeThread.assigned_staff_id || activeThread.assignee_id,
             assigned_to_name: activeThread.assigned_staff_name,
             customer_id: activeThread.caller_id || activeThread.organisation_id,

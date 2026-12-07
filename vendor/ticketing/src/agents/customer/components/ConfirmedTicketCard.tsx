@@ -31,19 +31,37 @@ export const ConfirmedTicketCard: React.FC<ConfirmedTicketCardProps> = ({
             Ticket Registered
           </span>
         </div>
-        <span
-          style={{
-            padding: '2px 8px',
-            borderRadius: '10px',
-            fontSize: '11px',
-            fontWeight: 700,
-            backgroundColor: '#dcfce7',
-            color: '#15803d',
-            border: '1px solid #86efac',
-          }}
-        >
-          {ticket.status}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {ticket.visit_required && (
+            <span
+              data-testid="confirmed-ticket-visit-badge"
+              style={{
+                padding: '2px 8px',
+                borderRadius: '10px',
+                fontSize: '11px',
+                fontWeight: 700,
+                backgroundColor: '#e0f2fe',
+                color: '#0369a1',
+                border: '1px solid #7dd3fc',
+              }}
+            >
+              🏠 Visit Required
+            </span>
+          )}
+          <span
+            style={{
+              padding: '2px 8px',
+              borderRadius: '10px',
+              fontSize: '11px',
+              fontWeight: 700,
+              backgroundColor: '#dcfce7',
+              color: '#15803d',
+              border: '1px solid #86efac',
+            }}
+          >
+            {ticket.status}
+          </span>
+        </div>
       </div>
 
       <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#1e293b', marginBottom: '4px' }}>

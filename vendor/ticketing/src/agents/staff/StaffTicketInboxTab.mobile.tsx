@@ -55,6 +55,7 @@ const FILTER_PILLS = [
   { key: 'unassigned', label: 'Unassigned' },
   { key: 'assigned_to_me', label: 'My Tickets' },
   { key: 'urgent', label: 'Urgent' },
+  { key: 'visit_required', label: 'Visit Required' },
   { key: 'resolved', label: 'Resolved' },
   { key: 'all', label: 'All' },
 ];
@@ -114,6 +115,23 @@ export const StaffTicketInboxTabMobile: React.FC<StaffTicketInboxTabViewProps> =
             </strong>
             {thread.caller_name ? ` • ${thread.caller_name}` : ''}
             {thread.assigned_staff_name ? ` • 👤 ${thread.assigned_staff_name}` : ' • 👤 Unassigned'}
+            {thread.visit_required && (
+              <span
+                data-testid="staff-inbox-visit-badge"
+                style={{
+                  marginLeft: '6px',
+                  padding: '1px 6px',
+                  borderRadius: '8px',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  backgroundColor: '#e0f2fe',
+                  color: '#0369a1',
+                  border: '1px solid #7dd3fc',
+                }}
+              >
+                🏠 Visit Required
+              </span>
+            )}
           </span>
         ),
         raw: thread,

@@ -28,8 +28,10 @@ export interface TicketDetailSectionsProps {
   activeLevel: string;
   currentStatus: string;
   currentPriority: string;
+  currentVisitRequired: boolean;
   handleStatusClick: (status: string) => void;
   handlePriorityClick: (priority: string) => void;
+  handleVisitRequiredToggle: (visitRequired: boolean) => void;
   handleLevelClick: (level: string) => void;
   handleNoteSubmit: (e: React.FormEvent) => void;
   createdDateStr: string;
@@ -57,8 +59,10 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
   activeLevel,
   currentStatus,
   currentPriority,
+  currentVisitRequired,
   handleStatusClick,
   handlePriorityClick,
+  handleVisitRequiredToggle,
   handleLevelClick,
   handleNoteSubmit,
   createdDateStr,
@@ -149,6 +153,42 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div style={styles.metaItem}>
+          <span style={styles.metaLabel}>PHYSICAL VISIT REQUIRED</span>
+          <div style={styles.pillGroup}>
+            <button
+              type="button"
+              data-testid="drawer-visit-required-no"
+              aria-pressed={!currentVisitRequired}
+              onClick={() => handleVisitRequiredToggle(false)}
+              style={{
+                ...styles.pillBtn,
+                backgroundColor: !currentVisitRequired ? '#334155' : '#F8FAFC',
+                borderColor: !currentVisitRequired ? '#334155' : '#CBD5E1',
+                color: !currentVisitRequired ? '#FFFFFF' : '#475569',
+                transform: !currentVisitRequired ? 'scale(1.02)' : 'none',
+              }}
+            >
+              No (Remote)
+            </button>
+            <button
+              type="button"
+              data-testid="drawer-visit-required-yes"
+              aria-pressed={currentVisitRequired}
+              onClick={() => handleVisitRequiredToggle(true)}
+              style={{
+                ...styles.pillBtn,
+                backgroundColor: currentVisitRequired ? '#0284C7' : '#F0F9FF',
+                borderColor: currentVisitRequired ? '#0284C7' : '#BAE6FD',
+                color: currentVisitRequired ? '#FFFFFF' : '#0369A1',
+                transform: currentVisitRequired ? 'scale(1.02)' : 'none',
+              }}
+            >
+              🏠 Yes, Visit Required
+            </button>
           </div>
         </div>
 

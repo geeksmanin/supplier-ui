@@ -49,6 +49,7 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
   const {
     channelId,
     ticketNumber,
+    visitRequired,
     callerInfo,
     businessInfo,
     mergedMessages,
@@ -393,7 +394,7 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
       <TicketDetailDrawer
         isOpen={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        ticket={{ ...activeTicket, ticket_number: ticketNumber || 'Support Ticket' }}
+        ticket={{ ...activeTicket, visit_required: visitRequired, ticket_number: ticketNumber || 'Support Ticket' }}
         callerInfo={callerInfo}
         businessInfo={businessInfo}
         onStatusChange={async (newStatus) => {
@@ -407,6 +408,18 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
           if (activeTicket) activeTicket.priority = newPriority;
           if (context?.showToast) {
             context.showToast(`Priority updated to ${newPriority}`, 'info');
+          }
+        }}
+        onVisitRequiredChange={async (nextVisitRequired) => {
+          await updateTicket(activeTicket.id, { visit_required: nextVisitRequired });
+          if (activeTicket) activeTicket.visit_required = nextVisitRequired;
+          window.dispatchEvent(
+            new CustomEvent('ticket_visit_required_updated', {
+              detail: { ticketId: activeTicket.id, visit_required: nextVisitRequired },
+            })
+          );
+          if (context?.showToast) {
+            context.showToast(`Visit Required set to ${nextVisitRequired ? 'Yes' : 'No'}`, 'info');
           }
         }}
         onLevelChange={async (newLevel) => {
