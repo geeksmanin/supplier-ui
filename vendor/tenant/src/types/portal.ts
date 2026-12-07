@@ -14,6 +14,7 @@ export interface PortalAgentOption {
   slug: string;
   name: string;
   route: string;
+  description?: string;
 }
 
 export interface PortalRouteOption {

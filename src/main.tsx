@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { registerSupplierPortalModule } from './register';
 import './index.css';
-import { apiClient, resolveTenantCodeFromServer } from '@geeksman/core-ui';
+import { resolveTenantCodeFromServer } from '@geeksman/core-ui';
 import { fetchTenantResolution } from '@geeksman/tenant';
 import { getAppConfig } from './config';
 

@@ -1,0 +1,44 @@
+import React from 'react';
+
+export interface CreateLeadModalSubProps {
+  isOpen: boolean;
+  onClose: () => void;
+  title: string;
+  setTitle: (v: string) => void;
+  description: string;
+  setDescription: (v: string) => void;
+  value: number;
+  setValue: (v: number) => void;
+  email: string;
+  setEmail: (v: string) => void;
+  phone: string;
+  setPhone: (v: string) => void;
+  company: string;
+  setCompany: (v: string) => void;
+  stage: string;
+  setStage: (v: string) => void;
+  organisations: any[];
+  selectedOrgId: string;
+  setSelectedOrgId: (v: string) => void;
+  submitting: boolean;
+  contactPerson: string;
+  setContactPerson: (v: string) => void;
+  pincode: string;
+  setPincode: (v: string) => void;
+  source: string;
+  setSource: (v: string) => void;
+  industry: string;
+  setIndustry: (v: string) => void;
+  businessType: string;
+  setBusinessType: (v: string) => void;
+  product: string;
+  setProduct: (v: string) => void;
+  media: string[];
+  setMedia: React.Dispatch<React.SetStateAction<string[]>>;
+  uploadingMedia: boolean;
+  getMediaUrl: (path: string) => string;
+  handleMediaUpload: (files: FileList | null) => Promise<void>;
+  handleSubmit: (e: React.FormEvent) => Promise<void>;
+  cameraInputRef: React.RefObject<HTMLInputElement>;
+  galleryInputRef: React.RefObject<HTMLInputElement>;
+}

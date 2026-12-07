@@ -11,6 +11,24 @@ export const Directory = {
 } as const;
 export type Directory = (typeof Directory)[keyof typeof Directory];
 
+const MIN_APK_BYTES = 1024 * 1024;
+
+function isValidApkBytes(bytes: Uint8Array, expectedTotal: number): boolean {
+  if (bytes.byteLength < MIN_APK_BYTES) return false;
+  if (expectedTotal > 0 && bytes.byteLength !== expectedTotal) return false;
+  // APK files are ZIP archives starting with PK\x03\x04
+  return bytes[0] === 0x50 && bytes[1] === 0x4b && bytes[2] === 0x03 && bytes[3] === 0x04;
+}
+
+function uint8ArrayToBase64(bytes: Uint8Array): string {
+  const chunkSize = 0x8000;
+  const parts: string[] = [];
+  for (let i = 0; i < bytes.byteLength; i += chunkSize) {
+    parts.push(String.fromCharCode(...bytes.subarray(i, i + chunkSize)));
+  }
+  return btoa(parts.join(''));
+}
+
 export interface AppVersionInfo {
   app_name?: string;
   package_id?: string;
@@ -126,6 +144,7 @@ export function compareSemver(v1 = '0.0.0', v2 = '0.0.0'): number {
 export interface UseAppUpdaterOptions {
   versionUrl?: string;
   fallbackVersion?: string;
+  fallbackBuild?: number;
   autoCheck?: boolean;
 }
 
@@ -133,11 +152,12 @@ export const useAppUpdater = (options: UseAppUpdaterOptions = {}) => {
   const {
     versionUrl = '/downloads/version.json',
     fallbackVersion = '1.0.0',
+    fallbackBuild = 1,
     autoCheck = true,
   } = options;
 
   const [installedVersion, setInstalledVersion] = useState<string>(fallbackVersion);
-  const [installedBuild, setInstalledBuild] = useState<number>(1);
+  const [installedBuild, setInstalledBuild] = useState<number>(fallbackBuild);
   const [updateAvailable, setUpdateAvailable] = useState<boolean>(false);
   const [isMandatory, setIsMandatory] = useState<boolean>(false);
   const [versionInfo, setVersionInfo] = useState<AppVersionInfo | null>(null);
@@ -254,29 +274,20 @@ export const useAppUpdater = (options: UseAppUpdaterOptions = {}) => {
         console.warn('Failed to get native App info during update check:', err);
       }
 
-      // If native platform info is still at uninitialized fallback, do not trigger false positive update
-      if (!verifiedNative && currentVersion === fallbackVersion) {
+      // Require live Capacitor App.getInfo() before triggering an update banner so fallback defaults cannot cause false prompts
+      if (!verifiedNative) {
         console.warn('[useAppUpdater] Could not verify installed app version from Capacitor App plugin; skipping auto-update trigger.');
         return;
       }
 
-      // Check if remote version is newer than installed version
+      // Check if remote version is newer than installed version.
+      // When both APKs carry a monotonic versionCode, build number is authoritative so stale/copied version.json cannot trigger false banners.
       const semverDiff = compareSemver(data.version, currentVersion);
-      let isNewer = semverDiff > 0;
-
-      // Also check build/version_code if available
+      let isNewer = false;
       if (data.version_code && currentBuild > 0) {
-        if (data.version_code > currentBuild) {
-          isNewer = true;
-        } else if (data.version_code <= currentBuild && semverDiff <= 0) {
-          // Explicit safeguard: if remote build is <= installed build and semver is not newer, do not trigger update
-          isNewer = false;
-        }
-      }
-
-      // Parity safeguard: if versions match semantically and remote build is not higher, do not trigger update
-      if (semverDiff === 0 && (!data.version_code || (currentBuild > 0 && data.version_code <= currentBuild))) {
-        isNewer = false;
+        isNewer = data.version_code > currentBuild;
+      } else {
+        isNewer = semverDiff > 0;
       }
 
       if (isNewer) {
@@ -407,13 +418,11 @@ export const useAppUpdater = (options: UseAppUpdaterOptions = {}) => {
         position += chunk.length;
       }
 
-      // Convert to base64 for Capacitor Filesystem write
-      let binary = '';
-      const len = allChunks.byteLength;
-      for (let i = 0; i < len; i++) {
-        binary += String.fromCharCode(allChunks[i]);
+      if (!isValidApkBytes(allChunks, totalBytes)) {
+        throw new Error('Downloaded file is incomplete or not a valid APK package.');
       }
-      const base64Data = btoa(binary);
+
+      const base64Data = uint8ArrayToBase64(allChunks);
 
       const fileName = `update-${versionInfo?.version || 'latest'}.apk`;
 

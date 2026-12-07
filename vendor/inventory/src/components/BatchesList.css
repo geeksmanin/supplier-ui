@@ -1,0 +1,35 @@
+.batches-page { padding: 1rem 1.25rem; font-family: Inter, system-ui, sans-serif; }
+.batches-card { background-color: var(--bg-surface, #ffffff); border-radius: 12px; border: 1px solid var(--border-color, #e2e8f0); padding: 1rem; }
+.batches-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.75rem; }
+.batches-filters { display: flex; align-items: center; gap: 0.75rem; flex: 1; min-width: 280px; }
+.batches-actions { display: flex; align-items: center; gap: 0.5rem; }
+.batches-search-input { width: 280px; }
+.batches-expiry-select { width: 210px; }
+.batch-badge { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; font-weight: 600; display: inline-block; }
+.batch-badge--muted { background-color: #f1f5f9; color: #64748b; }
+.batch-badge--danger { background-color: #fee2e2; color: #b91c1c; }
+.batch-badge--warn { background-color: #fef9c3; color: #a16207; }
+.batch-badge--safe { background-color: #dcfce7; color: #15803d; }
+.batch-qty-pill { font-weight: 700; color: #047857; background-color: #ecfdf5; padding: 2px 8px; border-radius: 999px; font-size: 0.8rem; }
+.batch-code-mono { font-weight: 700; font-family: monospace; color: var(--text-primary, #0f172a); }
+.batch-sku-sub { font-size: 0.72rem; color: var(--text-muted, #64748b); font-family: monospace; }
+.batch-invoice-link { color: #2563eb; font-weight: 600; text-decoration: none; font-family: monospace; font-size: 0.8rem; }
+.batch-drawer-backdrop { position: fixed; inset: 0; background-color: rgba(0,0,0,0.35); z-index: 999; }
+.batch-drawer-panel { position: fixed; top: 0; right: 0; width: 540px; max-width: 95vw; height: 100vh; background-color: var(--bg-surface, #ffffff); box-shadow: -6px 0 24px rgba(0,0,0,0.12); z-index: 1000; display: flex; flex-direction: column; border-left: 1px solid var(--border-color, #e2e8f0); }
+.batch-drawer-header { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border-color, #e2e8f0); display: flex; justify-content: space-between; align-items: center; }
+.batch-drawer-close { width: 32px; height: 32px; border-radius: 50%; border: none; background-color: #f1f5f9; cursor: pointer; font-weight: 700; }
+.batch-drawer-body { padding: 1.25rem; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 1rem; }
+.batch-provenance-box { background-color: #f8fafc; border: 1px solid var(--border-color, #e2e8f0); border-radius: 10px; padding: 0.9rem; }
+.batch-section-title { font-size: 0.75rem; font-weight: 800; color: #475569; text-transform: uppercase; margin-bottom: 0.45rem; }
+.batch-provenance-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; font-size: 0.82rem; }
+.batch-row-item { display: flex; justify-content: space-between; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--border-color, #e2e8f0); font-size: 0.82rem; }
+.batch-serial-chip { padding: 3px 8px; border-radius: 6px; border: 1px solid #cbd5e1; color: #0f172a; font-size: 0.76rem; font-family: monospace; font-weight: 600; text-decoration: none; background-color: #f1f5f9; }
+.batch-serial-chip--avail { background-color: #ecfdf5; }
+.batches-mobile-page { padding: 0.75rem 1rem 100px 1rem; font-family: Inter, system-ui, sans-serif; min-height: 80vh; }
+.batches-mobile-card { background-color: var(--bg-surface, #ffffff); border-radius: 12px; border: 1px solid var(--border-color, #e2e8f0); padding: 0.9rem 1rem; display: flex; flex-direction: column; gap: 0.4rem; cursor: pointer; }
+.batches-mobile-sheet { position: fixed; bottom: 0; left: 0; right: 0; background-color: var(--bg-surface, #ffffff); border-top-left-radius: 18px; border-top-right-radius: 18px; padding: 1.25rem; z-index: 101; max-height: 85vh; overflow-y: auto; }
+.batches-empty { padding: 2.5rem 1rem; text-align: center; color: #64748b; background-color: #ffffff; border-radius: 12px; border: 1px solid #e2e8f0; }
+.batch-list-stack { display: flex; flex-direction: column; gap: 6px; }
+.batch-serial-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+.batch-skeleton-stack { display: flex; flex-direction: column; gap: 0.75rem; }
+.batch-skeleton-bar { height: 52px; border-radius: 10px; background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; }
