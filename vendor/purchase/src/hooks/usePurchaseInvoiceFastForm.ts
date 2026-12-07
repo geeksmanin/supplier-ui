@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { QuickVariantCreateModal } from '@geeksman/catalogue';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   VoucherLineItem,
@@ -269,6 +270,14 @@ export function usePurchaseInvoiceFastForm() {
     placeholder: 'Scan barcode or search purchasable items [F4]...',
     resolveTaxRate,
     showStock: true,
+    renderCreateVariant: (props) =>
+      React.createElement(QuickVariantCreateModal, {
+        key: props.product?.id || props.product?.product_id || 'quick-variant',
+        isOpen: props.isOpen,
+        product: props.product,
+        onClose: props.onClose,
+        onSuccess: props.onVariantCreated,
+      }),
   }), [resolveTaxRate]);
 
   const moreDetailsCount =

@@ -114,6 +114,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     setSelectedResultIndex,
     liveStockMap,
     renderVariantMatrixModal,
+    openCreateVariant,
+    renderCreateVariantModal,
     handleSelectProduct,
     handleCommitStepperItem,
     memoizedStepperBatches,
@@ -208,6 +210,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         setIsParkedModalOpen={setIsParkedModalOpen}
         activeParkedCount={activeParkedCount}
         headerExtraActions={headerExtraActions}
+        renderSalesPersonSelect={props.renderSalesPersonSelect}
         onDiscard={handleDiscard}
       />
 
@@ -237,6 +240,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             partySearchQuery={partySearchQuery}
             setPartySearchQuery={setPartySearchQuery}
             partyLoading={partyLoading}
+            onOpenCreateVariant={openCreateVariant}
             partyOptions={partyOptions}
             searchInputRef={searchInputRef}
             searchContainerRef={searchContainerRef}
@@ -355,6 +359,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
 
       {/* Product Variant Matrix Modal */}
       {renderVariantMatrixModal()}
+
+      {/* Quick Create Variant Modal */}
+      {renderCreateVariantModal()}
 
       {/* Unsaved Changes Confirmation Modal */}
       <ConfirmModal {...unsavedGuard.confirmModalProps} />

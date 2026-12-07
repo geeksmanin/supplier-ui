@@ -11,6 +11,7 @@ import {
   useBranch,
   useToast,
   useDocumentSeries,
+  apiClient,
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { useHsnTaxResolver, fetchCatalogueVariantById } from '@geeksman/catalogue';
@@ -46,6 +47,8 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
   const [billingAddress, setBillingAddress] = useState<string>('');
   const [shippingAddress, setShippingAddress] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
+  const [salesPersonId, setSalesPersonId] = useState<string>('');
+  const [salesPersonOptions, setSalesPersonOptions] = useState<{ value: string; label: string }[]>([]);
   const [autoConfirm, setAutoConfirm] = useState<boolean>(true);
   const [defaultWarehouseId, setDefaultWarehouseId] = useState<string>('');
   const [isSaving, setIsSaving] = useState(false);
@@ -68,6 +71,28 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
   const { bankAccounts: customerBankAccountsRaw, loading: customerBanksLoading } = useOrganisationBankAccounts(
     selectedCustomer?.value ? String(selectedCustomer.value) : undefined
   );
+
+  useEffect(() => {
+    let active = true;
+    apiClient
+      .get('/hr/staff')
+      .then((res) => {
+        if (!active) return;
+        const list = Array.isArray(res.data?.data) ? res.data.data : [];
+        setSalesPersonOptions(
+          list.map((s: any) => ({
+            value: String(s.id || s.staff_id || s.user_id || ''),
+            label: s.name || s.full_name || s.email || `Staff #${s.id}`,
+          })).filter((o: { value: string }) => Boolean(o.value))
+        );
+      })
+      .catch(() => {
+        if (active) setSalesPersonOptions([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const branchBankAccounts: FastPaymentBankAccount[] = branchBankAccountsRaw;
   const customerBankAccounts: FastPaymentBankAccount[] = customerBankAccountsRaw;
@@ -153,6 +178,7 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
     setShippingCharges(0);
     setOtherCharges(0);
     setNotes('');
+    setSalesPersonId('');
     setBillingAddress('');
     setShippingAddress('');
   }, []);
@@ -299,6 +325,7 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
             rounding_amount: computedSummary.round_off,
             total_amount: computedSummary.grand_total,
             notes: notes || undefined,
+            sales_person_id: salesPersonId || undefined,
             billing_address_snapshot_json: billingAddress ? { address: billingAddress } : undefined,
             shipping_address_snapshot_json: shippingAddress ? { address: shippingAddress } : undefined,
           },
@@ -443,6 +470,9 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
     setShippingAddress,
     notes,
     setNotes,
+    salesPersonId,
+    setSalesPersonId,
+    salesPersonOptions,
     autoConfirm,
     setAutoConfirm,
     isSaving,
