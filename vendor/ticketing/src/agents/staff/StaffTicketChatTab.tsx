@@ -58,7 +58,6 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
     handlePostInternalNote,
     updateTicketStatus,
     updateTicket,
-    updateVisitRequired,
   } = useStaffTicketChat({
     activeTicket,
     currentUserId,
@@ -411,7 +410,6 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
             context.showToast(`Priority updated to ${newPriority}`, 'info');
           }
         }}
-        onVisitRequiredChange={updateVisitRequired}
         onLevelChange={async (newLevel) => {
           await updateTicket(activeTicket.id, { level: newLevel });
           if (context?.showToast) {

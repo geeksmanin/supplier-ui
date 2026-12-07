@@ -97,6 +97,7 @@ export const StaffTicketInboxTabDesktop: React.FC<StaffTicketInboxTabViewProps> 
     }}
   >
     <div
+      data-testid="staff-ticket-queue-pane"
       style={{
         width: '420px',
         minWidth: '360px',

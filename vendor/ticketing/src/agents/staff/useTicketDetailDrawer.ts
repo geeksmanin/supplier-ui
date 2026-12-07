@@ -17,7 +17,6 @@ export function useTicketDetailDrawer({
   businessInfo,
   onStatusChange,
   onPriorityChange,
-  onVisitRequiredChange,
   onLevelChange,
   onPostInternalNote,
 }: TicketDetailDrawerProps) {
@@ -48,12 +47,6 @@ export function useTicketDetailDrawer({
   const handlePriorityClick = async (priority: string) => {
     if (onPriorityChange && priority !== currentPriority) {
       await onPriorityChange(priority);
-    }
-  };
-
-  const handleVisitRequiredToggle = async (visitRequired: boolean) => {
-    if (onVisitRequiredChange && visitRequired !== currentVisitRequired) {
-      await onVisitRequiredChange(visitRequired);
     }
   };
 
@@ -128,7 +121,6 @@ export function useTicketDetailDrawer({
     currentVisitRequired,
     handleStatusClick,
     handlePriorityClick,
-    handleVisitRequiredToggle,
     handleLevelClick,
     handleNoteSubmit,
     createdDateStr,

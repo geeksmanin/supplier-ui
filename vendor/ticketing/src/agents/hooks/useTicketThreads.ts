@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { apiClient, requestSamwadThreads, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
+import { fetchTicketsPage } from './useStaffTicketing';
 import {
   saveCachedConversations,
   getCachedConversations,
@@ -110,7 +111,11 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
     channel: raw.channel || 'in_app',
     assignee_id: raw.assignee_id || assignedStaff,
     assigned_staff_id: assignedStaff,
-    assigned_staff_name: pickNonUuid(raw.assigned_staff_name) || pickNonUuid(raw.assignee_name) || (assignedStaff ? 'Assigned Staff' : 'Unassigned'),
+    assigned_staff_name:
+      pickNonUuid(raw.assigned_staff_name) ||
+      pickNonUuid(raw.assignee_name) ||
+      pickNonUuid(raw.assigned_to?.name) ||
+      (assignedStaff ? 'Assigned Staff' : 'Unassigned'),
     assigned_team_id: assignedTeam,
     caller_id: (typeof raw.caller_id === 'object' ? raw.caller_id?.String : raw.caller_id) || '',
     caller_name: callerName,
@@ -258,33 +263,43 @@ export function useTicketThreads(customStaffId?: string) {
       }
 
       try {
-        const params: Record<string, any> = {
-          type: 'ticket',
-          limit: PAGE_LIMIT,
-          offset: (targetPage - 1) * PAGE_LIMIT,
-        };
+        let dataList: any[] = [];
+        let total = 0;
 
-        if (activeFilter === 'open') {
-          params.status = 'open';
-        } else if (activeFilter === 'assigned_to_me') {
-          params.status = 'open';
-          params.assignee_id = currentStaffId;
-        } else if (activeFilter === 'urgent') {
-          params.priority = 'urgent';
-        } else if (activeFilter === 'visit_required') {
-          params.visit_required = 'true';
-        } else if (activeFilter === 'resolved') {
-          params.status = 'resolved';
+        if (activeFilter === 'visit_required') {
+          const ticketPage = await fetchTicketsPage(targetPage, PAGE_LIMIT, {
+            ticket_type: 'support_chat',
+            visit_required: true,
+          });
+          dataList = ticketPage.items;
+          total = ticketPage.totalResults;
+        } else {
+          const params: Record<string, any> = {
+            type: 'ticket',
+            limit: PAGE_LIMIT,
+            offset: (targetPage - 1) * PAGE_LIMIT,
+          };
+
+          if (activeFilter === 'open') {
+            params.status = 'open';
+          } else if (activeFilter === 'assigned_to_me') {
+            params.status = 'open';
+            params.assignee_id = currentStaffId;
+          } else if (activeFilter === 'urgent') {
+            params.priority = 'urgent';
+          } else if (activeFilter === 'resolved') {
+            params.status = 'resolved';
+          }
+
+          if (search.trim()) {
+            params.search = search.trim();
+          }
+
+          const res = await requestSamwadThreads(params);
+          dataList = res.data?.data || res.data?.items || res.data || [];
+          const pagination = res.data?.pagination_data || res.data?.pagination || {};
+          total = Number(pagination.total_results || pagination.total || dataList.length);
         }
-
-        if (search.trim()) {
-          params.search = search.trim();
-        }
-
-        const res = await requestSamwadThreads(params);
-        const dataList: any[] = res.data?.data || res.data?.items || res.data || [];
-        const pagination = res.data?.pagination_data || res.data?.pagination || {};
-        const total = Number(pagination.total_results || pagination.total || dataList.length);
 
         if (isMountedRef.current) {
           const normalized = dataList.map(normalizeTicketThread);
@@ -434,30 +449,15 @@ export function useTicketThreads(customStaffId?: string) {
       }
     };
 
-    const handleVisitUpdated = (e: any) => {
-      const ticketId = e?.detail?.ticketId;
-      const visitRequiredVal = e?.detail?.visit_required;
-      if (!ticketId || typeof visitRequiredVal !== 'boolean') return;
-
-      const existing = threads.find(
-        (t) => t.ticket_number === ticketId || t.entity_id === ticketId || t.id === ticketId || t.id.includes(ticketId)
-      );
-      if (existing) {
-        patchThreadInPlace(existing.id, { visit_required: visitRequiredVal });
-      }
-    };
-
     const unsubConsumer = registerNotificationConsumer('*', (event: any) => {
       handleNotification({ detail: event });
     });
 
     window.addEventListener('chat_refresh_trigger', handleChatRefresh);
-    window.addEventListener('ticket_visit_required_updated', handleVisitUpdated);
 
     return () => {
       unsubConsumer();
       window.removeEventListener('chat_refresh_trigger', handleChatRefresh);
-      window.removeEventListener('ticket_visit_required_updated', handleVisitUpdated);
     };
   }, [threads, patchThreadInPlace]);
 
