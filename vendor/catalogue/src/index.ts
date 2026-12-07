@@ -57,6 +57,8 @@ export { useHSNReference, lookupHSNReference } from './hooks/useHSNReference';
 export type { HSNRecord } from './hooks/useHSNReference';
 export { useHsnTaxResolver, useHSNTaxResolver, resolveHSNTaxRate, extractHSNCode } from './hooks/useHsnTaxResolver';
 export type { HSNTaxResolution } from './hooks/useHsnTaxResolver';
+export { QuickVariantCreateModal } from './components/QuickVariantCreateModal';
+export type { QuickVariantCreateModalProps } from './components/QuickVariantCreateModal';
 
 import React from 'react';
 import { registerDefaultVariantMatrixRenderer } from '@geeksman/core-ui';
