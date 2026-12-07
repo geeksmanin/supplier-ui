@@ -127,6 +127,11 @@ class UIRegistryClass {
     this.notify();
   }
 
+  unregisterSearchItem(id: string) {
+    this.searchItems = this.searchItems.filter(s => s.id !== id);
+    this.notify();
+  }
+
   getSearchItems(): SearchItemConfig[] {
     return this.searchItems.filter(item => !item.visible || item.visible());
   }
