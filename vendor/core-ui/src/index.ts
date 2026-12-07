@@ -121,6 +121,7 @@ export { STATES_MAP, INDIAN_STATES_GST_OPTIONS, INDIAN_STATES_OPTIONS, findMatch
 export { ImportWizard } from './components/ImportWizard/ImportWizard';
 export { ImportHistoryPage } from './components/ImportWizard/ImportHistoryPage';
 export type { ImportHistoryPageProps } from './components/ImportWizard/ImportHistoryPage';
+export { useImportService } from './hooks/useImportService';
 export { downloadFile, isDesktopEnvironment } from './utils/downloader';
 export { Loader } from './components/Loader';
 export type { LoaderProps } from './components/Loader';
