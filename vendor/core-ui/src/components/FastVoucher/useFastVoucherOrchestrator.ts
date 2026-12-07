@@ -565,7 +565,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     const pName = rawProduct.product?.name || rawProduct.product_name || rawProduct.name || 'Product';
     const sku = rawProduct.sku_code || rawProduct.sku || '';
     const price = Number(
-      rawProduct.sale_price ?? rawProduct.salePrice ?? rawProduct.price ?? rawProduct.selling_price ?? rawProduct.unit_cost ?? rawProduct.mrp ?? 0
+      rawProduct.sale_price || rawProduct.salePrice || rawProduct.price || rawProduct.selling_price || rawProduct.unit_cost || rawProduct.mrp || 0
     );
     const hsnCode = String(rawProduct.hsn || rawProduct.hsn_code || rawProduct.product?.hsn || rawProduct.product?.hsn_code || '');
     let taxRate = Number(
@@ -618,13 +618,24 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       ? liveStockMap[vIdStr]
       : (rawProduct.available_quantity !== undefined ? Number(rawProduct.available_quantity) : undefined);
 
+    const rawImg =
+      rawProduct.image_url ||
+      rawProduct.primary_image_url ||
+      (Array.isArray(rawProduct.image_paths) && rawProduct.image_paths[0]) ||
+      (Array.isArray(rawProduct.media_paths) && rawProduct.media_paths[0]) ||
+      rawProduct.product?.image_url ||
+      rawProduct.product?.primary_image_url ||
+      (Array.isArray(rawProduct.product?.image_paths) && rawProduct.product.image_paths[0]) ||
+      (Array.isArray(rawProduct.product?.media_paths) && rawProduct.product.media_paths[0]) ||
+      '';
+
     const draftLine: Partial<VoucherLineItem> = {
       variant_id: rawProduct.id || rawProduct.variant_id,
       product_id: rawProduct.product_id || rawProduct.product?.id,
       sku_code: sku,
       hsn_code: hsnCode || undefined,
       product_name: pName,
-      image_url: rawProduct.image_url || rawProduct.product?.image_url,
+      image_url: rawImg,
       quantity: 1,
       packaging_name: resolvedUnitName,
       packaging_size: resolvedUnitSize,

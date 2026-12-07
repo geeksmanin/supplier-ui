@@ -5,7 +5,9 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./e2e": "./e2e/index.ts",
+    "./e2e/*": "./e2e/*.ts"
   },
   "dependencies": {
     "@geeksman/notification": "file:../notification-ui/packages/notification",
