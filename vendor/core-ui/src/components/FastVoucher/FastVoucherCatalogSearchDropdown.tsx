@@ -2,6 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { X, Plus, PackagePlus } from 'lucide-react';
 import { VoucherCatalogConfig } from './FastVoucherEntryLayout.types';
 import { FastVoucherSearchResultThumb } from './FastVoucherSearchResultThumb';
+import { FastVoucherProductBadge } from './FastVoucherProductBadge';
 
 interface FastVoucherCatalogSearchDropdownProps {
   searchResults: any[];
@@ -13,6 +14,7 @@ interface FastVoucherCatalogSearchDropdownProps {
   onClose?: () => void;
   searchQuery?: string;
   onNavigateToCreateProduct?: (query?: string) => void;
+  onOpenCreateVariant?: (product: any) => void;
 }
 
 export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearchDropdownProps> = ({
@@ -25,6 +27,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
   onClose,
   searchQuery,
   onNavigateToCreateProduct,
+  onOpenCreateVariant,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
 
@@ -319,19 +322,13 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
                     {pName}
                   </span>
                   {isProduct ? (
-                    <span
-                      style={{
-                        fontSize: '0.65rem',
-                        fontWeight: 800,
-                        padding: '2px 6px',
-                        borderRadius: '9999px',
-                        backgroundColor: '#e0e7ff',
-                        color: '#4338ca',
-                        border: '1px solid #c7d2fe',
-                      }}
-                    >
-                      🏷️ Main Product {variantCount > 0 ? `(${variantCount} variants)` : ''}
-                    </span>
+                    <FastVoucherProductBadge
+                      res={res}
+                      idx={idx}
+                      variantCount={variantCount}
+                      catalogConfig={catalogConfig}
+                      onOpenCreateVariant={onOpenCreateVariant}
+                    />
                   ) : (
                     <span
                       style={{

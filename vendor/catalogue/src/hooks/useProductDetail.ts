@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavigateFunction } from 'react-router-dom';
 import { apiClient, useToast, resolveMediaUrl } from '@geeksman/core-ui';
+import { fetchCatalogueProductById } from './useCatalogueMasterApi';
 import { Product, ProductDetailProps } from '../components/ProductList/ProductDetail.types';
 
 export function useProductDetail(
@@ -27,7 +28,7 @@ export function useProductDetail(
   const fetchProductDetails = async () => {
     try {
       setLoading(true);
-      const res = await apiClient.get(`/catalogue/products/${id}`);
+      const res = await fetchCatalogueProductById(id);
       const data = res.data?.data;
       if (data) {
         setProduct(data);
