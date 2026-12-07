@@ -91,9 +91,9 @@ export function invalidateTicketsCache() {
 export async function fetchTicketsPage(
   page = 1,
   limit = 100,
-  filters?: { ticket_type?: string; visit_required?: boolean }
+  filters?: { ticket_type?: string; visit_required?: boolean; title?: string }
 ): Promise<PaginatedTicketsResult> {
-  const filterKey = filters ? `_tt_${filters.ticket_type || ''}_vr_${filters.visit_required ?? ''}` : '';
+  const filterKey = filters ? `_tt_${filters.ticket_type || ''}_vr_${filters.visit_required ?? ''}_t_${filters.title || ''}` : '';
   const cacheKey = `page_${page}_limit_${limit}${filterKey}`;
   const now = Date.now();
 
@@ -122,6 +122,7 @@ export async function fetchTicketsPage(
           limit,
           ...(filters?.ticket_type ? { ticket_type: filters.ticket_type } : {}),
           ...(typeof filters?.visit_required === 'boolean' ? { visit_required: String(filters.visit_required) } : {}),
+          ...(filters?.title ? { title: filters.title } : {}),
         },
       });
       const list = res?.data?.data || res?.data?.items || res?.data || [];

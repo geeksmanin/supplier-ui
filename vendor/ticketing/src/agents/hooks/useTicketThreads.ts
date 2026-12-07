@@ -269,6 +269,7 @@ export function useTicketThreads(customStaffId?: string) {
         if (activeFilter === 'visit_required') {
           const ticketPage = await fetchTicketsPage(targetPage, PAGE_LIMIT, {
             visit_required: true,
+            ...(search.trim() ? { title: search.trim() } : {}),
           });
           dataList = ticketPage.items;
           total = ticketPage.totalResults;
