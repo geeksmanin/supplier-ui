@@ -136,7 +136,6 @@ export const ProductFormVariantsTableDesktop: React.FC<ProductFormPageProps> = (
     transition: 'border-color 0.15s ease',
   };
 
-  if (loading) {
   return (
     <>
             {/* Variants Table */}
@@ -309,4 +308,3 @@ export const ProductFormVariantsTableDesktop: React.FC<ProductFormPageProps> = (
     </>
   );
 };
-}

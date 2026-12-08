@@ -87,7 +87,7 @@ export interface WhatsAppMessageBubbleMediaState {
   handleCopy: (e?: MouseEvent) => Promise<void>;
   handleShare: (e?: MouseEvent) => Promise<void>;
   handleCopyPhone: (displayPhone: string) => Promise<void>;
-  handleShareOnWhatsApp: (phone?: string) => Promise<void>;
+  handleShareOnWhatsApp: (phone?: string, target?: import('./shareUtils').WhatsAppTarget) => Promise<void>;
   handlePhoneElementClick: (e: MouseEvent | KeyboardEvent) => void;
   handleDownload: (e?: MouseEvent) => Promise<void>;
 }

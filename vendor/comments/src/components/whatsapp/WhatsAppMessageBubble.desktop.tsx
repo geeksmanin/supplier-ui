@@ -158,7 +158,7 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
             onClose={() => setShowMenu(false)}
             onCopy={handleCopy}
             onShare={handleShare}
-            onShareOnWhatsApp={(phone) => { void handleShareOnWhatsApp(phone); }}
+            onShareOnWhatsApp={(phone, target) => { void handleShareOnWhatsApp(phone, target); }}
             onDownload={handleDownload}
           />
         )}
@@ -168,7 +168,7 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
           hasImage={hasImage}
           hasMultipleImages={hasMultipleImages}
           phoneCopied={phoneCopied}
-          onShareWhatsApp={(phone) => { void handleShareOnWhatsApp(phone); }}
+          onShareWhatsApp={(phone, target) => { void handleShareOnWhatsApp(phone, target); }}
           onCopyPhone={(displayPhone) => { void handleCopyPhone(displayPhone); }}
           onClose={() => setActivePhoneAction(null)}
         />
