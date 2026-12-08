@@ -1,6 +1,8 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, MessageCircle, X } from 'lucide-react';
 import { styles } from './WhatsAppMessageBubble.styles';
+import { menuStyles } from './MessageBubbleMenus.styles';
 import { MessagePhoneActionMenuProps } from './MessagePhoneActionMenu.types';
 
 export const MessagePhoneActionMenuMobile: React.FC<MessagePhoneActionMenuProps> = ({
@@ -13,10 +15,10 @@ export const MessagePhoneActionMenuMobile: React.FC<MessagePhoneActionMenuProps>
 }) => {
   if (!activePhone) return null;
 
-  return (
+  const content = (
     <>
       <div
-        style={styles.phoneSheetBackdrop}
+        style={menuStyles.phoneSheetBackdrop}
         onClick={(e) => {
           e.stopPropagation();
           onClose();
@@ -28,12 +30,12 @@ export const MessagePhoneActionMenuMobile: React.FC<MessagePhoneActionMenuProps>
       />
       <div
         className="wa-phone-action-menu"
-        style={styles.phoneActionSheet}
+        style={menuStyles.phoneActionSheet}
         onClick={(e) => e.stopPropagation()}
         onTouchStart={(e) => e.stopPropagation()}
       >
-        <div style={styles.phoneSheetHandle} />
-        <div style={styles.phoneMenuHeader}>
+        <div style={menuStyles.phoneSheetHandle} />
+        <div style={menuStyles.phoneMenuHeader}>
           <span>{activePhone.display}</span>
           <button
             type="button"
@@ -53,7 +55,7 @@ export const MessagePhoneActionMenuMobile: React.FC<MessagePhoneActionMenuProps>
           <MessageCircle size={17} color="var(--color-primary-dark, #008069)" />
           <div>
             <span>Share on WhatsApp</span>
-            <span style={styles.phoneMenuSubtext}>
+            <span style={menuStyles.phoneMenuSubtext}>
               {hasImage ? 'Prefills message text (attach photo or use Share for files)' : 'Opens chat with prefilled message'}
             </span>
           </div>
@@ -73,4 +75,6 @@ export const MessagePhoneActionMenuMobile: React.FC<MessagePhoneActionMenuProps>
       </div>
     </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

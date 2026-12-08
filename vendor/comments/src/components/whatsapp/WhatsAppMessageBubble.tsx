@@ -15,6 +15,4 @@ export const WhatsAppMessageBubble: React.FC<WhatsAppMessageProps> = (props) => 
   return <WhatsAppMessageBubbleMobile {...props} mediaState={mediaState} />;
 };
 
-export * from './WhatsAppMessageBubble.types';
-export { WhatsAppMessageBubbleMobile } from './WhatsAppMessageBubble.mobile';
-export { WhatsAppMessageBubbleDesktop } from './WhatsAppMessageBubble.desktop';
+export type { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';

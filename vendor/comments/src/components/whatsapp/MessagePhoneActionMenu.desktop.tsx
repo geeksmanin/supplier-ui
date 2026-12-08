@@ -1,6 +1,8 @@
 import React from 'react';
+import { createPortal } from 'react-dom';
 import { Check, Copy, MessageCircle, X } from 'lucide-react';
 import { styles } from './WhatsAppMessageBubble.styles';
+import { menuStyles } from './MessageBubbleMenus.styles';
 import { MessagePhoneActionMenuProps } from './MessagePhoneActionMenu.types';
 
 export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps> = ({
@@ -25,7 +27,7 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
       ? 'Message text + image copied for paste'
       : 'Message text prefilled';
 
-  return (
+  const content = (
     <>
       <div
         style={styles.menuBackdrop}
@@ -37,13 +39,13 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
       <div
         className="wa-phone-action-menu"
         style={{
-          ...styles.phoneActionPopover,
+          ...menuStyles.phoneActionPopover,
           left: `${clampedLeft}px`,
           top: `${clampedTop}px`,
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div style={styles.phoneMenuHeader}>
+        <div style={menuStyles.phoneMenuHeader}>
           <span>{activePhone.display}</span>
           <button
             type="button"
@@ -63,7 +65,7 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
           <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
           <div>
             <span>Share on WhatsApp</span>
-            <span style={styles.phoneMenuSubtext}>{mediaHint}</span>
+            <span style={menuStyles.phoneMenuSubtext}>{mediaHint}</span>
           </div>
         </button>
         <button
@@ -81,4 +83,6 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
       </div>
     </>
   );
+
+  return typeof document !== 'undefined' ? createPortal(content, document.body) : content;
 };

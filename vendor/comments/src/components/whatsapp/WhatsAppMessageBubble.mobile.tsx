@@ -9,6 +9,7 @@ import { InlineTextRecomposeEditor } from './InlineTextRecomposeEditor';
 import { isTableContent, parseMessageBlocks } from '../../utils/tableHtmlConverter';
 import { parseFormattedText, getParticipantColor } from '../../utils/textParser';
 import { styles } from './WhatsAppMessageBubble.styles';
+import { menuStyles } from './MessageBubbleMenus.styles';
 import { WhatsAppMessageBubbleViewProps } from './WhatsAppMessageBubble.types';
 import { WhatsAppMultiPhotoGrid } from './WhatsAppMultiPhotoGrid';
 import { getBubbleVisualTheme } from './messageBubbleHelpers';
@@ -209,6 +210,8 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
               e.stopPropagation();
               setShowMenu((prev) => !prev);
             }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
             title="Message options"
           >
             <MoreVertical size={13} color="var(--color-icon-secondary, #54656F)" />
@@ -326,7 +329,10 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
               if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) e.stopPropagation();
             }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') handlePhoneElementClick(e);
+              if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
+                e.preventDefault();
+                handlePhoneElementClick(e);
+              }
             }}
             style={{
               ...styles.messageContent,
@@ -372,10 +378,10 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
         )}
 
         {waShareFeedback && (
-          <div style={{ ...styles.waFeedbackBanner, ...(waShareFeedback.kind === 'warning' ? styles.waFeedbackWarning : styles.waFeedbackSuccess) }}>
+          <div style={{ ...menuStyles.waFeedbackBanner, ...(waShareFeedback.kind === 'warning' ? menuStyles.waFeedbackWarning : menuStyles.waFeedbackSuccess) }}>
             <span>{waShareFeedback.message}</span>
             {waShareFeedback.popupUrl && (
-              <a href={waShareFeedback.popupUrl} target="_blank" rel="noopener noreferrer" style={styles.waFeedbackLinkBtn} onClick={dismissWaShareFeedback}>
+              <a href={waShareFeedback.popupUrl} target="_blank" rel="noopener noreferrer" style={menuStyles.waFeedbackLinkBtn} onClick={dismissWaShareFeedback}>
                 Open WhatsApp Chat
               </a>
             )}

@@ -11,6 +11,7 @@ import {
   Ban,
 } from 'lucide-react';
 import { styles } from './WhatsAppMessageBubble.styles';
+import { menuStyles } from './MessageBubbleMenus.styles';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { ParsedPhoneNumber } from '../../utils/phoneUtils';
 
@@ -138,7 +139,7 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
           </button>
         ) : (
           <>
-            <div style={styles.phonePillSectionLabel}>Share on WhatsApp</div>
+            <div style={menuStyles.phonePillSectionLabel}>Share on WhatsApp</div>
             {detectedPhoneNumbers.map((p) => (
               <button
                 key={p.normalized}

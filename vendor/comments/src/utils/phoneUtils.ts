@@ -41,9 +41,9 @@ export function normalizePhoneForWhatsApp(raw: string): string | null {
     return `91${compact.slice(1)}`;
   }
 
-  // 3. Prefixed +91 or 91 Indian mobile
-  if (/^\+?91[6-9]\d{9}$/.test(compact)) {
-    return `91${compact.replace(/^\+?91/, '')}`;
+  // 3. Prefixed +91 or 91 Indian mobile (including optional redundant leading 0, e.g. +91 09876543210)
+  if (/^\+?910?[6-9]\d{9}$/.test(compact)) {
+    return `91${compact.replace(/^\+?910?/, '')}`;
   }
 
   // 4. Explicit international number prefixed with '+' (excluding malformed +91)

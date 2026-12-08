@@ -19,7 +19,10 @@ export interface ShareToWhatsAppInput {
   text?: string;
   mediaItems?: ShareableMediaItem[];
   phone?: string;
+  /** Pre-validated WhatsApp digits (from extractPhoneNumbers().normalized) to avoid re-applying local heuristics */
+  normalizedPhone?: string;
   maxEncodedTextLength?: number;
+  imageFetchTimeoutMs?: number;
 }
 
 export interface ShareToWhatsAppResult {
@@ -34,6 +37,7 @@ export interface ShareToWhatsAppResult {
 }
 
 const DEFAULT_MAX_WA_ENCODED_TEXT = 1800;
+const DEFAULT_IMAGE_FETCH_TIMEOUT_MS = 1500;
 
 /**
  * Strips HTML tags and normalizes line breaks for plain-text sharing/copying.
@@ -149,14 +153,20 @@ async function convertBlobToPng(blob: Blob): Promise<Blob> {
   }
 }
 
-async function preparePrimaryImagePngBlob(item: ShareableMediaItem): Promise<Blob> {
+async function preparePrimaryImagePngBlob(item: ShareableMediaItem, timeoutMs = DEFAULT_IMAGE_FETCH_TIMEOUT_MS): Promise<Blob> {
   const resolved = resolveMediaUrl(item.url);
-  const response = await fetch(resolved);
-  if (!response.ok) {
-    throw new Error(`Image fetch failed (${response.status})`);
+  const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+  const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+  try {
+    const response = await fetch(resolved, controller ? { signal: controller.signal } : undefined);
+    if (!response.ok) {
+      throw new Error(`Image fetch failed (${response.status})`);
+    }
+    const blob = await response.blob();
+    return await convertBlobToPng(blob);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  const blob = await response.blob();
-  return convertBlobToPng(blob);
 }
 
 /**
@@ -222,7 +232,16 @@ export async function shareToWhatsApp(input: ShareToWhatsAppInput): Promise<Shar
   const hasMultipleImages = imageItems.length > 1;
   const primaryImage = imageItems[0];
 
-  const normalizedPhone = input.phone ? normalizePhoneForWhatsApp(input.phone) : null;
+  const explicitNormalized =
+    input.normalizedPhone && /^[1-9]\d{6,14}$/.test(input.normalizedPhone.trim())
+      ? input.normalizedPhone.trim()
+      : null;
+  const normalizedPhone =
+    explicitNormalized ||
+    (input.phone
+      ? normalizePhoneForWhatsApp(input.phone) ||
+        (/^[1-9]\d{10,14}$/.test(input.phone.trim()) ? input.phone.trim() : null)
+      : null);
   const rawCleanText = normalizeShareText(input.text);
 
   if (!rawCleanText && !primaryImage && !normalizedPhone) {
@@ -256,7 +275,10 @@ export async function shareToWhatsApp(input: ShareToWhatsAppInput): Promise<Shar
     typeof ClipboardItem !== 'undefined'
   ) {
     let clipboardPromise: Promise<void>;
-    const pngPromise = preparePrimaryImagePngBlob(primaryImage);
+    const pngPromise = preparePrimaryImagePngBlob(
+      primaryImage,
+      input.imageFetchTimeoutMs ?? DEFAULT_IMAGE_FETCH_TIMEOUT_MS
+    );
     try {
       const clipItem = new ClipboardItem({ 'image/png': pngPromise });
       clipboardPromise = navigator.clipboard.write([clipItem]);

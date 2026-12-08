@@ -57,6 +57,18 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     };
   }, []);
 
+  useEffect(() => {
+    if (!activePhoneAction && !showMenu) return;
+    const handleEscape = (evt: KeyboardEvent) => {
+      if (evt.key === 'Escape') {
+        setActivePhoneAction(null);
+        setShowMenu(false);
+      }
+    };
+    window.addEventListener('keydown', handleEscape);
+    return () => window.removeEventListener('keydown', handleEscape);
+  }, [activePhoneAction, showMenu]);
+
   const detectedPhotos = useMemo(() => {
     const rawList = photos || metadata?.photos || metadata?.metadata?.photos;
     if (Array.isArray(rawList)) {
@@ -238,12 +250,29 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
       items.push({ url, name, mimeType });
     };
 
-    detectedPhotos.forEach((p, idx) => pushUnique(p, `image-${idx + 1}.jpg`));
-    pushUnique(detectedImageUrl, props.mediaName || 'image.jpg');
+    if (detectedPhotos.length > 1) {
+      detectedPhotos.forEach((p, idx) => pushUnique(p, `image-${idx + 1}.jpg`));
+    } else {
+      pushUnique(detectedImageUrl || detectedPhotos[0], props.mediaName || 'image.jpg');
+    }
     pushUnique(docAttachment?.url, docAttachment?.name);
     pushUnique(voiceAttachment?.url, voiceAttachment?.name);
-    attachments.forEach((att) => pushUnique(att.url, att.name));
-    if (typeof mediaUrl === 'string' && mediaUrl) {
+    const hasPrimaryRenderedImage = Boolean(detectedImageUrl || detectedPhotos.length > 0);
+    const imageAttCount = attachments.filter((att) => att.type === 'image').length;
+    attachments.forEach((att) => {
+      if (att.type === 'image' && hasPrimaryRenderedImage && detectedPhotos.length <= 1 && imageAttCount <= 1) {
+        return;
+      }
+      pushUnique(att.url, att.name);
+    });
+    if (
+      typeof mediaUrl === 'string' &&
+      mediaUrl &&
+      !detectedImageUrl &&
+      detectedPhotos.length === 0 &&
+      !docAttachment?.url &&
+      !voiceAttachment?.url
+    ) {
       pushUnique(mediaUrl, props.mediaName);
     }
     return items;
@@ -322,11 +351,15 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     setShowMenu(false);
     setActivePhoneAction(null);
 
+    const isPreNormalized = Boolean(
+      phone && detectedPhoneNumbers.some((p) => p.normalized === phone)
+    );
     try {
       const res = await shareToWhatsApp({
         text: textToShare,
         mediaItems: shareableImageItems,
         phone,
+        normalizedPhone: isPreNormalized ? phone : undefined,
       });
       if (res.status === 'empty') return;
 
