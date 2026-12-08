@@ -561,7 +561,10 @@ export function useSalesInvoiceForm() {
       }
     } catch (err: any) {
       console.error('Failed to load invoice:', err);
-      showToast(err.response?.data?.message || 'Failed to load sales invoice', 'error');
+      showToast(
+        err.response?.data?.error?.message || (err.response?.data?.message && err.response.data.message !== 'Error' ? err.response.data.message : '') || 'Failed to load sales invoice',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -671,7 +674,10 @@ export function useSalesInvoiceForm() {
       onBack();
     } catch (err: any) {
       console.error('Failed to save invoice:', err);
-      showToast(err.response?.data?.message || err.message || 'Failed to save sales invoice.', 'error');
+      showToast(
+        err.response?.data?.error?.message || (err.response?.data?.message && err.response.data.message !== 'Error' ? err.response.data.message : '') || err.message || 'Failed to save sales invoice.',
+        'error',
+      );
     } finally {
       setSaving(false);
     }

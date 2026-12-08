@@ -255,6 +255,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
       ) : (
         searchResults.map((res, idx) => {
         const isProduct = res._itemType === 'product';
+        const isBatch = res._itemType === 'batch';
         const pName = isProduct ? res.name : (res.product?.name || res.product_name || res.name || 'Product');
         const sku = res.sku_code || res.sku || '';
         const price = Number(
@@ -265,7 +266,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
 
         return (
           <div
-            key={`${res._itemType || 'item'}-${res.id || idx}`}
+            key={`${res._itemType || 'item'}-${res.id || idx}-${res.batch_code || ''}`}
             data-testid={`search-result-${idx}`}
             className="fast-voucher-search-result-row"
             onClick={(e) => {
@@ -329,6 +330,19 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
                       catalogConfig={catalogConfig}
                       onOpenCreateVariant={onOpenCreateVariant}
                     />
+                  ) : isBatch ? (
+                    <span
+                      style={{
+                        fontSize: '0.68rem',
+                        fontWeight: 700,
+                        padding: '2px 7px',
+                        borderRadius: '9999px',
+                        backgroundColor: '#e0e7ff',
+                        color: '#3730a3',
+                      }}
+                    >
+                      Batch: {res.batch_display_name || res.batch_code}
+                    </span>
                   ) : (
                     <span
                       style={{
