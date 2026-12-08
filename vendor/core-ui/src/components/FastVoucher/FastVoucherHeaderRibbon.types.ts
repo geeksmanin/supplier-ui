@@ -10,6 +10,7 @@ export interface FastVoucherHeaderRibbonProps {
   onVoucherNumberChange?: (val: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  showExpectedInvoiceAmount?: boolean;
   expectedInvoiceAmount?: string;
   onExpectedInvoiceAmountChange?: (val: string) => void;
   seriesList?: DocumentSeries[];

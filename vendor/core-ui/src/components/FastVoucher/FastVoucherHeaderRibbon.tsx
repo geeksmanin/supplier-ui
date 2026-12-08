@@ -14,6 +14,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   onVoucherNumberChange,
   voucherNumberLabel,
   voucherNumberPlaceholder,
+  showExpectedInvoiceAmount = false,
   expectedInvoiceAmount,
   onExpectedInvoiceAmountChange,
   seriesList,
@@ -159,8 +160,8 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           </div>
         ) : null}
 
-        {/* Optional Expected / Manual Invoice Amount for Tallying */}
-        {onExpectedInvoiceAmountChange && (
+        {/* Optional Expected / Manual Invoice Amount for Tallying (voucher-level opt-in) */}
+        {showExpectedInvoiceAmount && onExpectedInvoiceAmountChange && (
           <FastVoucherExpectedAmountInput
             expectedInvoiceAmount={expectedInvoiceAmount}
             onExpectedInvoiceAmountChange={onExpectedInvoiceAmountChange}

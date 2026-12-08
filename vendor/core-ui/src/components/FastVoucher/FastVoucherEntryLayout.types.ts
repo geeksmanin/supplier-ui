@@ -157,6 +157,7 @@ export interface FastVoucherEntryLayoutProps {
   onVoucherNumberChange?: (number: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  showExpectedInvoiceAmount?: boolean;
   expectedInvoiceAmount?: string;
   onExpectedInvoiceAmountChange?: (amount: string) => void;
   seriesList?: any[];
