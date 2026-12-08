@@ -28,6 +28,7 @@ interface UseVoucherQuickRowStepperProps {
   batchMode?: VoucherBatchMode;
   serialMode?: VoucherSerialMode;
   stockBatches?: StepperBatchOption[];
+  warehouseId?: string;
   onCommit: (item: VoucherLineItem) => void;
 }
 
@@ -37,6 +38,7 @@ export function useVoucherQuickRowStepper({
   batchMode = 'none',
   serialMode = 'none',
   stockBatches = [],
+  warehouseId,
   onCommit,
 }: UseVoucherQuickRowStepperProps) {
   const [qty, setQtyState] = useState<number>(1);
@@ -135,7 +137,10 @@ export function useVoucherQuickRowStepper({
         lastRequestedStockVariantRef.current = vIdStr;
         window.dispatchEvent(
           new CustomEvent('inventory_stock_request', {
-            detail: { variant_id: vIdStr },
+            detail: {
+              variant_id: vIdStr,
+              warehouse_id: warehouseId || item.location_id,
+            },
           })
         );
       }
@@ -153,6 +158,7 @@ export function useVoucherQuickRowStepper({
               expiry_date: b.expiry_date ?? undefined,
               mrp: b.mrp,
               available_quantity: b.available_quantity,
+              location_id: b.location_id ? String(b.location_id) : undefined,
             }))
           );
 
@@ -172,7 +178,11 @@ export function useVoucherQuickRowStepper({
         lastRequestedBatchVariantRef.current = vIdStr;
         window.dispatchEvent(
           new CustomEvent('inventory_batch_request', {
-            detail: { variant_id: vIdStr },
+            detail: {
+              variant_id: vIdStr,
+              warehouse_id: warehouseId,
+              location_id: warehouseId || item.location_id,
+            },
           })
         );
       }
@@ -234,7 +244,8 @@ export function useVoucherQuickRowStepper({
         detail: {
           variant_id: vIdStr,
           batch_code: batchCode || item.batch_code || '',
-          location_id: item.location_id || '',
+          location_id: item.location_id || warehouseId || '',
+          warehouse_id: warehouseId,
         },
       })
     );

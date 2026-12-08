@@ -36,6 +36,7 @@ export interface FastVoucherActionRowProps {
   selectedResultIndex: number;
   setSelectedResultIndex: (idx: number | ((prev: number) => number)) => void;
   handleSelectProduct: (product: any) => void;
+  resolveImmediateSearch?: (query?: string) => Promise<any | null>;
   liveStockMap: Record<string, number>;
   isStepperOpen: boolean;
   activeStepperItem: any;
@@ -79,6 +80,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
   selectedResultIndex,
   setSelectedResultIndex,
   handleSelectProduct,
+  resolveImmediateSearch,
   liveStockMap,
   isStepperOpen,
   activeStepperItem,
@@ -312,11 +314,6 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
                 setIsSearchOpen(false);
                 return;
               }
-              if (e.key === 'Enter' && isSearchOpen && searchResults.length === 0) {
-                e.preventDefault();
-                onNavigateToCreateProduct?.(searchQuery);
-                return;
-              }
               if (e.key === 'ArrowDown') {
                 e.preventDefault();
                 if (!isSearchOpen) {
@@ -336,9 +333,20 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
               if (e.key === 'Enter') {
                 e.preventDefault();
                 e.stopPropagation();
-                if (searchResults[selectedResultIndex]) {
+                if (searchQuery.trim() && resolveImmediateSearch) {
+                  void resolveImmediateSearch(searchQuery).then((matched) => {
+                    if (matched) {
+                      handleSelectProduct(matched);
+                    } else if (isSearchOpen) {
+                      onNavigateToCreateProduct?.(searchQuery);
+                    }
+                  });
+                } else if (searchResults[selectedResultIndex]) {
                   handleSelectProduct(searchResults[selectedResultIndex]);
+                } else if (isSearchOpen && searchResults.length === 0) {
+                  onNavigateToCreateProduct?.(searchQuery);
                 }
+                return;
               }
             }}
             style={{
@@ -419,6 +427,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
             batchMode={batchMode}
             serialMode={serialMode}
             allowRateOverride={pricingConfig.allowRateOverride}
+            warehouseId={catalogConfig?.warehouseId}
             onOpenStockDrilldown={(it) => onOpenStockDrilldown?.(it as any)}
             stockBatches={memoizedStepperBatches}
             onCommit={handleCommitStepperItem}
