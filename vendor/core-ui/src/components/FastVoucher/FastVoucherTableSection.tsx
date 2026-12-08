@@ -196,7 +196,7 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                       {row.packaging_name || 'Unit'}
                       {row.packaging_size > 1 ? ` (${row.packaging_size}s)` : ''}
                     </td>
-                    <td style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
+                    <td data-testid={`fast-voucher-row-qty-${idx}`} style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
                       {row.quantity}
                     </td>
                     <td style={{ padding: '8px 8px', textAlign: 'right', color: '#334155' }}>
