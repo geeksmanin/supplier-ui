@@ -8,18 +8,18 @@ interface FastVoucherResultTagsProps {
   isProduct: boolean;
   isBatch: boolean;
   variantCount: number;
-  sku: string;
   catalogConfig?: VoucherCatalogConfig;
   liveStockMap: Record<string, number>;
   onOpenCreateVariant?: (product: any) => void;
 }
 
-const COMPACT_TAG_BASE: React.CSSProperties = {
+const INLINE_COMPACT_TAG_BASE: React.CSSProperties = {
   display: 'inline-flex',
   alignItems: 'center',
   gap: '3px',
   whiteSpace: 'nowrap',
-  flexShrink: 0,
+  verticalAlign: 'middle',
+  marginLeft: '6px',
   fontSize: '0.66rem',
   fontWeight: 700,
   lineHeight: 1.2,
@@ -33,7 +33,6 @@ export const FastVoucherResultTags: React.FC<FastVoucherResultTagsProps> = ({
   isProduct,
   isBatch,
   variantCount,
-  sku,
   catalogConfig,
   liveStockMap,
   onOpenCreateVariant,
@@ -50,16 +49,7 @@ export const FastVoucherResultTags: React.FC<FastVoucherResultTagsProps> = ({
       : Number(res.available_quantity ?? res.stock ?? res.current_stock ?? 0);
 
   return (
-    <div
-      data-testid={`fast-voucher-result-tags-${idx}`}
-      style={{
-        display: 'flex',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '6px',
-        marginTop: '4px',
-      }}
-    >
+    <span data-testid={`fast-voucher-result-tags-${idx}`} style={{ display: 'inline' }}>
       {isProduct ? (
         <FastVoucherProductBadge
           res={res}
@@ -72,7 +62,7 @@ export const FastVoucherResultTags: React.FC<FastVoucherResultTagsProps> = ({
         <span
           data-testid={`fast-voucher-type-tag-${idx}`}
           style={{
-            ...COMPACT_TAG_BASE,
+            ...INLINE_COMPACT_TAG_BASE,
             backgroundColor: '#e0e7ff',
             color: '#3730a3',
             border: '1px solid #c7d2fe',
@@ -84,7 +74,7 @@ export const FastVoucherResultTags: React.FC<FastVoucherResultTagsProps> = ({
         <span
           data-testid={`fast-voucher-type-tag-${idx}`}
           style={{
-            ...COMPACT_TAG_BASE,
+            ...INLINE_COMPACT_TAG_BASE,
             backgroundColor: '#f1f5f9',
             color: '#475569',
             border: '1px solid #e2e8f0',
@@ -97,7 +87,7 @@ export const FastVoucherResultTags: React.FC<FastVoucherResultTagsProps> = ({
         <span
           data-testid={`fast-voucher-stock-tag-${idx}`}
           style={{
-            ...COMPACT_TAG_BASE,
+            ...INLINE_COMPACT_TAG_BASE,
             backgroundColor: stockQty > 0 ? '#dcfce7' : hasStock ? '#fee2e2' : '#f1f5f9',
             color: stockQty > 0 ? '#166534' : hasStock ? '#991b1b' : '#64748b',
             border:
@@ -108,19 +98,6 @@ export const FastVoucherResultTags: React.FC<FastVoucherResultTagsProps> = ({
           {hasStock ? (stockQty > 0 ? `🟢 Stock: ${stockQty}` : `🔴 Out of Stock`) : `⏳ Stock: ...`}
         </span>
       )}
-      <span style={{ fontSize: '0.71rem', color: '#64748b', fontFamily: 'monospace' }}>
-        {isProduct ? (
-          <>
-            {res.brand_name ? `${res.brand_name} • ` : ''}
-            {res.category_name ? `${res.category_name} • ` : ''}
-            Matrix ↳
-          </>
-        ) : (
-          <>
-            SKU: {sku || '-'} {res.tax_percent ? `• Tax: ${res.tax_percent}%` : ''}
-          </>
-        )}
-      </span>
-    </div>
+    </span>
   );
 };
