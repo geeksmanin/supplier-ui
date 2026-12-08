@@ -24,6 +24,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     onVoucherNumberChange,
     voucherNumberLabel,
     voucherNumberPlaceholder,
+    expectedInvoiceAmount,
+    onExpectedInvoiceAmountChange,
     seriesList,
     selectedSeriesCode,
     onSeriesChange,
@@ -174,6 +176,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         onVoucherNumberChange={onVoucherNumberChange}
         voucherNumberLabel={voucherNumberLabel}
         voucherNumberPlaceholder={voucherNumberPlaceholder}
+        expectedInvoiceAmount={expectedInvoiceAmount}
+        onExpectedInvoiceAmountChange={onExpectedInvoiceAmountChange}
         seriesList={seriesList}
         selectedSeriesCode={selectedSeriesCode}
         onSeriesChange={onSeriesChange}

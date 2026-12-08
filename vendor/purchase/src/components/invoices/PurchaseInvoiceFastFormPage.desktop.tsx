@@ -210,6 +210,8 @@ export const PurchaseInvoiceFastFormPageDesktop: React.FC<PurchaseInvoiceFastFor
     onVoucherNumberChange: form.setVendorInvoiceNumber,
     voucherNumberLabel: 'Bill No.',
     voucherNumberPlaceholder: 'Vendor Inv No. *',
+    expectedInvoiceAmount: form.expectedInvoiceAmount,
+    onExpectedInvoiceAmountChange: form.setExpectedInvoiceAmount,
     ...(!form.isEditMode && form.documentSeries?.seriesList?.length
       ? {
           seriesList: form.documentSeries.seriesList,

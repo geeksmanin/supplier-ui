@@ -2,58 +2,9 @@ import React from 'react';
 import { ArrowLeft, Calendar, Clock, RotateCcw, Hash } from 'lucide-react';
 import { VoucherPartyConfig, VoucherPartyOption } from './FastVoucherEntryLayout.types';
 import { FastVoucherHeaderPartySelect } from './FastVoucherHeaderPartySelect';
-
-import type { DocumentSeries } from '../../services/documentSeriesService';
+import { FastVoucherExpectedAmountInput } from './FastVoucherExpectedAmountInput';
+import type { FastVoucherHeaderRibbonProps } from './FastVoucherHeaderRibbon.types';
 import { SeriesSelectorPill } from '../DocumentSeries';
-
-interface FastVoucherHeaderRibbonProps {
-  documentTitle: string;
-  hideDocumentTitle?: boolean;
-  status: string;
-  voucherNumber?: string;
-  onVoucherNumberChange?: (val: string) => void;
-  voucherNumberLabel?: string;
-  voucherNumberPlaceholder?: string;
-  seriesList?: DocumentSeries[];
-  selectedSeriesCode?: string;
-  onSeriesChange?: (series: DocumentSeries) => void;
-  onOpenSeriesPicker?: () => void;
-  onCancel?: () => void;
-  partyLayout?: 'side-by-side' | 'header';
-  partyConfig: VoucherPartyConfig;
-  selectedParty: VoucherPartyOption | null;
-  onPartySelect?: (party: VoucherPartyOption) => void;
-  renderPartySelect?: (props: any) => React.ReactNode;
-  partyOptions: VoucherPartyOption[];
-  isPartyDropdownOpen: boolean;
-  setIsPartyDropdownOpen: (open: boolean) => void;
-  partySearchQuery: string;
-  setPartySearchQuery: (query: string) => void;
-  partyLoading: boolean;
-  partyInputRef: React.RefObject<HTMLInputElement | null>;
-  searchInputRef: React.RefObject<HTMLInputElement | null>;
-  voucherDate: string;
-  onVoucherDateChange?: (date: string) => void;
-  dueDate?: string;
-  onDueDateChange?: (date: string) => void;
-  entryDate?: string;
-  autoConfirm?: boolean;
-  onAutoConfirmChange?: (val: boolean) => void;
-  autoConfirmLabel?: string;
-  notes?: string;
-  onNotesChange?: (notes: string) => void;
-  hasMoreDetails?: boolean;
-  isDrawerOpen: boolean;
-  setIsDrawerOpen: (fn: (prev: boolean) => boolean) => void;
-  moreDetailsBadgeCount: number;
-  enableBillParking: boolean;
-  handleParkBill: () => void;
-  setIsParkedModalOpen: (open: boolean) => void;
-  activeParkedCount: number;
-  headerExtraActions?: React.ReactNode;
-  renderSalesPersonSelect?: () => React.ReactNode;
-  onDiscard?: () => void;
-}
 
 export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = ({
   documentTitle,
@@ -63,6 +14,8 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   onVoucherNumberChange,
   voucherNumberLabel,
   voucherNumberPlaceholder,
+  expectedInvoiceAmount,
+  onExpectedInvoiceAmountChange,
   seriesList,
   selectedSeriesCode,
   onSeriesChange,
@@ -205,6 +158,14 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
             Doc #: {voucherNumber}
           </div>
         ) : null}
+
+        {/* Optional Expected / Manual Invoice Amount for Tallying */}
+        {onExpectedInvoiceAmountChange && (
+          <FastVoucherExpectedAmountInput
+            expectedInvoiceAmount={expectedInvoiceAmount}
+            onExpectedInvoiceAmountChange={onExpectedInvoiceAmountChange}
+          />
+        )}
 
         {/* Invoice Date */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
