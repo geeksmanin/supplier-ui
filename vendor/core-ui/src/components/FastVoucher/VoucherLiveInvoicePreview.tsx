@@ -84,7 +84,7 @@ export const VoucherLiveInvoicePreview: React.FC<VoucherLiveInvoicePreviewProps>
       shippingCharges,
       otherCharges,
       isRoundOffEnabled,
-      taxInclusive: taxInclusive ?? true,
+      taxInclusive: taxInclusive ?? false,
     });
   }, [items, party, companyGstin, companyStateCode, documentDiscountAmount, documentDiscountPercent, shippingCharges, otherCharges, isRoundOffEnabled, taxInclusive]);
 

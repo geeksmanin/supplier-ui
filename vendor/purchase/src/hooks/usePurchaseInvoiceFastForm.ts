@@ -93,6 +93,8 @@ export function usePurchaseInvoiceFastForm() {
             tax_amount: Number(l.tax_amount) || 0,
             line_total: l.line_total || (l.quantity * l.unit_price),
             batch_code: l.batch_number,
+            mrp: Number((l as any).mrp) || 0,
+            sales_price: Number((l as any).sales_price) || 0,
           }));
           setItems(mappedLines);
         }
@@ -270,6 +272,7 @@ export function usePurchaseInvoiceFastForm() {
     placeholder: 'Scan barcode or search purchasable items [F4]...',
     resolveTaxRate,
     showStock: true,
+    productsFirst: typeof window !== 'undefined' && localStorage.getItem('purchase_voucher_search_products_first') === 'true',
     renderCreateVariant: (props) =>
       React.createElement(QuickVariantCreateModal, {
         key: props.product?.id || props.product?.product_id || 'quick-variant',
