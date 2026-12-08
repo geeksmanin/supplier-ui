@@ -125,6 +125,15 @@ export const PurchaseAgentSettingsFormFields: React.FC<PurchaseAgentSettingsForm
           <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
             <input
               type="checkbox"
+              checked={Boolean(formData.voucher_search_products_first)}
+              onChange={(e) => setFormData({ ...formData, voucher_search_products_first: e.target.checked })}
+              className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+            />
+            <span>Show Products before Variants in Voucher Search</span>
+          </label>
+          <label className="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
               checked={formData.is_photo_mandatory}
               onChange={(e) => setFormData({ ...formData, is_photo_mandatory: e.target.checked })}
               className="rounded text-emerald-600 focus:ring-emerald-500 h-4 w-4"

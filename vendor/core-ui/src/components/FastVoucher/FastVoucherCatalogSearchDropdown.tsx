@@ -312,27 +312,42 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
               </div>
               <FastVoucherSearchResultThumb item={res} alt={pName} />
               <div style={{ flex: 1, minWidth: 0 }}>
-                <div
-                  style={{
-                    fontWeight: 700,
-                    fontSize: '0.86rem',
-                    color: isSelected ? (isProduct ? '#3730a3' : '#1e40af') : '#1e293b',
-                    lineHeight: 1.3,
-                  }}
-                >
-                  {pName}
+                <div style={{ lineHeight: 1.38 }}>
+                  <span
+                    data-testid={`fast-voucher-result-title-${idx}`}
+                    style={{
+                      fontWeight: 700,
+                      fontSize: '0.86rem',
+                      color: isSelected ? (isProduct ? '#3730a3' : '#1e40af') : '#1e293b',
+                      verticalAlign: 'middle',
+                    }}
+                  >
+                    {pName}
+                  </span>
+                  <FastVoucherResultTags
+                    res={res}
+                    idx={idx}
+                    isProduct={isProduct}
+                    isBatch={isBatch}
+                    variantCount={variantCount}
+                    catalogConfig={catalogConfig}
+                    liveStockMap={liveStockMap}
+                    onOpenCreateVariant={onOpenCreateVariant}
+                  />
                 </div>
-                <FastVoucherResultTags
-                  res={res}
-                  idx={idx}
-                  isProduct={isProduct}
-                  isBatch={isBatch}
-                  variantCount={variantCount}
-                  sku={sku}
-                  catalogConfig={catalogConfig}
-                  liveStockMap={liveStockMap}
-                  onOpenCreateVariant={onOpenCreateVariant}
-                />
+                <div style={{ fontSize: '0.71rem', color: '#64748b', fontFamily: 'monospace', marginTop: '3px' }}>
+                  {isProduct ? (
+                    <>
+                      {res.brand_name ? `${res.brand_name} • ` : ''}
+                      {res.category_name ? `${res.category_name} • ` : ''}
+                      Matrix ↳
+                    </>
+                  ) : (
+                    <>
+                      SKU: {sku || '-'} {res.tax_percent ? `• Tax: ${res.tax_percent}%` : ''}
+                    </>
+                  )}
+                </div>
               </div>
             </div>
 
