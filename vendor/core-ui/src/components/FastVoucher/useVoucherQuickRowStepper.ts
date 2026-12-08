@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { resolveItemTaxInclusive } from './voucherTaxEngine';
 import type {
   InventoryStockUpdatedDetail,
   InventoryBatchUpdatedDetail,
@@ -15,6 +16,8 @@ interface StepperBatchOption {
   batch_code: string;
   expiry_date?: string;
   mrp?: number;
+  sales_price?: number;
+  sale_price?: number;
   available_quantity?: number;
   location_id?: string;
 }
@@ -48,6 +51,7 @@ export function useVoucherQuickRowStepper({
   const [serialMetaMap, setSerialMetaMap] = useState<Record<string, { location_id?: string; batch_code?: string }>>({});
   const [serialError, setSerialError] = useState<string>('');
   const [mrp, setMrp] = useState<number>(0);
+  const [salesPrice, setSalesPrice] = useState<number>(0);
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [discountMode, setDiscountMode] = useState<'flat' | 'percent'>('percent');
   const [discountPercent, setDiscountPercent] = useState<number>(0);
@@ -95,6 +99,7 @@ export function useVoucherQuickRowStepper({
     setSerialMetaMap({});
     setSerialError('');
     setMrp(item.mrp || 0);
+    setSalesPrice(item.sales_price || (item as any).sale_price || 0);
     setUnitPrice(item.unit_price || 0);
     const hasFlatDiscount =
       item.discount_type === 'FIXED' ||
@@ -243,7 +248,7 @@ export function useVoucherQuickRowStepper({
     const rawDiscAmt = Math.max(0, Number(discountAmount) || 0);
     const taxRate = Math.max(0, Number(taxPercent || 0));
 
-    const isInclusive = Boolean(item?.tax_inclusive ?? item?.metadata?.is_price_tax_inclusive);
+    const isInclusive = resolveItemTaxInclusive(item);
     const baseAmount = rawQty * rawRate;
     const discAmount =
       discountMode === 'flat'
@@ -408,6 +413,7 @@ export function useVoucherQuickRowStepper({
       location_id: locationId || item.location_id,
       serial_numbers: serialNumbers.length > 0 ? serialNumbers : undefined,
       mrp: Number(mrp) || undefined,
+      sales_price: Number(salesPrice) || undefined,
       unit_price: Number(unitPrice),
       tax_percent: Number(taxPercent || 0),
       tax_amount: calculations.taxAmount,
@@ -447,6 +453,8 @@ export function useVoucherQuickRowStepper({
     handleToggleSelectSerial,
     mrp,
     setMrp,
+    salesPrice,
+    setSalesPrice,
     unitPrice,
     setUnitPrice,
     discountMode,

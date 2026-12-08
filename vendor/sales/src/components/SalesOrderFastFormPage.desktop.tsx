@@ -1,5 +1,5 @@
 import React from 'react';
-import { FastVoucherEntryLayout, FastPayment } from '@geeksman/core-ui';
+import { FastVoucherEntryLayout, FastPayment, Select } from '@geeksman/core-ui';
 import { OrganisationSelect } from '@geeksman/contacts';
 import { ProductVariantMatrixModal } from '@geeksman/catalogue';
 import { LayoutTemplate, Calendar, CreditCard, FileText, Hash, MapPin } from 'lucide-react';
@@ -185,6 +185,14 @@ export const SalesOrderFastFormPageDesktop: React.FC<SalesOrderFastFormPageDeskt
         onDueDateChange={form.setDueDate}
         notes={form.notes}
         onNotesChange={form.setNotes}
+        renderSalesPersonSelect={() => (
+          <Select
+            value={form.salesPersonId}
+            onChange={(val) => form.setSalesPersonId(String(val || ''))}
+            options={form.salesPersonOptions}
+            placeholder="Salesperson"
+          />
+        )}
         autoConfirm={form.isInvoice ? form.autoConfirm : undefined}
         onAutoConfirmChange={form.isInvoice ? form.setAutoConfirm : undefined}
         autoConfirmLabel="Deduct Stock"

@@ -72,11 +72,18 @@ export interface VoucherCatalogConfig {
     onClose: () => void;
     onAddVariants: (items: VoucherLineItem[]) => void;
   }) => React.ReactNode;
+  renderCreateVariant?: (props: {
+    isOpen: boolean;
+    product: any;
+    onClose: () => void;
+    onVariantCreated: (variant: any) => void;
+  }) => React.ReactNode;
   onSelectProductWithVariants?: (product: any) => void;
   resolveTaxRate?: (product: any) => Promise<number | null | undefined> | number | null | undefined;
   allowProductCreation?: boolean;
   onNavigateToCreateProduct?: (searchQuery: string) => void;
   resolveProductById?: (id: string) => Promise<any>;
+  productsFirst?: boolean;
 }
 
 export interface VoucherPricingConfig {
@@ -106,6 +113,7 @@ export interface VoucherLineItem {
   is_serial_tracking_enabled?: boolean;
   is_expiry_enabled?: boolean;
   mrp?: number;
+  sales_price?: number;
   unit_price: number;
   tax_percent: number;
   tax_amount: number;
@@ -210,6 +218,7 @@ export interface FastVoucherEntryLayoutProps {
   saveButtonLabel?: string;
   onAddItems?: (items: VoucherLineItem[]) => void;
   headerExtraActions?: React.ReactNode;
+  renderSalesPersonSelect?: () => React.ReactNode;
 
   // Bill Parking (F6 / F7)
   enableBillParking?: boolean;
@@ -239,6 +248,12 @@ export interface FastVoucherEntryLayoutProps {
     product: any;
     onClose: () => void;
     onAddVariants: (items: VoucherLineItem[]) => void;
+  }) => React.ReactNode;
+  renderCreateVariant?: (props: {
+    isOpen: boolean;
+    product: any;
+    onClose: () => void;
+    onVariantCreated: (variant: any) => void;
   }) => React.ReactNode;
   onSelectProductWithVariants?: (product: any) => void;
 

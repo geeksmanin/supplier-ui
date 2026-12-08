@@ -51,6 +51,10 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     handleToggleSelectSerial,
     unitPrice,
     setUnitPrice,
+    mrp,
+    setMrp,
+    salesPrice,
+    setSalesPrice,
     discountMode,
     handleDiscountModeChange,
     discountPercent,
@@ -218,6 +222,10 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         handleToggleSelectSerial={handleToggleSelectSerial}
         unitPrice={unitPrice}
         setUnitPrice={setUnitPrice}
+        mrp={mrp}
+        setMrp={setMrp}
+        salesPrice={salesPrice}
+        setSalesPrice={setSalesPrice}
         discountMode={discountMode}
         handleDiscountModeChange={handleDiscountModeChange}
         discountPercent={discountPercent}
