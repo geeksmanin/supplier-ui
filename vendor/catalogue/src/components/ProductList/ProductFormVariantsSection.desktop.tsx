@@ -6,6 +6,7 @@ import { Variant, MetadataItem, ProductFormPageProps } from './ProductFormPage';
 import { VariantSubscriptionRulesEditor } from './VariantSubscriptionRulesEditor';
 
 export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> = (props) => {
+  const [attrValueSearch, setAttrValueSearch] = React.useState<Record<string, string>>({});
   const {
   isEdit,
   loading,
@@ -245,6 +246,24 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
                           ? (attr.values || []).filter((v: any) => !v.parent_value_id || parentSelectedVals.includes(String(v.parent_value_id)))
                           : (attr.values || []);
 
+                        const searchQuery = (attrValueSearch[String(attr.id)] || '').trim().toLowerCase();
+                        const usedValueIds = new Set<string>(selectedVals.map(String));
+                        (generatedVariants || []).forEach((gv: any) => {
+                          if (Array.isArray(gv.attribute_value_ids)) {
+                            gv.attribute_value_ids.forEach((id: any) => usedValueIds.add(String(id)));
+                          }
+                          if (Array.isArray(gv.attributes)) {
+                            gv.attributes.forEach((a: any) => {
+                              if (a?.attribute_value_id) usedValueIds.add(String(a.attribute_value_id));
+                              if (a?.value_id) usedValueIds.add(String(a.value_id));
+                            });
+                          }
+                        });
+
+                        const displayedValues = searchQuery
+                          ? visibleValues.filter((v: any) => String(v.value || '').toLowerCase().includes(searchQuery))
+                          : visibleValues.filter((v: any) => usedValueIds.has(String(v.id)));
+
                         return (
                           <div key={attr.id} style={{ padding: '0.45rem 0.6rem', backgroundColor: '#fff', border: '1px solid #e9d5ff', borderRadius: '6px', flex: '1 1 200px', minWidth: '180px', boxSizing: 'border-box' }}>
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
@@ -264,8 +283,26 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
                                 Select a {parentAttr.name} above to see available {attr.name}s
                               </div>
                             ) : (
-                              <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
-                                {visibleValues.map((v: any) => {
+                              <>
+                                <input
+                                  type="text"
+                                  placeholder={`Search ${attr.name} values...`}
+                                  value={attrValueSearch[String(attr.id)] || ''}
+                                  onChange={(e) => setAttrValueSearch(prev => ({ ...prev, [String(attr.id)]: e.target.value }))}
+                                  style={{
+                                    width: '100%',
+                                    height: '26px',
+                                    padding: '0.15rem 0.5rem',
+                                    fontSize: '0.72rem',
+                                    borderRadius: '4px',
+                                    border: '1px solid #d8b4fe',
+                                    marginBottom: '0.35rem',
+                                    boxSizing: 'border-box',
+                                    outline: 'none',
+                                  }}
+                                />
+                                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+                                  {displayedValues.map((v: any) => {
                                   const isSel = selectedVals.includes(String(v.id));
                                   const pVal = parentAttr && v.parent_value_id
                                     ? parentAttr.values?.find((pv: any) => String(pv.id) === String(v.parent_value_id))
@@ -303,12 +340,17 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
                                     </span>
                                   );
                                 })}
-                                {visibleValues.length === 0 && (
-                                  <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                                    No {attr.name} options for selected {parentAttr?.name}
-                                  </span>
-                                )}
-                              </div>
+                                  {displayedValues.length === 0 && (
+                                    <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontStyle: 'italic' }}>
+                                      {visibleValues.length === 0
+                                        ? `No ${attr.name} options for selected ${parentAttr?.name}`
+                                        : searchQuery
+                                          ? `No ${attr.name} values matching "${attrValueSearch[String(attr.id)]}"`
+                                          : `Type above to search ${visibleValues.length} ${attr.name} values`}
+                                    </span>
+                                  )}
+                                </div>
+                              </>
                             )}
                           </div>
                         );
