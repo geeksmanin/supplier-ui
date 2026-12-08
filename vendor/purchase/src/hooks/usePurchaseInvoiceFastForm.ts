@@ -1,4 +1,5 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { QuickVariantCreateModal } from '@geeksman/catalogue';
 import { useNavigate, useParams } from 'react-router-dom';
 import {
   VoucherLineItem,
@@ -30,6 +31,7 @@ export function usePurchaseInvoiceFastForm() {
   const [entryDate, setEntryDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [dueDate, setDueDate] = useState<string>('');
   const [vendorInvoiceNumber, setVendorInvoiceNumber] = useState<string>('');
+  const [expectedInvoiceAmount, setExpectedInvoiceAmount] = useState<string>('');
   const [purchaseOrderId, setPurchaseOrderId] = useState<string>('');
   const [purchaseOrderNumber, setPurchaseOrderNumber] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -92,6 +94,8 @@ export function usePurchaseInvoiceFastForm() {
             tax_amount: Number(l.tax_amount) || 0,
             line_total: l.line_total || (l.quantity * l.unit_price),
             batch_code: l.batch_number,
+            mrp: Number((l as any).mrp) || 0,
+            sales_price: Number((l as any).sales_price) || 0,
           }));
           setItems(mappedLines);
         }
@@ -137,6 +141,7 @@ export function usePurchaseInvoiceFastForm() {
     setOtherCharges(0);
     setNotes('');
     setVendorInvoiceNumber('');
+    setExpectedInvoiceAmount('');
     setDueDate('');
     setPurchaseOrderId('');
     setPurchaseOrderNumber('');
@@ -154,6 +159,16 @@ export function usePurchaseInvoiceFastForm() {
     if (items.length === 0) {
       showToast('Please add at least one line item [F4]', 'error');
       return;
+    }
+
+    if (expectedInvoiceAmount.trim() !== '') {
+      const enteredAmount = Number(expectedInvoiceAmount);
+      if (!Number.isNaN(enteredAmount) && Math.abs(enteredAmount - computedSummary.grand_total) > 0.01) {
+        showToast(
+          `Value not matched: entered invoice amount (${enteredAmount.toFixed(2)}) differs from calculated total (${computedSummary.grand_total.toFixed(2)})`,
+          'warning'
+        );
+      }
     }
 
     const mappedImmediatePayment: ImmediatePaymentInput | undefined =
@@ -269,6 +284,15 @@ export function usePurchaseInvoiceFastForm() {
     placeholder: 'Scan barcode or search purchasable items [F4]...',
     resolveTaxRate,
     showStock: true,
+    productsFirst: typeof window !== 'undefined' && localStorage.getItem('purchase_voucher_search_products_first') === 'true',
+    renderCreateVariant: (props) =>
+      React.createElement(QuickVariantCreateModal, {
+        key: props.product?.id || props.product?.product_id || 'quick-variant',
+        isOpen: props.isOpen,
+        product: props.product,
+        onClose: props.onClose,
+        onSuccess: props.onVariantCreated,
+      }),
   }), [resolveTaxRate]);
 
   const moreDetailsCount =
@@ -324,6 +348,8 @@ export function usePurchaseInvoiceFastForm() {
     setDueDate,
     vendorInvoiceNumber,
     setVendorInvoiceNumber,
+    expectedInvoiceAmount,
+    setExpectedInvoiceAmount,
     purchaseOrderId,
     setPurchaseOrderId,
     purchaseOrderNumber,
