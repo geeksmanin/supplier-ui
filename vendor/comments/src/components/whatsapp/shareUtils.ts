@@ -15,12 +15,15 @@ export interface ShareContentInput {
 
 export type ShareContentResult = 'shared' | 'copied_fallback' | 'cancelled' | 'empty';
 
+export type WhatsAppTarget = 'desktop' | 'web' | 'auto';
+
 export interface ShareToWhatsAppInput {
   text?: string;
   mediaItems?: ShareableMediaItem[];
   phone?: string;
   /** Pre-validated WhatsApp digits (from extractPhoneNumbers().normalized) to avoid re-applying local heuristics */
   normalizedPhone?: string;
+  target?: WhatsAppTarget;
   maxEncodedTextLength?: number;
   imageFetchTimeoutMs?: number;
 }
@@ -260,8 +263,22 @@ export async function shareToWhatsApp(input: ShareToWhatsAppInput): Promise<Shar
     rawCleanText,
     input.maxEncodedTextLength ?? DEFAULT_MAX_WA_ENCODED_TEXT
   );
-  const baseWaUrl = normalizedPhone ? `https://wa.me/${normalizedPhone}` : 'https://wa.me/';
-  const waUrl = urlSafeText ? `${baseWaUrl}?text=${encodeURIComponent(urlSafeText)}` : baseWaUrl;
+  const target = input.target ?? 'auto';
+  const queryParts: string[] = [];
+  if (target === 'desktop' || target === 'web') {
+    if (normalizedPhone) queryParts.push(`phone=${encodeURIComponent(normalizedPhone)}`);
+    if (urlSafeText) queryParts.push(`text=${encodeURIComponent(urlSafeText)}`);
+  }
+  const waUrl =
+    target === 'desktop'
+      ? `whatsapp://send${queryParts.length ? `?${queryParts.join('&')}` : ''}`
+      : target === 'web'
+        ? `https://web.whatsapp.com/send${queryParts.length ? `?${queryParts.join('&')}` : ''}`
+        : urlSafeText
+          ? `${normalizedPhone ? `https://wa.me/${normalizedPhone}` : 'https://wa.me/'}?text=${encodeURIComponent(urlSafeText)}`
+          : normalizedPhone
+            ? `https://wa.me/${normalizedPhone}`
+            : 'https://wa.me/';
 
   let imageCopiedToClipboard = false;
   let imageCopyFailed = false;
@@ -300,10 +317,12 @@ export async function shareToWhatsApp(input: ShareToWhatsAppInput): Promise<Shar
   // send only URL-safe text to wa.me and let callers display a warning when trimmed.
   const openedWindow =
     typeof window !== 'undefined' && typeof window.open === 'function'
-      ? window.open(waUrl, '_blank', 'noopener,noreferrer')
+      ? target === 'desktop'
+        ? window.open(waUrl, '_self')
+        : window.open(waUrl, '_blank', 'noopener,noreferrer')
       : null;
 
-  const popupBlocked = !openedWindow;
+  const popupBlocked = target !== 'desktop' && !openedWindow;
 
   return {
     status: popupBlocked ? 'popup_blocked' : 'opened',
