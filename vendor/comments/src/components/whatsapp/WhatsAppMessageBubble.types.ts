@@ -1,4 +1,7 @@
+import type { Dispatch, KeyboardEvent, MouseEvent, MutableRefObject, SetStateAction } from 'react';
 import { TableData } from '../../types/table';
+import { ParsedPhoneNumber } from '../../utils/phoneUtils';
+import { ActivePhoneAction } from './MessagePhoneActionMenu.types';
 
 export interface WhatsAppMessageProps {
   id: string;
@@ -57,3 +60,38 @@ export interface WhatsAppMessageProps {
   onReplyQuoteClick?: (targetMsgId: string) => void;
 }
 
+export interface WhatsAppMessageBubbleMediaState {
+  showMenu: boolean;
+  setShowMenu: Dispatch<SetStateAction<boolean>>;
+  showReactions: boolean;
+  setShowReactions: Dispatch<SetStateAction<boolean>>;
+  longPressTimerRef: MutableRefObject<ReturnType<typeof setTimeout> | null>;
+  detectedImageUrl: string | null;
+  detectedPhotos: string[];
+  imageSrc: string;
+  replyImageSrc: string;
+  displayContent: string;
+  docAttachment: { url?: string; name?: string; size?: string | number } | null;
+  voiceAttachment: { url?: string; name?: string; duration?: number } | null;
+  hasMedia: boolean;
+  hasImage: boolean;
+  hasMultipleImages: boolean;
+  detectedPhoneNumbers: ParsedPhoneNumber[];
+  activePhoneAction: ActivePhoneAction | null;
+  setActivePhoneAction: Dispatch<SetStateAction<ActivePhoneAction | null>>;
+  phoneCopied: boolean;
+  waShareFeedback: { kind: 'success' | 'warning'; message: string; popupUrl?: string } | null;
+  dismissWaShareFeedback: () => void;
+  copied: boolean;
+  sharedStatus: 'idle' | 'shared' | 'copied_fallback';
+  handleCopy: (e?: MouseEvent) => Promise<void>;
+  handleShare: (e?: MouseEvent) => Promise<void>;
+  handleCopyPhone: (displayPhone: string) => Promise<void>;
+  handleShareOnWhatsApp: (phone?: string) => Promise<void>;
+  handlePhoneElementClick: (e: MouseEvent | KeyboardEvent) => void;
+  handleDownload: (e?: MouseEvent) => Promise<void>;
+}
+
+export interface WhatsAppMessageBubbleViewProps extends WhatsAppMessageProps {
+  mediaState: WhatsAppMessageBubbleMediaState;
+}

@@ -1,19 +1,5 @@
-import React, { useState, useRef, useEffect } from 'react';
-import {
-  Check,
-  Clock,
-  CornerUpLeft,
-  RotateCcw,
-  ZoomIn,
-  FileText,
-  Download,
-  Play,
-  MoreVertical,
-  Copy,
-  Share2,
-  Trash2,
-  Ban,
-} from 'lucide-react';
+import React, { useRef } from 'react';
+import { Clock, RotateCcw, ZoomIn, FileText, Download, Play, MoreVertical, Ban } from 'lucide-react';
 import { resolveMediaUrl, getDocTheme } from '@geeksman/core-ui';
 import { WhatsAppAudioPlayer } from './WhatsAppVoiceRecorder';
 import { WhatsAppReactionsPopover } from './WhatsAppReactionsPopover';
@@ -23,80 +9,38 @@ import { InlineTextRecomposeEditor } from './InlineTextRecomposeEditor';
 import { isTableContent, parseMessageBlocks } from '../../utils/tableHtmlConverter';
 import { parseFormattedText, getParticipantColor } from '../../utils/textParser';
 import { styles } from './WhatsAppMessageBubble.styles';
-import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
-import { useMessageBubbleMedia } from './useMessageBubbleMedia';
+import { menuStyles } from './MessageBubbleMenus.styles';
+import { WhatsAppMessageBubbleViewProps } from './WhatsAppMessageBubble.types';
 import { WhatsAppMultiPhotoGrid } from './WhatsAppMultiPhotoGrid';
 import { getBubbleVisualTheme } from './messageBubbleHelpers';
 import { MessageBubbleFooter } from './MessageBubbleFooter';
+import { MessageBubbleContextMenu } from './MessageBubbleContextMenu';
+import { MessagePhoneActionMenuMobile } from './MessagePhoneActionMenu.mobile';
 
-export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (props) => {
+export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProps> = (props) => {
   const {
-    id,
-    senderId,
-    senderName,
-    content,
-    isSelf,
-    status = 'read',
-    reactions = [],
-    replyTo,
-    onReplyQuoteClick,
-    onReply,
-    onReact,
-    onImageClick,
-    canDelete,
-    onDelete,
-    isDiscarded = false,
-    discardedBy,
-    canDiscard,
-    onToggleDiscard,
-    isRecomposing = false,
-    isInternal = false,
-    onRecompose,
-    onRecomposeSend,
-    onRecomposeCancel,
-    replyCount = 0,
-    trackReplyStatus = false,
-    onReplyCountClick,
+    id, senderId, senderName, content, isSelf, status = 'read', reactions = [],
+    replyTo, onReplyQuoteClick, onReact, onImageClick, isDiscarded = false, discardedBy,
+    isRecomposing = false, isInternal = false, onRecompose, onRecomposeSend,
+    onRecomposeCancel, replyCount = 0, trackReplyStatus = false, onReplyCountClick, mediaState,
   } = props;
 
-  const [showMenu, setShowMenu] = useState(false);
-  const [showReactions, setShowReactions] = useState(false);
-
-  useEffect(() => {
-    if (isRecomposing) {
-      setShowMenu(false);
-      setShowReactions(false);
-    }
-  }, [isRecomposing]);
-
   const {
-    detectedImageUrl,
-    detectedPhotos,
-    imageSrc,
-    replyImageSrc,
-    displayContent,
-    docAttachment,
-    voiceAttachment,
-    hasMedia,
-    copied,
-    sharedStatus,
-    handleCopy,
-    handleShare,
+    showMenu, setShowMenu, showReactions, setShowReactions, longPressTimerRef,
+    detectedImageUrl, detectedPhotos, imageSrc, replyImageSrc, displayContent,
+    docAttachment, voiceAttachment, hasMedia, hasImage, hasMultipleImages,
+    detectedPhoneNumbers, activePhoneAction, setActivePhoneAction, phoneCopied,
+    waShareFeedback, dismissWaShareFeedback, copied, sharedStatus, handleCopy,
+    handleShare, handleCopyPhone, handleShareOnWhatsApp, handlePhoneElementClick,
     handleDownload,
-  } = useMessageBubbleMedia(props, () => setShowMenu(false));
+  } = mediaState;
 
   const hasTable = isTableContent(content);
   const effectiveReplyCount = Number(replyCount ?? 0);
   const bubbleTheme = getBubbleVisualTheme({
-    isDiscarded,
-    isInternal,
-    isSelf,
-    trackReplyStatus,
-    replyCount: effectiveReplyCount,
-    hasReplyTo: Boolean(replyTo || props.replyToId),
+    isDiscarded, isInternal, isSelf, trackReplyStatus, replyCount: effectiveReplyCount, hasReplyTo: Boolean(replyTo || props.replyToId),
   });
 
-  const longPressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const isScrollingRef = useRef<boolean>(false);
   const isLongPressTriggeredRef = useRef<boolean>(false);
@@ -109,16 +53,18 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     touchStartPosRef.current = null;
   };
 
-  useEffect(() => {
-    return () => {
-      if (longPressTimerRef.current) {
-        clearTimeout(longPressTimerRef.current);
-      }
-    };
-  }, []);
+  const isInteractiveTarget = (target: EventTarget | null) => {
+    if (!target || typeof (target as HTMLElement).closest !== 'function') return false;
+    return Boolean((target as HTMLElement).closest('button, a, input, textarea, [contenteditable="true"], [data-wa-phone]'));
+  };
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (isRecomposing) return;
+    if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
+      e.stopPropagation();
+      clearLongPressTimer();
+      return;
+    }
     if (e.touches.length !== 1) {
       clearLongPressTimer();
       isScrollingRef.current = true;
@@ -128,12 +74,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     touchStartPosRef.current = { x: touch.clientX, y: touch.clientY, time: Date.now() };
     isScrollingRef.current = false;
     isLongPressTriggeredRef.current = false;
-
-    if (longPressTimerRef.current) {
-      clearTimeout(longPressTimerRef.current);
-    }
-
-    // 700ms long-press threshold with haptic vibration feedback
+    if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = setTimeout(() => {
       if (!isScrollingRef.current) {
         isLongPressTriggeredRef.current = true;
@@ -147,8 +88,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    if (isRecomposing) return;
-    if (!touchStartPosRef.current || !longPressTimerRef.current) return;
+    if (isRecomposing || !touchStartPosRef.current || !longPressTimerRef.current) return;
     if (e.touches.length !== 1) {
       isScrollingRef.current = true;
       clearLongPressTimer();
@@ -157,46 +97,20 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     const touch = e.touches[0];
     const dx = touch.clientX - touchStartPosRef.current.x;
     const dy = touch.clientY - touchStartPosRef.current.y;
-    // Android touch slop: if finger moves > 15px, user is scrolling or dragging — cancel long press immediately
     if (Math.hypot(dx, dy) > 15) {
       isScrollingRef.current = true;
       clearLongPressTimer();
     }
   };
 
-  const handleTouchEnd = () => {
-    clearLongPressTimer();
-  };
-
-  const isInteractiveTarget = (target: EventTarget | null) => {
-    if (!target || typeof (target as HTMLElement).closest !== 'function') return false;
-    return Boolean((target as HTMLElement).closest('button, a, input, textarea, [contenteditable="true"]'));
-  };
-
   const handleClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (isRecomposing || isInteractiveTarget(e.target)) return;
-    // If long press already opened the menu, absorb the click event
-    if (isLongPressTriggeredRef.current) {
-      isLongPressTriggeredRef.current = false;
-      return;
-    }
-    // If user was scrolling, ignore the synthetic click completely so scrolling never opens the menu!
-    if (isScrollingRef.current) {
-      isScrollingRef.current = false;
-      return;
-    }
-    // Ignore click generated after dragging text selection handles
+    if (isLongPressTriggeredRef.current) { isLongPressTriggeredRef.current = false; return; }
+    if (isScrollingRef.current) { isScrollingRef.current = false; return; }
     const sel = typeof window !== 'undefined' ? window.getSelection() : null;
-    if (sel && !sel.isCollapsed && sel.toString().length > 0) {
-      return;
-    }
-    // Double-tap/click on mobile opens the menu cleanly without toggle flicker
-    if (e.detail >= 2) {
-      setShowMenu(true);
-      return;
-    }
-    // Genuine tap on the message bubble: toggle the dropdown menu
+    if (sel && !sel.isCollapsed && sel.toString().length > 0) return;
+    if (e.detail >= 2) { setShowMenu(true); return; }
     setShowMenu((prev) => !prev);
   };
 
@@ -204,7 +118,6 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     if (isRecomposing || isInteractiveTarget(e.target)) return;
     e.preventDefault();
     e.stopPropagation();
-    // Android Chrome long-press or desktop right-click triggers contextmenu event natively
     if (!isScrollingRef.current) {
       isLongPressTriggeredRef.current = true;
       setShowMenu(true);
@@ -214,28 +127,27 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
     }
   };
 
+  const handleReplyJump = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const targetId = replyTo?.messageId;
+    if (onReplyQuoteClick && targetId) return onReplyQuoteClick(targetId);
+    if (!targetId) return;
+    const targetEl = document.getElementById(`wa-msg-${targetId}`) || document.querySelector(`[data-msg-id="${targetId}"]`) || document.getElementById(`msg-${targetId}`);
+    if (!targetEl) return;
+    targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const bubble = targetEl.classList.contains('wa-message-bubble') ? targetEl : targetEl.querySelector('.wa-message-bubble');
+    if (bubble) {
+      bubble.classList.remove('wa-flash-highlight');
+      void (bubble as HTMLElement).offsetWidth;
+      bubble.classList.add('wa-flash-highlight');
+    }
+  };
+
   return (
-    <div
-      id={id ? `wa-msg-${id}` : undefined}
-      data-msg-id={id}
-      className="wa-message-bubble-wrapper"
-      style={{
-        ...styles.bubbleWrapper,
-        justifyContent: isSelf ? 'flex-end' : 'flex-start',
-      }}
-    >
+    <div id={id ? `wa-msg-${id}` : undefined} data-msg-id={id} className="wa-message-bubble-wrapper" style={{ ...styles.bubbleWrapper, justifyContent: isSelf ? 'flex-end' : 'flex-start' }}>
       <style>{`
-        @keyframes waReplyFlashHighlight {
-          0% {
-            background-color: rgba(0, 168, 132, 0.35);
-          }
-          100% {
-            background-color: transparent;
-          }
-        }
-        .wa-message-bubble.wa-flash-highlight {
-          animation: waReplyFlashHighlight 1.6s ease-out forwards;
-        }
+        @keyframes waReplyFlashHighlight { 0% { background-color: rgba(0, 168, 132, 0.35); } 100% { background-color: transparent; } }
+        .wa-message-bubble.wa-flash-highlight { animation: waReplyFlashHighlight 1.6s ease-out forwards; }
       `}</style>
       <div
         className="wa-message-bubble"
@@ -264,10 +176,9 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
         }}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
-        onTouchEnd={handleTouchEnd}
-        onTouchCancel={handleTouchEnd}
+        onTouchEnd={clearLongPressTimer}
+        onTouchCancel={clearLongPressTimer}
       >
-        {/* Authentic WhatsApp Bubble Corner Tail */}
         {isSelf ? (
           <svg style={styles.tailRight} viewBox="0 0 8 13" width="8" height="13">
             <path opacity="0.13" fill="#000000" d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" />
@@ -280,441 +191,149 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
           </svg>
         )}
 
-        {/* Internal Note Indicator */}
-        {isInternal && (
-          <div style={styles.internalNoteBadge}>
-            🔒 Internal Note (Staff Only)
-          </div>
-        )}
+        {isInternal && <div style={styles.internalNoteBadge}>🔒 Internal Note (Staff Only)</div>}
 
-        {/* Discarded Header Badge */}
         {isDiscarded && (
           <div style={styles.discardBadge}>
-            <Ban size={11} color="#64748B" />
+            <Ban size={11} color="var(--color-text-secondary, #64748B)" />
             <span>VOID / DISCARDED</span>
-            {discardedBy && (
-              <span style={{ fontWeight: 500, textTransform: 'none', marginLeft: '2px' }}>
-                • by {discardedBy}
-              </span>
-            )}
+            {discardedBy && <span style={{ fontWeight: 500, textTransform: 'none', marginLeft: '2px' }}>• by {discardedBy}</span>}
           </div>
         )}
 
-        {/* 3 Dots Menu Button in Top-Right Corner (hidden while editing/recomposing) */}
         {!isRecomposing && (
           <button
             type="button"
             aria-label="Message options"
-            style={{
-              ...styles.threeDotsBtn,
-              opacity: 1,
-              pointerEvents: 'auto',
-              backgroundColor: showMenu ? 'rgba(0,0,0,0.08)' : 'transparent',
-            }}
+            style={{ ...styles.threeDotsBtn, opacity: 1, pointerEvents: 'auto', backgroundColor: showMenu ? 'rgba(0,0,0,0.08)' : 'transparent' }}
             onClick={(e) => {
               e.stopPropagation();
               setShowMenu((prev) => !prev);
             }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onTouchStart={(e) => e.stopPropagation()}
             title="Message options"
           >
             <MoreVertical size={13} color="var(--color-icon-secondary, #54656F)" />
           </button>
         )}
 
-        {/* Floating Context Action Menu & Backdrop */}
         {showMenu && (
-          <>
-            <div
-              className="wa-message-menu-backdrop"
-              style={styles.menuBackdrop}
-              onClick={(e) => {
-                e.stopPropagation();
-                setShowMenu(false);
-              }}
-              onTouchStart={(e) => {
-                e.stopPropagation();
-                setShowMenu(false);
-              }}
-            />
-            <div
-              className="wa-message-context-menu"
-              style={{
-                ...styles.contextMenu,
-                right: isSelf ? '4px' : 'auto',
-                left: isSelf ? 'auto' : '4px',
-              }}
-              onClick={(e) => e.stopPropagation()}
-            >
-              {/* Quick Emoji Reaction Bar */}
-              {onReact && (
-                <>
-                  <div style={styles.menuReactionsRow}>
-                    {['👍', '❤️', '😂', '😮', '😢', '🙏'].map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        style={styles.menuEmojiBtn}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowMenu(false);
-                          onReact(id, emoji);
-                        }}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                  <div style={styles.menuDivider} />
-                </>
-              )}
-
-              {/* Reply */}
-              {onReply && (
-                <button
-                  type="button"
-                  style={styles.menuItem}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowMenu(false);
-                    onReply(props);
-                  }}
-                >
-                  <CornerUpLeft size={15} color="var(--color-icon-secondary, #54656F)" />
-                  <span>Reply</span>
-                </button>
-              )}
-
-              {/* Copy */}
-              <button
-                type="button"
-                style={styles.menuItem}
-                onClick={handleCopy}
-              >
-                {copied ? <Check size={15} color="var(--color-primary-dark, #008069)" /> : <Copy size={15} color="var(--color-icon-secondary, #54656F)" />}
-                <span style={{ color: copied ? 'var(--color-primary-dark, #008069)' : undefined, fontWeight: copied ? 600 : undefined }}>
-                  {copied ? 'Copied to clipboard' : 'Copy'}
-                </span>
-              </button>
-
-              {/* Share */}
-              <button
-                type="button"
-                style={styles.menuItem}
-                onClick={handleShare}
-              >
-                {sharedStatus !== 'idle' ? <Check size={15} color="var(--color-primary-dark, #008069)" /> : <Share2 size={15} color="var(--color-icon-secondary, #54656F)" />}
-                <span style={{ color: sharedStatus !== 'idle' ? 'var(--color-primary-dark, #008069)' : undefined, fontWeight: sharedStatus !== 'idle' ? 600 : undefined }}>
-                  {sharedStatus === 'shared' ? 'Shared!' : sharedStatus === 'copied_fallback' ? 'Copied link & text' : 'Share'}
-                </span>
-              </button>
-
-              {/* Download (for media) */}
-              {hasMedia && (
-                <button
-                  type="button"
-                  style={styles.menuItem}
-                  onClick={handleDownload}
-                >
-                  <Download size={15} color="var(--color-icon-secondary, #54656F)" />
-                  <span>Download</span>
-                </button>
-              )}
-
-              {/* Recompose */}
-              {onRecompose && (
-                <button
-                  type="button"
-                  style={styles.menuItem}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowMenu(false);
-                    onRecompose(props);
-                  }}
-                >
-                  <RotateCcw size={15} color="var(--color-icon-secondary, #54656F)" />
-                  <span>Recompose</span>
-                </button>
-              )}
-
-              {/* Discard / Restore Message */}
-              {onToggleDiscard && (canDiscard ?? (canDelete ?? true)) && (
-                <button
-                  type="button"
-                  style={isDiscarded ? styles.menuItem : styles.menuItemDelete}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowMenu(false);
-                    onToggleDiscard(id, !isDiscarded);
-                  }}
-                  title={isDiscarded ? 'Restore message' : 'Discard message'}
-                >
-                  {isDiscarded ? (
-                    <>
-                      <RotateCcw size={15} color="var(--color-primary-dark, #008069)" />
-                      <span style={styles.menuItemRestoreText}>Restore message</span>
-                    </>
-                  ) : (
-                    <>
-                      <Ban size={15} color="var(--color-danger, #EA4335)" />
-                      <span style={styles.menuItemDeleteText}>Discard message</span>
-                    </>
-                  )}
-                </button>
-              )}
-
-              {/* Delete Message */}
-              {onDelete && (canDelete ?? true) && (
-                <button
-                  type="button"
-                  style={styles.menuItemDelete}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setShowMenu(false);
-                    onDelete(id);
-                  }}
-                >
-                  <Trash2 size={15} color="var(--color-danger, #EA4335)" />
-                  <span style={styles.menuItemDeleteText}>Delete message</span>
-                </button>
-              )}
-            </div>
-          </>
-        )}
-
-        {/* Reaction Popover */}
-        {showReactions && onReact && (
-          <WhatsAppReactionsPopover
-            isSelf={isSelf}
-            onSelectReaction={(emoji) => onReact(id, emoji)}
-            onClose={() => setShowReactions(false)}
+          <MessageBubbleContextMenu
+            message={props}
+            hasMedia={hasMedia}
+            copied={copied}
+            sharedStatus={sharedStatus}
+            detectedPhoneNumbers={detectedPhoneNumbers}
+            isMobile
+            onClose={() => setShowMenu(false)}
+            onCopy={handleCopy}
+            onShare={handleShare}
+            onShareOnWhatsApp={(phone) => { void handleShareOnWhatsApp(phone); }}
+            onDownload={handleDownload}
           />
         )}
 
-        {/* Sender Name */}
-        {!isSelf && Boolean(senderName && senderName !== 'You' && senderName !== 'usr-self') && (
-          <div
-            style={{
-              ...styles.senderHeader,
-              color: getParticipantColor(senderId, senderName),
-            }}
-          >
-            {senderName}
-          </div>
+        <MessagePhoneActionMenuMobile
+          activePhone={activePhoneAction}
+          hasImage={hasImage}
+          hasMultipleImages={hasMultipleImages}
+          phoneCopied={phoneCopied}
+          onShareWhatsApp={(phone) => { void handleShareOnWhatsApp(phone); }}
+          onCopyPhone={(displayPhone) => { void handleCopyPhone(displayPhone); }}
+          onClose={() => setActivePhoneAction(null)}
+        />
+
+        {showReactions && onReact && (
+          <WhatsAppReactionsPopover isSelf={isSelf} onSelectReaction={(emoji) => onReact(id, emoji)} onClose={() => setShowReactions(false)} />
         )}
 
-        {/* Replying-To Quote Preview */}
+        {!isSelf && Boolean(senderName && senderName !== 'You' && senderName !== 'usr-self') && (
+          <div style={{ ...styles.senderHeader, color: getParticipantColor(senderId, senderName) }}>{senderName}</div>
+        )}
+
         {replyTo && (
-          <div
-            className="wa-reply-quote"
-            style={{
-              ...styles.replyQuote,
-              borderLeftColor: getParticipantColor(undefined, replyTo.senderName),
-              paddingRight: replyTo.mediaUrl ? '4px' : '8px',
-              cursor: 'pointer',
-            }}
-            onClick={(e) => {
-              e.stopPropagation();
-              const targetId = replyTo.messageId;
-              if (onReplyQuoteClick && targetId) {
-                onReplyQuoteClick(targetId);
-              } else if (targetId) {
-                const targetEl = document.getElementById(`wa-msg-${targetId}`) ||
-                  document.querySelector(`[data-msg-id="${targetId}"]`) ||
-                  document.getElementById(`msg-${targetId}`);
-                if (targetEl) {
-                  targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                  const bubble = targetEl.classList.contains('wa-message-bubble')
-                    ? targetEl
-                    : targetEl.querySelector('.wa-message-bubble');
-                  if (bubble) {
-                    bubble.classList.remove('wa-flash-highlight');
-                    void (bubble as HTMLElement).offsetWidth;
-                    bubble.classList.add('wa-flash-highlight');
-                  }
-                }
-              }
-            }}
-          >
+          <div className="wa-reply-quote" style={{ ...styles.replyQuote, borderLeftColor: getParticipantColor(undefined, replyTo.senderName), paddingRight: replyTo.mediaUrl ? '4px' : '8px', cursor: 'pointer' }} onClick={handleReplyJump}>
             <div style={styles.replyContentWrapper}>
-              <span
-                style={{
-                  ...styles.replySender,
-                  color: getParticipantColor(undefined, replyTo.senderName),
-                }}
-              >
-                {replyTo.senderName}
-              </span>
-              <span style={styles.replySnippet}>
-                {replyTo.mediaUrl && !replyTo.snippet ? '📷 Photo' : replyTo.snippet}
-              </span>
+              <span style={{ ...styles.replySender, color: getParticipantColor(undefined, replyTo.senderName) }}>{replyTo.senderName}</span>
+              <span style={styles.replySnippet}>{replyTo.mediaUrl && !replyTo.snippet ? '📷 Photo' : replyTo.snippet}</span>
             </div>
             {replyTo.mediaUrl && (replyTo.mediaType?.startsWith('image') || !replyTo.mediaType || replyTo.mediaUrl.match(/\.(jpg|jpeg|png|webp|gif)/i)) && (
-              <img
-                src={replyImageSrc}
-                alt="Reply photo"
-                style={styles.replyThumbnail}
-                loading="lazy"
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  const fallback = replyTo.mediaUrl ? resolveMediaUrl(replyTo.mediaUrl) : '';
-                  if (fallback && target.src !== fallback) {
-                    target.src = fallback;
-                  }
-                }}
-              />
+              <img src={replyImageSrc} alt="Reply photo" style={styles.replyThumbnail} loading="lazy" onError={(e) => { const fallback = replyTo.mediaUrl ? resolveMediaUrl(replyTo.mediaUrl) : ''; if (fallback && e.currentTarget.src !== fallback) e.currentTarget.src = fallback; }} />
             )}
           </div>
         )}
 
-        {/* 1. Multi-Photo Grid (2+ photos) OR Single Photo Thumbnail */}
         {detectedPhotos && detectedPhotos.length > 1 ? (
           <WhatsAppMultiPhotoGrid
             photos={detectedPhotos}
             caption={displayContent}
             isSelf={isSelf}
-            onPhotoClick={(url, idx) => {
-              if (onImageClick) {
-                onImageClick(
-                  url,
-                  displayContent,
-                  detectedPhotos.map((p) => ({ url: resolveMediaUrl(p), caption: displayContent }))
-                );
-              }
-            }}
+            onPhotoClick={(url) => onImageClick?.(url, displayContent, detectedPhotos.map((p) => ({ url: resolveMediaUrl(p), caption: displayContent })))}
           />
         ) : detectedImageUrl ? (
           <div
-            style={{
-              ...styles.imageCardContainer,
-              borderRadius: isSelf
-                ? (displayContent ? '6px 0px 0px 0px' : '6px 0px 6px 6px')
-                : (displayContent ? '0px 6px 0px 0px' : '0px 6px 6px 6px'),
-            }}
-            onClick={() => {
-              if (onImageClick) {
-                onImageClick(imageSrc || resolveMediaUrl(detectedImageUrl), displayContent);
-              }
-            }}
+            style={{ ...styles.imageCardContainer, borderRadius: isSelf ? (displayContent ? '6px 0px 0px 0px' : '6px 0px 6px 6px') : (displayContent ? '0px 6px 0px 0px' : '0px 6px 6px 6px') }}
+            onClick={() => onImageClick?.(imageSrc || resolveMediaUrl(detectedImageUrl), displayContent)}
             title="Tap to preview photo"
           >
-            <img
-              src={imageSrc}
-              alt="Photo preview"
-              style={{
-                ...styles.imageThumbnail,
-                borderRadius: 'inherit',
-              }}
-              loading="lazy"
-              onError={(e) => {
-                const target = e.currentTarget;
-                const fallback = resolveMediaUrl(detectedImageUrl);
-                if (fallback && target.src !== fallback) {
-                  target.src = fallback;
-                }
-              }}
-            />
+            <img src={imageSrc} alt="Photo preview" style={{ ...styles.imageThumbnail, borderRadius: 'inherit' }} loading="lazy" onError={(e) => { const fallback = resolveMediaUrl(detectedImageUrl); if (fallback && e.currentTarget.src !== fallback) e.currentTarget.src = fallback; }} />
             {status === 'pending' ? (
-              <div
-                style={{
-                  position: 'absolute',
-                  top: '50%',
-                  left: '50%',
-                  transform: 'translate(-50%, -50%)',
-                  backgroundColor: 'rgba(11, 20, 26, 0.65)',
-                  borderRadius: '50%',
-                  width: '38px',
-                  height: '38px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
-                  zIndex: 2,
-                }}
-                title="Sending photo..."
-              >
+              <div style={{ position: 'absolute', top: '50%', left: '50%', transform: 'translate(-50%, -50%)', backgroundColor: 'rgba(11, 20, 26, 0.65)', borderRadius: '50%', width: '38px', height: '38px', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 2 }} title="Sending photo...">
                 <Clock size={20} color="var(--color-surface, #ffffff)" />
               </div>
             ) : (
-              <div style={styles.imageOverlayBadge}>
-                <ZoomIn size={14} color="var(--color-surface, #ffffff)" />
-              </div>
+              <div style={styles.imageOverlayBadge}><ZoomIn size={14} color="var(--color-surface, #ffffff)" /></div>
             )}
           </div>
         ) : null}
 
-        {/* 2. Document Card */}
         {!detectedImageUrl && docAttachment && (
-          <div
-            style={styles.docCard}
-            onClick={() => {
-              if (docAttachment.url) {
-                const fullUrl = resolveMediaUrl(docAttachment.url);
-                window.open(fullUrl, '_blank', 'noopener,noreferrer');
-              }
-            }}
-            title={docAttachment.url ? "Click to open document" : "Document"}
-          >
-            <div style={{ ...styles.docIconCircle, backgroundColor: getDocTheme(docAttachment.name).bg }}>
-              <FileText size={20} color={getDocTheme(docAttachment.name).color} />
-              <span style={{ ...styles.docBadgeText, color: getDocTheme(docAttachment.name).color }}>
-                {getDocTheme(docAttachment.name).ext}
-              </span>
+          <div style={styles.docCard} onClick={() => { if (docAttachment.url) window.open(resolveMediaUrl(docAttachment.url), '_blank', 'noopener,noreferrer'); }} title={docAttachment.url ? 'Click to open document' : 'Document'}>
+            <div style={{ ...styles.docIconCircle, backgroundColor: getDocTheme(docAttachment.name || 'Document').bg }}>
+              <FileText size={20} color={getDocTheme(docAttachment.name || 'Document').color} />
+              <span style={{ ...styles.docBadgeText, color: getDocTheme(docAttachment.name || 'Document').color }}>{getDocTheme(docAttachment.name || 'Document').ext}</span>
             </div>
             <div style={{ flex: 1, minWidth: 0, paddingRight: '6px' }}>
-              <div style={styles.docName} title={docAttachment.name}>
-                {docAttachment.name}
-              </div>
-              <div style={styles.docSize}>
-                {docAttachment.size ? `${docAttachment.size} • ` : ''}
-                {getDocTheme(docAttachment.name).ext}
-              </div>
+              <div style={styles.docName} title={docAttachment.name || 'Document'}>{docAttachment.name || 'Document'}</div>
+              <div style={styles.docSize}>{docAttachment.size ? `${docAttachment.size} • ` : ''}{getDocTheme(docAttachment.name || 'Document').ext}</div>
             </div>
             {docAttachment.url && (
-              <a
-                href={resolveMediaUrl(docAttachment.url, { download: true })}
-                target="_blank"
-                rel="noopener noreferrer"
-                download
-                style={styles.docDownloadBtn}
-                onClick={(e) => e.stopPropagation()}
-                title="Download document"
-              >
+              <a href={resolveMediaUrl(docAttachment.url, { download: true })} target="_blank" rel="noopener noreferrer" download style={styles.docDownloadBtn} onClick={(e) => e.stopPropagation()} title="Download document">
                 <Download size={16} color="var(--color-icon-secondary, #54656F)" />
               </a>
             )}
           </div>
         )}
 
-        {/* 3. Voice Note Card */}
         {!detectedImageUrl && !docAttachment && voiceAttachment && (
           <div style={{ margin: '2px 0' }}>
             {voiceAttachment.url ? (
-              <WhatsAppAudioPlayer
-                audioUrl={voiceAttachment.url}
-                durationSeconds={voiceAttachment.duration}
-                isSelf={isSelf}
-              />
+              <WhatsAppAudioPlayer audioUrl={voiceAttachment.url} durationSeconds={voiceAttachment.duration} isSelf={isSelf} />
             ) : (
               <div style={styles.voiceCard}>
-                <div style={styles.voicePlayBtn}>
-                  <Play size={16} color="var(--color-surface, #ffffff)" fill="var(--color-surface, #ffffff)" style={{ marginLeft: '2px' }} />
-                </div>
-                <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '3px', margin: '0 8px' }}>
-                  <div style={styles.voiceWaveBar1} />
-                  <div style={styles.voiceWaveBar2} />
-                  <div style={styles.voiceWaveBar3} />
-                  <div style={styles.voiceWaveBar2} />
-                  <div style={styles.voiceWaveBar1} />
-                </div>
+                <div style={styles.voicePlayBtn}><Play size={16} color="var(--color-surface, #ffffff)" fill="var(--color-surface, #ffffff)" style={{ marginLeft: '2px' }} /></div>
                 <span style={styles.voiceLabel}>{voiceAttachment.name}</span>
               </div>
             )}
           </div>
         )}
 
-        {/* Message Content Text */}
         {displayContent && (
           <div
+            onClick={handlePhoneElementClick}
+            onPointerDown={(e) => {
+              if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) e.stopPropagation();
+            }}
+            onTouchStart={(e) => {
+              if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) e.stopPropagation();
+            }}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
+                e.preventDefault();
+                handlePhoneElementClick(e);
+              }
+            }}
             style={{
               ...styles.messageContent,
               display: hasTable || detectedImageUrl || (detectedPhotos && detectedPhotos.length > 1) ? 'block' : 'inline',
@@ -728,39 +347,17 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
                   if (block.type === 'table' && block.tableData) {
                     if (isRecomposing) {
                       return (
-                        <div
-                          key={bIdx}
-                          onClick={(e) => e.stopPropagation()}
-                          onDoubleClick={(e) => e.stopPropagation()}
-                          onContextMenu={(e) => e.stopPropagation()}
-                          style={{ margin: '6px 0', width: '100%' }}
-                        >
-                          <ChatTableEditor
-                            initialData={block.tableData}
-                            mode="recompose"
-                            isSelf={isSelf}
-                            theme="whatsapp"
-                            onSend={(updated) => onRecomposeSend && onRecomposeSend(props, updated)}
-                            onCancel={onRecomposeCancel}
-                          />
+                        <div key={bIdx} onClick={(e) => e.stopPropagation()} onDoubleClick={(e) => e.stopPropagation()} onContextMenu={(e) => e.stopPropagation()} style={{ margin: '6px 0', width: '100%' }}>
+                          <ChatTableEditor initialData={block.tableData} mode="recompose" isSelf={isSelf} theme="whatsapp" onSend={(updated) => onRecomposeSend?.(props, updated)} onCancel={onRecomposeCancel} />
                         </div>
                       );
                     }
                     return (
                       <div key={bIdx} style={{ margin: '4px 0', width: '100%' }}>
-                        <ChatTableView
-                          data={block.tableData}
-                          isSelf={isSelf}
-                          theme="whatsapp"
-                        />
-                        {onRecompose && !isRecomposing && (
+                        <ChatTableView data={block.tableData} isSelf={isSelf} theme="whatsapp" />
+                        {onRecompose && (
                           <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: '4px' }}>
-                            <button
-                              type="button"
-                              onClick={() => onRecompose(props)}
-                              style={styles.recomposeButton}
-                              title="Recompose or edit this table"
-                            >
+                            <button type="button" onClick={() => onRecompose(props)} style={styles.recomposeButton} title="Recompose or edit this table">
                               <RotateCcw size={11} />
                               <span>Recompose</span>
                             </button>
@@ -769,59 +366,37 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageProps> = (prop
                       </div>
                     );
                   }
-                  return (
-                    <div
-                      key={bIdx}
-                      style={{ marginBottom: '4px' }}
-                      dangerouslySetInnerHTML={{ __html: parseFormattedText(block.content) }}
-                    />
-                  );
+                  return <div key={bIdx} style={{ marginBottom: '4px' }} dangerouslySetInnerHTML={{ __html: parseFormattedText(block.content) }} />;
                 })}
               </div>
             ) : isRecomposing ? (
-              <InlineTextRecomposeEditor
-                initialContent={displayContent}
-                isSelf={isSelf}
-                onSend={(updated, photos) => onRecomposeSend && onRecomposeSend(props, updated, photos)}
-                onCancel={onRecomposeCancel}
-              />
+              <InlineTextRecomposeEditor initialContent={displayContent} isSelf={isSelf} onSend={(updated, nextPhotos) => onRecomposeSend?.(props, updated, nextPhotos)} onCancel={onRecomposeCancel} />
             ) : (
-              <span
-                style={{
-                  color: isDiscarded ? '#64748B' : undefined,
-                  textDecoration: isDiscarded ? 'line-through' : undefined,
-                }}
-                dangerouslySetInnerHTML={{ __html: parseFormattedText(displayContent) }}
-              />
+              <span style={{ color: isDiscarded ? 'var(--color-text-secondary, #64748B)' : undefined, textDecoration: isDiscarded ? 'line-through' : undefined }} dangerouslySetInnerHTML={{ __html: parseFormattedText(displayContent) }} />
             )}
           </div>
         )}
 
-        {/* Meta Line: Reply Count, Saved Status & Formatted Timestamp */}
-        <MessageBubbleFooter
-          message={props}
-          effectiveReplyCount={effectiveReplyCount}
-          trackReplyStatus={trackReplyStatus}
-          isDiscarded={isDiscarded}
-          isInternal={isInternal}
-          hasReplyTo={Boolean(replyTo || props.replyToId)}
-          compactMediaOverlay={Boolean(detectedImageUrl && !displayContent)}
-          onReplyCountClick={onReplyCountClick}
-        />
+        {waShareFeedback && (
+          <div style={{ ...menuStyles.waFeedbackBanner, ...(waShareFeedback.kind === 'warning' ? menuStyles.waFeedbackWarning : menuStyles.waFeedbackSuccess) }}>
+            <span>{waShareFeedback.message}</span>
+            {waShareFeedback.popupUrl && (
+              <a href={waShareFeedback.popupUrl} target="_blank" rel="noopener noreferrer" style={menuStyles.waFeedbackLinkBtn} onClick={dismissWaShareFeedback}>
+                Open WhatsApp Chat
+              </a>
+            )}
+          </div>
+        )}
 
-        {/* Reaction badge pill pinned to bottom */}
+        <MessageBubbleFooter message={props} effectiveReplyCount={effectiveReplyCount} trackReplyStatus={trackReplyStatus} isDiscarded={isDiscarded} isInternal={isInternal} hasReplyTo={Boolean(replyTo || props.replyToId)} compactMediaOverlay={Boolean(detectedImageUrl && !displayContent)} onReplyCountClick={onReplyCountClick} />
+
         {reactions.length > 0 && (
           <div style={{ ...styles.reactionPill, left: isSelf ? 'auto' : '8px', right: isSelf ? '8px' : 'auto' }}>
-            {reactions.slice(0, 3).map((r, i) => (
-              <span key={i}>{r}</span>
-            ))}
-            {reactions.length > 1 && (
-              <span style={styles.reactionCount}>{reactions.length}</span>
-            )}
+            {reactions.slice(0, 3).map((r, i) => (<span key={i}>{r}</span>))}
+            {reactions.length > 1 && <span style={styles.reactionCount}>{reactions.length}</span>}
           </div>
         )}
       </div>
     </div>
   );
 };
-
