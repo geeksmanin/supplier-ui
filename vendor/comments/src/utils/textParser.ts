@@ -1,4 +1,6 @@
 
+import { highlightPhoneNumbersInEscapedText } from './phoneUtils';
+
 /**
  * Standard deterministic palette matching WhatsApp's group participant color scheme.
  * WhatsApp assigns each participant a distinctive color in group chats to easily distinguish senders.
@@ -126,6 +128,13 @@ export function parseFormattedText(text: string | null | undefined): string {
   // 12. Auto-link URLs
   const urlRegex = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
   parsed = parsed.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">$1</a>');
+
+  // 12b. Highlight valid mobile/phone numbers outside links, code blocks, and HTML tags
+  const protectedTagSplitRe = /(<a\b[^>]*>[\s\S]*?<\/a>|<pre\b[^>]*>[\s\S]*?<\/pre>|<code\b[^>]*>[\s\S]*?<\/code>|<[^>]+>)/gi;
+  parsed = parsed
+    .split(protectedTagSplitRe)
+    .map((segment, index) => (index % 2 === 1 ? segment : highlightPhoneNumbersInEscapedText(segment)))
+    .join('');
 
   // Block elements (blockquote / list rows) already break lines; strip trailing \n before converting to <br/>
   parsed = parsed.replace(/(<\/blockquote>|<\/div>)\n/g, '$1');
