@@ -7,6 +7,7 @@ import { VariantSubscriptionRulesEditor } from './VariantSubscriptionRulesEditor
 
 export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> = (props) => {
   const [attrValueSearch, setAttrValueSearch] = React.useState<Record<string, string>>({});
+  const [focusedAttrId, setFocusedAttrId] = React.useState<string | null>(null);
   const {
   isEdit,
   loading,
@@ -259,9 +260,12 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
                           }
                         });
 
+                        const isFocused = focusedAttrId === String(attr.id);
                         const displayedValues = searchQuery
-                          ? visibleValues.filter((v: any) => String(v.value || '').toLowerCase().includes(searchQuery))
-                          : visibleValues.filter((v: any) => usedValueIds.has(String(v.id)));
+                          ? visibleValues.filter((v: any) => String(v.value || '').toLowerCase().includes(searchQuery)).slice(0, 100)
+                          : isFocused
+                            ? visibleValues.slice(0, 100)
+                            : visibleValues.filter((v: any) => usedValueIds.has(String(v.id)));
 
                         return (
                           <div key={attr.id} style={{ padding: '0.45rem 0.6rem', backgroundColor: '#fff', border: '1px solid #e9d5ff', borderRadius: '6px', flex: '1 1 200px', minWidth: '180px', boxSizing: 'border-box' }}>
@@ -287,6 +291,8 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
                                   type="text"
                                   placeholder={`Search ${attr.name} values...`}
                                   value={attrValueSearch[String(attr.id)] || ''}
+                                  onFocus={() => setFocusedAttrId(String(attr.id))}
+                                  onBlur={() => setTimeout(() => setFocusedAttrId(prev => prev === String(attr.id) ? null : prev), 180)}
                                   onChange={(e) => setAttrValueSearch(prev => ({ ...prev, [String(attr.id)]: e.target.value }))}
                                   style={{
                                     width: '100%',
@@ -300,7 +306,7 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
                                     outline: 'none',
                                   }}
                                 />
-                                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap' }}>
+                                <div style={{ display: 'flex', gap: '0.25rem', flexWrap: 'wrap', maxHeight: (isFocused || searchQuery) ? '160px' : 'none', overflowY: (isFocused || searchQuery) ? 'auto' : 'visible' }}>
                                   {displayedValues.map((v: any) => {
                                   const isSel = selectedVals.includes(String(v.id));
                                   const pVal = parentAttr && v.parent_value_id

@@ -60,11 +60,22 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
         <button
           type="button"
           style={styles.menuItem}
-          onClick={() => onShareWhatsApp(activePhone.normalized)}
+          onClick={() => onShareWhatsApp(activePhone.normalized, 'desktop')}
         >
           <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
           <div>
-            <span>Share on WhatsApp</span>
+            <span>WhatsApp Desktop</span>
+            <span style={menuStyles.phoneMenuSubtext}>{mediaHint}</span>
+          </div>
+        </button>
+        <button
+          type="button"
+          style={styles.menuItem}
+          onClick={() => onShareWhatsApp(activePhone.normalized, 'web')}
+        >
+          <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+          <div>
+            <span>WhatsApp Web</span>
             <span style={menuStyles.phoneMenuSubtext}>{mediaHint}</span>
           </div>
         </button>

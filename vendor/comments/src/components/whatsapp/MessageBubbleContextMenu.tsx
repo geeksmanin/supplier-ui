@@ -14,6 +14,7 @@ import { styles } from './WhatsAppMessageBubble.styles';
 import { menuStyles } from './MessageBubbleMenus.styles';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { ParsedPhoneNumber } from '../../utils/phoneUtils';
+import { WhatsAppTarget } from './shareUtils';
 
 export interface MessageBubbleContextMenuProps {
   message: WhatsAppMessageProps;
@@ -25,7 +26,7 @@ export interface MessageBubbleContextMenuProps {
   onClose: () => void;
   onCopy: (e?: React.MouseEvent) => void;
   onShare: (e?: React.MouseEvent) => void;
-  onShareOnWhatsApp: (phone?: string) => void;
+  onShareOnWhatsApp: (phone?: string, target?: WhatsAppTarget) => void;
   onDownload: (e?: React.MouseEvent) => void;
 }
 
@@ -122,21 +123,56 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
         </button>
 
         {detectedPhoneNumbers.length <= 1 ? (
-          <button
-            type="button"
-            style={styles.menuItem}
-            onClick={(e) => {
-              e.stopPropagation();
-              onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized);
-            }}
-          >
-            <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
-            <span>
-              {detectedPhoneNumbers.length === 1
-                ? `Share on WhatsApp (${detectedPhoneNumbers[0].display})`
-                : 'Share on WhatsApp'}
-            </span>
-          </button>
+          isMobile ? (
+            <button
+              type="button"
+              style={styles.menuItem}
+              onClick={(e) => {
+                e.stopPropagation();
+                onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'auto');
+              }}
+            >
+              <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+              <span>
+                {detectedPhoneNumbers.length === 1
+                  ? `Share on WhatsApp (${detectedPhoneNumbers[0].display})`
+                  : 'Share on WhatsApp'}
+              </span>
+            </button>
+          ) : (
+            <>
+              <button
+                type="button"
+                style={styles.menuItem}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'desktop');
+                }}
+              >
+                <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+                <span>
+                  {detectedPhoneNumbers.length === 1
+                    ? `WhatsApp Desktop (${detectedPhoneNumbers[0].display})`
+                    : 'WhatsApp Desktop'}
+                </span>
+              </button>
+              <button
+                type="button"
+                style={styles.menuItem}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'web');
+                }}
+              >
+                <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+                <span>
+                  {detectedPhoneNumbers.length === 1
+                    ? `WhatsApp Web (${detectedPhoneNumbers[0].display})`
+                    : 'WhatsApp Web'}
+                </span>
+              </button>
+            </>
+          )
         ) : (
           <>
             <div style={menuStyles.phonePillSectionLabel}>Share on WhatsApp</div>

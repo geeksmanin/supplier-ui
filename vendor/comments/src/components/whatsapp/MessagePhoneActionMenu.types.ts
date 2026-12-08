@@ -1,3 +1,5 @@
+import { WhatsAppTarget } from './shareUtils';
+
 export interface ActivePhoneAction {
   normalized: string;
   display: string;
@@ -10,7 +12,7 @@ export interface MessagePhoneActionMenuProps {
   hasImage: boolean;
   hasMultipleImages: boolean;
   phoneCopied: boolean;
-  onShareWhatsApp: (phone: string) => void;
+  onShareWhatsApp: (phone: string, target?: WhatsAppTarget) => void;
   onCopyPhone: (displayPhone: string) => void;
   onClose: () => void;
 }
