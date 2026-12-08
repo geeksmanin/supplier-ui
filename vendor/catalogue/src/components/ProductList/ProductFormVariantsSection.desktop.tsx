@@ -139,7 +139,6 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
     transition: 'border-color 0.15s ease',
   };
 
-  if (loading) {
   return (
     <>
           {/* ── Section 2: Variants ── always visible, 1 default row ── */}
@@ -436,4 +435,3 @@ export const ProductFormVariantsSectionDesktop: React.FC<ProductFormPageProps> =
     </>
   );
 };
-}

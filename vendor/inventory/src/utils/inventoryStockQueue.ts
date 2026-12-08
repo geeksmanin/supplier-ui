@@ -278,8 +278,12 @@ async function flushStockQueue(): Promise<void> {
 
     for (const [locKey, itemsForLoc] of byLocation.entries()) {
       const hasWarehouse = Boolean(locKey && locKey !== 'default');
+      const uniqueVariantIds = Array.from(new Set(itemsForLoc.map((i) => i.variant_id).filter(Boolean)));
       const summaryParams: Record<string, any> = { category: 'LOCATIONS' };
       const listParams: Record<string, any> = { limit: 1000 };
+      if (uniqueVariantIds.length > 0) {
+        summaryParams.variant_ids = uniqueVariantIds.join(',');
+      }
       if (hasWarehouse) {
         summaryParams.location_id = locKey;
         summaryParams.include_child_locations = 'true';
