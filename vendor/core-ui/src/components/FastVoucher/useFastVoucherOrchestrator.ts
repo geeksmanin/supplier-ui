@@ -16,6 +16,7 @@ import { saveFormDraft } from '../../utils/draftStore';
 import { apiClient } from '../../api/client';
 import { resolveVoucherTrackingModes } from './voucherTrackingPolicy';
 import { resolveCatalogPackagings } from './fastVoucherUnitUtils';
+import { resolveItemTaxInclusive } from './voucherTaxEngine';
 
 // Helper to sanitize product variant attributes so nested GORM models / objects are flattened to strings,
 // preventing React child render crashes and localeCompare crashes in matrix modals.
@@ -326,6 +327,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     selectedResultIndex,
     setSelectedResultIndex,
     liveStockMap,
+    resolveImmediateSearch,
   } = useFastVoucherCatalogSearch({ catalogConfig });
 
   // 5. Decoupled Variant Matrix / Product Selection Slot
@@ -600,7 +602,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     let initialExpiry = rawProduct.expiry_date || '';
     let initialLocationId = rawProduct.location_id || '';
 
-    if (resolvedBatchMode === 'select' && Array.isArray(batches) && batches.length > 0) {
+    if (resolvedBatchMode === 'select' && !initialBatchCode && Array.isArray(batches) && batches.length > 0) {
       const sortedBatches = [...batches].sort((a: any, b: any) => {
         if (!a.expiry_date) return 1;
         if (!b.expiry_date) return -1;
@@ -650,6 +652,8 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
         ...(rawProduct.metadata || {}),
         unit: rawProduct.unit || rawProduct.base_unit || resolvedUnitName,
         base_unit: rawProduct.base_unit || rawProduct.unit || resolvedUnitName,
+        is_price_tax_inclusive:
+          rawProduct.is_price_tax_inclusive ?? rawProduct.product?.is_price_tax_inclusive,
         batches,
         available_quantity: currentStock,
       },
@@ -658,6 +662,86 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       discount_percent: 0,
       mrp: Number(rawProduct.mrp || price),
     };
+
+    const canAutoAdd =
+      Boolean(catalogConfig?.autoAddOnScan) &&
+      !draftLine.is_serial_tracking_enabled &&
+      (!draftLine.is_batch_tracking_enabled || resolvedBatchMode !== 'select' || Boolean(initialBatchCode));
+
+    if (canAutoAdd) {
+      const taxInclusive = resolveItemTaxInclusive(draftLine, Boolean(props.pricingConfig?.taxInclusive));
+      const existingIdx = items.findIndex(
+        (it) =>
+          String(it.variant_id) === String(draftLine.variant_id) &&
+          (it.batch_code || '') === (initialBatchCode || '') &&
+          (!it.serial_numbers || it.serial_numbers.length === 0)
+      );
+
+      if (existingIdx >= 0) {
+        const existing = items[existingIdx];
+        const nextQty = (Number(existing.quantity) || 0) + 1;
+        const rate = Number(existing.unit_price) || 0;
+        const gross = nextQty * rate;
+        const discAmt =
+          existing.discount_type === 'FIXED'
+            ? Number(existing.discount_value || 0)
+            : +((gross * Number(existing.discount_percent || 0)) / 100).toFixed(2);
+        const netTotal = Math.max(0, gross - discAmt);
+        const tp = Number(existing.tax_percent || 0);
+        const taxAmt = taxInclusive
+          ? +(netTotal - netTotal / (1 + tp / 100)).toFixed(2)
+          : +((netTotal * tp) / 100).toFixed(2);
+        const lineTotal = taxInclusive ? +netTotal.toFixed(2) : +(netTotal + taxAmt).toFixed(2);
+
+        onUpdateItem(existingIdx, {
+          ...existing,
+          quantity: nextQty,
+          discount_amount: discAmt,
+          tax_amount: taxAmt,
+          line_total: lineTotal,
+        });
+      } else {
+        const taxAmt = taxInclusive
+          ? +(price - price / (1 + taxRate / 100)).toFixed(2)
+          : +((price * taxRate) / 100).toFixed(2);
+        const lineTotal = taxInclusive ? +price.toFixed(2) : +(price + taxAmt).toFixed(2);
+
+        onAddItem({
+          variant_id: String(draftLine.variant_id || ''),
+          product_id: draftLine.product_id,
+          sku_code: sku,
+          hsn_code: draftLine.hsn_code,
+          product_name: pName,
+          image_url: rawImg,
+          quantity: 1,
+          packaging_name: resolvedUnitName,
+          packaging_size: resolvedUnitSize,
+          packagings: resolvedPackagings,
+          batch_code: initialBatchCode || undefined,
+          expiry_date: initialExpiry || undefined,
+          location_id: initialLocationId || catalogConfig?.warehouseId || undefined,
+          is_batch_tracking_enabled: draftLine.is_batch_tracking_enabled,
+          is_serial_tracking_enabled: draftLine.is_serial_tracking_enabled,
+          is_expiry_enabled: draftLine.is_expiry_enabled,
+          tax_inclusive: taxInclusive,
+          mrp: Number(rawProduct.mrp || price),
+          unit_price: price,
+          tax_percent: taxRate,
+          discount_percent: 0,
+          discount_amount: 0,
+          tax_amount: taxAmt,
+          line_total: lineTotal,
+          metadata: draftLine.metadata,
+        });
+      }
+
+      setIsSearchOpen(false);
+      setSearchQuery('');
+      setTimeout(() => {
+        searchInputRef.current?.focus();
+      }, 20);
+      return;
+    }
 
     setEditingRowIndex(null);
     setActiveStepperItem(draftLine);
@@ -742,6 +826,28 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     fetchAndInjectProduct();
   }, [location?.search, draftHook.hasDraft, draftHook.handleRestoreDraft, handleSelectProduct, showToast]);
 
+  const [createVariantProduct, setCreateVariantProduct] = useState<any | null>(null);
+
+  const openCreateVariant = (product: any) => {
+    setIsSearchOpen(false);
+    setSearchQuery('');
+    setCreateVariantProduct(product);
+  };
+
+  const renderCreateVariantModal = () => {
+    if (!createVariantProduct || !catalogConfig?.renderCreateVariant) return null;
+    const prod = createVariantProduct;
+    return catalogConfig.renderCreateVariant({
+      isOpen: true,
+      product: prod,
+      onClose: () => setCreateVariantProduct(null),
+      onVariantCreated: (newVariant: any) => {
+        setCreateVariantProduct(null);
+        handleSelectProduct({ ...newVariant, _itemType: 'variant', product: prod });
+      },
+    });
+  };
+
   return {
     partyInputRef,
     searchInputRef,
@@ -788,7 +894,10 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     setSelectedResultIndex,
     liveStockMap,
     renderVariantMatrixModal,
+    openCreateVariant,
+    renderCreateVariantModal,
     handleSelectProduct,
+    resolveImmediateSearch,
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,

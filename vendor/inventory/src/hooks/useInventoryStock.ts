@@ -386,11 +386,25 @@ export function useInventoryStock(options: UseInventoryStockOptions = {}) {
     tenantCode: string
   ): Promise<StockSummaryRecord | null> => {
     try {
-      const params: Record<string, any> = { variant_id: vId, limit: 100 };
-      if (locId && locId !== 'default') params.location_id = locId;
+      const summaryParams: Record<string, any> = {
+        category: 'LOCATIONS',
+        target: 'LOCATION_BIN',
+        variant_id: vId,
+        limit: 100,
+      };
+      const stocksParams: Record<string, any> = { variant_id: vId, limit: 100 };
+      if (locId && locId !== 'default') {
+        summaryParams.location_id = locId;
+        summaryParams.include_child_locations = 'true';
+        stocksParams.location_id = locId;
+      }
 
-      const res = await fetchStocksList(params);
-      const items: any[] = res?.data?.data || [];
+      const [sumRes, stocksRes] = await Promise.all([
+        fetchStockSummary(summaryParams),
+        fetchStocksList(stocksParams),
+      ]);
+      const summaryRows: any[] = Array.isArray(sumRes?.data?.data) ? sumRes.data.data : [];
+      const items: any[] = summaryRows.length > 0 ? summaryRows : (stocksRes?.data?.data || []);
       const now = Date.now();
 
       let available = 0;
@@ -404,7 +418,7 @@ export function useInventoryStock(options: UseInventoryStockOptions = {}) {
 
       if (items.length > 0) {
         items.forEach((it) => {
-          const avail = Number(it.available_quantity ?? it.passed_quantity ?? 0);
+          const avail = Number(it.net_balance ?? it.available_quantity ?? it.passed_quantity ?? 0);
           const dam = Number(it.damaged_quantity ?? it.failed_quantity ?? 0);
           available += avail;
           storage += Number(it.storage_quantity ?? avail);

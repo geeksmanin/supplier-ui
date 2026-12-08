@@ -174,6 +174,7 @@ export {
   dispatchInventoryBatchRequest,
   dispatchInventorySerialRequest,
   lookupAvailableSerialUnit,
+  lookupAvailableBatches,
   fetchInventorySettings,
   requestInventoryEndpoint,
   subscribeVariantStock,
@@ -187,6 +188,7 @@ export type {
   InventoryBatchRequestDetail,
   InventorySerialRequestDetail,
   SerialUnitLookupMatch,
+  BatchLookupMatch,
 } from './utils/inventoryStockQueue';
 
 export {

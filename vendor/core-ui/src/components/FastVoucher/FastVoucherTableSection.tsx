@@ -135,6 +135,11 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                             MRP: ₹{Number(row.mrp).toFixed(2)}
                           </span>
                         )}
+                        {row.sales_price != null && row.sales_price > 0 && (
+                          <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', backgroundColor: '#dcfce7', color: '#166534', fontWeight: 600 }}>
+                            Sale: ₹{Number(row.sales_price).toFixed(2)}
+                          </span>
+                        )}
                         {row.batch_code && (
                           <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', backgroundColor: '#e0e7ff', color: '#3730a3', fontWeight: 600 }}>
                             Batch: {row.batch_code}
@@ -191,7 +196,7 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                       {row.packaging_name || 'Unit'}
                       {row.packaging_size > 1 ? ` (${row.packaging_size}s)` : ''}
                     </td>
-                    <td style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
+                    <td data-testid={`fast-voucher-row-qty-${idx}`} style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
                       {row.quantity}
                     </td>
                     <td style={{ padding: '8px 8px', textAlign: 'right', color: '#334155' }}>

@@ -43,6 +43,10 @@ interface VoucherQuickRowStepperInputsProps {
   handleToggleSelectSerial: (serial: string) => void;
   unitPrice: number;
   setUnitPrice: (price: number) => void;
+  mrp?: number;
+  setMrp?: (val: number) => void;
+  salesPrice?: number;
+  setSalesPrice?: (val: number) => void;
   discountMode: 'flat' | 'percent';
   handleDiscountModeChange: (mode: 'flat' | 'percent') => void;
   discountPercent: number;
@@ -86,6 +90,10 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
   handleToggleSelectSerial,
   unitPrice,
   setUnitPrice,
+  mrp = 0,
+  setMrp,
+  salesPrice = 0,
+  setSalesPrice,
   discountMode,
   handleDiscountModeChange,
   discountPercent,
@@ -260,6 +268,76 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
           }}
         />
       </div>
+
+      {/* 4b. Batch MRP & Sale Price (Purchase / Batch Create mode) */}
+      {batchMode === 'create' && (
+        <>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+              MRP (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              aria-label="MRP (₹)"
+              value={mrp === 0 ? '' : mrp}
+              placeholder="0.00"
+              onChange={(e) => setMrp?.(Math.max(0, Number(e.target.value)))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleCommit();
+                } else if (e.key === 'Escape') {
+                  e.stopPropagation();
+                }
+              }}
+              style={{
+                width: '100%',
+                padding: '7px 10px',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+              }}
+            />
+          </div>
+          <div>
+            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
+              Sale Price (₹)
+            </label>
+            <input
+              type="number"
+              min="0"
+              step="any"
+              aria-label="Sale Price (₹)"
+              value={salesPrice === 0 ? '' : salesPrice}
+              placeholder="0.00"
+              onChange={(e) => setSalesPrice?.(Math.max(0, Number(e.target.value)))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  handleCommit();
+                } else if (e.key === 'Escape') {
+                  e.stopPropagation();
+                }
+              }}
+              style={{
+                width: '100%',
+                padding: '7px 10px',
+                fontSize: '0.875rem',
+                fontWeight: 600,
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+              }}
+            />
+          </div>
+        </>
+      )}
 
       {/* 5. Line Discount (Flat ₹ or %) */}
       <VoucherQuickRowDiscountField
