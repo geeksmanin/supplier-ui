@@ -17,6 +17,8 @@ export interface BranchInfo {
   print_footer?: string;
   is_active?: boolean;
   default_location_id?: string;
+  storage_facility_id?: string;
+  default_sellable_location_id?: string;
 }
 
 export interface BranchContextType {
@@ -183,6 +185,8 @@ export const BranchProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         print_footer: b.print_footer || '',
         is_active: b.is_active !== undefined ? !!b.is_active : true,
         default_location_id: b.default_location_id,
+        storage_facility_id: b.storage_facility_id,
+        default_sellable_location_id: b.default_sellable_location_id,
       })).filter((b: BranchInfo) => b.is_active || b.is_head_office || b.code === 'HQ');
 
       let filtered: BranchInfo[] = [];

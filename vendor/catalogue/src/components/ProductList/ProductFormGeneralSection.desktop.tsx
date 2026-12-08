@@ -136,7 +136,6 @@ export const ProductFormGeneralSectionDesktop: React.FC<ProductFormPageProps> = 
     transition: 'border-color 0.15s ease',
   };
 
-  if (loading) {
   return (
     <>
           {/* ── Section 1: General Information ── */}
@@ -435,4 +434,3 @@ export const ProductFormGeneralSectionDesktop: React.FC<ProductFormPageProps> = 
     </>
   );
 };
-}
