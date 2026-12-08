@@ -135,6 +135,11 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                             MRP: ₹{Number(row.mrp).toFixed(2)}
                           </span>
                         )}
+                        {row.sales_price != null && row.sales_price > 0 && (
+                          <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', backgroundColor: '#dcfce7', color: '#166534', fontWeight: 600 }}>
+                            Sale: ₹{Number(row.sales_price).toFixed(2)}
+                          </span>
+                        )}
                         {row.batch_code && (
                           <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', backgroundColor: '#e0e7ff', color: '#3730a3', fontWeight: 600 }}>
                             Batch: {row.batch_code}

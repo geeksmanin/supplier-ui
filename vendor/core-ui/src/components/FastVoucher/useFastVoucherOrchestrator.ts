@@ -742,6 +742,28 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     fetchAndInjectProduct();
   }, [location?.search, draftHook.hasDraft, draftHook.handleRestoreDraft, handleSelectProduct, showToast]);
 
+  const [createVariantProduct, setCreateVariantProduct] = useState<any | null>(null);
+
+  const openCreateVariant = (product: any) => {
+    setIsSearchOpen(false);
+    setSearchQuery('');
+    setCreateVariantProduct(product);
+  };
+
+  const renderCreateVariantModal = () => {
+    if (!createVariantProduct || !catalogConfig?.renderCreateVariant) return null;
+    const prod = createVariantProduct;
+    return catalogConfig.renderCreateVariant({
+      isOpen: true,
+      product: prod,
+      onClose: () => setCreateVariantProduct(null),
+      onVariantCreated: (newVariant: any) => {
+        setCreateVariantProduct(null);
+        handleSelectProduct({ ...newVariant, _itemType: 'variant', product: prod });
+      },
+    });
+  };
+
   return {
     partyInputRef,
     searchInputRef,
@@ -788,6 +810,8 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     setSelectedResultIndex,
     liveStockMap,
     renderVariantMatrixModal,
+    openCreateVariant,
+    renderCreateVariantModal,
     handleSelectProduct,
     handleCommitStepperItem,
     memoizedStepperBatches,

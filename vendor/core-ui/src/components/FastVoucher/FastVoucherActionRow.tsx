@@ -50,6 +50,7 @@ export interface FastVoucherActionRowProps {
   setEditingRowIndex: (idx: number | null) => void;
   editingRowIndex: number | null;
   onNavigateToCreateProduct?: (query?: string) => void;
+  onOpenCreateVariant?: (product: any) => void;
 }
 
 export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
@@ -92,6 +93,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
   setEditingRowIndex,
   editingRowIndex,
   onNavigateToCreateProduct,
+  onOpenCreateVariant,
 }) => {
   return (
     <div
@@ -405,6 +407,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
             onClose={() => setIsSearchOpen(false)}
             searchQuery={searchQuery}
             onNavigateToCreateProduct={onNavigateToCreateProduct}
+            onOpenCreateVariant={onOpenCreateVariant}
           />
         )}
 
