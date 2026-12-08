@@ -8,6 +8,7 @@ import {
   shareMessageContent,
   shareToWhatsApp,
   ShareableMediaItem,
+  WhatsAppTarget,
 } from './shareUtils';
 import { extractPhoneNumbers } from '../../utils/phoneUtils';
 import { ActivePhoneAction } from './MessagePhoneActionMenu.types';
@@ -346,7 +347,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     }
   };
 
-  const handleShareOnWhatsApp = async (phone?: string) => {
+  const handleShareOnWhatsApp = async (phone?: string, target?: WhatsAppTarget) => {
     const textToShare = displayContent || (typeof content === 'string' ? content : '');
     setShowMenu(false);
     setActivePhoneAction(null);
@@ -360,6 +361,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
         mediaItems: shareableImageItems,
         phone,
         normalizedPhone: isPreNormalized ? phone : undefined,
+        target,
       });
       if (res.status === 'empty') return;
 
