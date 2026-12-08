@@ -19,17 +19,24 @@ export const FastVoucherProductBadge: React.FC<FastVoucherProductBadgeProps> = (
 }) => (
   <>
     <span
+      data-testid={`fast-voucher-type-tag-${idx}`}
       style={{
-        fontSize: '0.65rem',
-        fontWeight: 800,
-        padding: '2px 6px',
-        borderRadius: '9999px',
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: '3px',
+        whiteSpace: 'nowrap',
+        flexShrink: 0,
+        fontSize: '0.66rem',
+        fontWeight: 700,
+        lineHeight: 1.2,
+        padding: '2px 7px',
+        borderRadius: '6px',
         backgroundColor: '#e0e7ff',
         color: '#4338ca',
         border: '1px solid #c7d2fe',
       }}
     >
-      🏷️ Main Product {variantCount > 0 ? `(${variantCount} variants)` : ''}
+      🏷️ Main Product{variantCount > 0 ? ` (${variantCount})` : ''}
     </span>
     {catalogConfig?.renderCreateVariant && onOpenCreateVariant && (
       <button
@@ -44,10 +51,13 @@ export const FastVoucherProductBadge: React.FC<FastVoucherProductBadgeProps> = (
           display: 'inline-flex',
           alignItems: 'center',
           gap: '3px',
+          whiteSpace: 'nowrap',
+          flexShrink: 0,
           padding: '2px 7px',
-          fontSize: '0.68rem',
+          fontSize: '0.66rem',
           fontWeight: 700,
-          borderRadius: '9999px',
+          lineHeight: 1.2,
+          borderRadius: '6px',
           border: '1px solid #818cf8',
           backgroundColor: '#eef2ff',
           color: '#4338ca',
