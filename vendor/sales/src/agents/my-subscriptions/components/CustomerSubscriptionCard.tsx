@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Subscription3DIcon, useToast } from '@geeksman/core-ui';
 import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
+import { resolveSubscriptionOrg } from '../CustomerSubscriptionsAgent.types';
 import '../CustomerSubscriptionsWorkspace.css';
 
 /* -------------------------------------------------------------------------- */
@@ -149,12 +150,10 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
   const [revealKey, setRevealKey] = useState(false);
   const [copiedKey, setCopiedKey] = useState(false);
 
-  const owningOrg = useMemo(() => {
-    if (!organisations || organisations.length === 0) return null;
-    return organisations.find(
-      (org: any) => org.id === subscription.owner_id || org.id === subscription.customer_id
-    );
-  }, [organisations, subscription.owner_id, subscription.customer_id]);
+  const owningOrg = useMemo(
+    () => resolveSubscriptionOrg(subscription, organisations),
+    [organisations, subscription]
+  );
 
   const validity = useMemo(
     () => calculateValidity(subscription.start_date, subscription.end_date),
