@@ -18,6 +18,7 @@ interface VoucherQuickRowStepperProps {
   onCommit: (item: VoucherLineItem) => void;
   onCancel: () => void;
   isEditMode?: boolean;
+  warehouseId?: string;
   onOpenStockDrilldown?: (item: Partial<VoucherLineItem> & { available_quantity?: number }) => void;
 }
 
@@ -31,6 +32,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
   onCommit,
   onCancel,
   isEditMode = false,
+  warehouseId,
   onOpenStockDrilldown,
 }) => {
   const {
@@ -82,6 +84,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     batchMode,
     serialMode,
     stockBatches,
+    warehouseId,
     onCommit,
   });
 

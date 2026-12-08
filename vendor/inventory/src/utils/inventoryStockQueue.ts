@@ -202,8 +202,60 @@ export function subscribeVariantBatches(
   };
 }
 
+export interface BatchLookupMatch {
+  batch_id: number;
+  batch_code: string;
+  batch_display_name?: string;
+  variant_id: string;
+  variant_name: string;
+  product_name?: string;
+  sku_code?: string;
+  hsn?: string;
+  unit?: string;
+  sale_price: number;
+  mrp: number;
+  is_price_tax_inclusive?: boolean;
+  is_batch_tracking_enabled?: boolean;
+  is_serial_tracking_enabled?: boolean;
+  is_expiry_enabled?: boolean;
+  allow_negative_stock?: boolean;
+  image_paths?: string[];
+  expiry_date?: string;
+  available_stock: number;
+  location_id?: string;
+}
+
+export async function lookupAvailableBatches(params: {
+  search: string;
+  location_id?: string;
+  include_child_locations?: boolean;
+  only_positive?: boolean;
+  limit?: number;
+}): Promise<BatchLookupMatch[]> {
+  const cleanSearch = (params.search || '').trim();
+  if (!cleanSearch) return [];
+  try {
+    const query: Record<string, any> = {
+      search: cleanSearch,
+      include_child_locations: params.include_child_locations !== false ? 'true' : 'false',
+      only_positive: params.only_positive !== false ? 'true' : 'false',
+      limit: params.limit || 20,
+    };
+    if (params.location_id && params.location_id !== 'default') {
+      query.location_id = params.location_id;
+    }
+    const res = await requestInventoryEndpoint<any>(['inventory', 'batches', 'lookup'], {
+      params: query,
+    }).catch(() => null);
+    const list = res?.data?.data;
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return [];
+  }
+}
+
 /**
- * Flushes queued variant stock requests in a single batched network call
+ * Flushes queued variant stock requests in batched warehouse-scoped network calls
  */
 async function flushStockQueue(): Promise<void> {
   if (pendingStockQueue.size === 0) return;
@@ -213,67 +265,84 @@ async function flushStockQueue(): Promise<void> {
 
   try {
     const tenantCode = getActiveTenant();
-    
-    // Concurrently fetch double-entry ledger summaries AND stock balances (identical to Agent Stock)
-    const [resSummary, resStocks] = await Promise.all([
-      fetchStockSummary({ category: 'LOCATIONS' }),
-      fetchStocksList({ limit: 1000 }),
-    ]);
-
-    const summaries = Array.isArray(resSummary?.data?.data) ? resSummary.data.data : [];
-    const stockMap: Record<string, number> = {};
-
-    for (const s of summaries) {
-      const vId = String(s.variant_id || s.item_id || '');
-      if (vId) {
-        stockMap[vId] = (stockMap[vId] || 0) + Number(s.net_balance || 0);
-      }
-    }
-
-    const legacyStocks = Array.isArray(resStocks?.data?.data) ? resStocks.data.data : [];
-    for (const ls of legacyStocks) {
-      const vId = String(ls.variant_id || ls.inventory_item_id || '');
-      if (vId && stockMap[vId] === undefined) {
-        stockMap[vId] = Number(ls.available_quantity ?? ls.current_stock ?? 0);
-      }
-    }
-
-    // Authoritative Parity Fallback: For any queued items showing 0 or missing in batch summaries,
-    // verify against the authoritative breakdown endpoint (/inventory/stocks/breakdown - Agent Stock source)
-    const zeroOrMissing = queueItems.filter((it) => !stockMap[it.variant_id] || stockMap[it.variant_id] === 0);
-    if (zeroOrMissing.length > 0 && zeroOrMissing.length <= 15) {
-      await Promise.all(
-        zeroOrMissing.map(async (it) => {
-          try {
-            const bd = await fetchStockBreakdown(it.variant_id);
-            if (bd && Number(bd.total_stock) > 0) {
-              stockMap[it.variant_id] = Number(bd.total_stock);
-            }
-          } catch {}
-        })
-      );
+    const byLocation = new Map<string, QueuedItem[]>();
+    for (const item of queueItems) {
+      const locKey = item.location_id || 'default';
+      const arr = byLocation.get(locKey) || [];
+      arr.push(item);
+      byLocation.set(locKey, arr);
     }
 
     const now = Date.now();
     const recordsToPersist: LiveInventoryRecord[] = [];
 
-    for (const item of queueItems) {
-      const liveStock = stockMap[item.variant_id] !== undefined ? stockMap[item.variant_id] : 0;
-      const cacheKey = `${item.location_id}:${item.variant_id}`;
-      memoryStockCache.set(cacheKey, { available: liveStock, damaged: 0, timestamp: now });
+    for (const [locKey, itemsForLoc] of byLocation.entries()) {
+      const hasWarehouse = Boolean(locKey && locKey !== 'default');
+      const summaryParams: Record<string, any> = { category: 'LOCATIONS' };
+      const listParams: Record<string, any> = { limit: 1000 };
+      if (hasWarehouse) {
+        summaryParams.location_id = locKey;
+        summaryParams.include_child_locations = 'true';
+        listParams.location_id = locKey;
+      }
 
-      const record: LiveInventoryRecord = {
-        tenant_code: tenantCode,
-        location_id: item.location_id,
-        variant_id: item.variant_id,
-        passed_quantity: liveStock,
-        failed_quantity: 0,
-        updated_at: now,
-        source: 'backend',
-      };
-      recordsToPersist.push(record);
+      const [resSummary, resStocks] = await Promise.all([
+        fetchStockSummary(summaryParams),
+        fetchStocksList(listParams),
+      ]);
 
-      handleStockDelta(record, false);
+      const summaries = Array.isArray(resSummary?.data?.data) ? resSummary.data.data : [];
+      const stockMap: Record<string, number> = {};
+
+      for (const s of summaries) {
+        const vId = String(s.variant_id || s.item_id || '');
+        if (vId) {
+          stockMap[vId] = (stockMap[vId] || 0) + Number(s.net_balance || 0);
+        }
+      }
+
+      const legacyStocks = Array.isArray(resStocks?.data?.data) ? resStocks.data.data : [];
+      for (const ls of legacyStocks) {
+        const vId = String(ls.variant_id || ls.inventory_item_id || '');
+        if (vId && stockMap[vId] === undefined) {
+          stockMap[vId] = Number(ls.available_quantity ?? ls.current_stock ?? 0);
+        }
+      }
+
+      if (!hasWarehouse) {
+        const zeroOrMissing = itemsForLoc.filter((it) => !stockMap[it.variant_id] || stockMap[it.variant_id] === 0);
+        if (zeroOrMissing.length > 0 && zeroOrMissing.length <= 15) {
+          await Promise.all(
+            zeroOrMissing.map(async (it) => {
+              try {
+                const bd = await fetchStockBreakdown(it.variant_id);
+                if (bd && Number(bd.total_stock) > 0) {
+                  stockMap[it.variant_id] = Number(bd.total_stock);
+                }
+              } catch {}
+            })
+          );
+        }
+      }
+
+      for (const item of itemsForLoc) {
+        const liveStock = stockMap[item.variant_id] !== undefined ? stockMap[item.variant_id] : 0;
+        const cacheKey = `${item.location_id}:${item.variant_id}`;
+        memoryStockCache.set(cacheKey, { available: liveStock, damaged: 0, timestamp: now });
+
+        const record: LiveInventoryRecord = {
+          tenant_code: tenantCode,
+          location_id: item.location_id,
+          variant_id: item.variant_id,
+          passed_quantity: liveStock,
+          failed_quantity: 0,
+          updated_at: now,
+          source: 'backend',
+        };
+        recordsToPersist.push(record);
+
+        handleStockDelta(record, false);
+      }
     }
 
     if (recordsToPersist.length > 0) {
@@ -318,7 +387,10 @@ async function flushBatchQueue(): Promise<void> {
         variant_id: vId,
         limit: 50,
       };
-      if (reqDetail.location_id) params.location_id = reqDetail.location_id;
+      if (reqDetail.location_id && reqDetail.location_id !== 'default') {
+        params.location_id = reqDetail.location_id;
+        params.include_child_locations = 'true';
+      }
 
       const res = await requestInventoryEndpoint<any>(['inventory', 'stock-ledgers', 'summary'], {
         params,

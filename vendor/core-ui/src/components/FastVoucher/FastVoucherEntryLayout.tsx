@@ -117,6 +117,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     openCreateVariant,
     renderCreateVariantModal,
     handleSelectProduct,
+    resolveImmediateSearch,
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,
@@ -255,6 +256,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             selectedResultIndex={selectedResultIndex}
             setSelectedResultIndex={setSelectedResultIndex}
             handleSelectProduct={handleSelectProduct}
+            resolveImmediateSearch={resolveImmediateSearch}
             liveStockMap={liveStockMap}
             isStepperOpen={isStepperOpen}
             activeStepperItem={activeStepperItem}

@@ -84,6 +84,8 @@ export interface VoucherCatalogConfig {
   onNavigateToCreateProduct?: (searchQuery: string) => void;
   resolveProductById?: (id: string) => Promise<any>;
   productsFirst?: boolean;
+  batchLookupEndpoint?: string;
+  autoAddOnScan?: boolean;
 }
 
 export interface VoucherPricingConfig {
