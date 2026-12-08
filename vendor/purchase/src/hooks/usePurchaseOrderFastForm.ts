@@ -201,6 +201,7 @@ export function usePurchaseOrderFastForm() {
     searchEndpoint: '/catalogue/variants',
     searchParams: { is_active: true, limit: 40 },
     placeholder: 'Scan barcode or search purchasable items [F4]...',
+    productsFirst: typeof window !== 'undefined' && localStorage.getItem('purchase_voucher_search_products_first') === 'true',
     renderCreateVariant: (props: { isOpen: boolean; product: any; onClose: () => void; onVariantCreated: (variant: any) => void }) =>
       React.createElement(QuickVariantCreateModal, {
         key: props.product?.id || props.product?.product_id || 'quick-variant',

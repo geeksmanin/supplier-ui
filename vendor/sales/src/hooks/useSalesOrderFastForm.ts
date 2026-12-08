@@ -11,6 +11,7 @@ import {
   useBranch,
   useToast,
   useDocumentSeries,
+  apiClient,
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { useHsnTaxResolver, fetchCatalogueVariantById } from '@geeksman/catalogue';
@@ -417,6 +418,7 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
     resolveTaxRate,
     resolveProductById: fetchCatalogueVariantById,
     showStock: true,
+    productsFirst: typeof window !== 'undefined' && localStorage.getItem('sales_voucher_search_products_first') === 'true',
   }), [resolveTaxRate]);
 
   const moreDetailsCount = (docNumber ? 1 : 0) + (dueDate ? 1 : 0) + (notes ? 1 : 0);

@@ -3,41 +3,54 @@ import { apiClient } from '../../api/client';
 import type { InventoryStockUpdatedDetail } from '../../types/inventoryEvents';
 import { VoucherCatalogConfig } from './FastVoucherEntryLayout.types';
 
-function mergeCatalogItems(rawVariants: any[], rawProducts: any[]): any[] {
+function mergeCatalogItems(rawVariants: any[], rawProducts: any[], productsFirst = false): any[] {
   const merged: any[] = [];
   const seenVariantIds = new Set<string>();
 
-  // 1. Add Variants first with _itemType: 'variant' (exact SKU/barcode matches)
-  rawVariants.forEach((v: any) => {
-    const vId = String(v.id || v.variant_id || '');
-    if (vId) seenVariantIds.add(vId);
-    merged.push({
-      ...v,
-      _itemType: 'variant',
-    });
-  });
-
-  // 2. Add Parent Products with _itemType: 'product' ONLY if they have MULTIPLE variants (> 1).
-  rawProducts.forEach((p: any) => {
-    const variants = Array.isArray(p.variants) ? p.variants : [];
-    if (variants.length > 1) {
-      merged.push({
-        ...p,
-        _itemType: 'product',
-      });
-    } else if (variants.length === 1) {
-      const singleV = variants[0];
-      const singleVId = String(singleV.id || singleV.variant_id || '');
-      if (singleVId && !seenVariantIds.has(singleVId)) {
-        seenVariantIds.add(singleVId);
-        merged.push({
-          ...singleV,
-          product: p,
-          _itemType: 'variant',
-        });
+  const appendVariants = () => {
+    rawVariants.forEach((v: any) => {
+      const vId = String(v.id || v.variant_id || '');
+      if (vId) {
+        if (seenVariantIds.has(vId)) return;
+        seenVariantIds.add(vId);
       }
-    }
-  });
+      merged.push({
+        ...v,
+        _itemType: 'variant',
+      });
+    });
+  };
+
+  const appendProducts = () => {
+    rawProducts.forEach((p: any) => {
+      const variants = Array.isArray(p.variants) ? p.variants : [];
+      if (variants.length > 1) {
+        merged.push({
+          ...p,
+          _itemType: 'product',
+        });
+      } else if (variants.length === 1) {
+        const singleV = variants[0];
+        const singleVId = String(singleV.id || singleV.variant_id || '');
+        if (singleVId && !seenVariantIds.has(singleVId)) {
+          seenVariantIds.add(singleVId);
+          merged.push({
+            ...singleV,
+            product: p,
+            _itemType: 'variant',
+          });
+        }
+      }
+    });
+  };
+
+  if (productsFirst) {
+    appendProducts();
+    appendVariants();
+  } else {
+    appendVariants();
+    appendProducts();
+  }
 
   return merged;
 }
@@ -100,13 +113,13 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
             : []
           : [];
 
-      const merged = mergeCatalogItems(rawVariants, rawProducts);
+      const merged = mergeCatalogItems(rawVariants, rawProducts, Boolean(catalogConfig?.productsFirst));
       setDefaultResults(merged);
       setSearchResults((prev) => (prev.length === 0 ? merged : prev));
     } catch {
       // Ignore background prefetch errors
     }
-  }, [catalogConfig?.searchEndpoint, catalogConfig?.searchParams]);
+  }, [catalogConfig?.searchEndpoint, catalogConfig?.searchParams, catalogConfig?.productsFirst]);
 
   useEffect(() => {
     loadInitialProducts();
@@ -248,7 +261,7 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
               : []
             : [];
 
-        const merged = mergeCatalogItems(rawVariants, rawProducts);
+        const merged = mergeCatalogItems(rawVariants, rawProducts, Boolean(catalogConfig?.productsFirst));
 
         if (!isCancelled && !controller.signal.aborted) {
           setSearchResults(merged);

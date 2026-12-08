@@ -83,6 +83,7 @@ export interface VoucherCatalogConfig {
   allowProductCreation?: boolean;
   onNavigateToCreateProduct?: (searchQuery: string) => void;
   resolveProductById?: (id: string) => Promise<any>;
+  productsFirst?: boolean;
 }
 
 export interface VoucherPricingConfig {
@@ -112,6 +113,7 @@ export interface VoucherLineItem {
   is_serial_tracking_enabled?: boolean;
   is_expiry_enabled?: boolean;
   mrp?: number;
+  sales_price?: number;
   unit_price: number;
   tax_percent: number;
   tax_amount: number;
