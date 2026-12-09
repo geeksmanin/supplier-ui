@@ -266,6 +266,12 @@ export function buildCreatePurchaseInvoicePayload(params: BuildPurchaseInvoicePa
         batch_number: it.batch_code || it.batch_number || undefined,
         batch_code: it.batch_code || it.batch_number || undefined,
         expiry_date: it.expiry_date || undefined,
+        mrp: Number(it.mrp || 0) || undefined,
+        sales_price: Number(it.sales_price || 0) || undefined,
+        sale_discount: Number(it.sale_discount || 0) || undefined,
+        barcode: it.barcode ? String(it.barcode).trim() : undefined,
+        last_edited_field: it.last_edited_field || undefined,
+        allow_sale_price_above_mrp: it.allow_sale_price_above_mrp || undefined,
         serial_numbers: Array.isArray(it.serial_numbers) && it.serial_numbers.length > 0 ? it.serial_numbers : undefined,
       };
     }),

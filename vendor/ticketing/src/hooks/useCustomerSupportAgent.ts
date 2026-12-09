@@ -154,6 +154,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       description: t.description || '',
       status,
       priority,
+      visit_required: Boolean(t.visit_required ?? t.metadata?.visit_required),
       reference_type: t.reference_type || 'none',
       reference_id: t.reference_id,
       reference_name: t.reference_name || t.subscription_name,
@@ -618,6 +619,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         description: input.description,
         status: 'OPEN',
         priority: input.urgency,
+        visit_required: Boolean(input.visit_required),
         reference_type: input.reference_type || 'none',
         reference_id: input.reference_id,
         reference_name: input.reference_name,
@@ -654,13 +656,19 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       closeOpCard();
 
       try {
+        const isOrderOrEnquiry =
+          input.reference_type === 'order' ||
+          input.category === 'ORDER_ISSUE' ||
+          input.category === 'PRODUCT_ENQUIRY';
+
         const payload = {
           title: input.subject,
           subject: input.subject,
           description: input.description,
           category: input.category,
+          ...(isOrderOrEnquiry ? {} : { ticket_type: 'support_ticket' }),
           priority: input.urgency === 'URGENT' ? 'urgent' : 'medium',
-          owner_id: input.owner_id,
+          visit_required: Boolean(input.visit_required),
           reference_type: input.reference_type,
           reference_id: input.reference_id,
           reference_name: input.reference_name,
@@ -674,6 +682,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
             affected_items: input.affected_items,
             photos: input.photos,
             callback_contact: input.callback_contact || input.caller_phone,
+            visit_required: Boolean(input.visit_required),
             client_msg_id: input.client_msg_id || tempId,
             caller_name: input.caller_name,
             caller_phone: input.caller_phone,

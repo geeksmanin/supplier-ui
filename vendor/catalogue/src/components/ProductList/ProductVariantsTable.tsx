@@ -199,7 +199,6 @@ export const ProductVariantsTable: React.FC<ProductVariantsTableProps> = ({
                 </table>
               </div>
             )}
-          </div>
 
           {/* ── Section 3 & 4: Side-by-Side (Tracking & Pricing Options | Advanced Ordering & Packaging) ── */}
           <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) minmax(350px, 2fr)', gap: '0.75rem', alignItems: 'start' }}>
@@ -298,7 +297,7 @@ export const ProductVariantsTable: React.FC<ProductVariantsTableProps> = ({
                 )}
               </div>
             </div>
-
+          </div>
 
     </>
   );

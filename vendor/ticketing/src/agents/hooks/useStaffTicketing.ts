@@ -9,6 +9,7 @@ export interface StaffTicketItem {
   category: string;
   status: 'open' | 'in_progress' | 'transferred' | 'resolved' | 'closed' | string;
   priority: 'low' | 'medium' | 'high' | 'urgent' | string;
+  visit_required?: boolean;
   created_at: string;
   updated_at?: string;
   customer_id?: string;
@@ -87,8 +88,13 @@ export function invalidateTicketsCache() {
  * strict 10s cooldown throttling, and in-flight request deduplication.
  * Complies with 1:1 Domain API Route Ownership Standard (Rule 15).
  */
-export async function fetchTicketsPage(page = 1, limit = 100): Promise<PaginatedTicketsResult> {
-  const cacheKey = `page_${page}_limit_${limit}`;
+export async function fetchTicketsPage(
+  page = 1,
+  limit = 100,
+  filters?: { ticket_type?: string; visit_required?: boolean; title?: string }
+): Promise<PaginatedTicketsResult> {
+  const filterKey = filters ? `_tt_${filters.ticket_type || ''}_vr_${filters.visit_required ?? ''}_t_${filters.title || ''}` : '';
+  const cacheKey = `page_${page}_limit_${limit}${filterKey}`;
   const now = Date.now();
 
   // 1. In-memory cache hit for 30s
@@ -111,7 +117,13 @@ export async function fetchTicketsPage(page = 1, limit = 100): Promise<Paginated
   const requestPromise = (async () => {
     try {
       const res = await apiClient.get('/ticketing/tickets', {
-        params: { page, limit },
+        params: {
+          page,
+          limit,
+          ...(filters?.ticket_type ? { ticket_type: filters.ticket_type } : {}),
+          ...(typeof filters?.visit_required === 'boolean' ? { visit_required: String(filters.visit_required) } : {}),
+          ...(filters?.title ? { title: filters.title } : {}),
+        },
       });
       const list = res?.data?.data || res?.data?.items || res?.data || [];
       const resultItems = Array.isArray(list) ? list : [];
@@ -248,6 +260,7 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
           category: item.category || item.ticket_type || item.type || 'General Support',
           status: (item.status || 'open').toLowerCase(),
           priority: (item.priority || 'medium').toLowerCase(),
+          visit_required: Boolean(item.visit_required ?? item.metadata?.visit_required),
           created_at: item.created_at || new Date().toISOString(),
           updated_at: item.updated_at || item.last_message_at,
           customer_id: item.customer_id || item.owner_id || item.caller_id,

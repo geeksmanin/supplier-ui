@@ -37,6 +37,7 @@ export const ProductGeneralInfoSection: React.FC<ProductGeneralInfoSectionProps>
   selectStyle,
 }) => {
   return (
+    <>
           {/* ── Section 1: General Information ── */}
           <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', padding: '0.75rem 1.125rem', display: 'flex', flexDirection: 'column', gap: '0.625rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
             <h3 style={{ fontSize: '0.8rem', fontWeight: 700, margin: 0, borderBottom: '1px solid #f1f5f9', paddingBottom: '0.35rem', color: '#1e293b' }}>
@@ -254,7 +255,6 @@ export const ProductGeneralInfoSection: React.FC<ProductGeneralInfoSectionProps>
               </div>
             </div>
           </div>
-
-
+    </>
   );
 };

@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Zap, Camera, User } from 'lucide-react';
+import { VisitRequiredField } from './VisitRequiredField';
 import {
   OperationCardShellMobile,
   PhotoProofBar,
   CameraCaptureModal,
   ImageLightboxModal,
   Select,
+  DraftBanner,
 } from '@geeksman/core-ui';
 import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
@@ -53,6 +55,8 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
     setDescription,
     urgency,
     setUrgency,
+    visitRequired,
+    setVisitRequired,
     photos,
     handlePhotoUpload,
     handleRemovePhoto,
@@ -70,13 +74,10 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
-    selectedOrgId,
-    handleOrgChange,
-    filteredSubscriptions,
-    isSubscriptionOnly,
-    hideQueryTypes,
-    showOrgPicker,
-    needsOrganisationSelection,
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
     handleSubmit,
   } = form;
 
@@ -95,42 +96,46 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
         cancelLabel="Cancel"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-          {/* 1. Category Mobile Pills (hidden in subscription_only SynchX mode) */}
-          {!isSubscriptionOnly && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-                Category <span style={{ color: '#ef4444' }}>*</span>
-              </label>
-              <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
-                {categories.map((cat) => {
-                  const isActive = category === cat.id;
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => handleCategoryChange(cat.id)}
-                      disabled={submitting}
-                      style={{
-                        flexShrink: 0,
-                        padding: '6px 10px',
-                        borderRadius: '8px',
-                        fontSize: '12px',
-                        fontWeight: isActive ? 700 : 500,
-                        backgroundColor: isActive ? '#008069' : '#f1f5f9',
-                        color: isActive ? '#ffffff' : '#334155',
-                        border: isActive ? '1px solid #006D59' : '1px solid #e2e8f0',
-                        cursor: 'pointer',
-                        display: 'flex',
-                        alignItems: 'center',
-                        gap: '4px',
-                      }}
-                    >
-                      <span>{cat.icon}</span>
-                      <span>{cat.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+          <DraftBanner
+            hasDraft={hasDraft}
+            draftTime={draftTime}
+            onRestore={handleRestoreDraft}
+            onDismiss={handleDismissDraft}
+          />
+          {/* 1. Category Mobile Pills */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+              Category <span style={{ color: '#ef4444' }}>*</span>
+            </label>
+            <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '4px' }}>
+              {categories.map((cat) => {
+                const isActive = category === cat.id;
+                return (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    onClick={() => handleCategoryChange(cat.id)}
+                    disabled={submitting}
+                    style={{
+                      flexShrink: 0,
+                      padding: '6px 10px',
+                      borderRadius: '8px',
+                      fontSize: '12px',
+                      fontWeight: isActive ? 700 : 500,
+                      backgroundColor: isActive ? '#008069' : '#f1f5f9',
+                      color: isActive ? '#ffffff' : '#334155',
+                      border: isActive ? '1px solid #006D59' : '1px solid #e2e8f0',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                    }}
+                  >
+                    <span>{cat.icon}</span>
+                    <span>{cat.label}</span>
+                  </button>
+                );
+              })}
             </div>
           )}
 
@@ -373,6 +378,12 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
               </button>
             </div>
           </div>
+
+          <VisitRequiredField
+            visitRequired={visitRequired}
+            onChange={setVisitRequired}
+            disabled={submitting}
+          />
 
           {/* 8. Photo Proof Bar */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

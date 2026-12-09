@@ -86,6 +86,8 @@ export interface VoucherCatalogConfig {
   productsFirst?: boolean;
   batchLookupEndpoint?: string;
   autoAddOnScan?: boolean;
+  onCheckDuplicateBarcode?: (code: string, excludeVariantId?: string) => Promise<{ exists: boolean; conflictOwnerId?: string }>;
+  onFetchVariantPricing?: (variantId: string) => Promise<any>;
 }
 
 export interface VoucherPricingConfig {
@@ -116,6 +118,10 @@ export interface VoucherLineItem {
   is_expiry_enabled?: boolean;
   mrp?: number;
   sales_price?: number;
+  sale_discount?: number;
+  barcode?: string;
+  last_edited_field?: 'sale_price' | 'sale_discount';
+  allow_sale_price_above_mrp?: boolean;
   unit_price: number;
   tax_percent: number;
   tax_amount: number;

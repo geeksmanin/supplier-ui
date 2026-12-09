@@ -26,6 +26,7 @@ export interface CustomerTicketSummary {
   description: string;
   status: CustomerTicketStatus;
   priority: CustomerTicketPriority;
+  visit_required?: boolean;
   reference_type?: 'order' | 'subscription' | 'invoice' | 'product' | 'none';
   reference_id?: string;
   reference_name?: string;
@@ -105,6 +106,7 @@ export interface CreateCustomerTicketInput {
   subject: string;
   description: string;
   urgency: CustomerTicketPriority;
+  visit_required?: boolean;
   photos?: string[];
   callback_contact?: string;
   caller_name?: string;
