@@ -36,6 +36,7 @@ export function useTicketDetailDrawer({
 
   const currentStatus = (ticket?.status || 'open').toLowerCase();
   const currentPriority = (ticket?.priority || 'medium').toLowerCase();
+  const currentVisitRequired = Boolean(ticket?.visit_required);
 
   const handleStatusClick = async (status: string) => {
     if (onStatusChange && status !== currentStatus) {
@@ -117,6 +118,7 @@ export function useTicketDetailDrawer({
     activeLevel,
     currentStatus,
     currentPriority,
+    currentVisitRequired,
     handleStatusClick,
     handlePriorityClick,
     handleLevelClick,

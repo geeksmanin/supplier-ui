@@ -49,6 +49,7 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
   const {
     channelId,
     ticketNumber,
+    visitRequired,
     callerInfo,
     businessInfo,
     mergedMessages,
@@ -393,7 +394,7 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
       <TicketDetailDrawer
         isOpen={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        ticket={{ ...activeTicket, ticket_number: ticketNumber || 'Support Ticket' }}
+        ticket={{ ...activeTicket, visit_required: visitRequired, ticket_number: ticketNumber || 'Support Ticket' }}
         callerInfo={callerInfo}
         businessInfo={businessInfo}
         onStatusChange={async (newStatus) => {
