@@ -5,9 +5,13 @@ import { CustomerTicketActionBarViewProps, TICKET_OPERATIONAL_ACTIONS } from './
 export const CustomerTicketActionBarMobile: React.FC<CustomerTicketActionBarViewProps> = ({
   onTriggerAction,
   disabled = false,
+  subscriptionOnly = false,
   className = '',
   style = {},
 }) => {
+  const visibleActions = subscriptionOnly
+    ? TICKET_OPERATIONAL_ACTIONS.filter((act) => act.id === 'SUBSCRIPTION')
+    : TICKET_OPERATIONAL_ACTIONS;
   return (
     <div
       className={`customer-ticket-action-bar mobile ${className}`}
@@ -26,10 +30,11 @@ export const CustomerTicketActionBarMobile: React.FC<CustomerTicketActionBarView
         ...style,
       }}
     >
-      {TICKET_OPERATIONAL_ACTIONS.map((act) => (
+      {visibleActions.map((act) => (
         <button
           key={act.id}
           type="button"
+          data-testid={`action-pill-${act.id}`}
           disabled={disabled}
           onClick={() => onTriggerAction(act.id)}
           title={`Raise ${act.label}`}

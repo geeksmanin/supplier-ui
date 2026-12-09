@@ -11,6 +11,7 @@ import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketOperationCardViewProps } from './TicketOperationCard.types';
 import { CustomerOrderPicker } from './pickers/CustomerOrderPicker';
+import { CustomerOrganisationPicker } from './pickers/CustomerOrganisationPicker';
 import { CustomerSubscriptionPicker } from './pickers/CustomerSubscriptionPicker';
 import {
   OrderIssue3DIcon,
@@ -28,8 +29,8 @@ const categories: Array<{ id: CustomerTicketCategory; label: string; icon: React
 
 export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> = ({
   onClose,
+  organisations,
   orders,
-  subscriptions,
   loadingOrderLines,
   onFetchOrderLines,
   form,
@@ -69,6 +70,13 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    selectedOrgId,
+    handleOrgChange,
+    filteredSubscriptions,
+    isSubscriptionOnly,
+    hideQueryTypes,
+    showOrgPicker,
+    needsOrganisationSelection,
     handleSubmit,
   } = form;
 
@@ -104,45 +112,47 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
         fullWidth
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* 1. Category Segmented Buttons */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-              Inquiry Category <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {categories.map((cat) => {
-                const isActive = category === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleCategoryChange(cat.id)}
-                    disabled={submitting}
-                    style={{
-                      padding: '7px 12px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: isActive ? 700 : 500,
-                      backgroundColor: isActive ? '#008069' : '#f1f5f9',
-                      color: isActive ? '#ffffff' : '#334155',
-                      border: isActive ? '1px solid #006D59' : '1px solid #e2e8f0',
-                      cursor: submitting ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <span>{cat.icon}</span>
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
+          {/* 1. Category Segmented Buttons (hidden in subscription_only SynchX mode) */}
+          {!isSubscriptionOnly && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                Inquiry Category <span style={{ color: '#ef4444' }}>*</span>
+              </label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {categories.map((cat) => {
+                  const isActive = category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleCategoryChange(cat.id)}
+                      disabled={submitting}
+                      style={{
+                        padding: '7px 12px',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                        fontWeight: isActive ? 700 : 500,
+                        backgroundColor: isActive ? '#008069' : '#f1f5f9',
+                        color: isActive ? '#ffffff' : '#334155',
+                        border: isActive ? '1px solid #006D59' : '1px solid #e2e8f0',
+                        cursor: submitting ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span>{cat.icon}</span>
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 2. Query Type and Subquery Type Dropdowns */}
-          {queryTypeOptions && queryTypeOptions.length > 0 && (
+          {!hideQueryTypes && queryTypeOptions && queryTypeOptions.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
@@ -193,16 +203,27 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
           )}
 
           {category === 'SUBSCRIPTION' && (
-            <CustomerSubscriptionPicker
-              subscriptions={subscriptions}
-              selectedSubscriptionId={referenceId}
-              onSelectSubscription={(id, name) => {
-                setReferenceId(id);
-                setReferenceName(name);
-                if (name) setSubject(`Inquiry for ${name}`);
-              }}
-              disabled={submitting}
-            />
+            <>
+              {showOrgPicker && (
+                <CustomerOrganisationPicker
+                  organisations={organisations}
+                  selectedOrganisationId={selectedOrgId}
+                  onSelectOrganisation={handleOrgChange}
+                  disabled={submitting}
+                />
+              )}
+              <CustomerSubscriptionPicker
+                subscriptions={filteredSubscriptions}
+                selectedSubscriptionId={referenceId}
+                onSelectSubscription={(id, name) => {
+                  setReferenceId(id);
+                  setReferenceName(name);
+                  if (name) setSubject(`Inquiry for ${name}`);
+                }}
+                disabled={submitting}
+                needsOrganisationSelection={needsOrganisationSelection}
+              />
+            </>
           )}
 
           {/* 4. Subject Input */}

@@ -32,6 +32,8 @@ function resolveConfiguredReferenceType(
 
 export function useTicketOperationForm({
   prefill,
+  organisations = [],
+  portalPolicy,
   orders = [],
   subscriptions = [],
   invoices = [],
@@ -42,12 +44,19 @@ export function useTicketOperationForm({
   const { showToast } = useToast();
   const currentUser = getCurrentUser();
 
+  const isSubscriptionOnly = portalPolicy?.ticket_category_mode === 'subscription_only';
+  const hideQueryTypes = Boolean(portalPolicy?.hide_query_type_fields);
+  const autoSelectSingle = Boolean(portalPolicy?.auto_select_single_org_sub);
+  const showOrgPicker =
+    organisations.length > 1 || (organisations.length === 1 && !autoSelectSingle && isSubscriptionOnly);
+
   const [category, setCategory] = useState<CustomerTicketCategory>(
-    prefill?.category || 'ORDER_ISSUE'
+    isSubscriptionOnly ? 'SUBSCRIPTION' : prefill?.category || 'ORDER_ISSUE'
   );
   const [referenceType, setReferenceType] = useState<'order' | 'subscription' | 'invoice' | 'product' | 'none'>(
-    resolveConfiguredReferenceType(prefill?.reference_type)
+    isSubscriptionOnly ? 'subscription' : resolveConfiguredReferenceType(prefill?.reference_type)
   );
+  const [selectedOrgId, setSelectedOrgId] = useState<string>(prefill?.owner_id || '');
   const [referenceId, setReferenceId] = useState<string>(prefill?.reference_id || '');
   const [referenceName, setReferenceName] = useState<string>(prefill?.reference_name || '');
   const [affectedItems, setAffectedItems] = useState<AffectedItem[]>(prefill?.affected_items || []);
@@ -130,31 +139,86 @@ export function useTicketOperationForm({
     [selectedQueryType, subject, description]
   );
 
-  // Auto-sync reference type when category changes
-  const handleCategoryChange = useCallback((newCat: CustomerTicketCategory) => {
-    setCategory(newCat);
-    if (newCat === 'ORDER_ISSUE') {
-      setReferenceType('order');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Issue with Order');
+  // Auto-sync reference type when category changes (uses functional subject update so callback stays stable)
+  const handleCategoryChange = useCallback(
+    (newCat: CustomerTicketCategory) => {
+      const resolvedCat = isSubscriptionOnly ? 'SUBSCRIPTION' : newCat;
+      setCategory(resolvedCat);
+      const shouldReplaceDefault = (prev: string) =>
+        !prev || prev.startsWith('Inquiry') || prev.startsWith('Issue') || prev.startsWith('Subscription') || prev.startsWith('Product') || prev.startsWith('Technical');
+
+      if (resolvedCat === 'ORDER_ISSUE') {
+        setReferenceType('order');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Issue with Order' : prev));
+      } else if (resolvedCat === 'SUBSCRIPTION') {
+        setReferenceType('subscription');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Subscription & License Key Inquiry' : prev));
+      } else if (resolvedCat === 'PRODUCT_ENQUIRY') {
+        setReferenceType('product');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Product Specification & Availability' : prev));
+      } else {
+        setReferenceType('none');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Technical Support Request' : prev));
       }
-    } else if (newCat === 'SUBSCRIPTION') {
-      setReferenceType('subscription');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Subscription & License Key Inquiry');
-      }
-    } else if (newCat === 'PRODUCT_ENQUIRY') {
-      setReferenceType('product');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Product Specification & Availability');
-      }
-    } else {
-      setReferenceType('none');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Technical Support Request');
-      }
+    },
+    [isSubscriptionOnly]
+  );
+
+  const handleOrgChange = useCallback((orgId: string) => {
+    setSelectedOrgId(orgId);
+    setReferenceId('');
+    setReferenceName('');
+  }, []);
+
+  // Enforce subscription_only policy if enabled after initial mount
+  useEffect(() => {
+    if (isSubscriptionOnly) {
+      if (category !== 'SUBSCRIPTION') setCategory('SUBSCRIPTION');
+      if (referenceType !== 'subscription') setReferenceType('subscription');
+      if (!subject) setSubject('Subscription & License Key Inquiry');
     }
-  }, [subject]);
+  }, [isSubscriptionOnly, category, referenceType, subject]);
+
+  // Auto-select single organisation when configured
+  useEffect(() => {
+    if (autoSelectSingle && organisations.length === 1 && !selectedOrgId) {
+      setSelectedOrgId(organisations[0].id);
+    }
+  }, [autoSelectSingle, organisations, selectedOrgId]);
+
+  const needsOrganisationSelection = showOrgPicker && !selectedOrgId;
+
+  const filteredSubscriptions = useMemo(() => {
+    if (needsOrganisationSelection) {
+      return [];
+    }
+    const hasOwnerMetadata = subscriptions.some((s) => Boolean(s.owner_id));
+    if (selectedOrgId && hasOwnerMetadata) {
+      return subscriptions.filter((s) => s.owner_id === selectedOrgId);
+    }
+    return subscriptions;
+  }, [needsOrganisationSelection, selectedOrgId, subscriptions]);
+
+  // Auto-select single subscription under chosen/single organisation when configured
+  useEffect(() => {
+    if (
+      category === 'SUBSCRIPTION' &&
+      autoSelectSingle &&
+      !needsOrganisationSelection &&
+      filteredSubscriptions.length === 1 &&
+      !referenceId
+    ) {
+      const onlySub = filteredSubscriptions[0];
+      const displayName = `${onlySub.name} (${onlySub.plan_name})`;
+      setReferenceId(onlySub.id);
+      setReferenceName(displayName);
+      setSubject((prev) =>
+        !prev || prev === 'Subscription & License Key Inquiry' || prev.startsWith('Inquiry')
+          ? `Inquiry for ${displayName}`
+          : prev
+      );
+    }
+  }, [category, autoSelectSingle, needsOrganisationSelection, filteredSubscriptions, referenceId]);
 
   // Handle affected item toggle (for orders)
   const handleToggleAffectedItem = useCallback((item: AffectedItem) => {
@@ -170,6 +234,7 @@ export function useTicketOperationForm({
   // Update form if prefill changes
   useEffect(() => {
     if (prefill) {
+      if (prefill.owner_id) setSelectedOrgId(prefill.owner_id);
       if (prefill.category) handleCategoryChange(prefill.category);
       if (prefill.reference_type) setReferenceType(prefill.reference_type);
       if (prefill.reference_id) setReferenceId(prefill.reference_id);
@@ -192,6 +257,7 @@ export function useTicketOperationForm({
   // IndexedDB Draft Auto-Save (AGENTS.md Rule 1)
   const draftPayload = {
     category,
+    selectedOrgId,
     referenceType,
     referenceId,
     referenceName,
@@ -216,8 +282,9 @@ export function useTicketOperationForm({
     onRestore: (draft: any) => {
       if (draft.subject) setSubject(draft.subject);
       if (draft.description) setDescription(draft.description);
-      if (draft.category) setCategory(draft.category);
-      if (draft.referenceType) setReferenceType(draft.referenceType);
+      if (draft.category && !isSubscriptionOnly) setCategory(draft.category);
+      if (draft.selectedOrgId) setSelectedOrgId(draft.selectedOrgId);
+      if (draft.referenceType && !isSubscriptionOnly) setReferenceType(draft.referenceType);
       if (draft.referenceId) setReferenceId(draft.referenceId);
       if (draft.referenceName) setReferenceName(draft.referenceName);
       if (draft.urgency) setUrgency(draft.urgency);
@@ -265,10 +332,22 @@ export function useTicketOperationForm({
       showToast('Please select the related order', 'error');
       return;
     }
+    if (category === 'SUBSCRIPTION' && showOrgPicker && !selectedOrgId) {
+      showToast('Please select an organisation first', 'error');
+      return;
+    }
+    if (referenceType === 'subscription' && filteredSubscriptions.length > 0 && !referenceId) {
+      showToast('Please select the related subscription / license', 'error');
+      return;
+    }
+
+    const matchedSub = filteredSubscriptions.find((s) => s.id === referenceId);
+    const resolvedOwnerId = selectedOrgId || matchedSub?.owner_id || undefined;
 
     setIsSubmitting(true);
     try {
       const input: CreateCustomerTicketInput = {
+        owner_id: resolvedOwnerId,
         category,
         reference_type: referenceType,
         reference_id: referenceId || undefined,
@@ -303,6 +382,9 @@ export function useTicketOperationForm({
     referenceId,
     orders.length,
     category,
+    selectedOrgId,
+    showOrgPicker,
+    filteredSubscriptions,
     referenceName,
     affectedItems,
     urgency,
@@ -356,6 +438,13 @@ export function useTicketOperationForm({
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    selectedOrgId,
+    handleOrgChange,
+    filteredSubscriptions,
+    isSubscriptionOnly,
+    hideQueryTypes,
+    showOrgPicker,
+    needsOrganisationSelection,
     isSubmitting,
     handleSubmit,
   };

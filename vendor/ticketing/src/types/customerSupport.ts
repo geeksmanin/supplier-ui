@@ -80,8 +80,23 @@ export interface QueryTypeItem {
   subqueries?: SubqueryTypeItem[];
 }
 
+export type TicketCategoryMode = 'all' | 'subscription_only';
+
+export interface CustomerPortalTicketingPolicy {
+  ticket_category_mode: TicketCategoryMode;
+  hide_query_type_fields: boolean;
+  auto_select_single_org_sub: boolean;
+}
+
+export interface CustomerReferenceOrganisation {
+  id: string;
+  name: string;
+  code?: string;
+}
+
 export interface CreateCustomerTicketInput {
   client_msg_id?: string;
+  owner_id?: string;
   category: CustomerTicketCategory;
   reference_type?: 'order' | 'subscription' | 'invoice' | 'product' | 'none';
   reference_id?: string;
@@ -123,6 +138,9 @@ export interface CustomerReferenceSubscription {
   status: string;
   valid_until?: string;
   license_key?: string;
+  owner_id?: string;
+  organisation_name?: string;
+  organisation_code?: string;
 }
 
 export interface CustomerReferenceInvoice {

@@ -1,8 +1,10 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { apiClient, useToast, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
 import { useCustomerComments } from '@geeksman/comments';
+import { useCustomerOrganisations } from '@geeksman/contacts';
 import { useCustomerSales } from '@geeksman/sales';
 import { useCustomerTickets } from './useCustomerTickets';
+import { readCustomerPortalPolicy } from '../agents/customer/utils/portalPolicy';
 import {
   CustomerTicketSummary,
   CustomerTicketStatus,
@@ -13,8 +15,17 @@ import {
   CustomerReferenceOrder,
   CustomerReferenceSubscription,
   CustomerReferenceInvoice,
+  CustomerReferenceOrganisation,
+  CustomerPortalTicketingPolicy,
   QueryTypeItem,
 } from '../types/customerSupport';
+
+function buildSupportWelcomeBody(customerName: string, mode: 'all' | 'subscription_only'): string {
+  if (mode === 'subscription_only') {
+    return `Hello ${customerName}! I am your 24/7 Support Assistant. Use the + Subscription button below to raise a support ticket for your organisation subscription or license.`;
+  }
+  return `Hello ${customerName}! I am your 24/7 Support Assistant. Use the operational buttons below (+ Issue, + Enquiry, + Subscription) to raise a ticket, or describe your query directly.`;
+}
 
 export interface UseCustomerSupportAgentOptions {
   customerId?: string;
@@ -30,6 +41,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     updateCustomerTicket,
   } = useCustomerTickets();
   const { fetchCustomerComments, postCustomerComment } = useCustomerComments();
+  const { fetchCustomerOrganisations } = useCustomerOrganisations();
   const { fetchCustomerOrders, fetchCustomerSubscriptions, fetchCustomerInvoices } = useCustomerSales();
   const currentUser = getCurrentUser();
   const customerId = options?.customerId || localStorage.getItem('active_customer_id') || currentUser?.userId || '';
@@ -54,9 +66,12 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
   const [hasMoreTickets, setHasMoreTickets] = useState<boolean>(false);
   const [loadingMoreTickets, setLoadingMoreTickets] = useState<boolean>(false);
 
-  // Query Types
+  // Query Types & Portal Policy
   const [queryTypes, setQueryTypes] = useState<QueryTypeItem[]>([]);
   const [loadingQueryTypes, setLoadingQueryTypes] = useState<boolean>(false);
+  const [portalPolicy, setPortalPolicy] = useState<CustomerPortalTicketingPolicy>(() =>
+    readCustomerPortalPolicy()
+  );
 
   // Common Chat & Operational Card
   const [commonMessages, setCommonMessages] = useState<any[]>([
@@ -64,7 +79,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       id: 'welcome-support-msg',
       sender_type: 'agent',
       sender_name: 'Support Assistant',
-      body: `Hello ${customerName}! I am your 24/7 Support Assistant. Use the operational buttons below (+ Issue, + Enquiry, + Subscription) to raise a ticket, or describe your query directly.`,
+      body: buildSupportWelcomeBody(customerName, portalPolicy.ticket_category_mode),
       created_at: new Date().toISOString(),
     },
   ]);
@@ -78,11 +93,37 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
   const [loadingTicketMessages, setLoadingTicketMessages] = useState<boolean>(false);
 
   // Customer References
+  const [organisations, setOrganisations] = useState<CustomerReferenceOrganisation[]>([]);
   const [orders, setOrders] = useState<CustomerReferenceOrder[]>([]);
   const [subscriptions, setSubscriptions] = useState<CustomerReferenceSubscription[]>([]);
   const [invoices, setInvoices] = useState<CustomerReferenceInvoice[]>([]);
   const [loadingReferences, setLoadingReferences] = useState<boolean>(false);
   const [loadingOrderLines, setLoadingOrderLines] = useState<boolean>(false);
+
+  // Keep Customer Portal ticketing policy reactive across async /tenant/resolve & portal saves
+  useEffect(() => {
+    const syncPolicy = () => {
+      const next = readCustomerPortalPolicy();
+      setPortalPolicy(next);
+      setCommonMessages((prev) =>
+        prev.map((m) =>
+          m.id === 'welcome-support-msg'
+            ? { ...m, body: buildSupportWelcomeBody(customerName, next.ticket_category_mode) }
+            : m
+        )
+      );
+    };
+
+    syncPolicy();
+    window.addEventListener('tenant_portal_config_updated', syncPolicy);
+    window.addEventListener('app_login_event', syncPolicy);
+    window.addEventListener('storage', syncPolicy);
+    return () => {
+      window.removeEventListener('tenant_portal_config_updated', syncPolicy);
+      window.removeEventListener('app_login_event', syncPolicy);
+      window.removeEventListener('storage', syncPolicy);
+    };
+  }, [customerName]);
 
   // ─── Mapper Helper ────────────────────────────────────────────────────────────
   const mapRawTicketToSummary = useCallback((t: any): CustomerTicketSummary => {
@@ -322,15 +363,24 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     }
   }, [customerId, customerName, fetchCustomerComments]);
 
-  // ─── 3. Fetch Customer References (Orders, Subscriptions, Invoices) ───────────
+  // ─── 3. Fetch Customer References (Organisations, Orders, Subscriptions, Invoices)
   const fetchCustomerReferences = useCallback(async () => {
     setLoadingReferences(true);
     try {
-      const [rawOrders, rawSubs, rawInvoices] = await Promise.all([
+      const [rawOrgs, rawOrders, rawSubs, rawInvoices] = await Promise.all([
+        fetchCustomerOrganisations(true).catch(() => []),
         fetchCustomerOrders().catch(() => []),
         fetchCustomerSubscriptions().catch(() => []),
         fetchCustomerInvoices().catch(() => []),
       ]);
+      const mappedOrgs: CustomerReferenceOrganisation[] = (Array.isArray(rawOrgs) ? rawOrgs : [])
+        .map((org: any) => ({
+          id: String(org.id || org.ID || ''),
+          name: String(org.name || org.trade_name || org.code || org.id || ''),
+          code: org.code || undefined,
+        }))
+        .filter((org) => Boolean(org.id));
+      setOrganisations(mappedOrgs);
 
       const mappedOrders: CustomerReferenceOrder[] = (Array.isArray(rawOrders) ? rawOrders : []).map((o: any) => ({
         id: String(o.id),
@@ -351,11 +401,14 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
 
       const mappedSubs: CustomerReferenceSubscription[] = (Array.isArray(rawSubs) ? rawSubs : []).map((s: any) => ({
         id: String(s.id),
-        name: s.name || s.subscription_name || s.plan_name || 'Software Subscription',
-        plan_name: s.plan_name || s.name || 'Pro Plan',
+        name: s.subscription_name || s.name || s.plan_name || 'Software Subscription',
+        plan_name: s.plan_name || s.subscription_name || s.name || 'Standard Plan',
         status: s.status || 'Active',
-        valid_until: s.valid_until || s.expiry_date,
-        license_key: s.license_key,
+        valid_until: s.valid_until || s.end_date || s.expiry_date,
+        license_key: s.license_key || s.license_number,
+        owner_id: s.owner_id ? String(s.owner_id) : (s.customer_id ? String(s.customer_id) : undefined),
+        organisation_name: s.organisation_name || s.customer_name || undefined,
+        organisation_code: s.organisation_code || undefined,
       }));
       setSubscriptions(mappedSubs);
 
@@ -373,7 +426,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     } finally {
       setLoadingReferences(false);
     }
-  }, [fetchCustomerOrders, fetchCustomerSubscriptions, fetchCustomerInvoices]);
+  }, [fetchCustomerOrganisations, fetchCustomerOrders, fetchCustomerSubscriptions, fetchCustomerInvoices]);
 
   // Initial Load
   useEffect(() => {
@@ -479,7 +532,8 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       const lower = text.toLowerCase();
 
       setTimeout(() => {
-        if (metadata?.category === 'ORDER_ISSUE' || lower.includes('order') || lower.includes('delivery') || lower.includes('package')) {
+        const isSubOnly = portalPolicy.ticket_category_mode === 'subscription_only';
+        if (!isSubOnly && (metadata?.category === 'ORDER_ISSUE' || lower.includes('order') || lower.includes('delivery') || lower.includes('package'))) {
           setCommonMessages((prev) => [
             ...prev,
             {
@@ -497,7 +551,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
             reference_type: 'order',
             subject: 'Delivery / Order Inquiry',
           });
-        } else if (metadata?.category === 'SUBSCRIPTION' || lower.includes('subscription') || lower.includes('license') || lower.includes('plan')) {
+        } else if (isSubOnly || metadata?.category === 'SUBSCRIPTION' || lower.includes('subscription') || lower.includes('license') || lower.includes('plan')) {
           setCommonMessages((prev) => [
             ...prev,
             {
@@ -512,6 +566,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
             category: 'SUBSCRIPTION',
             reference_type: 'subscription',
             subject: 'Subscription / License Key Inquiry',
+            description: isSubOnly && !(metadata?.category) ? text : undefined,
           });
         } else if (lower.includes('list') || lower.includes('my tickets') || lower.includes('open') || lower.includes('status')) {
           setCommonMessages((prev) => [
@@ -544,7 +599,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         setSendingCommonMsg(false);
       }, 400);
     },
-    [customerName, sendingCommonMsg, orders.length, tickets.length, openOpCard]
+    [customerName, sendingCommonMsg, orders.length, tickets.length, openOpCard, portalPolicy.ticket_category_mode]
   );
 
   // ─── 6. Create Ticket (Operational Card) ──────────────────────────────────────
@@ -605,6 +660,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           description: input.description,
           category: input.category,
           priority: input.urgency === 'URGENT' ? 'urgent' : 'medium',
+          owner_id: input.owner_id,
           reference_type: input.reference_type,
           reference_id: input.reference_id,
           reference_name: input.reference_name,
@@ -641,11 +697,11 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           prev.map((t) =>
             t.id === tempId || (t as any).tempId === tempId
               ? {
-                  ...t,
-                  id: confirmedId,
-                  ticket_number: confirmedNumber,
-                  tempId: tempId,
-                }
+                ...t,
+                id: confirmedId,
+                ticket_number: confirmedNumber,
+                tempId: tempId,
+              }
               : t
           )
         );
@@ -655,14 +711,14 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           prev.map((m) =>
             m.ticket_card && (m.ticket_card.id === tempId || (m.ticket_card as any).tempId === tempId)
               ? {
-                  ...m,
-                  ticket_card: {
-                    ...m.ticket_card,
-                    id: confirmedId,
-                    ticket_number: confirmedNumber,
-                    tempId: tempId,
-                  },
-                }
+                ...m,
+                ticket_card: {
+                  ...m.ticket_card,
+                  id: confirmedId,
+                  ticket_number: confirmedNumber,
+                  tempId: tempId,
+                },
+              }
               : m
           )
         );
@@ -857,7 +913,9 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     sendTicketReply,
     resolveTicket,
 
-    // References
+    // Policy & References
+    portalPolicy,
+    organisations,
     orders,
     subscriptions,
     invoices,

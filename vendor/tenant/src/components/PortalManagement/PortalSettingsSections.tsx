@@ -31,6 +31,11 @@ const TICKET_REFERENCE_TYPE_OPTIONS = [
   { value: 'general', label: 'General (No Document)' },
 ];
 
+const TICKET_CATEGORY_MODE_OPTIONS = [
+  { value: 'all', label: 'All Categories (Default)' },
+  { value: 'subscription_only', label: 'Subscription Only (SynchX)' },
+];
+
 const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
   customer: [
     { id: 'agent-ticket', slug: 'ticket', name: 'Support Agent (Create Ticket)', route: '/agent/ticket', description: 'Raise support tickets and chat with help desk' },
@@ -73,8 +78,13 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
     selects: [
       { key: 'default_agent_tab', label: 'Default Customer Agent Tab', defaultValue: 'chat', options: CUSTOMER_TAB_OPTIONS },
       { key: 'default_ticket_reference_type', label: 'Help Desk Default Reference Type', defaultValue: 'subscription', options: TICKET_REFERENCE_TYPE_OPTIONS },
+      { key: 'ticket_category_mode', label: 'Support Ticket Category Mode', defaultValue: 'all', options: TICKET_CATEGORY_MODE_OPTIONS },
     ],
-    toggles: [{ key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true }],
+    toggles: [
+      { key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true },
+      { key: 'hide_query_type_fields', label: 'Hide Query Type & Subtype Fields', defaultValue: false },
+      { key: 'auto_select_single_org_sub', label: 'Auto-Select Single Organisation & Subscription', defaultValue: false },
+    ],
   },
   'agent-catalog': {
     toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
@@ -160,11 +170,13 @@ const renderAgentSpecificSettings = (
           {spec.selects.map((sel) => (
             <div key={sel.key} className="ptl-field">
               <label className="ptl-label">{sel.label}</label>
-              <Select
-                value={String(settings?.[sel.key] || sel.defaultValue)}
-                onChange={(val) => onSettingChange(sel.key, val)}
-                options={sel.options}
-              />
+              <div data-testid={`agent-select-${sel.key}`}>
+                <Select
+                  value={String(settings?.[sel.key] || sel.defaultValue)}
+                  onChange={(val) => onSettingChange(sel.key, val)}
+                  options={sel.options}
+                />
+              </div>
             </div>
           ))}
         </div>
@@ -178,6 +190,7 @@ const renderAgentSpecificSettings = (
             <label key={tog.key} className="ptl-checkbox-item">
               <input
                 type="checkbox"
+                data-testid={`agent-toggle-${tog.key}`}
                 checked={settings?.[tog.key] !== undefined ? Boolean(settings[tog.key]) : tog.defaultValue}
                 onChange={(e) => onSettingChange(tog.key, e.target.checked)}
               />

@@ -4,6 +4,8 @@ import {
   CustomerReferenceOrder,
   CustomerReferenceSubscription,
   CustomerReferenceInvoice,
+  CustomerReferenceOrganisation,
+  CustomerPortalTicketingPolicy,
   CustomerTicketSummary,
   QueryTypeItem,
 } from '../../../types/customerSupport';
@@ -18,6 +20,8 @@ export interface CommonChatStreamProps {
   onOpenOpCard: (prefill?: Partial<CreateCustomerTicketInput>) => void;
   onSubmitTicket: (input: CreateCustomerTicketInput) => Promise<any>;
   isSubmittingTicket?: boolean;
+  organisations?: CustomerReferenceOrganisation[];
+  portalPolicy?: CustomerPortalTicketingPolicy;
   orders: CustomerReferenceOrder[];
   subscriptions: CustomerReferenceSubscription[];
   invoices: CustomerReferenceInvoice[];
@@ -45,6 +49,8 @@ export interface CommonChatStreamViewProps {
   onOpenOpCard: (prefill?: Partial<CreateCustomerTicketInput>) => void;
   onSubmitTicket: (input: CreateCustomerTicketInput) => Promise<any>;
   isSubmittingTicket: boolean;
+  organisations?: CustomerReferenceOrganisation[];
+  portalPolicy?: CustomerPortalTicketingPolicy;
   orders: CustomerReferenceOrder[];
   subscriptions: CustomerReferenceSubscription[];
   invoices: CustomerReferenceInvoice[];
