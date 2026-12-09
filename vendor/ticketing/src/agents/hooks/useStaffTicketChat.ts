@@ -499,10 +499,28 @@ export function useStaffTicketChat({
     return rawNum;
   }, [detailedTicketInfo, activeTicket]);
 
+  const visitRequired = Boolean(
+    detailedTicketInfo?.visit_required ??
+      detailedTicketInfo?.metadata?.visit_required ??
+      activeTicket?.visit_required
+  );
+
+  const updateTicket = useCallback(
+    async (ticketId: string, payload: any) => {
+      const updated = await hookUpdateTicket(ticketId, payload);
+      setDetailedTicketInfo((prev: any) =>
+        prev ? { ...prev, ...payload, ...(updated || {}) } : updated || prev
+      );
+      return updated;
+    },
+    [hookUpdateTicket]
+  );
+
   return {
     channelId,
     cleanId,
     ticketNumber: resolvedTicketNumber,
+    visitRequired,
     callerInfo,
     businessInfo,
     mergedMessages,
@@ -510,7 +528,7 @@ export function useStaffTicketChat({
     handleSendMedia,
     handlePostInternalNote,
     updateTicketStatus,
-    updateTicket: hookUpdateTicket,
+    updateTicket,
     fetchMessages,
   };
 }

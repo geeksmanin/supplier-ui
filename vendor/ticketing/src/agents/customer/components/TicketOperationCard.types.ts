@@ -27,6 +27,8 @@ export interface TicketOperationFormState {
   setDescription: (desc: string) => void;
   urgency: CustomerTicketPriority;
   setUrgency: (u: CustomerTicketPriority) => void;
+  visitRequired: boolean;
+  setVisitRequired: (v: boolean) => void;
   photos: string[];
   handlePhotoUpload: (file: File) => void;
   handleRemovePhoto: (index: number) => void;
@@ -46,6 +48,10 @@ export interface TicketOperationFormState {
   handleSubqueryTypeChange: (id: string) => void;
   queryTypeOptions: Array<{ value: string; label: string }>;
   subqueryTypeOptions: Array<{ value: string; label: string }>;
+  hasDraft: boolean;
+  draftTime: string | null;
+  handleRestoreDraft: () => void;
+  handleDismissDraft: () => void;
   isSubmitting: boolean;
   handleSubmit: () => void;
 }

@@ -28,6 +28,7 @@ export interface TicketDetailSectionsProps {
   activeLevel: string;
   currentStatus: string;
   currentPriority: string;
+  currentVisitRequired: boolean;
   handleStatusClick: (status: string) => void;
   handlePriorityClick: (priority: string) => void;
   handleLevelClick: (level: string) => void;
@@ -57,6 +58,7 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
   activeLevel,
   currentStatus,
   currentPriority,
+  currentVisitRequired,
   handleStatusClick,
   handlePriorityClick,
   handleLevelClick,
@@ -149,6 +151,26 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div style={styles.metaItem}>
+          <span style={styles.metaLabel}>PHYSICAL VISIT REQUIRED</span>
+          <div style={styles.pillGroup}>
+            <span
+              data-testid="drawer-visit-required-badge"
+              data-visit-required={String(currentVisitRequired)}
+              style={{
+                ...styles.pillBtn,
+                cursor: 'default',
+                backgroundColor: currentVisitRequired ? '#E0F2FE' : '#F8FAFC',
+                borderColor: currentVisitRequired ? '#0284C7' : '#CBD5E1',
+                color: currentVisitRequired ? '#0369A1' : '#475569',
+                fontWeight: 700,
+              }}
+            >
+              {currentVisitRequired ? '🏠 Yes, Visit Required' : 'No (Remote)'}
+            </span>
           </div>
         </div>
 

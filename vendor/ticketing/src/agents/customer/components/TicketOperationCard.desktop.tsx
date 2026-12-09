@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { Zap, Camera, User } from 'lucide-react';
+import { VisitRequiredField } from './VisitRequiredField';
 import {
   OperationCardShell,
   PhotoProofBar,
   CameraCaptureModal,
   ImageLightboxModal,
   Select,
+  DraftBanner,
 } from '@geeksman/core-ui';
 import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
@@ -52,6 +54,8 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     setDescription,
     urgency,
     setUrgency,
+    visitRequired,
+    setVisitRequired,
     photos,
     handlePhotoUpload,
     handleRemovePhoto,
@@ -69,6 +73,10 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
     handleSubmit,
   } = form;
 
@@ -104,6 +112,12 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
         fullWidth
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          <DraftBanner
+            hasDraft={hasDraft}
+            draftTime={draftTime}
+            onRestore={handleRestoreDraft}
+            onDismiss={handleDismissDraft}
+          />
           {/* 1. Category Segmented Buttons */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
@@ -372,6 +386,13 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
               </button>
             </div>
           </div>
+
+          <VisitRequiredField
+            visitRequired={visitRequired}
+            onChange={setVisitRequired}
+            disabled={submitting}
+            maxWidth="320px"
+          />
 
           {/* 8. Photo Proof Bar */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

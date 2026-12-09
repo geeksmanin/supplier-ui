@@ -3,7 +3,7 @@ import { Select, ImageUpload } from '@geeksman/core-ui';
 
 interface ProductGeneralInfoSectionProps {
   formData: any;
-  handleChange: (updates: Record<string, any>) => void;
+  handleChange: (field: string, value: any) => void;
   brandsList: any[];
   categoriesList: any[];
   groupsList: any[];
@@ -36,30 +36,6 @@ export const ProductGeneralInfoSection: React.FC<ProductGeneralInfoSectionProps>
   inputStyle,
   selectStyle,
 }) => {
-  const inlineFieldRowStyle: React.CSSProperties = {
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'flex-start',
-    gap: '2px',
-    width: '100%',
-  };
-  const inlineLabelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: '0.72rem',
-    fontWeight: 600,
-    color: '#475569',
-    marginBottom: '0.12rem',
-  };
-  const textareaStyle: React.CSSProperties = {
-    padding: '0.25rem 0.5rem',
-    border: '1px solid #cbd5e1',
-    borderRadius: '6px',
-    fontSize: '0.8rem',
-    outline: 'none',
-    width: '100%',
-    boxSizing: 'border-box',
-  };
-
   return (
     <>
           {/* ── Section 1: General Information ── */}
