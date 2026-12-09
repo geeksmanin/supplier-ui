@@ -131,6 +131,22 @@ export const TicketListItem: React.FC<TicketListItemProps> = ({ ticket, isSelect
             ⚡ Urgent
           </span>
         )}
+        {ticket.visit_required && (
+          <span
+            data-testid="ticket-list-visit-badge"
+            style={{
+              fontSize: '10px',
+              fontWeight: 700,
+              padding: '1px 6px',
+              borderRadius: '8px',
+              backgroundColor: '#e0f2fe',
+              color: '#0369a1',
+              border: '1px solid #7dd3fc',
+            }}
+          >
+            🏠 Visit Required
+          </span>
+        )}
       </div>
     </div>
   );

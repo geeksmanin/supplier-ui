@@ -42,6 +42,7 @@ export interface TicketDetailDrawerViewState {
   activeLevel: string;
   currentStatus: string;
   currentPriority: string;
+  currentVisitRequired: boolean;
   handleStatusClick: (status: string) => void;
   handlePriorityClick: (priority: string) => void;
   handleLevelClick: (level: string) => void;
