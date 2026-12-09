@@ -29,6 +29,7 @@ interface UseVoucherQuickRowStepperProps {
   serialMode?: VoucherSerialMode;
   stockBatches?: StepperBatchOption[];
   warehouseId?: string;
+  taxInclusive?: boolean;
   onCommit: (item: VoucherLineItem) => void;
 }
 
@@ -39,6 +40,7 @@ export function useVoucherQuickRowStepper({
   serialMode = 'none',
   stockBatches = [],
   warehouseId,
+  taxInclusive = false,
   onCommit,
 }: UseVoucherQuickRowStepperProps) {
   const [qty, setQtyState] = useState<number>(1);
@@ -259,7 +261,7 @@ export function useVoucherQuickRowStepper({
     const rawDiscAmt = Math.max(0, Number(discountAmount) || 0);
     const taxRate = Math.max(0, Number(taxPercent || 0));
 
-    const isInclusive = resolveItemTaxInclusive(item);
+    const isInclusive = resolveItemTaxInclusive(item, taxInclusive);
     const baseAmount = rawQty * rawRate;
     const discAmount =
       discountMode === 'flat'
@@ -283,7 +285,7 @@ export function useVoucherQuickRowStepper({
       taxAmount: Number(taxAmount.toFixed(2)),
       lineTotal: Number(lineTotal.toFixed(2)),
     };
-  }, [qty, unitPrice, discountMode, discountPercent, discountAmount, taxPercent, item]);
+  }, [qty, unitPrice, discountMode, discountPercent, discountAmount, taxPercent, item, taxInclusive]);
 
   const handleDiscountModeChange = (nextMode: 'flat' | 'percent') => {
     if (nextMode === discountMode) return;
@@ -433,6 +435,12 @@ export function useVoucherQuickRowStepper({
       discount_percent: discountMode === 'percent' ? Number(discountPercent) : 0,
       discount_amount: calculations.discAmount,
       line_total: calculations.lineTotal,
+      tax_inclusive:
+        item.tax_inclusive !== undefined
+          ? item.tax_inclusive
+          : item.metadata?.is_price_tax_inclusive !== undefined
+            ? Boolean(item.metadata.is_price_tax_inclusive)
+            : taxInclusive || undefined,
       hsn_code: item.hsn_code,
       remarks: item.remarks,
       metadata: item.metadata,
