@@ -30,6 +30,14 @@ export const ProductVariantsTable: React.FC<ProductVariantsTableProps> = ({
   const tdCenterStyle: React.CSSProperties = { padding: '0.35rem 0.5rem', textAlign: 'center' };
   const lblStyle: React.CSSProperties = { fontSize: '0.7rem', fontWeight: 700, color: '#64748b', display: 'block', marginBottom: '0.15rem' };
   const smInputStyle: React.CSSProperties = { ...inputStyle, height: '28px', fontSize: '0.74rem' };
+  const cellInput = (style?: React.CSSProperties): React.CSSProperties => ({
+    padding: '0.25rem 0.45rem',
+    border: '1px solid #d1d5db',
+    borderRadius: '5px',
+    fontSize: '0.76rem',
+    boxSizing: 'border-box',
+    ...style,
+  });
   return (
     <>
             {/* Variants Table */}
@@ -199,107 +207,6 @@ export const ProductVariantsTable: React.FC<ProductVariantsTableProps> = ({
                 </table>
               </div>
             )}
-          </div>
-
-          {/* ── Section 3 & 4: Side-by-Side (Tracking & Pricing Options | Advanced Ordering & Packaging) ── */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1fr) minmax(350px, 2fr)', gap: '0.75rem', alignItems: 'start' }}>
-            
-            {/* Left Column: Tracking & Pricing Options */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', padding: '0.75rem 1.125rem', height: '100%', boxSizing: 'border-box', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-              <h3 style={{ fontSize: '0.8rem', fontWeight: 700, margin: '0 0 0.6rem', color: '#1e293b', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.35rem' }}>
-                Tracking &amp; Pricing Options
-              </h3>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.55rem' }}>
-                {[
-                  { id: 'is_price_tax_inclusive', label: 'Price Tax Inclusive', key: 'is_price_tax_inclusive' },
-                  { id: 'is_batch_tracking_enabled', label: 'Batch Tracking', key: 'is_batch_tracking_enabled' },
-                  ...(formData.is_batch_tracking_enabled ? [{ id: 'is_expiry_enabled', label: 'Expiry Tracking', key: 'is_expiry_enabled' }] : []),
-                  { id: 'is_serial_tracking_enabled', label: 'Serial Tracking', key: 'is_serial_tracking_enabled' },
-                  { id: 'is_pricelist_managed', label: 'Pricelist Managed', key: 'is_pricelist_managed' },
-                  ...(formData.is_pricelist_managed ? [{ id: 'is_batch_level_pricing_enabled', label: 'Batch Pricing', key: 'is_batch_level_pricing_enabled' }] : []),
-                ].map(({ id, label, key }) => (
-                  <label key={id} htmlFor={id} style={{ display: 'flex', alignItems: 'center', gap: '6px', cursor: 'pointer', fontSize: '0.76rem', fontWeight: 600, color: '#334155', userSelect: 'none' }}>
-                    <input
-                      type="checkbox"
-                      id={id}
-                      checked={!!(formData as any)[key]}
-                      onChange={(e) => {
-                        const val = e.target.checked;
-                        if (key === 'is_batch_tracking_enabled' && !val) {
-                          handleChange({ is_batch_tracking_enabled: false, is_expiry_enabled: false });
-                        } else {
-                          handleChange({ [key]: val });
-                        }
-                      }}
-                      style={{ width: '14px', height: '14px', cursor: 'pointer', accentColor: '#3b82f6' }}
-                    />
-                    {label}
-                  </label>
-                ))}
-              </div>
-            </div>
-
-            {/* Right Column: Advanced Ordering & Packaging */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', padding: '0.75rem 1.125rem', display: 'flex', flexDirection: 'column', gap: '0.625rem', boxSizing: 'border-box', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
-              <h3 style={{ fontSize: '0.8rem', fontWeight: 700, margin: 0, borderBottom: '1px solid #f1f5f9', paddingBottom: '0.35rem', color: '#1e293b' }}>
-                Advanced Ordering &amp; Packaging
-              </h3>
-              
-              {/* 4 compact fields */}
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '0.5rem 0.625rem' }}>
-                <div style={inlineFieldRowStyle}>
-                  <label style={inlineLabelStyle}>Min Order Qty</label>
-                  <input type="number" placeholder="e.g. 5" value={formData.min_order_quantity || ''} onChange={(e) => handleChange({ min_order_quantity: parseInt(e.target.value) || 0 })} style={inputStyle} />
-                </div>
-                <div style={inlineFieldRowStyle}>
-                  <label style={inlineLabelStyle}>Order Multiple</label>
-                  <input type="number" placeholder="e.g. 1" value={formData.order_multiple || ''} onChange={(e) => handleChange({ order_multiple: parseInt(e.target.value) || 1 })} style={inputStyle} />
-                </div>
-                <div style={inlineFieldRowStyle}>
-                  <label style={inlineLabelStyle}>Base Unit</label>
-                  <input type="text" placeholder="e.g. Tablet" value={formData.unit || ''} onChange={(e) => handleChange({ unit: e.target.value })} style={inputStyle} />
-                </div>
-                <div style={inlineFieldRowStyle}>
-                  <label style={inlineLabelStyle}>Barcodes</label>
-                  <input type="text" placeholder="Scan or enter barcode" value={formData.barcodes || ''} onChange={(e) => handleChange({ barcodes: e.target.value })} style={inputStyle} />
-                </div>
-              </div>
-
-              {/* Packaging options */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.2rem' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '0.76rem', fontWeight: 700, color: '#475569' }}>Packaging &amp; UOM Details</span>
-                  <Button
-                    type="button"
-                    onClick={() => { const updated = [...(formData.packings || [])]; updated.push({ name: '', size: 1, is_default: updated.length === 0, remarks: '' }); handleChange({ packings: updated }); }}
-                    style={{ padding: '0.2rem 0.6rem', fontSize: '0.72rem', height: '26px' }}
-                  >
-                    + Add Packaging
-                  </Button>
-                </div>
-                {(formData.packings || []).length === 0 ? (
-                  <div style={{ padding: '0.5rem 0.75rem', backgroundColor: '#f8fafc', borderRadius: '6px', border: '1px dashed #cbd5e1', textAlign: 'center', fontSize: '0.74rem', color: '#64748b' }}>
-                    No packaging options configured. Click "+ Add Packaging" to set sizes.
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem' }}>
-                    {(formData.packings || []).map((packing, index) => (
-                      <div key={(packing as any).id || packing.name || `pkg_${index}`} style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', backgroundColor: '#f8fafc', padding: '0.3rem 0.5rem', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
-                        <input type="text" placeholder="Package Name (e.g. Box of 10)" value={packing.name} onChange={(e) => { const u = [...formData.packings]; u[index].name = e.target.value; handleChange({ packings: u }); }} style={{ flex: 2, padding: '0.2rem 0.45rem', border: '1px solid #cbd5e1', borderRadius: '5px', fontSize: '0.76rem', height: '28px', boxSizing: 'border-box', outline: 'none' }} required />
-                        <input type="number" placeholder="Qty" value={packing.size || ''} onChange={(e) => { const u = [...formData.packings]; u[index].size = parseFloat(e.target.value) || 1; handleChange({ packings: u }); }} style={{ width: '70px', padding: '0.2rem 0.45rem', border: '1px solid #cbd5e1', borderRadius: '5px', fontSize: '0.76rem', height: '28px', boxSizing: 'border-box', outline: 'none' }} required min="0.0001" step="any" />
-                        <input type="text" placeholder="Remarks" value={packing.remarks} onChange={(e) => { const u = [...formData.packings]; u[index].remarks = e.target.value; handleChange({ packings: u }); }} style={{ flex: 2, padding: '0.2rem 0.45rem', border: '1px solid #cbd5e1', borderRadius: '5px', fontSize: '0.76rem', height: '28px', boxSizing: 'border-box', outline: 'none' }} />
-                        <label style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.72rem', cursor: 'pointer', userSelect: 'none', fontWeight: 600, color: '#475569', whiteSpace: 'nowrap' }}>
-                          <input type="checkbox" checked={packing.is_default} onChange={(e) => { const u = formData.packings.map((p, idx) => ({ ...p, is_default: idx === index ? e.target.checked : false })); handleChange({ packings: u }); }} style={{ width: '13px', height: '13px', accentColor: '#3b82f6' }} /> Default
-                        </label>
-                        <button type="button" onClick={() => { const u = formData.packings.filter((_, idx) => idx !== index); handleChange({ packings: u }); }} style={{ border: 'none', backgroundColor: 'transparent', color: '#ef4444', cursor: 'pointer', fontSize: '1rem', fontWeight: 'bold', padding: '0 3px' }}>×</button>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </div>
-
-
     </>
   );
 };
