@@ -3,7 +3,7 @@ import { Select, ImageUpload } from '@geeksman/core-ui';
 
 interface ProductGeneralInfoSectionProps {
   formData: any;
-  handleChange: (field: string, value: any) => void;
+  handleChange: (updates: Record<string, any>) => void;
   brandsList: any[];
   categoriesList: any[];
   groupsList: any[];
@@ -36,7 +36,32 @@ export const ProductGeneralInfoSection: React.FC<ProductGeneralInfoSectionProps>
   inputStyle,
   selectStyle,
 }) => {
+  const inlineFieldRowStyle: React.CSSProperties = {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    gap: '2px',
+    width: '100%',
+  };
+  const inlineLabelStyle: React.CSSProperties = {
+    display: 'block',
+    fontSize: '0.72rem',
+    fontWeight: 600,
+    color: '#475569',
+    marginBottom: '0.12rem',
+  };
+  const textareaStyle: React.CSSProperties = {
+    padding: '0.25rem 0.5rem',
+    border: '1px solid #cbd5e1',
+    borderRadius: '6px',
+    fontSize: '0.8rem',
+    outline: 'none',
+    width: '100%',
+    boxSizing: 'border-box',
+  };
+
   return (
+    <>
           {/* ── Section 1: General Information ── */}
           <div style={{ backgroundColor: '#ffffff', borderRadius: '8px', border: '1px solid #e2e8f0', padding: '0.75rem 1.125rem', display: 'flex', flexDirection: 'column', gap: '0.625rem', boxShadow: '0 1px 2px rgba(0,0,0,0.03)' }}>
             <h3 style={{ fontSize: '0.8rem', fontWeight: 700, margin: 0, borderBottom: '1px solid #f1f5f9', paddingBottom: '0.35rem', color: '#1e293b' }}>
@@ -254,7 +279,6 @@ export const ProductGeneralInfoSection: React.FC<ProductGeneralInfoSectionProps>
               </div>
             </div>
           </div>
-
-
+    </>
   );
 };
