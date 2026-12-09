@@ -4,6 +4,7 @@ import { Select } from '../Select';
 import { VoucherQuickRowStepperSerialSection } from './VoucherQuickRowStepperSerialSection';
 import { VoucherQuickRowDiscountField } from './VoucherQuickRowDiscountField';
 import { VoucherQuickRowStepperBatchExpirySection } from './VoucherQuickRowStepperBatchExpirySection';
+import { VoucherQuickRowPricingSection } from './VoucherQuickRowPricingSection';
 import {
   VoucherLineItem,
   VoucherBatchMode,
@@ -47,6 +48,14 @@ interface VoucherQuickRowStepperInputsProps {
   setMrp?: (val: number) => void;
   salesPrice?: number;
   setSalesPrice?: (val: number) => void;
+  saleDiscount?: number;
+  setSaleDiscount?: (val: number) => void;
+  barcode?: string;
+  setBarcode?: (val: string) => void;
+  validateLineBarcode?: (val: string) => Promise<boolean>;
+  pricingError?: string;
+  barcodeError?: string;
+  onOpenBatchPricingModal?: () => void;
   discountMode: 'flat' | 'percent';
   handleDiscountModeChange: (mode: 'flat' | 'percent') => void;
   discountPercent: number;
@@ -94,6 +103,14 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
   setMrp,
   salesPrice = 0,
   setSalesPrice,
+  saleDiscount = 0,
+  setSaleDiscount,
+  barcode = '',
+  setBarcode,
+  validateLineBarcode,
+  pricingError = '',
+  barcodeError = '',
+  onOpenBatchPricingModal,
   discountMode,
   handleDiscountModeChange,
   discountPercent,
@@ -269,74 +286,23 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
         />
       </div>
 
-      {/* 4b. Batch MRP & Sale Price (Purchase / Batch Create mode) */}
+      {/* 4b. Batch MRP, Sale Price, Sale Discount & Barcode (Purchase / Batch Create mode) */}
       {batchMode === 'create' && (
-        <>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-              MRP (₹)
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              aria-label="MRP (₹)"
-              value={mrp === 0 ? '' : mrp}
-              placeholder="0.00"
-              onChange={(e) => setMrp?.(Math.max(0, Number(e.target.value)))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleCommit();
-                } else if (e.key === 'Escape') {
-                  e.stopPropagation();
-                }
-              }}
-              style={{
-                width: '100%',
-                padding: '7px 10px',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-              }}
-            />
-          </div>
-          <div>
-            <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-              Sale Price (₹)
-            </label>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              aria-label="Sale Price (₹)"
-              value={salesPrice === 0 ? '' : salesPrice}
-              placeholder="0.00"
-              onChange={(e) => setSalesPrice?.(Math.max(0, Number(e.target.value)))}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  handleCommit();
-                } else if (e.key === 'Escape') {
-                  e.stopPropagation();
-                }
-              }}
-              style={{
-                width: '100%',
-                padding: '7px 10px',
-                fontSize: '0.875rem',
-                fontWeight: 600,
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-              }}
-            />
-          </div>
-        </>
+        <VoucherQuickRowPricingSection
+          mrp={mrp}
+          setMrp={setMrp}
+          salesPrice={salesPrice}
+          setSalesPrice={setSalesPrice}
+          saleDiscount={saleDiscount}
+          setSaleDiscount={setSaleDiscount}
+          barcode={barcode}
+          setBarcode={setBarcode}
+          validateLineBarcode={validateLineBarcode}
+          pricingError={pricingError}
+          barcodeError={barcodeError}
+          onOpenBatchPricingModal={onOpenBatchPricingModal}
+          handleCommit={handleCommit}
+        />
       )}
 
       {/* 5. Line Discount (Flat ₹ or %) */}

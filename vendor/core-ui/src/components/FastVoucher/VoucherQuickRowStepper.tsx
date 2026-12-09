@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   VoucherLineItem,
   VoucherBatchMode,
@@ -7,6 +7,7 @@ import {
 import { Check, X } from 'lucide-react';
 import { useVoucherQuickRowStepper } from './useVoucherQuickRowStepper';
 import { VoucherQuickRowStepperInputs } from './VoucherQuickRowStepperInputs';
+import { BatchPricingModal } from './BatchPricingModal';
 
 interface VoucherQuickRowStepperProps {
   isOpen: boolean;
@@ -19,6 +20,8 @@ interface VoucherQuickRowStepperProps {
   onCancel: () => void;
   isEditMode?: boolean;
   warehouseId?: string;
+  onCheckDuplicateBarcode?: (code: string, excludeVariantId?: string) => Promise<{ exists: boolean; conflictOwnerId?: string }>;
+  onFetchVariantPricing?: (variantId: string) => Promise<any>;
   taxInclusive?: boolean;
   onOpenStockDrilldown?: (item: Partial<VoucherLineItem> & { available_quantity?: number }) => void;
 }
@@ -34,9 +37,13 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
   onCancel,
   isEditMode = false,
   warehouseId,
+  onCheckDuplicateBarcode,
+  onFetchVariantPricing,
   taxInclusive = false,
   onOpenStockDrilldown,
 }) => {
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+
   const {
     qty,
     setQty,
@@ -59,6 +66,16 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     setMrp,
     salesPrice,
     setSalesPrice,
+    saleDiscount,
+    setSaleDiscount,
+    barcode,
+    setBarcode,
+    validateLineBarcode,
+    pricingError,
+    barcodeError,
+    setPricingError,
+    setBarcodeError,
+    setLastEditedPricingField,
     discountMode,
     handleDiscountModeChange,
     discountPercent,
@@ -87,6 +104,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     serialMode,
     stockBatches,
     warehouseId,
+    onCheckDuplicateBarcode,
     taxInclusive,
     onCommit,
   });
@@ -232,6 +250,14 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         setMrp={setMrp}
         salesPrice={salesPrice}
         setSalesPrice={setSalesPrice}
+        saleDiscount={saleDiscount}
+        setSaleDiscount={setSaleDiscount}
+        barcode={barcode}
+        setBarcode={setBarcode}
+        validateLineBarcode={validateLineBarcode}
+        pricingError={pricingError}
+        barcodeError={barcodeError}
+        onOpenBatchPricingModal={() => setIsBatchModalOpen(true)}
         discountMode={discountMode}
         handleDiscountModeChange={handleDiscountModeChange}
         discountPercent={discountPercent}
@@ -321,6 +347,32 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
           </button>
         </div>
       </div>
+
+      <BatchPricingModal
+        key={`${item.variant_id || item.product_id || 'line'}-${batchCode || 'DEFAULT'}-${isBatchModalOpen ? 'open' : 'closed'}`}
+        isOpen={isBatchModalOpen}
+        onClose={() => setIsBatchModalOpen(false)}
+        variantId={String(item.variant_id || item.product_id || '')}
+        itemName={item.product_name}
+        initialBatchCode={batchCode || 'DEFAULT'}
+        initialMrp={mrp}
+        initialSalePrice={salesPrice}
+        initialSaleDiscount={saleDiscount}
+        initialBarcode={barcode}
+        allowSalePriceAboveMRP={Boolean(item.allow_sale_price_above_mrp)}
+        onFetchVariantPricing={onFetchVariantPricing}
+        onCheckDuplicateBarcode={onCheckDuplicateBarcode}
+        onApply={(applied) => {
+          setBatchCode(applied.batchCode);
+          setLastEditedPricingField(applied.lastEditedField);
+          setMrp(applied.mrp);
+          setSalesPrice(applied.salePrice);
+          setSaleDiscount(applied.saleDiscount);
+          setBarcode(applied.barcode);
+          setPricingError('');
+          setBarcodeError('');
+        }}
+      />
     </div>
   );
 };

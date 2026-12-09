@@ -14,6 +14,7 @@ import {
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { useHsnTaxResolver } from '@geeksman/catalogue';
+import { useVariantBatchPricing } from '@geeksman/pricing';
 import { usePurchaseInvoices, buildCreatePurchaseInvoicePayload, ImmediatePaymentInput } from './usePurchaseInvoices';
 
 export function usePurchaseInvoiceFastForm() {
@@ -96,6 +97,8 @@ export function usePurchaseInvoiceFastForm() {
             batch_code: l.batch_number,
             mrp: Number((l as any).mrp) || 0,
             sales_price: Number((l as any).sales_price) || 0,
+            sale_discount: Number((l as any).sale_discount) || 0,
+            barcode: (l as any).barcode || '',
           }));
           setItems(mappedLines);
         }
@@ -271,6 +274,7 @@ export function usePurchaseInvoiceFastForm() {
   }, []);
 
   const { resolveTaxRate } = useHsnTaxResolver();
+  const { checkDuplicateBarcode, fetchVariantPricing } = useVariantBatchPricing();
 
   const partyConfig: VoucherPartyConfig = useMemo(() => ({
     label: 'Supplier (F2)',
@@ -283,6 +287,8 @@ export function usePurchaseInvoiceFastForm() {
     searchParams: { is_active: true, limit: 40 },
     placeholder: 'Scan barcode or search purchasable items [F4]...',
     resolveTaxRate,
+    onCheckDuplicateBarcode: checkDuplicateBarcode,
+    onFetchVariantPricing: fetchVariantPricing,
     showStock: true,
     productsFirst: typeof window !== 'undefined' && localStorage.getItem('purchase_voucher_search_products_first') === 'true',
     renderCreateVariant: (props) =>

@@ -11,6 +11,10 @@ import {
   VoucherSerialMode,
   VoucherPackagingOption
 } from './FastVoucherEntryLayout.types';
+import {
+  computeBiDirectionalPricing,
+  PricingFieldSource,
+} from './pricingMath';
 
 interface StepperBatchOption {
   batch_code: string;
@@ -29,6 +33,7 @@ interface UseVoucherQuickRowStepperProps {
   serialMode?: VoucherSerialMode;
   stockBatches?: StepperBatchOption[];
   warehouseId?: string;
+  onCheckDuplicateBarcode?: (code: string, excludeVariantId?: string) => Promise<{ exists: boolean; conflictOwnerId?: string }>;
   taxInclusive?: boolean;
   onCommit: (item: VoucherLineItem) => void;
 }
@@ -40,6 +45,7 @@ export function useVoucherQuickRowStepper({
   serialMode = 'none',
   stockBatches = [],
   warehouseId,
+  onCheckDuplicateBarcode,
   taxInclusive = false,
   onCommit,
 }: UseVoucherQuickRowStepperProps) {
@@ -56,6 +62,11 @@ export function useVoucherQuickRowStepper({
   const [serialError, setSerialError] = useState<string>('');
   const [mrp, setMrp] = useState<number>(0);
   const [salesPrice, setSalesPrice] = useState<number>(0);
+  const [saleDiscount, setSaleDiscount] = useState<number>(0);
+  const [barcode, setBarcode] = useState<string>('');
+  const [lastEditedPricingField, setLastEditedPricingField] = useState<PricingFieldSource>('sale_price');
+  const [pricingError, setPricingError] = useState<string>('');
+  const [barcodeError, setBarcodeError] = useState<string>('');
   const [unitPrice, setUnitPrice] = useState<number>(0);
   const [discountMode, setDiscountMode] = useState<'flat' | 'percent'>('percent');
   const [discountPercent, setDiscountPercent] = useState<number>(0);
@@ -104,6 +115,11 @@ export function useVoucherQuickRowStepper({
     setSerialError('');
     setMrp(item.mrp || 0);
     setSalesPrice(item.sales_price || (item as any).sale_price || 0);
+    setSaleDiscount(item.sale_discount || 0);
+    setBarcode(item.barcode || '');
+    setLastEditedPricingField(item.last_edited_field || 'sale_price');
+    setPricingError('');
+    setBarcodeError('');
     setUnitPrice(item.unit_price || 0);
     const hasFlatDiscount =
       item.discount_type === 'FIXED' ||
@@ -400,8 +416,77 @@ export function useVoucherQuickRowStepper({
     }
   };
 
+  const handleMrpChange = (val: number) => {
+    const res = computeBiDirectionalPricing(
+      val,
+      salesPrice,
+      saleDiscount,
+      lastEditedPricingField,
+      'mrp',
+      Boolean(item?.allow_sale_price_above_mrp)
+    );
+    setMrp(res.mrp);
+    setSalesPrice(res.salePrice);
+    setSaleDiscount(res.saleDiscount);
+    setPricingError(res.error);
+  };
+
+  const handleSalesPriceChange = (val: number) => {
+    setLastEditedPricingField('sale_price');
+    const res = computeBiDirectionalPricing(
+      mrp,
+      val,
+      saleDiscount,
+      'sale_price',
+      'sale_price',
+      Boolean(item?.allow_sale_price_above_mrp)
+    );
+    setMrp(res.mrp);
+    setSalesPrice(res.salePrice);
+    setSaleDiscount(res.saleDiscount);
+    setPricingError(res.error);
+  };
+
+  const handleSaleDiscountChange = (val: number) => {
+    setLastEditedPricingField('sale_discount');
+    const res = computeBiDirectionalPricing(
+      mrp,
+      salesPrice,
+      val,
+      'sale_discount',
+      'sale_discount',
+      Boolean(item?.allow_sale_price_above_mrp)
+    );
+    setMrp(res.mrp);
+    setSalesPrice(res.salePrice);
+    setSaleDiscount(res.saleDiscount);
+    setPricingError(res.error);
+  };
+
+  const handleBarcodeChange = (val: string) => {
+    setBarcode(val);
+    if (barcodeError) setBarcodeError('');
+  };
+
+  const validateLineBarcode = async (val: string): Promise<boolean> => {
+    const trimmed = val.trim();
+    if (!trimmed || !onCheckDuplicateBarcode) {
+      setBarcodeError('');
+      return true;
+    }
+    const vId = item?.variant_id ? String(item.variant_id) : '';
+    const chk = await onCheckDuplicateBarcode(trimmed, vId);
+    if (chk.exists) {
+      setBarcodeError(`Barcode "${trimmed}" is already assigned to another product/variant.`);
+      return false;
+    }
+    setBarcodeError('');
+    return true;
+  };
+
   const handleCommit = () => {
     if (!item || qty <= 0) return;
+    if (pricingError || barcodeError) return;
 
     const isSerialLine = Boolean(item.is_serial_tracking_enabled) && serialMode !== 'none';
     const targetCount = Math.max(0, Math.round(Number(qty) || 0));
@@ -427,6 +512,10 @@ export function useVoucherQuickRowStepper({
       serial_numbers: serialNumbers.length > 0 ? serialNumbers : undefined,
       mrp: Number(mrp) || undefined,
       sales_price: Number(salesPrice) || undefined,
+      sale_discount: Number(saleDiscount) || undefined,
+      barcode: barcode.trim() || undefined,
+      last_edited_field: lastEditedPricingField,
+      allow_sale_price_above_mrp: item.allow_sale_price_above_mrp,
       unit_price: Number(unitPrice),
       tax_percent: Number(taxPercent || 0),
       tax_amount: calculations.taxAmount,
@@ -471,9 +560,20 @@ export function useVoucherQuickRowStepper({
     handleRemoveSerialTag,
     handleToggleSelectSerial,
     mrp,
-    setMrp,
+    setMrp: handleMrpChange,
     salesPrice,
-    setSalesPrice,
+    setSalesPrice: handleSalesPriceChange,
+    saleDiscount,
+    setSaleDiscount: handleSaleDiscountChange,
+    barcode,
+    setBarcode: handleBarcodeChange,
+    validateLineBarcode,
+    lastEditedPricingField,
+    setLastEditedPricingField,
+    pricingError,
+    setPricingError,
+    barcodeError,
+    setBarcodeError,
     unitPrice,
     setUnitPrice,
     discountMode,
