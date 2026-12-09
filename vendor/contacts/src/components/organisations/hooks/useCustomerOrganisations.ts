@@ -243,9 +243,19 @@ export function useCustomerOrganisations() {
         // 1. Fetch current authenticated customer organisations from canonical customer endpoint
         const orgList = await fetchCustomerOrganisationsList();
 
-        const loadedOrgs: BusinessOverviewData[] = orgList.map((org: any, idx: number) =>
+        const mappedOrgs: BusinessOverviewData[] = orgList.map((org: any, idx: number) =>
           mapOrganisationToOverview(org, org.is_primary === true || (idx === 0 && !orgList.some((o: any) => o.is_primary)))
         );
+
+        const loadedOrgs = [...mappedOrgs].sort((a, b) => {
+          const primaryDiff = Number(Boolean(b.is_primary)) - Number(Boolean(a.is_primary));
+          if (primaryDiff !== 0) return primaryDiff;
+          const nameA = String(a.trade_name || a.name || '').trim();
+          const nameB = String(b.trade_name || b.name || '').trim();
+          const nameDiff = nameA.localeCompare(nameB, undefined, { sensitivity: 'base', numeric: true });
+          if (nameDiff !== 0) return nameDiff;
+          return String(a.id || '').localeCompare(String(b.id || ''));
+        });
 
         // 2. Update active organization ID with stable functional updater
         if (loadedOrgs.length > 0) {
