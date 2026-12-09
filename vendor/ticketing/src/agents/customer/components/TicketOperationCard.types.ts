@@ -50,6 +50,13 @@ export interface TicketOperationFormState {
   handleSubqueryTypeChange: (id: string) => void;
   queryTypeOptions: Array<{ value: string; label: string }>;
   subqueryTypeOptions: Array<{ value: string; label: string }>;
+  selectedOrgId: string;
+  handleOrgChange: (orgId: string) => void;
+  filteredSubscriptions: CustomerReferenceSubscription[];
+  isSubscriptionOnly: boolean;
+  hideQueryTypes: boolean;
+  showOrgPicker: boolean;
+  needsOrganisationSelection: boolean;
   hasDraft: boolean;
   draftTime: string | null;
   handleRestoreDraft: () => void;

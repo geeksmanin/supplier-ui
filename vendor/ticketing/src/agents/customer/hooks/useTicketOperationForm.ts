@@ -142,29 +142,86 @@ export function useTicketOperationForm({
     [selectedQueryType]
   );
 
-  // Auto-sync reference type when category changes
-  const handleCategoryChange = useCallback((newCat: CustomerTicketCategory) => {
-    setCategory(newCat);
-    const shouldAutofill = (prev: string) =>
-      !prev || prev.startsWith('Inquiry') || prev.startsWith('Issue');
-    if (newCat === 'ORDER_ISSUE') {
-      setReferenceType('order');
-      setSubject((prev) => (shouldAutofill(prev) ? 'Issue with Order' : prev));
-    } else if (newCat === 'SUBSCRIPTION') {
-      setReferenceType('subscription');
-      setSubject((prev) =>
-        shouldAutofill(prev) ? 'Subscription & License Key Inquiry' : prev
-      );
-    } else if (newCat === 'PRODUCT_ENQUIRY') {
-      setReferenceType('product');
-      setSubject((prev) =>
-        shouldAutofill(prev) ? 'Product Specification & Availability' : prev
-      );
-    } else {
-      setReferenceType('none');
-      setSubject((prev) => (shouldAutofill(prev) ? 'Technical Support Request' : prev));
-    }
+  // Auto-sync reference type when category changes (uses functional subject update so callback stays stable)
+  const handleCategoryChange = useCallback(
+    (newCat: CustomerTicketCategory) => {
+      const resolvedCat = isSubscriptionOnly ? 'SUBSCRIPTION' : newCat;
+      setCategory(resolvedCat);
+      const shouldReplaceDefault = (prev: string) =>
+        !prev || prev.startsWith('Inquiry') || prev.startsWith('Issue') || prev.startsWith('Subscription') || prev.startsWith('Product') || prev.startsWith('Technical');
+
+      if (resolvedCat === 'ORDER_ISSUE') {
+        setReferenceType('order');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Issue with Order' : prev));
+      } else if (resolvedCat === 'SUBSCRIPTION') {
+        setReferenceType('subscription');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Subscription & License Key Inquiry' : prev));
+      } else if (resolvedCat === 'PRODUCT_ENQUIRY') {
+        setReferenceType('product');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Product Specification & Availability' : prev));
+      } else {
+        setReferenceType('none');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Technical Support Request' : prev));
+      }
+    },
+    [isSubscriptionOnly]
+  );
+
+  const handleOrgChange = useCallback((orgId: string) => {
+    setSelectedOrgId(orgId);
+    setReferenceId('');
+    setReferenceName('');
   }, []);
+
+  // Enforce subscription_only policy if enabled after initial mount
+  useEffect(() => {
+    if (isSubscriptionOnly) {
+      if (category !== 'SUBSCRIPTION') setCategory('SUBSCRIPTION');
+      if (referenceType !== 'subscription') setReferenceType('subscription');
+      if (!subject) setSubject('Subscription & License Key Inquiry');
+    }
+  }, [isSubscriptionOnly, category, referenceType, subject]);
+
+  // Auto-select single organisation when configured
+  useEffect(() => {
+    if (autoSelectSingle && organisations.length === 1 && !selectedOrgId) {
+      setSelectedOrgId(organisations[0].id);
+    }
+  }, [autoSelectSingle, organisations, selectedOrgId]);
+
+  const needsOrganisationSelection = showOrgPicker && !selectedOrgId;
+
+  const filteredSubscriptions = useMemo(() => {
+    if (needsOrganisationSelection) {
+      return [];
+    }
+    const hasOwnerMetadata = subscriptions.some((s) => Boolean(s.owner_id));
+    if (selectedOrgId && hasOwnerMetadata) {
+      return subscriptions.filter((s) => s.owner_id === selectedOrgId);
+    }
+    return subscriptions;
+  }, [needsOrganisationSelection, selectedOrgId, subscriptions]);
+
+  // Auto-select single subscription under chosen/single organisation when configured
+  useEffect(() => {
+    if (
+      category === 'SUBSCRIPTION' &&
+      autoSelectSingle &&
+      !needsOrganisationSelection &&
+      filteredSubscriptions.length === 1 &&
+      !referenceId
+    ) {
+      const onlySub = filteredSubscriptions[0];
+      const displayName = `${onlySub.name} (${onlySub.plan_name})`;
+      setReferenceId(onlySub.id);
+      setReferenceName(displayName);
+      setSubject((prev) =>
+        !prev || prev === 'Subscription & License Key Inquiry' || prev.startsWith('Inquiry')
+          ? `Inquiry for ${displayName}`
+          : prev
+      );
+    }
+  }, [category, autoSelectSingle, needsOrganisationSelection, filteredSubscriptions, referenceId]);
 
   // Handle affected item toggle (for orders)
   const handleToggleAffectedItem = useCallback((item: AffectedItem) => {
@@ -397,6 +454,13 @@ export function useTicketOperationForm({
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    selectedOrgId,
+    handleOrgChange,
+    filteredSubscriptions,
+    isSubscriptionOnly,
+    hideQueryTypes,
+    showOrgPicker,
+    needsOrganisationSelection,
     hasDraft,
     draftTime,
     handleRestoreDraft,

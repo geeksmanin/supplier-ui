@@ -668,6 +668,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           category: input.category,
           ...(isOrderOrEnquiry ? {} : { ticket_type: 'support_ticket' }),
           priority: input.urgency === 'URGENT' ? 'urgent' : 'medium',
+          owner_id: input.owner_id,
           visit_required: Boolean(input.visit_required),
           reference_type: input.reference_type,
           reference_id: input.reference_id,
