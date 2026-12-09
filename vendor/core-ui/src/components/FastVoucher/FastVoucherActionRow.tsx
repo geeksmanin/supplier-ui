@@ -427,6 +427,7 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
             batchMode={batchMode}
             serialMode={serialMode}
             allowRateOverride={pricingConfig.allowRateOverride}
+            taxInclusive={Boolean(pricingConfig.taxInclusive)}
             warehouseId={catalogConfig?.warehouseId}
             onOpenStockDrilldown={(it) => onOpenStockDrilldown?.(it as any)}
             stockBatches={memoizedStepperBatches}
