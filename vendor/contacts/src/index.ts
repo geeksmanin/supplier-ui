@@ -65,13 +65,10 @@ export { PartyEntryFormPage } from './components/ledger/PartyEntryFormPage';
 export { VoucherEntriesDrawer } from './components/ledger/VoucherEntriesDrawer';
 export * from './components/ledger/partyLedger.types';
 export {
-  createQuickWalkinCustomer,
-  type PosQuickWalkinPayload,
-} from './services/posWalkinService';
-export {
   useQuickCustomer,
   useQuickCustomerForm,
   type QuickCustomerPartyOption,
+  type QuickCustomerCreatePayload,
 } from './hooks/useQuickCustomer';
 export { QuickCustomerModal } from './components/quick-customer/QuickCustomerModal';
 export type {

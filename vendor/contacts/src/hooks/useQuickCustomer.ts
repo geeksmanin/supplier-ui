@@ -1,9 +1,18 @@
 import React, { useState, useCallback } from 'react';
-import {
-  createQuickWalkinCustomer,
-  type PosQuickWalkinPayload,
-} from '../services/posWalkinService';
+import { organisationService } from '../components/organisations/services/organisationService';
 import { useContacts } from './useContacts';
+
+export interface QuickCustomerCreatePayload {
+  phone: string;
+  name: string;
+  address: string;
+  city?: string;
+  state?: string;
+  pincode?: string;
+  gst_registered: boolean;
+  gstin?: string;
+  legal_name?: string;
+}
 
 export interface QuickCustomerPartyOption {
   value: string;
@@ -61,7 +70,7 @@ function toPartyOptionFromResult(data: any): QuickCustomerPartyOption | null {
 }
 
 export function useQuickCustomer() {
-  const { searchByPhone } = useContacts();
+  const { searchByPhone, createContact } = useContacts();
   const [lookingUp, setLookingUp] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -82,15 +91,64 @@ export function useQuickCustomer() {
     }
   }, [searchByPhone]);
 
-  const createQuickCustomer = useCallback(async (payload: PosQuickWalkinPayload): Promise<QuickCustomerPartyOption> => {
+  const createQuickCustomer = useCallback(async (payload: QuickCustomerCreatePayload): Promise<QuickCustomerPartyOption> => {
     setSaving(true);
     setError(null);
     try {
-      const data = await createQuickWalkinCustomer(payload);
-      const option = toPartyOptionFromResult(data);
-      if (!option) {
-        throw new Error('Customer created but response payload was empty');
+      const phone = payload.phone.trim();
+      const name = payload.name.trim();
+      const address = payload.address.trim();
+      const state = (payload.state || '').trim();
+
+      if (payload.gst_registered) {
+        const gstin = (payload.gstin || '').trim().toUpperCase();
+        const orgName = (payload.legal_name || '').trim() || name;
+        const orgRes = await organisationService.createOrganisation({
+          auto_generate_code: true,
+          name: orgName,
+          organisation_type: 'CUSTOMER',
+          tax_number: gstin,
+          gst: gstin,
+          phone: phone || undefined,
+          auto_create_default_contact: Boolean(phone || name),
+          primary_contact_name: name || undefined,
+          primary_contact_phone: phone || undefined,
+          billing_address: address || state ? {
+            address_line1: address || undefined,
+            state: state || undefined,
+            type: 'BILLING',
+            is_default: true,
+          } : undefined,
+        });
+        const org = orgRes?.data || orgRes;
+        const option = toPartyOptionFromResult({ organisation: org });
+        if (!option) throw new Error('Organisation created but response payload was empty');
+        return option;
       }
+
+      if (phone) {
+        const existingData = await searchByPhone(phone);
+        const existingOption = toPartyOptionFromResult(existingData);
+        if (existingOption) return existingOption;
+      }
+
+      const contact = await createContact('/contacts/customers', {
+        contact: {
+          auto_generate_code: true,
+          display_name: name || phone,
+          contact_type: 'CUSTOMER',
+          phone,
+          mobile: phone,
+          addresses: address ? [{
+            address_line1: address,
+            state: state || undefined,
+            type: 'BILLING',
+            is_default: true,
+          }] : undefined,
+        },
+      });
+      const option = toPartyOptionFromResult({ contact });
+      if (!option) throw new Error('Customer contact created but response payload was empty');
       return option;
     } catch (err: any) {
       const msg = getErrMsg(err, 'Failed to save customer');
@@ -99,7 +157,7 @@ export function useQuickCustomer() {
     } finally {
       setSaving(false);
     }
-  }, []);
+  }, [searchByPhone, createContact]);
 
   return {
     lookingUp,
