@@ -550,6 +550,7 @@ export const FastVoucherCardMobile: React.FC<FastVoucherCardProps> = (props) => 
               batchMode={resolvedBatchMode}
               serialMode={resolvedSerialMode}
               allowRateOverride={pricingConfig.allowRateOverride}
+              taxInclusive={Boolean(pricingConfig.taxInclusive)}
               onOpenStockDrilldown={(it) => onOpenStockDrilldown?.(it as any)}
               stockBatches={memoizedStepperBatches}
               onCommit={handleCommitStepperItem}

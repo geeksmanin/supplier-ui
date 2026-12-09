@@ -661,6 +661,16 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
       tax_percent: taxRate,
       discount_percent: 0,
       mrp: Number(rawProduct.mrp || price),
+      tax_inclusive:
+        props.pricingConfig?.taxInclusive !== undefined
+          ? props.pricingConfig.taxInclusive
+          : props.voucherType === 'POS'
+            ? true
+            : rawProduct.is_price_tax_inclusive !== undefined
+              ? Boolean(rawProduct.is_price_tax_inclusive)
+              : rawProduct.product?.is_price_tax_inclusive !== undefined
+                ? Boolean(rawProduct.product.is_price_tax_inclusive)
+                : undefined,
     };
 
     const canAutoAdd =
