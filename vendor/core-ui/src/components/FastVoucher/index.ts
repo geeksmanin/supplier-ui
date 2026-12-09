@@ -1,4 +1,6 @@
 export * from './FastVoucherEntryLayout.types';
+export * from './BatchPricingModal';
+export * from './pricingMath';
 export * from './FastVoucherEntryLayout';
 export * from './FastVoucherViewLayout.types';
 export * from './FastVoucherViewLayout';

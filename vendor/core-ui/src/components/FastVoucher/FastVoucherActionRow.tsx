@@ -429,6 +429,8 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
             allowRateOverride={pricingConfig.allowRateOverride}
             taxInclusive={Boolean(pricingConfig.taxInclusive)}
             warehouseId={catalogConfig?.warehouseId}
+            onCheckDuplicateBarcode={catalogConfig?.onCheckDuplicateBarcode}
+            onFetchVariantPricing={catalogConfig?.onFetchVariantPricing}
             onOpenStockDrilldown={(it) => onOpenStockDrilldown?.(it as any)}
             stockBatches={memoizedStepperBatches}
             onCommit={handleCommitStepperItem}
