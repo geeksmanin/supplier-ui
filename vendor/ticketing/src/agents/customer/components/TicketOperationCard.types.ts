@@ -6,6 +6,8 @@ import {
   CustomerReferenceOrder,
   CustomerReferenceSubscription,
   CustomerReferenceInvoice,
+  CustomerReferenceOrganisation,
+  CustomerPortalTicketingPolicy,
   AffectedItem,
   QueryTypeItem,
 } from '../../../types/customerSupport';
@@ -48,6 +50,13 @@ export interface TicketOperationFormState {
   handleSubqueryTypeChange: (id: string) => void;
   queryTypeOptions: Array<{ value: string; label: string }>;
   subqueryTypeOptions: Array<{ value: string; label: string }>;
+  selectedOrgId: string;
+  handleOrgChange: (orgId: string) => void;
+  filteredSubscriptions: CustomerReferenceSubscription[];
+  isSubscriptionOnly: boolean;
+  hideQueryTypes: boolean;
+  showOrgPicker: boolean;
+  needsOrganisationSelection: boolean;
   hasDraft: boolean;
   draftTime: string | null;
   handleRestoreDraft: () => void;
@@ -60,6 +69,8 @@ export interface TicketOperationCardProps {
   isOpen?: boolean;
   onClose: () => void;
   prefill?: Partial<CreateCustomerTicketInput> | null;
+  organisations?: CustomerReferenceOrganisation[];
+  portalPolicy?: CustomerPortalTicketingPolicy;
   orders?: CustomerReferenceOrder[];
   subscriptions?: CustomerReferenceSubscription[];
   invoices?: CustomerReferenceInvoice[];
@@ -76,6 +87,7 @@ export type UseTicketOperationFormProps = TicketOperationCardProps;
 
 export interface TicketOperationCardViewProps {
   onClose: () => void;
+  organisations: CustomerReferenceOrganisation[];
   orders: CustomerReferenceOrder[];
   subscriptions: CustomerReferenceSubscription[];
   invoices: CustomerReferenceInvoice[];

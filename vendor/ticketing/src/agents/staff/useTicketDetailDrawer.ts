@@ -15,6 +15,7 @@ export function useTicketDetailDrawer({
   ticket,
   callerInfo,
   businessInfo,
+  subscriptionInfo,
   onStatusChange,
   onPriorityChange,
   onLevelChange,
@@ -104,9 +105,12 @@ export function useTicketDetailDrawer({
   const callerDesignation = callerInfo?.designation || 'Primary Contact';
   const callerDept = callerInfo?.department || '';
 
-  const orgName = businessInfo?.legalName || businessInfo?.tradeName || ticket?.customer_name || 'Organisation';
+  const orgName = businessInfo?.legalName || businessInfo?.tradeName || ticket?.organisation_name || ticket?.customer_name || 'Organisation';
   const orgGstin = businessInfo?.gstin || '';
   const branchCode = businessInfo?.branchCode || '';
+  const subscriptionName = subscriptionInfo?.name || ticket?.subscription_name || '';
+  const subscriptionLicense = subscriptionInfo?.license || '';
+  const subscriptionStatus = subscriptionInfo?.status || '';
 
   const nameParts = callerName.trim().split(' ');
   const callerInitials = nameParts.length >= 2 ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase() : callerName.slice(0, 2).toUpperCase();
@@ -133,6 +137,9 @@ export function useTicketDetailDrawer({
     orgName,
     orgGstin,
     branchCode,
+    subscriptionName,
+    subscriptionLicense,
+    subscriptionStatus,
     callerInitials,
   };
 }

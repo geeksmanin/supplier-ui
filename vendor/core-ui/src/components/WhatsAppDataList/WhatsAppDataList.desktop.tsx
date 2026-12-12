@@ -238,10 +238,9 @@ export function WhatsAppDataListDesktop<T = any>({
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
               gap: '6px',
-              overflowX: 'auto',
-              scrollbarWidth: 'none',
               paddingBottom: '2px',
             }}
           >
