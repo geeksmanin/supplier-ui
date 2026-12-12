@@ -350,7 +350,12 @@ export function useTicketThreads(customStaffId?: string) {
             const sorted = sortThreadsByRecent(normalized);
             setThreads(sorted);
             if (activeFilter === 'all' && !search.trim()) {
-              setActiveThread((curr) => (curr && !sorted.some((t) => isSameTicketThread(t, curr)) ? null : curr));
+              setActiveThread((curr) => {
+                if (!curr) return null;
+                const freshMatch = sorted.find((t) => isSameTicketThread(t, curr));
+                if (freshMatch) return freshMatch;
+                return total <= sorted.length || sorted.length === 0 ? null : curr;
+              });
               invalidateTicketThreadMetricsCache();
               syncTicketThreadCache(sorted, total).catch(() => { });
             }

@@ -1,9 +1,12 @@
 export function extractStringField(val: unknown): string {
   if (val === null || val === undefined) return '';
-  if (typeof val === 'object' && 'String' in (val as Record<string, unknown>)) {
-    const obj = val as { String?: unknown; Valid?: boolean };
-    if ('Valid' in obj && obj.Valid === false) return '';
-    return String(obj.String ?? '').trim();
+  if (typeof val === 'object') {
+    if ('String' in (val as Record<string, unknown>)) {
+      const obj = val as { String?: unknown; Valid?: boolean };
+      if ('Valid' in obj && obj.Valid === false) return '';
+      return String(obj.String ?? '').trim();
+    }
+    return '';
   }
   return String(val).trim();
 }
@@ -24,6 +27,17 @@ export function formatWhatsAppDigits(rawPhone?: string): string {
   return withoutLeadingZeros;
 }
 
+export function sanitizeTelHref(rawPhone?: string): string {
+  const cleaned = String(rawPhone || '').replace(/[^\d+*#,().\-\s]/g, '').trim();
+  return /\d/.test(cleaned) ? cleaned : '';
+}
+
+export function sanitizeMailtoHref(rawEmail?: string): string {
+  const trimmed = String(rawEmail || '').trim();
+  if (!trimmed || /[\s?&#\r\n]/.test(trimmed) || !trimmed.includes('@')) return '';
+  return encodeURIComponent(trimmed).replace(/%40/g, '@');
+}
+
 export function resolveTicketPriority(raw: any, fallback = 'medium'): string {
   const meta = raw?.metadata && typeof raw.metadata === 'object' ? raw.metadata : {};
   const val = extractStringField(raw?.priority) || extractStringField(meta.priority) || extractStringField(meta.urgency);
@@ -42,12 +56,15 @@ export function resolveTicketCallerPhone(raw: any): string {
 
 export function resolveTicketSubscriptionName(raw: any): string {
   const meta = raw?.metadata && typeof raw.metadata === 'object' ? raw.metadata : {};
-  return (
-    extractStringField(raw?.subscription_name) ||
-    extractStringField(meta.subscription_name) ||
-    extractStringField(raw?.reference_name) ||
-    extractStringField(meta.reference_name)
-  );
+  const directSub = extractStringField(raw?.subscription_name) || extractStringField(meta.subscription_name);
+  if (directSub) return directSub;
+
+  const refType = (extractStringField(raw?.reference_type) || extractStringField(meta.reference_type)).toLowerCase();
+  const hasSubId = Boolean(extractStringField(raw?.subscription_id) || extractStringField(meta.subscription_id));
+  if (refType === 'subscription' || hasSubId) {
+    return extractStringField(raw?.reference_name) || extractStringField(meta.reference_name);
+  }
+  return '';
 }
 
 export function resolveTicketOrgName(raw: any): string {

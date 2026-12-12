@@ -18,7 +18,7 @@ import { TicketBusinessInfo } from './TicketDetailDrawer.types';
 import { drawerStyles as styles, STATUS_OPTIONS, PRIORITY_OPTIONS } from './TicketDetailDrawer.styles';
 import { StaffTicketItem } from '../hooks/useStaffTicketing';
 import { SlaBadgeInfo } from './useTicketDetailDrawer';
-import { formatWhatsAppDigits } from '../../utils/ticketMetadata';
+import { formatWhatsAppDigits, sanitizeTelHref, sanitizeMailtoHref } from '../../utils/ticketMetadata';
 
 export interface TicketDetailSectionsProps {
   ticket: StaffTicketItem;
@@ -290,25 +290,34 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
         </div>
 
         <div style={styles.quickContactRow}>
-          {callerPhone ? (
-            <a href={`tel:${callerPhone}`} style={{ ...styles.contactActionBtn, backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }} title={`Call ${callerPhone}`}>
-              <Phone size={14} /><span>Call</span>
-            </a>
-          ) : (
-            <span style={{ ...styles.contactActionBtn, backgroundColor: '#F1F5F9', color: '#94A3B8', border: '1px solid #E2E8F0', cursor: 'not-allowed' }}>
-              <Phone size={14} /><span>No Phone</span>
-            </span>
-          )}
-          {callerPhone ? (
-            <a href={`https://wa.me/${formatWhatsAppDigits(callerPhone)}`} target="_blank" rel="noopener noreferrer" style={{ ...styles.contactActionBtn, backgroundColor: '#F0FDF4', color: '#16A34A', border: '1px solid #DCFCE7' }} title={`Message ${callerPhone} on WhatsApp`}>
-              <MessageCircle size={14} /><span>WhatsApp</span>
-            </a>
-          ) : null}
-          {callerEmail ? (
-            <a href={`mailto:${callerEmail}`} style={{ ...styles.contactActionBtn, backgroundColor: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0' }} title={`Email ${callerEmail}`}>
-              <Mail size={14} /><span>Email</span>
-            </a>
-          ) : null}
+          {(() => {
+            const telValue = sanitizeTelHref(callerPhone);
+            const waDigits = formatWhatsAppDigits(callerPhone);
+            const mailtoTarget = sanitizeMailtoHref(callerEmail);
+            return (
+              <>
+                {telValue ? (
+                  <a href={`tel:${telValue}`} style={{ ...styles.contactActionBtn, backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }} title={`Call ${callerPhone}`}>
+                    <Phone size={14} /><span>Call</span>
+                  </a>
+                ) : (
+                  <span style={{ ...styles.contactActionBtn, backgroundColor: '#F1F5F9', color: '#94A3B8', border: '1px solid #E2E8F0', cursor: 'not-allowed' }}>
+                    <Phone size={14} /><span>No Phone</span>
+                  </span>
+                )}
+                {waDigits ? (
+                  <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" style={{ ...styles.contactActionBtn, backgroundColor: '#F0FDF4', color: '#16A34A', border: '1px solid #DCFCE7' }} title={`Message ${callerPhone} on WhatsApp`}>
+                    <MessageCircle size={14} /><span>WhatsApp</span>
+                  </a>
+                ) : null}
+                {mailtoTarget ? (
+                  <a href={`mailto:${mailtoTarget}`} style={{ ...styles.contactActionBtn, backgroundColor: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0' }} title={`Email ${callerEmail}`}>
+                    <Mail size={14} /><span>Email</span>
+                  </a>
+                ) : null}
+              </>
+            );
+          })()}
         </div>
 
         <div style={{ marginTop: '6px', padding: '12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>

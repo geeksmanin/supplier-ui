@@ -400,6 +400,7 @@ export function useTicketOperationForm({
     category,
     selectedOrgId,
     showOrgPicker,
+    organisations,
     filteredSubscriptions,
     referenceName,
     affectedItems,
