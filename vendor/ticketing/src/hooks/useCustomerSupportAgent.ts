@@ -381,8 +381,10 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
   const fetchCustomerReferences = useCallback(async () => {
     setLoadingReferences(true);
     try {
+      const userType = String((currentUser as any)?.userType || (currentUser as any)?.type || '').toLowerCase();
+      const shouldFetchOrgs = userType !== 'supplier' && userType !== 'vendor';
       const [rawOrgs, rawOrders, rawSubs, rawInvoices] = await Promise.all([
-        fetchCustomerOrganisations(true).catch(() => []),
+        shouldFetchOrgs ? fetchCustomerOrganisations(true).catch(() => []) : Promise.resolve([]),
         fetchCustomerOrders().catch(() => []),
         fetchCustomerSubscriptions().catch(() => []),
         fetchCustomerInvoices().catch(() => []),
@@ -547,7 +549,18 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
 
       setTimeout(() => {
         const isSubOnly = portalPolicy.ticket_category_mode === 'subscription_only';
-        if (!isSubOnly && (metadata?.category === 'ORDER_ISSUE' || lower.includes('order') || lower.includes('delivery') || lower.includes('package'))) {
+        if (lower.includes('list') || lower.includes('my tickets') || lower.includes('open') || lower.includes('status')) {
+          setCommonMessages((prev) => [
+            ...prev,
+            {
+              id: `agent-${Date.now()}`,
+              sender_type: 'agent',
+              sender_name: 'Support Assistant',
+              body: `You have ${tickets.length} ticket(s) recorded in your support history. You can view each one directly in the list on the left.`,
+              created_at: new Date().toISOString(),
+            },
+          ]);
+        } else if (!isSubOnly && (metadata?.category === 'ORDER_ISSUE' || lower.includes('order') || lower.includes('delivery') || lower.includes('package'))) {
           setCommonMessages((prev) => [
             ...prev,
             {
@@ -582,17 +595,6 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
             subject: 'Subscription / License Key Inquiry',
             description: isSubOnly && !(metadata?.category) ? text : undefined,
           });
-        } else if (lower.includes('list') || lower.includes('my tickets') || lower.includes('open') || lower.includes('status')) {
-          setCommonMessages((prev) => [
-            ...prev,
-            {
-              id: `agent-${Date.now()}`,
-              sender_type: 'agent',
-              sender_name: 'Support Assistant',
-              body: `You have ${tickets.length} ticket(s) recorded in your support history. You can view each one directly in the list on the left.`,
-              created_at: new Date().toISOString(),
-            },
-          ]);
         } else {
           setCommonMessages((prev) => [
             ...prev,
@@ -653,11 +655,12 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       // Instantly prepend to ticket list for smooth UX
       setTickets((prev) => [optimisticTicket, ...prev]);
 
+      const optimisticMsgId = `confirmed-${Date.now()}`;
       // Add confirmed card message into Common Chat stream
       setCommonMessages((prev) => [
         ...prev,
         {
-          id: `confirmed-${Date.now()}`,
+          id: optimisticMsgId,
           sender_type: 'agent',
           sender_name: 'Support Assistant',
           body: `Your ticket has been logged successfully! Our team will respond shortly.`,
@@ -667,6 +670,12 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       ]);
 
       closeOpCard();
+
+      const rollbackOptimisticTicket = () => {
+        setTickets((prev) => prev.filter((t) => t.id !== tempId && (t as any).tempId !== tempId));
+        setCommonMessages((prev) => prev.filter((m) => m.id !== optimisticMsgId));
+        setActiveTicketId((curr) => (curr === tempId ? null : curr));
+      };
 
       try {
         const isOrderOrEnquiry =
@@ -729,8 +738,12 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         };
 
         const confirmed = await createCustomerTicket(payload);
-        const confirmedId = String(confirmed?.id || tempId);
-        const confirmedNumber = confirmed?.ticket_number || confirmed?.number || tempNumber;
+        if (!confirmed || !confirmed.id) {
+          rollbackOptimisticTicket();
+          return null;
+        }
+        const confirmedId = String(confirmed.id);
+        const confirmedNumber = confirmed.ticket_number || confirmed.number || tempNumber;
 
         pendingIdReplacementsRef.current.set(tempId, confirmedId);
 
@@ -776,9 +789,9 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         };
       } catch (err: any) {
         console.error('[CustomerSupportAgent] Create ticket error:', err);
+        rollbackOptimisticTicket();
         showToast(err?.response?.data?.message || 'Failed to create ticket', 'error');
-        // Keep optimistic ticket or revert if requested
-        return optimisticTicket;
+        return null;
       } finally {
         setIsSubmittingTicket(false);
       }

@@ -98,6 +98,10 @@ export function invalidateTicketsCache() {
   }
 }
 
+async function requestStaffTicketsRaw(params: Record<string, any>) {
+  return apiClient.get('/ticketing/tickets', { params });
+}
+
 /**
  * Fetches a single page of tickets with proper page & limit parameters,
  * strict 10s cooldown throttling, and in-flight request deduplication.
@@ -131,14 +135,12 @@ export async function fetchTicketsPage(
   lastGlobalTicketFetchTime = now;
   const requestPromise = (async () => {
     try {
-      const res = await apiClient.get('/ticketing/tickets', {
-        params: {
-          page,
-          limit,
-          ...(filters?.ticket_type ? { ticket_type: filters.ticket_type } : {}),
-          ...(typeof filters?.visit_required === 'boolean' ? { visit_required: String(filters.visit_required) } : {}),
-          ...(filters?.title ? { title: filters.title } : {}),
-        },
+      const res = await requestStaffTicketsRaw({
+        page,
+        limit,
+        ...(filters?.ticket_type ? { ticket_type: filters.ticket_type } : {}),
+        ...(typeof filters?.visit_required === 'boolean' ? { visit_required: String(filters.visit_required) } : {}),
+        ...(filters?.title ? { title: filters.title } : {}),
       });
       const list = res?.data?.data || res?.data?.items || res?.data || [];
       const resultItems = Array.isArray(list) ? list : [];
@@ -206,11 +208,11 @@ export async function fetchTicketMetrics(currentStaffId?: string): Promise<Ticke
     try {
       // 1. Lightweight queries fetching ONLY 1 item each to read backend pagination_data.total_results
       const [openRes, inProgressRes, urgentRes, assignedRes] = await Promise.all([
-        apiClient.get('/ticketing/tickets', { params: { status: 'open', limit: 1 } }).catch(() => null),
-        apiClient.get('/ticketing/tickets', { params: { status: 'in_progress', limit: 1 } }).catch(() => null),
-        apiClient.get('/ticketing/tickets', { params: { status: 'open', query: 'urgent', limit: 1 } }).catch(() => null),
+        requestStaffTicketsRaw({ status: 'open', limit: 1 }).catch(() => null),
+        requestStaffTicketsRaw({ status: 'in_progress', limit: 1 }).catch(() => null),
+        requestStaffTicketsRaw({ status: 'open', query: 'urgent', limit: 1 }).catch(() => null),
         currentStaffId
-          ? apiClient.get('/ticketing/tickets', { params: { status: 'open', assigned_to: currentStaffId, limit: 1 } }).catch(() => null)
+          ? requestStaffTicketsRaw({ status: 'open', assigned_to: currentStaffId, limit: 1 }).catch(() => null)
           : Promise.resolve(null),
       ]);
 

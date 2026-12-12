@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useFormDraft, useToast, uploadMediaFile, getCurrentUser } from '@geeksman/core-ui';
 import {
   CustomerTicketCategory,
@@ -49,6 +49,7 @@ export function useTicketOperationForm({
   const autoSelectSingle = Boolean(portalPolicy?.auto_select_single_org_sub);
   const showOrgPicker =
     organisations.length > 1 || (organisations.length === 1 && !autoSelectSingle && isSubscriptionOnly);
+  const prevSubOnlyRef = useRef<boolean>(isSubscriptionOnly);
 
   const [category, setCategory] = useState<CustomerTicketCategory>(
     isSubscriptionOnly ? 'SUBSCRIPTION' : prefill?.category || 'ORDER_ISSUE'
@@ -173,14 +174,17 @@ export function useTicketOperationForm({
     setReferenceName('');
   }, []);
 
-  // Enforce subscription_only policy if enabled after initial mount
+  // Enforce subscription_only policy without fighting user edits to subject
   useEffect(() => {
     if (isSubscriptionOnly) {
       if (category !== 'SUBSCRIPTION') setCategory('SUBSCRIPTION');
       if (referenceType !== 'subscription') setReferenceType('subscription');
-      if (!subject) setSubject('Subscription & License Key Inquiry');
+      if (!prevSubOnlyRef.current) {
+        setSubject((prev) => (!prev ? 'Subscription & License Key Inquiry' : prev));
+      }
     }
-  }, [isSubscriptionOnly, category, referenceType, subject]);
+    prevSubOnlyRef.current = isSubscriptionOnly;
+  }, [isSubscriptionOnly, category, referenceType]);
 
   // Auto-select single organisation when configured
   useEffect(() => {
@@ -197,10 +201,13 @@ export function useTicketOperationForm({
     }
     const hasOwnerMetadata = subscriptions.some((s) => Boolean(s.owner_id));
     if (selectedOrgId && hasOwnerMetadata) {
-      return subscriptions.filter((s) => s.owner_id === selectedOrgId);
+      const primaryOrgId = organisations[0]?.id;
+      return subscriptions.filter((s) =>
+        s.owner_id ? s.owner_id === selectedOrgId : selectedOrgId === primaryOrgId
+      );
     }
     return subscriptions;
-  }, [needsOrganisationSelection, selectedOrgId, subscriptions]);
+  }, [needsOrganisationSelection, selectedOrgId, subscriptions, organisations]);
 
   // Auto-select single subscription under chosen/single organisation when configured
   useEffect(() => {
@@ -294,10 +301,14 @@ export function useTicketOperationForm({
       if (draft.subject) setSubject(draft.subject);
       if (draft.description) setDescription(draft.description);
       if (draft.category && !isSubscriptionOnly) setCategory(draft.category);
-      if (draft.selectedOrgId) setSelectedOrgId(draft.selectedOrgId);
+      const canRestoreOrg =
+        Boolean(draft.selectedOrgId) &&
+        (organisations.length === 0 || organisations.some((o) => o.id === draft.selectedOrgId));
+      if (canRestoreOrg) setSelectedOrgId(draft.selectedOrgId);
       if (draft.referenceType && !isSubscriptionOnly) setReferenceType(draft.referenceType);
-      if (draft.referenceId) setReferenceId(draft.referenceId);
-      if (draft.referenceName) setReferenceName(draft.referenceName);
+      const canRestoreRef = !isSubscriptionOnly || draft.referenceType === 'subscription';
+      if (canRestoreRef && draft.referenceId) setReferenceId(draft.referenceId);
+      if (canRestoreRef && draft.referenceName) setReferenceName(draft.referenceName);
       if (draft.urgency) setUrgency(draft.urgency);
       if (typeof draft.visitRequired === 'boolean') setVisitRequired(draft.visitRequired);
       if (draft.photos) setPhotos(draft.photos);
@@ -382,7 +393,10 @@ export function useTicketOperationForm({
         subquery_type_id: subqueryTypeId || undefined,
       };
 
-      await onSubmit(input);
+      const created = await onSubmit(input);
+      if (created === null || created === false) {
+        return;
+      }
       handleClearDraft();
       onClose();
     } catch (err: any) {

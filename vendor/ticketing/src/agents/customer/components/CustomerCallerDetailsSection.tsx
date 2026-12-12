@@ -19,13 +19,13 @@ const inputStyle: React.CSSProperties = {
   padding: '7px 10px',
   fontSize: '12px',
   borderRadius: '6px',
-  border: '1px solid #cbd5e1',
+  border: '1px solid var(--color-border-default, rgb(203, 213, 225))',
   boxSizing: 'border-box',
 };
 
 const labelStyle: React.CSSProperties = {
   fontSize: '11px',
-  color: '#64748b',
+  color: 'var(--color-text-secondary, rgb(100, 116, 139))',
   display: 'block',
   marginBottom: '2px',
 };
@@ -49,9 +49,9 @@ export const CustomerCallerDetailsSection: React.FC<CustomerCallerDetailsSection
         flexDirection: 'column',
         gap: '8px',
         padding: compact ? '10px' : '12px',
-        backgroundColor: '#f8fafc',
+        backgroundColor: 'var(--color-surface-subtle, rgb(248, 250, 252))',
         borderRadius: '8px',
-        border: '1px solid #e2e8f0',
+        border: '1px solid var(--color-border-subtle, rgb(226, 232, 240))',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
@@ -59,16 +59,16 @@ export const CustomerCallerDetailsSection: React.FC<CustomerCallerDetailsSection
           style={{
             fontSize: '12px',
             fontWeight: 700,
-            color: '#334155',
+            color: 'var(--color-text-primary, rgb(51, 65, 85))',
             display: 'flex',
             alignItems: 'center',
             gap: '6px',
           }}
         >
-          <User size={14} color="#008069" />
+          <User size={14} color="var(--color-primary, rgb(0, 128, 105))" />
           {compact ? 'Contact & Caller (Auto-filled)' : 'Contact & Caller Information (Auto-filled)'}
         </label>
-        <span style={{ fontSize: '11px', color: '#64748b' }}>Editable</span>
+        <span style={{ fontSize: '11px', color: 'var(--color-text-secondary, rgb(100, 116, 139))' }}>Editable</span>
       </div>
 
       <div

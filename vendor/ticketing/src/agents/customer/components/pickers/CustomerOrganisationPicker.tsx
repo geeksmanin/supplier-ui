@@ -22,14 +22,14 @@ export const CustomerOrganisationPicker: React.FC<CustomerOrganisationPickerProp
         style={{
           fontSize: '12px',
           fontWeight: 600,
-          color: '#475569',
+          color: 'var(--color-text-primary, rgb(71, 85, 105))',
           display: 'flex',
           alignItems: 'center',
           gap: '6px',
         }}
       >
-        <Building2 size={14} color="#008069" />
-        Select Organisation <span style={{ color: '#ef4444' }}>*</span>
+        <Building2 size={14} color="var(--color-primary, rgb(0, 128, 105))" />
+        Select Organisation <span style={{ color: 'var(--color-danger, rgb(239, 68, 68))' }}>*</span>
       </label>
 
       <div data-testid="customer-org-picker">

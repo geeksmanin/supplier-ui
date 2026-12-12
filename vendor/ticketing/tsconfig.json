@@ -1,46 +1,24 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "DOM",
-      "DOM.Iterable",
-      "ES2022"
-    ],
+    "lib": ["DOM", "DOM.Iterable", "ES2022"],
     "module": "ESNext",
     "skipLibCheck": true,
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
-    "strict": false,
+    "strict": true,
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@geeksman/core-ui": [
-        "../../../core-ui/src"
-      ],
-      "@geeksman/core-ui/*": [
-        "../../../core-ui/src/*"
-      ],
-      "@geeksman/comments": [
-        "../../../comments-ui/packages/comments/src"
-      ],
-      "@geeksman/comments/*": [
-        "../../../comments-ui/packages/comments/src/*"
-      ],
-      "@geeksman/contacts": [
-        "../../../contacts-ui/src"
-      ],
-      "@geeksman/contacts/*": [
-        "../../../contacts-ui/src/*"
-      ],
-      "@geeksman/sales": [
-        "../../../sales-ui/src"
-      ],
-      "@geeksman/sales/*": [
-        "../../../sales-ui/src/*"
-      ]
+      "@geeksman/core-ui": ["../../../core-ui/src"],
+      "@geeksman/core-ui/*": ["../../../core-ui/src/*"],
+      "@geeksman/comments": ["../../../comments-ui/packages/comments/src"],
+      "@geeksman/comments/*": ["../../../comments-ui/packages/comments/src/*"],
+      "@geeksman/contacts": ["../../../contacts-ui/src"],
+      "@geeksman/contacts/*": ["../../../contacts-ui/src/*"],
+      "@geeksman/sales": ["../../../sales-ui/src"],
+      "@geeksman/sales/*": ["../../../sales-ui/src/*"]
     }
   },
-  "include": [
-    "src"
-  ]
+  "include": ["src"]
 }

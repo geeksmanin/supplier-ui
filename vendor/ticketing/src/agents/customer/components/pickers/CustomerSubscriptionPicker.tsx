@@ -23,9 +23,9 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-      <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '6px' }}>
-        <Award size={14} color="#8b5cf6" />
-        Select Subscription / License <span style={{ color: '#ef4444' }}>*</span>
+      <label style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-text-primary, rgb(71, 85, 105))', display: 'flex', alignItems: 'center', gap: '6px' }}>
+        <Award size={14} color="var(--color-accent, rgb(139, 92, 246))" />
+        Select Subscription / License <span style={{ color: 'var(--color-danger, rgb(239, 68, 68))' }}>*</span>
       </label>
 
       <div data-testid="customer-sub-picker">
@@ -55,8 +55,12 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
           style={{
             padding: '10px 12px',
             borderRadius: '8px',
-            backgroundColor: isExpired ? '#fef2f2' : '#f5f3ff',
-            border: isExpired ? '1px solid #fecaca' : '1px solid #ddd6fe',
+            backgroundColor: isExpired
+              ? 'var(--color-danger-surface, rgb(254, 242, 242))'
+              : 'var(--color-accent-surface, rgb(245, 243, 255))',
+            border: isExpired
+              ? '1px solid var(--color-danger-border, rgb(254, 202, 202))'
+              : '1px solid var(--color-accent-border, rgb(221, 214, 254))',
             fontSize: '12px',
             display: 'flex',
             flexWrap: 'wrap',
@@ -67,7 +71,13 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
           <span>Plan: <strong>{selected.plan_name}</strong></span>
           <span>
             Status:{' '}
-            <strong style={{ color: isExpired ? '#dc2626' : '#7c3aed' }}>
+            <strong
+              style={{
+                color: isExpired
+                  ? 'var(--color-danger-text, rgb(220, 38, 38))'
+                  : 'var(--color-accent-text, rgb(124, 58, 237))',
+              }}
+            >
               {selected.status}
             </strong>
           </span>

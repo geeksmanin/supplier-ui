@@ -33,7 +33,7 @@ const TICKET_REFERENCE_TYPE_OPTIONS = [
 
 const TICKET_CATEGORY_MODE_OPTIONS = [
   { value: 'all', label: 'All Categories (Default)' },
-  { value: 'subscription_only', label: 'Subscription Only (SynchX)' },
+  { value: 'subscription_only', label: 'Subscription Only' },
 ];
 
 const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
@@ -98,7 +98,7 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
   },
 };
 
-const AGENT_SCOPED_SETTING_KEYS = new Set(
+export const AGENT_SCOPED_SETTING_KEYS = new Set(
   Object.values(AGENT_SETTINGS_MAP).flatMap((spec) => [
     ...(spec.toggles || []).map((t) => t.key),
     ...(spec.selects || []).map((s) => s.key),
@@ -112,7 +112,7 @@ function formatSettingLabel(key: string): string {
     .join(' ');
 }
 
-function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
+export function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
   const fromBackend = Array.isArray(portal.available_agents) ? portal.available_agents : [];
   const canonical = CANONICAL_PORTAL_AGENTS[portal.portal_code] || [];
   if (canonical.length === 0) return fromBackend;
@@ -147,7 +147,7 @@ export interface PortalSettingsSectionsProps {
   onToggleVisibleAgent: (agentId: string) => void;
 }
 
-const renderAgentSpecificSettings = (
+export const renderAgentSpecificSettings = (
   agent: PortalAgentOption,
   settings: Record<string, any>,
   onSettingChange: (key: string, value: any) => void
