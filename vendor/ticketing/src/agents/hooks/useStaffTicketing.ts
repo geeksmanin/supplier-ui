@@ -1,5 +1,12 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { apiClient } from '@geeksman/core-ui';
+import {
+  resolveTicketPriority,
+  resolveTicketCallerPhone,
+  resolveTicketSubscriptionName,
+  resolveTicketOrgName,
+  extractStringField,
+} from '../../utils/ticketMetadata';
 
 export interface StaffTicketItem {
   id: string;
@@ -14,6 +21,14 @@ export interface StaffTicketItem {
   updated_at?: string;
   customer_id?: string;
   customer_name?: string;
+  organisation_name?: string;
+  subscription_id?: string;
+  subscription_name?: string;
+  reference_type?: string;
+  reference_id?: string;
+  caller_phone?: string;
+  caller_email?: string;
+  caller_designation?: string;
   assigned_to_id?: string;
   assigned_to_name?: string;
   team_id?: string;
@@ -257,14 +272,22 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
           ticket_number: item.ticket_number || item.number || (item.id ? `TCK-${item.id.slice(-6)}` : `TCK-${1000 + idx}`),
           title: item.title || item.subject || 'Support Ticket',
           description: item.description || item.last_message_snippet || '',
-          category: item.category || item.ticket_type || item.type || 'General Support',
+          category: item.category || item.metadata?.category || item.ticket_type || item.type || 'General Support',
           status: (item.status || 'open').toLowerCase(),
-          priority: (item.priority || 'medium').toLowerCase(),
+          priority: resolveTicketPriority(item, 'medium'),
           visit_required: Boolean(item.visit_required ?? item.metadata?.visit_required),
           created_at: item.created_at || new Date().toISOString(),
           updated_at: item.updated_at || item.last_message_at,
           customer_id: item.customer_id || item.owner_id || item.caller_id,
           customer_name: item.customer_name || item.caller_name || item.contact_name || 'Customer',
+          organisation_name: resolveTicketOrgName(item),
+          subscription_id: extractStringField(item.subscription_id) || extractStringField(item.metadata?.subscription_id),
+          subscription_name: resolveTicketSubscriptionName(item),
+          reference_type: extractStringField(item.reference_type) || extractStringField(item.metadata?.reference_type),
+          reference_id: extractStringField(item.reference_id) || extractStringField(item.metadata?.reference_id),
+          caller_phone: resolveTicketCallerPhone(item),
+          caller_email: extractStringField(item.caller_email) || extractStringField(item.metadata?.caller_email),
+          caller_designation: extractStringField(item.caller_designation) || extractStringField(item.metadata?.caller_designation),
           assigned_to_id: item.assigned_to_id || item.staff_user_id || item.assignee_id,
           assigned_to_name: item.assigned_to_name || item.assignee_name || (item.assigned_to_id ? 'Assigned Staff' : undefined),
           team_id: item.team_id || item.staff_team_id,

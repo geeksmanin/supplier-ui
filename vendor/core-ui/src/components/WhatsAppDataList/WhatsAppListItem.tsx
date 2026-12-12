@@ -287,14 +287,13 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
-              gap: '6px',
+              gap: '4px 6px',
               fontSize: '11px',
               color: '#8696A0',
-              marginTop: '1px',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              marginTop: '2px',
+              whiteSpace: 'normal',
             }}
           >
             {data.metadataLine}

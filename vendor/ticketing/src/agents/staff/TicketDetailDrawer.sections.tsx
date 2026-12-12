@@ -18,6 +18,7 @@ import { TicketBusinessInfo } from './TicketDetailDrawer.types';
 import { drawerStyles as styles, STATUS_OPTIONS, PRIORITY_OPTIONS } from './TicketDetailDrawer.styles';
 import { StaffTicketItem } from '../hooks/useStaffTicketing';
 import { SlaBadgeInfo } from './useTicketDetailDrawer';
+import { formatWhatsAppDigits } from '../../utils/ticketMetadata';
 
 export interface TicketDetailSectionsProps {
   ticket: StaffTicketItem;
@@ -43,6 +44,9 @@ export interface TicketDetailSectionsProps {
   orgName: string;
   orgGstin: string;
   branchCode: string;
+  subscriptionName?: string;
+  subscriptionLicense?: string;
+  subscriptionStatus?: string;
   callerInitials: string;
   onTransferClick?: () => void;
   onNavigateToEntity?: (referenceType: string, referenceId: string) => void;
@@ -73,6 +77,9 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
   orgName,
   orgGstin,
   branchCode,
+  subscriptionName = '',
+  subscriptionLicense = '',
+  subscriptionStatus = '',
   callerInitials,
   onTransferClick,
   onNavigateToEntity,
@@ -269,12 +276,22 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>{callerName}</div>
             <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{callerDesignation} {callerDept ? `• ${callerDept}` : ''}</div>
+            {callerPhone && (
+              <div data-testid="drawer-caller-phone" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#0F172A', marginTop: '4px' }}>
+                📞 {callerPhone}
+              </div>
+            )}
+            {callerEmail && (
+              <div data-testid="drawer-caller-email" style={{ fontSize: '0.76rem', color: '#475569', marginTop: '2px', wordBreak: 'break-word' }}>
+                ✉️ {callerEmail}
+              </div>
+            )}
           </div>
         </div>
 
         <div style={styles.quickContactRow}>
           {callerPhone ? (
-            <a href={`tel:${callerPhone}`} style={{ ...styles.contactActionBtn, backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }} title="Call Caller">
+            <a href={`tel:${callerPhone}`} style={{ ...styles.contactActionBtn, backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }} title={`Call ${callerPhone}`}>
               <Phone size={14} /><span>Call</span>
             </a>
           ) : (
@@ -283,12 +300,12 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
             </span>
           )}
           {callerPhone ? (
-            <a href={`https://wa.me/${callerPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" style={{ ...styles.contactActionBtn, backgroundColor: '#F0FDF4', color: '#16A34A', border: '1px solid #DCFCE7' }} title="Message on WhatsApp">
+            <a href={`https://wa.me/${formatWhatsAppDigits(callerPhone)}`} target="_blank" rel="noopener noreferrer" style={{ ...styles.contactActionBtn, backgroundColor: '#F0FDF4', color: '#16A34A', border: '1px solid #DCFCE7' }} title={`Message ${callerPhone} on WhatsApp`}>
               <MessageCircle size={14} /><span>WhatsApp</span>
             </a>
           ) : null}
           {callerEmail ? (
-            <a href={`mailto:${callerEmail}`} style={{ ...styles.contactActionBtn, backgroundColor: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0' }} title="Send Email">
+            <a href={`mailto:${callerEmail}`} style={{ ...styles.contactActionBtn, backgroundColor: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0' }} title={`Email ${callerEmail}`}>
               <Mail size={14} /><span>Email</span>
             </a>
           ) : null}
@@ -297,8 +314,23 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
         <div style={{ marginTop: '6px', padding: '12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Building2 size={16} color="#008069" />
-            <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>{orgName}</div>
+            <div data-testid="drawer-org-name" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>{orgName}</div>
           </div>
+          {subscriptionName && (
+            <div data-testid="drawer-subscription-card" style={{ ...styles.rowFlex, alignItems: 'flex-start', paddingTop: '4px', borderTop: '1px dashed #E2E8F0' }}>
+              <span style={styles.metaLabel}>SUBSCRIPTION</span>
+              <div style={{ textAlign: 'right' }}>
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>{subscriptionName}</div>
+                {(subscriptionLicense || subscriptionStatus) && (
+                  <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '1px' }}>
+                    {subscriptionLicense ? `License: ${subscriptionLicense}` : ''}
+                    {subscriptionLicense && subscriptionStatus ? ' • ' : ''}
+                    {subscriptionStatus || ''}
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
           {orgGstin && (
             <div style={styles.rowFlex}>
               <span style={styles.metaLabel}>GSTIN</span>

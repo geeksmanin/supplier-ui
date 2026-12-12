@@ -5,6 +5,7 @@ import { useCustomerOrganisations } from '@geeksman/contacts';
 import { useCustomerSales } from '@geeksman/sales';
 import { useCustomerTickets } from './useCustomerTickets';
 import { readCustomerPortalPolicy } from '../agents/customer/utils/portalPolicy';
+import { resolveTicketPriority } from '../utils/ticketMetadata';
 import {
   CustomerTicketSummary,
   CustomerTicketStatus,
@@ -141,8 +142,9 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     else if (rawStat === 'RESOLVED') status = 'RESOLVED';
     else if (rawStat === 'CLOSED' || rawStat === 'ARCHIVED') status = 'CLOSED';
 
+    const resolvedPriorityRaw = resolveTicketPriority(t, 'normal').toUpperCase();
     const priority: CustomerTicketPriority =
-      (t.priority || '').toUpperCase() === 'URGENT' || (t.priority || '').toUpperCase() === 'HIGH'
+      resolvedPriorityRaw === 'URGENT' || resolvedPriorityRaw === 'HIGH'
         ? 'URGENT'
         : 'NORMAL';
 
@@ -156,11 +158,22 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       priority,
       visit_required: Boolean(t.visit_required ?? t.metadata?.visit_required),
       reference_type: t.reference_type || 'none',
-      reference_id: t.reference_id,
-      reference_name: t.reference_name || t.subscription_name,
+      reference_id: t.reference_id || t.subscription_id,
+      reference_name:
+        t.reference_name ||
+        t.subscription_name ||
+        t.metadata?.subscription_name ||
+        t.metadata?.reference_name,
       affected_items: Array.isArray(t.affected_items) ? t.affected_items : [],
       photos: Array.isArray(t.photos) ? t.photos : (Array.isArray(t.attachments) ? t.attachments : []),
-      callback_contact: t.callback_contact || t.contact_phone || t.phone || '',
+      callback_contact:
+        t.callback_contact ||
+        t.caller_phone ||
+        t.metadata?.callback_contact ||
+        t.metadata?.caller_phone ||
+        t.contact_phone ||
+        t.phone ||
+        '',
       created_at: t.created_at || new Date().toISOString(),
       updated_at: t.updated_at,
       last_message: t.last_message || {
@@ -661,18 +674,27 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           input.category === 'ORDER_ISSUE' ||
           input.category === 'PRODUCT_ENQUIRY';
 
+        const isSubRef = input.reference_type === 'subscription';
+        const resolvedPriority = input.urgency === 'URGENT' ? 'urgent' : 'medium';
+        const matchedOrgName =
+          input.organisation_name ||
+          organisations.find((o) => o.id === input.owner_id)?.name ||
+          subscriptions.find((s) => s.id === input.reference_id)?.organisation_name;
+
         const payload = {
           title: input.subject,
           subject: input.subject,
           description: input.description,
           category: input.category,
           ...(isOrderOrEnquiry ? {} : { ticket_type: 'support_ticket' }),
-          priority: input.urgency === 'URGENT' ? 'urgent' : 'medium',
+          priority: resolvedPriority,
           owner_id: input.owner_id,
           visit_required: Boolean(input.visit_required),
           reference_type: input.reference_type,
           reference_id: input.reference_id,
           reference_name: input.reference_name,
+          subscription_id: isSubRef ? input.reference_id : undefined,
+          subscription_name: isSubRef ? input.reference_name : undefined,
           caller_name: input.caller_name,
           caller_phone: input.caller_phone,
           caller_email: input.caller_email,
@@ -685,6 +707,16 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
             callback_contact: input.callback_contact || input.caller_phone,
             visit_required: Boolean(input.visit_required),
             client_msg_id: input.client_msg_id || tempId,
+            category: input.category,
+            priority: resolvedPriority,
+            urgency: input.urgency,
+            organisation_id: input.owner_id,
+            organisation_name: matchedOrgName,
+            reference_type: input.reference_type,
+            reference_id: input.reference_id,
+            reference_name: input.reference_name,
+            subscription_id: isSubRef ? input.reference_id : undefined,
+            subscription_name: isSubRef ? input.reference_name : undefined,
             caller_name: input.caller_name,
             caller_phone: input.caller_phone,
             caller_email: input.caller_email,
@@ -751,7 +783,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         setIsSubmittingTicket(false);
       }
     },
-    [customerName, closeOpCard, createCustomerTicket, showToast]
+    [customerName, closeOpCard, createCustomerTicket, showToast, organisations, subscriptions]
   );
 
   // ─── 7. Post Ticket Reply (Active Ticket Chatroom) ─────────────────────────────

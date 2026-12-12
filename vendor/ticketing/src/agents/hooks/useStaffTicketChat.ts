@@ -1,10 +1,18 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
+  apiClient,
   isMessageFromSelf,
   requestThreadMessages,
   postThreadMessage,
   formatTime,
 } from '@geeksman/core-ui';
+import {
+  resolveTicketPriority,
+  resolveTicketCallerPhone,
+  resolveTicketSubscriptionName,
+  resolveTicketOrgName,
+  extractStringField,
+} from '../../utils/ticketMetadata';
 import {
   WhatsAppMessageProps,
   useLiveMessages,
@@ -38,6 +46,8 @@ export function useStaffTicketChat({
 
   const [httpMessages, setHttpMessages] = useState<WhatsAppMessageProps[]>([]);
   const [detailedTicketInfo, setDetailedTicketInfo] = useState<any>(null);
+  const [resolvedOrgFallback, setResolvedOrgFallback] = useState<{ name?: string; gstin?: string } | null>(null);
+  const [resolvedSubFallback, setResolvedSubFallback] = useState<{ name?: string; license?: string; status?: string } | null>(null);
   const lastSentMsgRef = useRef<{ text: string; time: number } | null>(null);
 
   const channelId = activeTicket
@@ -45,13 +55,57 @@ export function useStaffTicketChat({
     : '';
   const cleanId = channelId ? channelId.replace(/^(tkt|ord|po|room|ticket|thr)-/, '') : '';
 
-  // 1. Fetch detailed ticket info for caller & organization data
+  // 1. Fetch detailed ticket info for caller, subscription, & organization data
   useEffect(() => {
     let isCancelled = false;
+    setResolvedOrgFallback(null);
+    setResolvedSubFallback(null);
     if (activeTicket?.id) {
       hookFetchTicketDetail(activeTicket.id).then((data) => {
         if (!isCancelled && data) {
           setDetailedTicketInfo(data);
+
+          const orgName =
+            resolveTicketOrgName(data) ||
+            (activeTicket.organisation_name && activeTicket.organisation_name !== activeTicket.customer_name
+              ? activeTicket.organisation_name
+              : '');
+          const ownerId = extractStringField(data.owner_id) || activeTicket.customer_id;
+          if (!orgName && ownerId) {
+            apiClient
+              .get(`/contacts/organisations/${ownerId}`)
+              .then((orgRes) => {
+                if (isCancelled) return;
+                const org = orgRes?.data?.data || orgRes?.data;
+                if (org?.name || org?.trade_name) {
+                  setResolvedOrgFallback({
+                    name: String(org.name || org.trade_name),
+                    gstin: org.gstin || org.tax_id || '',
+                  });
+                }
+              })
+              .catch(() => {});
+          }
+
+          const refType = extractStringField(data.reference_type) || activeTicket.reference_type;
+          const subId = extractStringField(data.subscription_id) || extractStringField(data.reference_id) || activeTicket.subscription_id || activeTicket.reference_id;
+          const existingSubName = resolveTicketSubscriptionName(data) || activeTicket.subscription_name;
+          if ((refType === 'subscription' || data.subscription_id || activeTicket.subscription_id) && subId && !existingSubName) {
+            apiClient
+              .get(`/sales/subscriptions/${subId}`)
+              .then((subRes) => {
+                if (isCancelled) return;
+                const sub = subRes?.data?.data || subRes?.data;
+                if (sub?.subscription_name || sub?.name) {
+                  setResolvedSubFallback({
+                    name: String(sub.subscription_name || sub.name),
+                    license: sub.license_number || '',
+                    status: sub.status || '',
+                  });
+                }
+              })
+              .catch(() => {});
+          }
         }
       });
     } else {
@@ -60,24 +114,43 @@ export function useStaffTicketChat({
     return () => {
       isCancelled = true;
     };
-  }, [activeTicket?.id, hookFetchTicketDetail]);
+  }, [activeTicket?.id, activeTicket?.customer_id, activeTicket?.organisation_name, activeTicket?.reference_type, activeTicket?.reference_id, activeTicket?.subscription_id, activeTicket?.subscription_name, hookFetchTicketDetail]);
+
+  const mergedSource = detailedTicketInfo || activeTicket || {};
 
   const callerInfo = useMemo(() => ({
-    id: detailedTicketInfo?.caller_id,
-    name: detailedTicketInfo?.caller_name || activeTicket?.customer_name,
-    phone: detailedTicketInfo?.caller_phone || '',
-    email: detailedTicketInfo?.caller_email || '',
-    designation: detailedTicketInfo?.caller_designation || 'Primary Contact',
-    department: detailedTicketInfo?.metadata?.department || '',
-  }), [detailedTicketInfo, activeTicket]);
+    id: extractStringField(mergedSource?.caller_id) || undefined,
+    name: extractStringField(mergedSource?.caller_name) || activeTicket?.customer_name,
+    phone: resolveTicketCallerPhone(mergedSource) || activeTicket?.caller_phone || '',
+    email: extractStringField(mergedSource?.caller_email) || extractStringField(mergedSource?.metadata?.caller_email) || activeTicket?.caller_email || '',
+    designation: extractStringField(mergedSource?.caller_designation) || extractStringField(mergedSource?.metadata?.caller_designation) || activeTicket?.caller_designation || 'Primary Contact',
+    department: extractStringField(mergedSource?.metadata?.department) || '',
+  }), [mergedSource, activeTicket]);
+
+  const resolvedOrgName =
+    resolveTicketOrgName(detailedTicketInfo) ||
+    resolvedOrgFallback?.name ||
+    (activeTicket?.organisation_name && activeTicket.organisation_name !== activeTicket?.customer_name ? activeTicket.organisation_name : '');
 
   const businessInfo = useMemo(() => ({
-    id: detailedTicketInfo?.owner_id || detailedTicketInfo?.customer_id || activeTicket?.customer_id,
-    legalName: detailedTicketInfo?.owner_name || activeTicket?.customer_name,
-    tradeName: detailedTicketInfo?.owner_name || activeTicket?.customer_name,
-    gstin: detailedTicketInfo?.metadata?.gstin || '',
-    branchCode: detailedTicketInfo?.branch_code || detailedTicketInfo?.metadata?.branch_code || '',
-  }), [detailedTicketInfo, activeTicket]);
+    id: extractStringField(mergedSource?.owner_id) || extractStringField(mergedSource?.customer_id) || activeTicket?.customer_id,
+    legalName: resolvedOrgName || activeTicket?.customer_name,
+    tradeName: resolvedOrgName || activeTicket?.customer_name,
+    gstin: extractStringField(mergedSource?.metadata?.gstin) || resolvedOrgFallback?.gstin || '',
+    branchCode: extractStringField(mergedSource?.business_code) || extractStringField(mergedSource?.branch_code) || extractStringField(mergedSource?.metadata?.branch_code) || '',
+  }), [mergedSource, resolvedOrgName, resolvedOrgFallback, activeTicket]);
+
+  const subscriptionInfo = useMemo(() => {
+    const name = resolveTicketSubscriptionName(detailedTicketInfo) || resolveTicketSubscriptionName(activeTicket) || resolvedSubFallback?.name || '';
+    const license = extractStringField(mergedSource?.metadata?.license_number) || resolvedSubFallback?.license || '';
+    const status = extractStringField(mergedSource?.metadata?.subscription_status) || resolvedSubFallback?.status || '';
+    return name || license ? { name, license, status } : undefined;
+  }, [detailedTicketInfo, activeTicket, mergedSource, resolvedSubFallback]);
+
+  const resolvedPriority = useMemo(
+    () => resolveTicketPriority(detailedTicketInfo, activeTicket?.priority || 'medium'),
+    [detailedTicketInfo, activeTicket?.priority]
+  );
 
   // 2. Fetch real messages from Comments API & Samwad thread
   const fetchMessages = useCallback(async () => {
@@ -521,6 +594,8 @@ export function useStaffTicketChat({
     cleanId,
     ticketNumber: resolvedTicketNumber,
     visitRequired,
+    resolvedPriority,
+    subscriptionInfo,
     callerInfo,
     businessInfo,
     mergedMessages,

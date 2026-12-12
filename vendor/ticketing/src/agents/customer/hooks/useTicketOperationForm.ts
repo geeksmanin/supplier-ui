@@ -355,11 +355,14 @@ export function useTicketOperationForm({
 
     const matchedSub = filteredSubscriptions.find((s) => s.id === referenceId);
     const resolvedOwnerId = selectedOrgId || matchedSub?.owner_id || undefined;
+    const matchedOrg = organisations.find((o) => o.id === resolvedOwnerId);
+    const resolvedOrgName = matchedOrg?.name || matchedSub?.organisation_name || undefined;
 
     setIsSubmitting(true);
     try {
       const input: CreateCustomerTicketInput = {
         owner_id: resolvedOwnerId,
+        organisation_name: resolvedOrgName,
         category,
         reference_type: referenceType,
         reference_id: referenceId || undefined,

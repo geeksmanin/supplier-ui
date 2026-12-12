@@ -98,6 +98,7 @@ export interface CustomerReferenceOrganisation {
 export interface CreateCustomerTicketInput {
   client_msg_id?: string;
   owner_id?: string;
+  organisation_name?: string;
   category: CustomerTicketCategory;
   reference_type?: 'order' | 'subscription' | 'invoice' | 'product' | 'none';
   reference_id?: string;
