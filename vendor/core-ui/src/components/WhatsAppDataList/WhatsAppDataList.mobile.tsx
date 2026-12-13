@@ -37,17 +37,25 @@ export function WhatsAppDataListMobile<T = any>({
   const OVERSCAN = 5;
   const containerRef = React.useRef<HTMLDivElement>(null);
   const itemHeightsRef = React.useRef<Record<string, number>>({});
+  const itemRefCallbacksRef = React.useRef<Map<string, (el: HTMLDivElement | null) => void>>(new Map());
   const [scrollTop, setScrollTop] = React.useState(0);
   const [viewportHeight, setViewportHeight] = React.useState(600);
   const [, setMeasureTick] = React.useState(0);
 
-  const measureItemHeight = React.useCallback((id: string, el: HTMLDivElement | null) => {
-    if (!el) return;
-    const measured = Math.ceil(el.getBoundingClientRect().height);
-    if (measured > 0 && itemHeightsRef.current[id] !== measured) {
-      itemHeightsRef.current[id] = measured;
-      setMeasureTick((t) => t + 1);
+  const getItemRef = React.useCallback((id: string) => {
+    let cb = itemRefCallbacksRef.current.get(id);
+    if (!cb) {
+      cb = (el: HTMLDivElement | null) => {
+        if (!el) return;
+        const measured = Math.ceil(el.getBoundingClientRect().height);
+        if (measured > 0 && itemHeightsRef.current[id] !== measured) {
+          itemHeightsRef.current[id] = measured;
+          setMeasureTick((t) => t + 1);
+        }
+      };
+      itemRefCallbacksRef.current.set(id, cb);
     }
+    return cb;
   }, []);
 
   React.useEffect(() => {
@@ -387,7 +395,7 @@ export function WhatsAppDataListMobile<T = any>({
                   const rawItem = items[actualIndex];
                   const isSelected = selectedId !== undefined ? selectedId === item.id : false;
                   return (
-                    <div key={item.id} ref={(el) => measureItemHeight(item.id, el)}>
+                    <div key={item.id} ref={getItemRef(item.id)}>
                       <WhatsAppListItem
                         data={item}
                         isSelected={isSelected}

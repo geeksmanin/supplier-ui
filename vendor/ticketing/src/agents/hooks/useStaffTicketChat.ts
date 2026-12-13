@@ -1,11 +1,12 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
-  apiClient,
   isMessageFromSelf,
   requestThreadMessages,
   postThreadMessage,
   formatTime,
 } from '@geeksman/core-ui';
+import { useOrganisations } from '@geeksman/contacts';
+import { useSubscription } from '@geeksman/sales';
 import {
   resolveTicketPriority,
   resolveTicketCallerPhone,
@@ -36,6 +37,8 @@ export function useStaffTicketChat({
   showToast,
 }: UseStaffTicketChatProps) {
   const { fetchTicketComments, postTicketComment } = useStaffComments();
+  const { getOrganisationById } = useOrganisations({ autoFetch: false });
+  const { getSubscriptionById } = useSubscription();
   const {
     updateTicketStatus: hookUpdateTicketStatus,
     updateTicket: hookUpdateTicket,
@@ -77,15 +80,14 @@ export function useStaffTicketChat({
               : '');
           const ownerId = extractStringField(data.owner_id) || extractStringField(currentTicket.customer_id);
           if (!orgName && ownerId) {
-            apiClient
-              .get(`/contacts/organisations/${ownerId}`)
-              .then((orgRes) => {
-                if (isCancelled) return;
-                const org = orgRes?.data?.data || orgRes?.data;
-                if (org?.name || org?.trade_name) {
+            getOrganisationById(ownerId)
+              .then((org) => {
+                if (isCancelled || !org) return;
+                const orgRaw = org as Record<string, any>;
+                if (org.name || orgRaw.trade_name) {
                   setResolvedOrgFallback({
-                    name: String(org.name || org.trade_name),
-                    gstin: org.gstin || org.tax_id || '',
+                    name: String(org.name || orgRaw.trade_name),
+                    gstin: orgRaw.gstin || org.tax_number || orgRaw.tax_id || '',
                   });
                 }
               })
@@ -108,11 +110,10 @@ export function useStaffTicketChat({
             extractStringField(currentTicket.reference_id);
           const existingSubName = resolveTicketSubscriptionName(data) || currentTicket.subscription_name;
           if ((refType === 'subscription' || Boolean(directSubId)) && subId && !existingSubName) {
-            apiClient
-              .get(`/sales/subscriptions/${subId}`)
+            getSubscriptionById(subId)
               .then((subRes) => {
                 if (isCancelled) return;
-                const sub = subRes?.data?.data || subRes?.data;
+                const sub = subRes?.data?.data || subRes?.data || subRes;
                 if (sub?.subscription_name || sub?.name) {
                   setResolvedSubFallback({
                     name: String(sub.subscription_name || sub.name),
@@ -129,7 +130,7 @@ export function useStaffTicketChat({
     return () => {
       isCancelled = true;
     };
-  }, [activeTicket?.id, hookFetchTicketDetail]);
+  }, [activeTicket?.id, hookFetchTicketDetail, getOrganisationById, getSubscriptionById]);
 
   const mergedSource = detailedTicketInfo || activeTicket || {};
 
