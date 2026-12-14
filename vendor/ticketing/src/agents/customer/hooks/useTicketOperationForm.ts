@@ -7,6 +7,7 @@ import {
   AffectedItem,
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
+import { isSynchxCustomerTenant } from '../utils/portalPolicy';
 import { formatSubscriptionReferenceName } from '../../../utils/subscriptionLabel';
 
 function resolveConfiguredReferenceType(
