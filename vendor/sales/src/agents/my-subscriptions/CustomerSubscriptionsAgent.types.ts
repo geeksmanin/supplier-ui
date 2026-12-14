@@ -23,6 +23,7 @@ export interface CustomerSubscriptionsAgentViewProps extends CustomerSubscriptio
   onRefresh: () => void;
   onRenew: (sub: SubscriptionItem) => void;
   onOpenBuyModal?: (orgId?: string) => void;
+  renewCardNode?: React.ReactNode;
 }
 
 export const resolveParam = (key: string, explicit?: string): string | undefined => {
@@ -36,10 +37,10 @@ export const resolveParam = (key: string, explicit?: string): string | undefined
 };
 
 const SUB_STATUS_SORT_RANK: Record<string, number> = {
+  ACTIVE: 1,
   EXPIRING: 1,
-  ACTIVE: 2,
-  EXPIRED: 3,
-  CANCELLED: 4,
+  EXPIRED: 2,
+  CANCELLED: 3,
 };
 
 export interface GroupedSubscriptionSection {
@@ -49,14 +50,16 @@ export interface GroupedSubscriptionSection {
   subscriptions: SubscriptionItem[];
 }
 
-export const getEffectiveSubscriptionStatus = (sub: SubscriptionItem): string => {
-  if (sub.status === 'CANCELLED') return 'CANCELLED';
+export const getEffectiveSubscriptionStatus = (sub: Pick<SubscriptionItem, 'status' | 'end_date'>): string => {
+  if (sub.status === 'CANCELLED' || sub.status === 'EXPIRED') return sub.status;
   if (sub.end_date) {
     const end = new Date(sub.end_date).getTime();
-    const remainingDays = Math.round((end - Date.now()) / (1000 * 3600 * 24));
-    if (remainingDays <= 0) return 'EXPIRED';
-    if (remainingDays <= 30) return 'EXPIRING';
-    return 'ACTIVE';
+    if (!Number.isNaN(end)) {
+      if (end <= Date.now()) return 'EXPIRED';
+      const remainingDays = Math.ceil((end - Date.now()) / (1000 * 3600 * 24));
+      if (remainingDays <= 30) return 'EXPIRING';
+      return 'ACTIVE';
+    }
   }
   return sub.status || 'ACTIVE';
 };
@@ -100,11 +103,11 @@ export const sortSubscriptions = (subscriptions: SubscriptionItem[]): Subscripti
     const rankB = SUB_STATUS_SORT_RANK[getEffectiveSubscriptionStatus(b)] ?? 9;
     if (rankA !== rankB) return rankA - rankB;
 
-    const endA = a.end_date ? new Date(a.end_date).getTime() : Number.POSITIVE_INFINITY;
-    const endB = b.end_date ? new Date(b.end_date).getTime() : Number.POSITIVE_INFINITY;
-    const safeEndA = Number.isNaN(endA) ? Number.POSITIVE_INFINITY : endA;
-    const safeEndB = Number.isNaN(endB) ? Number.POSITIVE_INFINITY : endB;
-    if (safeEndA !== safeEndB) return safeEndA - safeEndB;
+    const endA = a.end_date ? new Date(a.end_date).getTime() : Number.NEGATIVE_INFINITY;
+    const endB = b.end_date ? new Date(b.end_date).getTime() : Number.NEGATIVE_INFINITY;
+    const safeEndA = Number.isNaN(endA) ? Number.NEGATIVE_INFINITY : endA;
+    const safeEndB = Number.isNaN(endB) ? Number.NEGATIVE_INFINITY : endB;
+    if (safeEndA !== safeEndB) return safeEndB - safeEndA;
 
     const nameDiff = String(a.subscription_name || '').localeCompare(
       String(b.subscription_name || ''),

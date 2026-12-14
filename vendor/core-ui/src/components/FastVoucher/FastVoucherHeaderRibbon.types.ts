@@ -36,6 +36,7 @@ export interface FastVoucherHeaderRibbonProps {
   dueDate?: string;
   onDueDateChange?: (date: string) => void;
   entryDate?: string;
+  onEntryDateChange?: (date: string) => void;
   autoConfirm?: boolean;
   onAutoConfirmChange?: (val: boolean) => void;
   autoConfirmLabel?: string;

@@ -1,7 +1,69 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { apiClient } from '../../api/client';
 import type { InventoryStockUpdatedDetail } from '../../types/inventoryEvents';
 import { VoucherCatalogConfig } from './FastVoucherEntryLayout.types';
+
+function resolveItemVariantStock(item: any, liveStockMap: Record<string, number>): number | undefined {
+  const vId = String(item?.variant_id || item?.id || '');
+  if (vId && liveStockMap[vId] !== undefined) {
+    return Number(liveStockMap[vId]);
+  }
+  const raw = item?.available_quantity ?? item?.available_stock ?? item?.stock ?? item?.current_stock;
+  if (raw !== undefined && raw !== null && raw !== '') {
+    const num = Number(raw);
+    return Number.isNaN(num) ? undefined : num;
+  }
+  return undefined;
+}
+
+function isZeroStockCatalogItem(item: any, liveStockMap: Record<string, number>): boolean {
+  if (!item) return false;
+  if (item._itemType === 'batch') {
+    const qty = resolveItemVariantStock(item, liveStockMap);
+    return qty !== undefined && qty <= 0;
+  }
+  if (item._itemType === 'product') {
+    const variants = Array.isArray(item.variants) ? item.variants : [];
+    if (variants.length === 0) return false;
+    let hasResolved = false;
+    for (const v of variants) {
+      const qty = resolveItemVariantStock(v, liveStockMap);
+      if (qty === undefined) return false; // Wait until all variant stocks resolve
+      hasResolved = true;
+      if (qty > 0) return false;
+    }
+    return hasResolved;
+  }
+  const qty = resolveItemVariantStock(item, liveStockMap);
+  return qty !== undefined && qty <= 0;
+}
+
+function dispatchStockRequestsForItems(items: any[], warehouseId?: string): void {
+  items.forEach((item) => {
+    if (!item || item._itemType === 'batch') return;
+    if (item._itemType === 'product' && Array.isArray(item.variants)) {
+      item.variants.forEach((v: any) => {
+        const vId = String(v?.id || v?.variant_id || '');
+        if (vId) {
+          window.dispatchEvent(
+            new CustomEvent('inventory_stock_request', {
+              detail: { variant_id: vId, warehouse_id: warehouseId },
+            })
+          );
+        }
+      });
+      return;
+    }
+    const vId = String(item.variant_id || item.id || '');
+    if (vId) {
+      window.dispatchEvent(
+        new CustomEvent('inventory_stock_request', {
+          detail: { variant_id: vId, warehouse_id: warehouseId },
+        })
+      );
+    }
+  });
+}
 
 function mergeCatalogItems(rawBatches: any[], rawVariants: any[], rawProducts: any[], productsFirst = false, query = ''): any[] {
   const merged: any[] = [];
@@ -30,8 +92,6 @@ function mergeCatalogItems(rawBatches: any[], rawVariants: any[], rawProducts: a
     return Number(b.available_stock || 0) - Number(a.available_stock || 0);
   });
 
-  normalizedBatches.forEach((b) => merged.push(b));
-
   const appendVariants = () => {
     rawVariants.forEach((v: any) => {
       const vId = String(v.id || v.variant_id || '');
@@ -46,7 +106,7 @@ function mergeCatalogItems(rawBatches: any[], rawVariants: any[], rawProducts: a
     });
   };
 
-  const appendProducts = () => {
+  const appendMultiVariantProducts = () => {
     rawProducts.forEach((p: any) => {
       const variants = Array.isArray(p.variants) ? p.variants : [];
       if (variants.length > 1) {
@@ -54,7 +114,14 @@ function mergeCatalogItems(rawBatches: any[], rawVariants: any[], rawProducts: a
           ...p,
           _itemType: 'product',
         });
-      } else if (variants.length === 1) {
+      }
+    });
+  };
+
+  const appendSingleVariantProducts = () => {
+    rawProducts.forEach((p: any) => {
+      const variants = Array.isArray(p.variants) ? p.variants : [];
+      if (variants.length === 1) {
         const singleV = variants[0];
         const singleVId = String(singleV.id || singleV.variant_id || '');
         if (singleVId && !seenVariantIds.has(singleVId)) {
@@ -70,11 +137,15 @@ function mergeCatalogItems(rawBatches: any[], rawVariants: any[], rawProducts: a
   };
 
   if (productsFirst) {
-    appendProducts();
+    appendMultiVariantProducts();
+    normalizedBatches.forEach((b) => merged.push(b));
+    appendSingleVariantProducts();
     appendVariants();
   } else {
+    normalizedBatches.forEach((b) => merged.push(b));
     appendVariants();
-    appendProducts();
+    appendMultiVariantProducts();
+    appendSingleVariantProducts();
   }
 
   return merged;
@@ -184,22 +255,7 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
   // 2. Request stock for displayed search results without blocking UI
   useEffect(() => {
     if (catalogConfig?.showStock === false || searchResults.length === 0) return;
-
-    searchResults.forEach((res) => {
-      if (res._itemType === 'variant') {
-        const vId = String(res.id || res.variant_id || '');
-        if (vId) {
-          window.dispatchEvent(
-            new CustomEvent('inventory_stock_request', {
-              detail: {
-                variant_id: vId,
-                warehouse_id: catalogConfig?.warehouseId,
-              },
-            })
-          );
-        }
-      }
-    });
+    dispatchStockRequestsForItems(searchResults, catalogConfig?.warehouseId);
   }, [searchResults, catalogConfig?.showStock, catalogConfig?.warehouseId]);
 
   // 3. Debounced Product Catalog, Batch & Variant Search with AbortController
@@ -346,19 +402,7 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
         }
 
         if (catalogConfig?.showStock !== false) {
-          merged.forEach((item) => {
-            const vId = String(item.variant_id || item.id || '');
-            if (vId && item._itemType !== 'batch') {
-              window.dispatchEvent(
-                new CustomEvent('inventory_stock_request', {
-                  detail: {
-                    variant_id: vId,
-                    warehouse_id: catalogConfig?.warehouseId,
-                  },
-                })
-              );
-            }
-          });
+          dispatchStockRequestsForItems(merged, catalogConfig?.warehouseId);
         }
 
         return merged;
@@ -436,10 +480,15 @@ export function useFastVoucherCatalogSearch({ catalogConfig }: UseFastVoucherCat
     };
   }, [searchQuery, defaultResults, executeCatalogSearch]);
 
+  const visibleSearchResults = useMemo(() => {
+    if (!catalogConfig?.hideZeroStock) return searchResults;
+    return searchResults.filter((item) => !isZeroStockCatalogItem(item, liveStockMap));
+  }, [searchResults, catalogConfig?.hideZeroStock, liveStockMap]);
+
   return {
     searchQuery,
     setSearchQuery,
-    searchResults,
+    searchResults: visibleSearchResults,
     setSearchResults,
     searchLoading,
     isSearchOpen,

@@ -98,9 +98,24 @@ export function formatSubscriptionPlanOption(product: any, variant?: any): Forma
   return { displayName, displayLabel, editionName: varSegment || edition };
 }
 
+function dedupeSegments(segments: string[]): string[] {
+  const unique: string[] = [];
+  const seen = new Set<string>();
+  for (const seg of segments) {
+    const cleaned = seg.trim().replace(/^[\s\-–—:|]+|[\s\-–—:|]+$/g, '').trim();
+    if (!cleaned) continue;
+    const key = cleaned.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(cleaned);
+    }
+  }
+  return unique;
+}
+
 /**
  * Formats a subscription product name cleanly for table listings and badges.
- * Displays: Product Name | Variant Name (pipe-separated, no brand name, no SKU codes).
+ * Displays: Product Name | Variant Name (pipe-separated, no brand name, no SKU codes, no duplicate segments).
  */
 export function formatSubscriptionProductName(name: string, row?: any): string {
   if (!name && !row) return '-';
@@ -117,17 +132,10 @@ export function formatSubscriptionProductName(name: string, row?: any): string {
   // Clean trailing or leading separators
   raw = raw.replace(/^[\s\-–—:|]+|[\s\-–—:|]+$/g, '').trim();
 
-  // If contains " - ", convert separator to " | "
-  if (raw.includes(' - ') && !raw.includes(' | ')) {
-    const segments = raw.split(' - ').map(s => s.trim().replace(/^[\s\-–—:|]+|[\s\-–—:|]+$/g, '')).filter(Boolean);
-    if (segments.length >= 2) {
-      return segments.join(' | ');
-    }
-  }
-
-  if (raw.includes(' | ')) {
-    const segments = raw.split(' | ').map(s => s.trim().replace(/^[\s\-–—:|]+|[\s\-–—:|]+$/g, '')).filter(Boolean);
-    if (segments.length >= 2) {
+  // If contains " - " or " | ", deduplicate repeated segments case-insensitively and join with " | "
+  if (raw.includes(' - ') || raw.includes(' | ')) {
+    const segments = dedupeSegments(raw.split(/\s+(?:-|–|—|\|)\s+/));
+    if (segments.length >= 1) {
       return segments.join(' | ');
     }
   }

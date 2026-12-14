@@ -5,6 +5,7 @@ import { VoucherQuickRowStepperSerialSection } from './VoucherQuickRowStepperSer
 import { VoucherQuickRowDiscountField } from './VoucherQuickRowDiscountField';
 import { VoucherQuickRowStepperBatchExpirySection } from './VoucherQuickRowStepperBatchExpirySection';
 import { VoucherQuickRowPricingSection } from './VoucherQuickRowPricingSection';
+import { VoucherQuickRowStepperQtySection } from './VoucherQuickRowStepperQtySection';
 import {
   VoucherLineItem,
   VoucherBatchMode,
@@ -26,6 +27,8 @@ interface VoucherQuickRowStepperInputsProps {
   allowRateOverride: boolean;
   qty: number;
   setQty: (qty: number) => void;
+  freeQty?: number;
+  setFreeQty?: (freeQty: number) => void;
   packagingName: string;
   handlePackagingChange: (opt: VoucherPackagingOption) => void;
   batchCode: string;
@@ -65,6 +68,7 @@ interface VoucherQuickRowStepperInputsProps {
   taxPercent: number;
   setTaxPercent: (tax: number) => void;
   qtyInputRef: React.RefObject<HTMLInputElement>;
+  freeQtyInputRef?: React.RefObject<HTMLInputElement>;
   packagingSelectRef: React.RefObject<HTMLSelectElement>;
   batchInputRef: React.RefObject<HTMLInputElement | HTMLSelectElement>;
   expiryInputRef: React.RefObject<HTMLInputElement>;
@@ -81,6 +85,8 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
   allowRateOverride,
   qty,
   setQty,
+  freeQty = 0,
+  setFreeQty,
   packagingName,
   handlePackagingChange,
   batchCode,
@@ -120,6 +126,7 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
   taxPercent,
   setTaxPercent,
   qtyInputRef,
+  freeQtyInputRef,
   packagingSelectRef,
   batchInputRef,
   expiryInputRef,
@@ -137,53 +144,26 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
     <div
       style={{
         display: 'grid',
-        gridTemplateColumns: `repeat(${columnCount}, minmax(0, 1fr))`,
+        gridTemplateColumns: `repeat(auto-fit, minmax(${columnCount > 6 ? 125 : 135}px, 1fr))`,
         gap: '0.75rem',
         alignItems: 'end',
       }}
     >
-      {/* 1. Quantity */}
-      <div>
-        <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
-          Quantity *
-        </label>
-        <input
-          ref={qtyInputRef}
-          type="number"
-          min="0.01"
-          step="any"
-          value={qty || ''}
-          onChange={(e) => setQty(Number(e.target.value))}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter') {
-              e.preventDefault();
-              e.stopPropagation();
-              if (packagingSelectRef.current) {
-                packagingSelectRef.current.focus();
-              } else if (showBatch && batchInputRef.current) {
-                batchInputRef.current.focus();
-              } else if (showExpiry && expiryInputRef.current) {
-                expiryInputRef.current.focus();
-              } else if (rateInputRef.current) {
-                rateInputRef.current.focus();
-              }
-            } else if (e.key === 'Escape') {
-              e.stopPropagation();
-            }
-          }}
-          style={{
-            width: '100%',
-            padding: '7px 10px',
-            fontSize: '0.875rem',
-            fontWeight: 700,
-            borderRadius: '6px',
-            border: '1.5px solid #2563eb',
-            outline: 'none',
-            backgroundColor: '#eff6ff',
-            color: '#1e3a8a',
-          }}
-        />
-      </div>
+      {/* 1. Quantity & Free Qty */}
+      <VoucherQuickRowStepperQtySection
+        qty={qty}
+        setQty={setQty}
+        freeQty={freeQty}
+        setFreeQty={setFreeQty}
+        showBatch={showBatch}
+        showExpiry={showExpiry}
+        qtyInputRef={qtyInputRef}
+        freeQtyInputRef={freeQtyInputRef}
+        packagingSelectRef={packagingSelectRef}
+        batchInputRef={batchInputRef}
+        expiryInputRef={expiryInputRef}
+        rateInputRef={rateInputRef}
+      />
 
       {/* 2. Packaging / UOM */}
       <div>
@@ -287,7 +267,7 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
       </div>
 
       {/* 4b. Batch MRP, Sale Price, Sale Discount & Barcode (Purchase / Batch Create mode) */}
-      {batchMode === 'create' && (
+      {batchMode === 'create' ? (
         <VoucherQuickRowPricingSection
           mrp={mrp}
           setMrp={setMrp}
@@ -303,6 +283,31 @@ export const VoucherQuickRowStepperInputs: React.FC<VoucherQuickRowStepperInputs
           onOpenBatchPricingModal={onOpenBatchPricingModal}
           handleCommit={handleCommit}
         />
+      ) : (
+        <div>
+          <label
+            htmlFor="sales-mrp-input"
+            style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}
+          >
+            MRP (₹)
+          </label>
+          <input
+            id="sales-mrp-input"
+            type="number"
+            readOnly
+            value={mrp || ''}
+            style={{
+              width: '100%',
+              padding: '7px 10px',
+              fontSize: '0.875rem',
+              fontWeight: 600,
+              borderRadius: '6px',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#f8fafc',
+              color: '#475569',
+            }}
+          />
+        </div>
       )}
 
       {/* 5. Line Discount (Flat ₹ or %) */}
