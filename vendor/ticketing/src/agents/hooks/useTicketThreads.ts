@@ -2,9 +2,17 @@ import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { apiClient, requestSamwadThreads, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
 import { fetchTicketsPage } from './useStaffTicketing';
 import {
+  resolveTicketPriority,
+  resolveTicketCallerPhone,
+  resolveTicketSubscriptionName,
+  resolveTicketOrgName,
+  extractStringField,
+} from '../../utils/ticketMetadata';
+import {
   saveCachedConversations,
   getCachedConversations,
   upsertCachedConversation,
+  deleteCachedConversation,
   subscribeToDB,
 } from '@geeksman/comments';
 
@@ -32,6 +40,10 @@ export interface TicketThreadItem {
   caller_department?: string;
   organisation_id?: string;
   organisation_name?: string;
+  subscription_id?: string;
+  subscription_name?: string;
+  reference_type?: string;
+  reference_id?: string;
   query?: string;
   subquery?: string;
   query_type_id?: string;
@@ -106,7 +118,7 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
     title,
     description: (typeof raw.description === 'object' ? raw.description?.String : raw.description) || '',
     status: (raw.status || 'open').toLowerCase(),
-    priority: (raw.priority || 'normal').toLowerCase(),
+    priority: resolveTicketPriority(raw, 'normal'),
     visit_required: Boolean(raw.visit_required ?? raw.metadata?.visit_required),
     channel: raw.channel || 'in_app',
     assignee_id: raw.assignee_id || assignedStaff,
@@ -117,15 +129,19 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
       pickNonUuid(raw.assigned_to?.name) ||
       (assignedStaff ? 'Assigned Staff' : 'Unassigned'),
     assigned_team_id: assignedTeam,
-    caller_id: (typeof raw.caller_id === 'object' ? raw.caller_id?.String : raw.caller_id) || '',
+    caller_id: extractStringField(raw.caller_id),
     caller_name: callerName,
-    caller_phone: (typeof raw.caller_phone === 'object' ? raw.caller_phone?.String : raw.caller_phone) || '',
-    caller_email: (typeof raw.caller_email === 'object' ? raw.caller_email?.String : raw.caller_email) || '',
-    caller_designation: (typeof raw.caller_designation === 'object' ? raw.caller_designation?.String : raw.caller_designation) || '',
-    caller_department: (typeof raw.caller_department === 'object' ? raw.caller_department?.String : raw.caller_department) || '',
-    organisation_id: (typeof raw.organisation_id === 'object' ? raw.organisation_id?.String : raw.organisation_id) || raw.owner_id || '',
-    organisation_name: raw.organisation_name || raw.owner_name || callerName,
-    query: (typeof raw.query === 'object' ? raw.query?.String : raw.query) || '',
+    caller_phone: resolveTicketCallerPhone(raw),
+    caller_email: extractStringField(raw.caller_email) || extractStringField(raw.metadata?.caller_email),
+    caller_designation: extractStringField(raw.caller_designation) || extractStringField(raw.metadata?.caller_designation),
+    caller_department: extractStringField(raw.caller_department),
+    organisation_id: extractStringField(raw.organisation_id) || raw.owner_id || '',
+    organisation_name: resolveTicketOrgName(raw),
+    subscription_id: extractStringField(raw.subscription_id) || extractStringField(raw.metadata?.subscription_id),
+    subscription_name: resolveTicketSubscriptionName(raw),
+    reference_type: extractStringField(raw.reference_type) || extractStringField(raw.metadata?.reference_type),
+    reference_id: extractStringField(raw.reference_id) || extractStringField(raw.metadata?.reference_id),
+    query: extractStringField(raw.query) || extractStringField(raw.metadata?.category),
     subquery: (typeof raw.subquery === 'object' ? raw.subquery?.String : raw.subquery) || '',
     query_type_id: (typeof raw.query_type_id === 'object' ? raw.query_type_id?.String : raw.query_type_id) || '',
     subquery_type_id: (typeof raw.subquery_type_id === 'object' ? raw.subquery_type_id?.String : raw.subquery_type_id) || '',
@@ -173,6 +189,22 @@ const upsertThreadDedup = (prev: TicketThreadItem[], incoming: TicketThreadItem)
     return sortThreadsByRecent(next);
   }
   return sortThreadsByRecent([incoming, ...filtered]);
+};
+
+const syncTicketThreadCache = async (sorted: TicketThreadItem[], total: number): Promise<void> => {
+  try {
+    const cached = await getCachedConversations(DB_NAME);
+    const keepIds = new Set(sorted.map((item) => item.id));
+    if (total <= sorted.length || sorted.length === 0) {
+      const stale = cached.filter((item) => !keepIds.has(item.id));
+      await Promise.all(stale.map((item) => deleteCachedConversation(item.id, DB_NAME, false)));
+    }
+    if (sorted.length > 0) {
+      await saveCachedConversations(sorted as any, DB_NAME, false);
+    }
+  } catch {
+    // Non-fatal IndexedDB cache sync failure
+  }
 };
 
 const dedupeThreads = (items: TicketThreadItem[]): TicketThreadItem[] => {
@@ -318,7 +350,14 @@ export function useTicketThreads(customStaffId?: string) {
             const sorted = sortThreadsByRecent(normalized);
             setThreads(sorted);
             if (activeFilter === 'all' && !search.trim()) {
-              saveCachedConversations(sorted as any, DB_NAME).catch(() => { });
+              setActiveThread((curr) => {
+                if (!curr) return null;
+                const freshMatch = sorted.find((t) => isSameTicketThread(t, curr));
+                if (freshMatch) return freshMatch;
+                return total <= sorted.length || sorted.length === 0 ? null : curr;
+              });
+              invalidateTicketThreadMetricsCache();
+              syncTicketThreadCache(sorted, total).catch(() => { });
             }
           }
         }
@@ -515,7 +554,7 @@ interface CachedMetricsEntry {
 
 let metricsCache: CachedMetricsEntry | null = null;
 let inFlightMetricsPromise: Promise<{ totalOpen: number; myOpen: number; unreadCount: number }> | null = null;
-const METRICS_CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute in-memory cache
+const METRICS_CACHE_TTL_MS = 15 * 1000; // 15-second in-memory cache
 
 export function invalidateTicketThreadMetricsCache(): void {
   metricsCache = null;
@@ -524,7 +563,7 @@ export function invalidateTicketThreadMetricsCache(): void {
 export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ totalOpen: number; myOpen: number; unreadCount: number }> {
   const now = Date.now();
 
-  // 1. Fast in-memory cache return (< 5 minutes old)
+  // 1. Fast in-memory cache return (< 15 seconds old)
   if (metricsCache && now - metricsCache.timestamp < METRICS_CACHE_TTL_MS && metricsCache.staffId === staffId) {
     return metricsCache.data;
   }
@@ -534,29 +573,17 @@ export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ tota
     return inFlightMetricsPromise;
   }
 
-  // 3. Local IndexedDB Calculation (Instant 0ms with ZERO network requests)
-  try {
-    const cached = await getCachedConversations(DB_NAME);
-    if (cached && cached.length > 0) {
-      const openTickets = cached.filter((t: any) => (t.status || 'open').toLowerCase() === 'open');
-      const myOpen = staffId
-        ? openTickets.filter((t: any) => (t.assignee_id === staffId || t.staff_user_id === staffId || t.assigned_staff_id === staffId)).length
-        : 0;
-      const localResult = { totalOpen: openTickets.length, myOpen, unreadCount: 0 };
-      metricsCache = { staffId, timestamp: now, data: localResult };
-      return localResult;
-    }
-  } catch (err) {
-    // Fall back to debounced network fetch
-  }
-
-  // 4. Fallback Network Fetch with Deduplication
+  // 3. Authoritative Network Fetch with IndexedDB Offline Fallback
   inFlightMetricsPromise = (async () => {
     try {
       const [resAll, resMine] = await Promise.all([
         requestSamwadThreads({ type: 'ticket', status: 'open', limit: 1 }).catch(() => null),
         staffId ? requestSamwadThreads({ type: 'ticket', status: 'open', assignee_id: staffId, limit: 1 }).catch(() => null) : Promise.resolve(null),
       ]);
+
+      if (!resAll) {
+        throw new Error('Metrics network request unavailable');
+      }
 
       const paginationAll = resAll?.data?.pagination_data || resAll?.data?.pagination || {};
       const totalOpen = Number(paginationAll.total_results || paginationAll.total || (resAll?.data?.data?.length ?? 0));
@@ -568,6 +595,18 @@ export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ tota
       metricsCache = { staffId, timestamp: Date.now(), data: result };
       return result;
     } catch (err) {
+      try {
+        const cached = await getCachedConversations(DB_NAME);
+        if (cached && cached.length > 0) {
+          const openTickets = cached.filter((t: any) => (t.status || 'open').toLowerCase() === 'open');
+          const myOpen = staffId
+            ? openTickets.filter((t: any) => (t.assignee_id === staffId || t.staff_user_id === staffId || t.assigned_staff_id === staffId)).length
+            : 0;
+          return { totalOpen: openTickets.length, myOpen, unreadCount: 0 };
+        }
+      } catch {
+        // Ignore IndexedDB error
+      }
       console.warn('Failed to fetch ticket thread metrics:', err);
       return { totalOpen: 0, myOpen: 0, unreadCount: 0 };
     } finally {

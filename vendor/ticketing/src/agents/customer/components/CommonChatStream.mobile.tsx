@@ -20,6 +20,8 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
   onOpenOpCard,
   onSubmitTicket,
   isSubmittingTicket,
+  organisations = [],
+  portalPolicy,
   orders,
   subscriptions,
   invoices,
@@ -208,6 +210,8 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
               isOpen={isOpCardOpen}
               onClose={onCloseOpCard}
               prefill={opCardPrefill}
+              organisations={organisations}
+              portalPolicy={portalPolicy}
               orders={orders}
               subscriptions={subscriptions}
               invoices={invoices}
@@ -224,7 +228,11 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
       {/* 4. 2-Tier Mobile Bottom Bar: Action Pills Row + Message Input */}
       <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
         {/* Tier 1: Mobile Operational Action Bar */}
-        <CustomerTicketActionBar onOpenOpCard={onOpenOpCard} disabled={sending} />
+        <CustomerTicketActionBar
+          onOpenOpCard={onOpenOpCard}
+          disabled={sending}
+          subscriptionOnly={portalPolicy?.ticket_category_mode === 'subscription_only'}
+        />
 
         {/* Tier 2: Input Bar */}
         <form

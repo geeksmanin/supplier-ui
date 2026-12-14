@@ -4,10 +4,7 @@ import { WhatsAppDataList, formatWhatsAppTime } from '@geeksman/core-ui';
 import { TicketThreadItem, TicketScopeFilter } from '../hooks/useTicketThreads';
 import { StaffTicketInboxTabViewProps } from '../hooks/useStaffTicketInboxTab';
 
-const getStatusBadgeConfig = (status: string, priority: string) => {
-  if (priority === 'urgent') {
-    return { label: '⚡ Urgent', color: '#DC2626', bg: '#FEE2E2' };
-  }
+const getStatusBadgeConfig = (status: string) => {
   switch (status) {
     case 'open':
       return { label: 'Open', color: '#B45309', bg: '#FEF3C7' };
@@ -106,20 +103,30 @@ export const StaffTicketInboxTabMobile: React.FC<StaffTicketInboxTabViewProps> =
         timestamp: formatWhatsAppTime(thread.last_message_at),
         avatarText: getAvatarText(thread),
         avatarBg: getAvatarBg(thread),
-        statusBadge: getStatusBadgeConfig(thread.status, thread.priority),
+        statusBadge: getStatusBadgeConfig(thread.status),
         priorityBadge: getPriorityBadgeConfig(thread.priority),
         metadataLine: (
-          <span>
-            <strong style={{ color: '#2563EB' }}>
-              {thread.ticket_number && thread.ticket_number !== 'Support' ? `#${thread.ticket_number}` : 'Ticket'}
-            </strong>
-            {thread.caller_name ? ` • ${thread.caller_name}` : ''}
-            {thread.assigned_staff_name ? ` • 👤 ${thread.assigned_staff_name}` : ' • 👤 Unassigned'}
+          <span
+            style={{
+              display: 'inline-flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: '4px',
+              whiteSpace: 'normal',
+              lineHeight: 1.35,
+            }}
+          >
+            <span>
+              <strong style={{ color: '#2563EB' }}>
+                {thread.ticket_number && thread.ticket_number !== 'Support' ? `#${thread.ticket_number}` : 'Ticket'}
+              </strong>
+              {thread.caller_name ? ` • ${thread.caller_name}` : ''}
+              {thread.assigned_staff_name ? ` • 👤 ${thread.assigned_staff_name}` : ' • 👤 Unassigned'}
+            </span>
             {thread.visit_required && (
               <span
                 data-testid="staff-inbox-visit-badge"
                 style={{
-                  marginLeft: '6px',
                   padding: '1px 6px',
                   borderRadius: '8px',
                   fontSize: '10px',
@@ -127,6 +134,7 @@ export const StaffTicketInboxTabMobile: React.FC<StaffTicketInboxTabViewProps> =
                   backgroundColor: '#e0f2fe',
                   color: '#0369a1',
                   border: '1px solid #7dd3fc',
+                  whiteSpace: 'nowrap',
                 }}
               >
                 🏠 Visit Required
