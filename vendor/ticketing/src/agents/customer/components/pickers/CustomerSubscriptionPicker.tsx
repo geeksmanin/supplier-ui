@@ -2,6 +2,10 @@ import React from 'react';
 import { Award } from 'lucide-react';
 import { Select } from '@geeksman/core-ui';
 import { CustomerReferenceSubscription } from '../../../../types/customerSupport';
+import {
+  formatSubscriptionDropdownLabel,
+  formatSubscriptionReferenceName,
+} from '../../../../utils/subscriptionLabel';
 
 interface CustomerSubscriptionPickerProps {
   subscriptions: CustomerReferenceSubscription[];
@@ -19,6 +23,7 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
   needsOrganisationSelection = false,
 }) => {
   const selected = subscriptions.find((s) => s.id === selectedSubscriptionId);
+  const selectedDisplayName = selected ? formatSubscriptionReferenceName(selected) : '';
   const isExpired = selected?.status?.toUpperCase().includes('EXPIRED');
 
   return (
@@ -34,7 +39,7 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
           onChange={(val) => {
             const id = String(val || '');
             const sub = subscriptions.find((s) => s.id === id);
-            onSelectSubscription(id, sub ? `${sub.name} (${sub.plan_name})` : '');
+            onSelectSubscription(id, sub ? formatSubscriptionReferenceName(sub) : '');
           }}
           disabled={disabled || needsOrganisationSelection}
           placeholder={
@@ -45,7 +50,7 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
           noOptionsText="No subscriptions found for this organisation"
           options={subscriptions.map((sub) => ({
             value: sub.id,
-            label: `${sub.name} · ${sub.plan_name} (${sub.status})`,
+            label: formatSubscriptionDropdownLabel(sub),
           }))}
         />
       </div>
@@ -68,7 +73,7 @@ export const CustomerSubscriptionPicker: React.FC<CustomerSubscriptionPickerProp
             justifyContent: 'space-between',
           }}
         >
-          <span>Plan: <strong>{selected.plan_name}</strong></span>
+          <span>Plan: <strong>{selectedDisplayName}</strong></span>
           <span>
             Status:{' '}
             <strong
