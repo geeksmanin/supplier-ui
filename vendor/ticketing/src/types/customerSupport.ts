@@ -88,6 +88,7 @@ export interface CustomerPortalTicketingPolicy {
   hide_query_type_fields: boolean;
   auto_select_single_org_sub: boolean;
   show_caller_info?: boolean;
+  use_priority_and_call_type_labels?: boolean;
 }
 
 export interface CustomerReferenceOrganisation {
