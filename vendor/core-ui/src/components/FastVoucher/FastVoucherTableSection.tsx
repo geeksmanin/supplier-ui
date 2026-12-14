@@ -12,6 +12,7 @@ interface FastVoucherTableSectionProps {
   onEditRow: (idx: number, item: VoucherLineItem) => void;
   onRemoveItem: (idx: number) => void;
   hasMoreDetails?: boolean;
+  renderLineSalesPersonSelect?: (item: VoucherLineItem, index: number) => React.ReactNode;
 }
 
 export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = ({
@@ -24,6 +25,7 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
   onEditRow,
   onRemoveItem,
   hasMoreDetails = false,
+  renderLineSalesPersonSelect,
 }) => {
   const showTrackingColumn = batchMode !== 'none' || serialMode !== 'none';
   return (
@@ -93,8 +95,10 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                 <th style={{ padding: '8px 10px' }}>Item Description</th>
                 <th style={{ padding: '8px 8px', width: '90px' }}>SKU</th>
                 {showTrackingColumn && <th style={{ padding: '8px 8px', width: '130px' }}>Batch / Serials</th>}
+                {renderLineSalesPersonSelect && <th style={{ padding: '8px 8px', width: '160px' }}>Salesperson</th>}
                 <th style={{ padding: '8px 8px', width: '90px' }}>Unit</th>
                 <th style={{ padding: '8px 8px', width: '70px', textAlign: 'right' }}>Qty</th>
+                <th style={{ padding: '8px 8px', width: '70px', textAlign: 'right' }}>Free Qty</th>
                 <th style={{ padding: '8px 8px', width: '90px', textAlign: 'right' }}>Rate (₹)</th>
                 <th style={{ padding: '8px 8px', width: '65px', textAlign: 'right' }}>Disc %</th>
                 <th style={{ padding: '8px 8px', width: '65px', textAlign: 'right' }}>Tax %</th>
@@ -152,7 +156,7 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                         )}
                         {Array.isArray(row.serial_numbers) && row.serial_numbers.length > 0 && (
                           <span style={{ fontSize: '0.68rem', padding: '1px 5px', borderRadius: '4px', backgroundColor: '#f0fdf4', color: '#166534', fontWeight: 600 }}>
-                            SN: {row.serial_numbers.length}/{row.quantity}
+                            SN: {row.serial_numbers.length}/{Number(row.quantity) + Number(row.free_qty || 0)}
                           </span>
                         )}
                         {row.tax_percent != null && row.tax_percent > 0 && (
@@ -192,12 +196,24 @@ export const FastVoucherTableSection: React.FC<FastVoucherTableSectionProps> = (
                         )}
                       </td>
                     )}
+                    {renderLineSalesPersonSelect && (
+                      <td
+                        style={{ padding: '6px 8px' }}
+                        onClick={(e) => e.stopPropagation()}
+                        onDoubleClick={(e) => e.stopPropagation()}
+                      >
+                        {renderLineSalesPersonSelect(row, idx)}
+                      </td>
+                    )}
                     <td style={{ padding: '8px 8px', color: '#475569' }}>
                       {row.packaging_name || 'Unit'}
                       {row.packaging_size > 1 ? ` (${row.packaging_size}s)` : ''}
                     </td>
                     <td data-testid={`fast-voucher-row-qty-${idx}`} style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
                       {row.quantity}
+                    </td>
+                    <td data-testid={`fast-voucher-row-free-qty-${idx}`} style={{ padding: '8px 8px', textAlign: 'right', fontWeight: 600, color: Number(row.free_qty || 0) > 0 ? '#059669' : '#94a3b8' }}>
+                      {Number(row.free_qty || 0)}
                     </td>
                     <td style={{ padding: '8px 8px', textAlign: 'right', color: '#334155' }}>
                       ₹{Number(row.unit_price).toFixed(2)}

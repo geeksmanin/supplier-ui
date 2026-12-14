@@ -202,6 +202,10 @@ export const styles: Record<string, React.CSSProperties> = {
   messageContent: {
     display: 'inline',
     whiteSpace: 'pre-wrap',
+    userSelect: 'text',
+    WebkitUserSelect: 'text',
+    WebkitTouchCallout: 'default',
+    cursor: 'text',
   },
   metaRow: {
     display: 'inline-flex',

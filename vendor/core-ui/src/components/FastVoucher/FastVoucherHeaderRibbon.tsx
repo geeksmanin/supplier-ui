@@ -40,6 +40,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   dueDate,
   onDueDateChange,
   entryDate,
+  onEntryDateChange,
   autoConfirm,
   onAutoConfirmChange,
   autoConfirmLabel,
@@ -213,8 +214,34 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           </div>
         )}
 
-        {/* System Entry Date */}
-        {entryDate && (
+        {/* Entry Date (Editable when onEntryDateChange provided, otherwise static badge) */}
+        {onEntryDateChange ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+            <label
+              htmlFor="fast-voucher-entry-date"
+              style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '0.75rem', fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}
+            >
+              <Calendar size={13} style={{ color: '#64748b' }} />
+              <span>Entry Date</span>
+            </label>
+            <input
+              id="fast-voucher-entry-date"
+              type="date"
+              aria-label="Entry Date"
+              value={entryDate || ''}
+              onChange={(e) => onEntryDateChange(e.target.value)}
+              style={{
+                padding: '3px 6px',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                outline: 'none',
+                backgroundColor: '#ffffff',
+              }}
+            />
+          </div>
+        ) : entryDate ? (
           <div
             style={{
               fontSize: '0.72rem',
@@ -230,7 +257,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           >
             Entry: {entryDate}
           </div>
-        )}
+        ) : null}
 
         {/* Inward Stock on Save Toggle */}
         {onAutoConfirmChange && (

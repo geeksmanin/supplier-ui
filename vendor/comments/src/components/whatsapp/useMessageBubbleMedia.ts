@@ -17,6 +17,7 @@ export interface WaShareFeedback {
   kind: 'success' | 'warning';
   message: string;
   popupUrl?: string;
+  showShareImages?: boolean;
 }
 
 export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
@@ -320,6 +321,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
       });
       if (result === 'shared' || result === 'copied_fallback') {
         setSharedStatus(result);
+        setWaShareFeedback(null);
         setTimeout(() => {
           setSharedStatus('idle');
           setShowMenu(false);
@@ -329,6 +331,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
       }
     } catch (err) {
       console.warn('[WhatsAppMessageBubble] Share failed:', err);
+      showToast('Unable to share images. Please try again.', 'warning');
       setShowMenu(false);
     }
   };
@@ -358,12 +361,31 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     try {
       const res = await shareToWhatsApp({
         text: textToShare,
-        mediaItems: shareableImageItems,
+        mediaItems: shareableMediaItems,
         phone,
         normalizedPhone: isPreNormalized ? phone : undefined,
         target,
       });
       if (res.status === 'empty') return;
+
+      if (res.nativeShared) {
+        const nativeMsg =
+          res.targetUsed === 'business'
+            ? 'Shared to WhatsApp Business.'
+            : res.targetUsed === 'messenger'
+              ? 'Shared to WhatsApp Messenger.'
+              : 'Shared to WhatsApp.';
+        setWaShareFeedback({
+          kind: 'success',
+          message: nativeMsg,
+          showShareImages: false,
+        });
+        showToast(nativeMsg, 'success');
+        setTimeout(() => {
+          setWaShareFeedback((prev) => (prev?.message === nativeMsg ? null : prev));
+        }, 4500);
+        return;
+      }
 
       const notes: string[] = [];
       if (res.imageCopiedToClipboard) {
@@ -373,7 +395,11 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
             : 'Image copied to clipboard (Paste Cmd/Ctrl+V)'
         );
       } else if (res.imageCopyFailed) {
-        notes.push('Image auto-copy unavailable (attach image in WhatsApp or use Share menu)');
+        notes.push(
+          res.canNativeShareFiles
+            ? 'Use Share via WhatsApp / Share Images below to send photos together'
+            : 'Automatic image sharing is not supported by this browser. Please use the Share option or attach manually'
+        );
       }
       if (res.textTrimmed) {
         notes.push('Long message trimmed to fit WhatsApp URL limits');
@@ -381,21 +407,34 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
 
       const kind: 'success' | 'warning' =
         res.popupBlocked || res.textTrimmed || res.imageCopyFailed ? 'warning' : 'success';
-      const summary = res.popupBlocked
-        ? `Popup blocked.${notes.length ? ` ${notes.join('. ')}.` : ''}`
-        : `WhatsApp opened.${notes.length ? ` ${notes.join('. ')}.` : ''}`;
+      const lead = res.popupBlocked
+        ? res.targetUsed === 'business'
+          ? 'WhatsApp Business could not be opened automatically. Tap Open WhatsApp Chat or select another sharing option.'
+          : 'Unable to open WhatsApp automatically. Tap Open WhatsApp Chat below to continue.'
+        : res.targetUsed === 'business'
+          ? 'Opening WhatsApp Business.'
+          : res.targetUsed === 'messenger'
+            ? 'Opening WhatsApp Messenger.'
+            : 'WhatsApp opened.';
+      const summary = `${lead}${notes.length ? ` ${notes.join('. ')}.` : ''}`;
+      const showShareImages = Boolean(
+        shareableMediaItems.length > 0 &&
+          (res.imageCopyFailed || res.hasMultipleImages || res.popupBlocked)
+      );
 
       setWaShareFeedback({
         kind,
         message: summary,
-        popupUrl: res.popupBlocked ? res.waUrl : undefined,
+        popupUrl: res.popupBlocked ? res.waUrl : res.fallbackUrl,
+        showShareImages,
       });
       showToast(summary, kind === 'warning' ? 'warning' : 'success');
       setTimeout(() => {
         setWaShareFeedback((prev) => (prev?.message === summary ? null : prev));
-      }, res.popupBlocked ? 8000 : 4500);
+      }, res.popupBlocked || showShareImages ? 8000 : 4500);
     } catch (err) {
       console.warn('[WhatsAppMessageBubble] WhatsApp share failed:', err);
+      showToast('Unable to open WhatsApp. Please try the Share option.', 'warning');
     }
   };
 

@@ -16,6 +16,11 @@ import { getBubbleVisualTheme } from './messageBubbleHelpers';
 import { MessageBubbleFooter } from './MessageBubbleFooter';
 import { MessageBubbleContextMenu } from './MessageBubbleContextMenu';
 import { MessagePhoneActionMenuDesktop } from './MessagePhoneActionMenu.desktop';
+import {
+  CopiedNumberToast,
+  getActiveSelectionInside,
+  tryCopyHighlightedNumberFromEvent,
+} from './WhatsAppMessageBubble.copyPill';
 
 export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewProps> = (props) => {
   const {
@@ -34,6 +39,22 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
     dismissWaShareFeedback, copied, sharedStatus, handleCopy, handleShare,
     handleCopyPhone, handleShareOnWhatsApp, handlePhoneElementClick, handleDownload,
   } = mediaState;
+
+  const contentRef = React.useRef<HTMLDivElement | null>(null);
+  const copiedTimerRef = React.useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [copiedNumber, setCopiedNumber] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    return () => {
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, []);
+
+  const triggerCopiedFeedback = (val: string) => {
+    setCopiedNumber(val);
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = setTimeout(() => setCopiedNumber(null), 1600);
+  };
 
   const hasTable = isTableContent(content);
   const effectiveReplyCount = Number(replyCount ?? 0);
@@ -90,6 +111,7 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
         data-reply-count={effectiveReplyCount}
         onContextMenu={(e) => {
           if (isRecomposing) return;
+          if (getActiveSelectionInside(contentRef.current)) return;
           const target = e.target as HTMLElement | null;
           if (target?.closest?.('button, a, input, textarea, [contenteditable="true"], [data-wa-phone]')) return;
           e.preventDefault();
@@ -169,6 +191,7 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
           hasMultipleImages={hasMultipleImages}
           phoneCopied={phoneCopied}
           onShareWhatsApp={(phone, target) => { void handleShareOnWhatsApp(phone, target); }}
+          onShareImages={() => { void handleShare(); }}
           onCopyPhone={(displayPhone) => { void handleCopyPhone(displayPhone); }}
           onClose={() => setActivePhoneAction(null)}
         />
@@ -250,11 +273,28 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
 
         {displayContent && (
           <div
-            onClick={handlePhoneElementClick}
+            ref={contentRef}
+            className="wa-message-content"
+            onClick={(e) => {
+              const copiedNum = tryCopyHighlightedNumberFromEvent(e);
+              if (copiedNum) {
+                triggerCopiedFeedback(copiedNum);
+                return;
+              }
+              handlePhoneElementClick(e);
+            }}
             onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
-                e.preventDefault();
-                handlePhoneElementClick(e);
+              if (e.key === 'Enter' || e.key === ' ') {
+                const copiedNum = tryCopyHighlightedNumberFromEvent(e);
+                if (copiedNum) {
+                  e.preventDefault();
+                  triggerCopiedFeedback(copiedNum);
+                  return;
+                }
+                if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
+                  e.preventDefault();
+                  handlePhoneElementClick(e);
+                }
               }
             }}
             style={{
@@ -300,6 +340,8 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
           </div>
         )}
 
+        {copiedNumber && <CopiedNumberToast copiedValue={copiedNumber} />}
+
         {waShareFeedback && (
           <div style={{ ...menuStyles.waFeedbackBanner, ...(waShareFeedback.kind === 'warning' ? menuStyles.waFeedbackWarning : menuStyles.waFeedbackSuccess) }}>
             <span>{waShareFeedback.message}</span>
@@ -307,6 +349,18 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
               <a href={waShareFeedback.popupUrl} target="_blank" rel="noopener noreferrer" style={menuStyles.waFeedbackLinkBtn} onClick={dismissWaShareFeedback}>
                 Open WhatsApp Chat
               </a>
+            )}
+            {waShareFeedback.showShareImages && (
+              <button
+                type="button"
+                style={menuStyles.waFeedbackLinkBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleShare(e);
+                }}
+              >
+                Share Images
+              </button>
             )}
           </div>
         )}
