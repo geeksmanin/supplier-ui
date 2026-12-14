@@ -57,8 +57,10 @@ export function computeBiDirectionalPricing(
   allowSalePriceAboveMRP = false
 ): BiDirectionalPricingResult {
   const mrp = Number.isFinite(rawMrp) ? rawMrp : 0;
-  let salePrice = Number.isFinite(rawSalePrice) ? rawSalePrice : 0;
-  let saleDiscount = Number.isFinite(rawSaleDiscount) ? rawSaleDiscount : 0;
+  const salePrice = Number.isFinite(rawSalePrice) ? rawSalePrice : 0;
+  const saleDiscount = Number.isFinite(rawSaleDiscount) ? rawSaleDiscount : 0;
+  void lastEdited;
+  void changedField;
 
   if (mrp < 0 || salePrice < 0 || saleDiscount < 0) {
     return {
@@ -66,33 +68,6 @@ export function computeBiDirectionalPricing(
       salePrice: Math.max(0, salePrice),
       saleDiscount: Math.max(0, saleDiscount),
       error: 'MRP, Sale Price, and Sale Discount cannot be negative.',
-    };
-  }
-
-  if (changedField === 'sale_price') {
-    if (mrp > 0) {
-      saleDiscount = round4(Math.max(0, mrp - salePrice));
-    }
-  } else if (changedField === 'sale_discount') {
-    if (mrp > 0) {
-      salePrice = round4(mrp - saleDiscount);
-    }
-  } else if (changedField === 'mrp') {
-    if (mrp > 0) {
-      if (lastEdited === 'sale_discount') {
-        salePrice = round4(mrp - saleDiscount);
-      } else {
-        saleDiscount = round4(Math.max(0, mrp - salePrice));
-      }
-    }
-  }
-
-  if (salePrice < 0) {
-    return {
-      mrp,
-      salePrice,
-      saleDiscount,
-      error: 'Sale Price cannot be negative.',
     };
   }
 

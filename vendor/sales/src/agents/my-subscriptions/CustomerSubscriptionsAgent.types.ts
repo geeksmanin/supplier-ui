@@ -23,6 +23,7 @@ export interface CustomerSubscriptionsAgentViewProps extends CustomerSubscriptio
   onRefresh: () => void;
   onRenew: (sub: SubscriptionItem) => void;
   onOpenBuyModal?: (orgId?: string) => void;
+  renewCardNode?: React.ReactNode;
 }
 
 export const resolveParam = (key: string, explicit?: string): string | undefined => {

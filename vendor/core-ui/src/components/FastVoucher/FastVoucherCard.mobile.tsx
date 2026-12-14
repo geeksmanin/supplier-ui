@@ -28,6 +28,8 @@ export const FastVoucherCardMobile: React.FC<FastVoucherCardProps> = (props) => 
     voucherNumberPlaceholder,
     voucherDate,
     onVoucherDateChange,
+    entryDate,
+    onEntryDateChange,
     status = 'DRAFT',
     companyGstin,
     companyStateCode,
@@ -447,6 +449,35 @@ export const FastVoucherCardMobile: React.FC<FastVoucherCardProps> = (props) => 
               }}
             />
           </div>
+
+          {onEntryDateChange && (
+            <div>
+              <label
+                htmlFor="fast-voucher-card-entry-date"
+                style={{ display: 'block', fontSize: 11, fontWeight: 700, color: '#475569', marginBottom: 3 }}
+              >
+                Entry Date
+              </label>
+              <input
+                id="fast-voucher-card-entry-date"
+                type="date"
+                aria-label="Entry Date"
+                value={entryDate || ''}
+                onChange={(e) => onEntryDateChange(e.target.value)}
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  padding: '7px 10px',
+                  borderRadius: 8,
+                  border: '1px solid #CBD5E1',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: '#1E293B',
+                  outline: 'none',
+                }}
+              />
+            </div>
+          )}
         </div>
 
         {/* Search Bar */}

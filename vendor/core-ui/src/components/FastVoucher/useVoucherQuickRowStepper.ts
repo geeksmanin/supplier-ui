@@ -50,6 +50,7 @@ export function useVoucherQuickRowStepper({
   onCommit,
 }: UseVoucherQuickRowStepperProps) {
   const [qty, setQtyState] = useState<number>(1);
+  const [freeQty, setFreeQty] = useState<number>(0);
   const [packagingName, setPackagingName] = useState<string>('Unit');
   const [packagingSize, setPackagingSize] = useState<number>(1);
   const [batchCode, setBatchCode] = useState<string>('');
@@ -76,6 +77,7 @@ export function useVoucherQuickRowStepper({
   const [liveStock, setLiveStock] = useState<number | null>(null);
 
   const qtyInputRef = useRef<HTMLInputElement>(null);
+  const freeQtyInputRef = useRef<HTMLInputElement>(null);
   const packagingSelectRef = useRef<HTMLSelectElement>(null);
   const batchInputRef = useRef<HTMLInputElement | HTMLSelectElement>(null);
   const expiryInputRef = useRef<HTMLInputElement>(null);
@@ -98,6 +100,7 @@ export function useVoucherQuickRowStepper({
     }
 
     setQtyState(item.quantity ?? 1);
+    setFreeQty(Number(item.free_qty) || 0);
     const resolvedUnit =
       item.packaging_name ||
       item.metadata?.unit ||
@@ -489,7 +492,7 @@ export function useVoucherQuickRowStepper({
     if (pricingError || barcodeError) return;
 
     const isSerialLine = Boolean(item.is_serial_tracking_enabled) && serialMode !== 'none';
-    const targetCount = Math.max(0, Math.round(Number(qty) || 0));
+    const targetCount = Math.max(0, Math.round((Number(qty) || 0) + (Number(freeQty) || 0)));
     if (isSerialLine && serialNumbers.length > targetCount) {
       setSerialError(`Serial count (${serialNumbers.length}) cannot exceed quantity (${targetCount}).`);
       return;
@@ -503,6 +506,7 @@ export function useVoucherQuickRowStepper({
       product_name: item.product_name || 'Item',
       image_url: item.image_url,
       quantity: Number(qty),
+      free_qty: Number(freeQty) || 0,
       packaging_name: packagingName,
       packaging_size: Number(packagingSize),
       packagings: item.packagings,
@@ -544,6 +548,8 @@ export function useVoucherQuickRowStepper({
   return {
     qty,
     setQty,
+    freeQty,
+    setFreeQty,
     packagingName,
     packagingSize,
     batchCode,
@@ -588,6 +594,7 @@ export function useVoucherQuickRowStepper({
     effectiveBatches,
     calculations,
     qtyInputRef,
+    freeQtyInputRef,
     packagingSelectRef,
     batchInputRef,
     expiryInputRef,

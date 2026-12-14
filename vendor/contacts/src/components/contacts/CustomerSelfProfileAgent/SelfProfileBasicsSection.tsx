@@ -1,16 +1,61 @@
 import React from 'react';
-import { Phone, Briefcase } from 'lucide-react';
-import { Select } from '@geeksman/core-ui';
+import { Phone, Briefcase, UserCheck } from 'lucide-react';
+import { Select, ImageUpload } from '@geeksman/core-ui';
 import { GENDER_OPTIONS, LANGUAGE_OPTIONS } from './CustomerSelfProfileAgent.types';
 import {
   CustomerSelfProfileTabViewProps,
-  SELF_PROFILE_CONTACT_FIELDS,
+  SELF_PROFILE_ESSENTIAL_FIELDS,
+  SELF_PROFILE_OPTIONAL_CONTACT_FIELDS,
 } from './CustomerSelfProfileTab.types';
 import './CustomerSelfProfileAgent.css';
 
 interface SelfProfileBasicsSectionProps extends CustomerSelfProfileTabViewProps {
   variant: 'desktop' | 'mobile';
 }
+
+export const SelfProfileEssentialSection: React.FC<SelfProfileBasicsSectionProps> = ({
+  variant,
+  formData,
+  handleFieldChange,
+}) => {
+  const isMobile = variant === 'mobile';
+  const idSuffix = isMobile ? '-mob' : '';
+
+  return (
+    <section
+      className={`self-profile-section-card self-profile-essential-card${isMobile ? ' self-profile-card-mobile' : ''}`}
+    >
+      <div className="self-profile-section-header">
+        <h3 className="self-profile-section-title">
+          <UserCheck size={16} />
+          <span>Essential Profile Details</span>
+        </h3>
+        <span className="self-profile-section-sub">Required account &amp; contact details</span>
+      </div>
+
+      <div className={isMobile ? 'self-profile-mobile-stack' : 'self-profile-essential-grid'}>
+        {SELF_PROFILE_ESSENTIAL_FIELDS.map((field) => (
+          <div key={field.key} className="self-profile-field">
+            <label className="self-profile-label" htmlFor={`${field.id}${idSuffix}`}>
+              {field.label}
+            </label>
+            <input
+              id={`${field.id}${idSuffix}`}
+              data-testid={field.testId}
+              name={field.key}
+              type={field.type}
+              required={field.required}
+              className={`self-profile-input${isMobile ? ' self-profile-input-mobile' : ''}`}
+              placeholder={field.placeholder}
+              value={formData[field.key]}
+              onChange={(e) => handleFieldChange(field.key, e.target.value)}
+            />
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+};
 
 export const SelfProfileBasicsSection: React.FC<SelfProfileBasicsSectionProps> = ({
   variant,
@@ -33,30 +78,29 @@ export const SelfProfileBasicsSection: React.FC<SelfProfileBasicsSectionProps> =
         <div className="self-profile-section-header">
           <h3 className="self-profile-section-title">
             <Phone size={16} />
-            <span>Basic &amp; Communication Information</span>
+            <span>Additional Contact Information</span>
           </h3>
-          {!isMobile && profile?.code && (
+          {profile?.code && (
             <span className="self-profile-section-sub">Contact Code: {profile.code}</span>
           )}
         </div>
 
         <div className={gridClass} style={stackStyle}>
-          {!isMobile && (
-            <div className="self-profile-field">
-              <label className="self-profile-label" htmlFor="self-contact-code">
-                Contact Code
-              </label>
-              <input
-                id="self-contact-code"
-                type="text"
-                disabled
-                className="self-profile-input"
-                value={profile?.code || 'Auto-assigned'}
-              />
-            </div>
-          )}
+          <div className="self-profile-field">
+            <label className="self-profile-label" htmlFor={`self-contact-code${idSuffix}`}>
+              Contact Code
+            </label>
+            <input
+              id={`self-contact-code${idSuffix}`}
+              type="text"
+              disabled
+              className="self-profile-input"
+              style={inputStyle}
+              value={profile?.code || 'Auto-assigned'}
+            />
+          </div>
 
-          {SELF_PROFILE_CONTACT_FIELDS.map((field) => (
+          {SELF_PROFILE_OPTIONAL_CONTACT_FIELDS.map((field) => (
             <div key={field.key} className="self-profile-field">
               <label className="self-profile-label" htmlFor={`${field.id}${idSuffix}`}>
                 {field.label}
@@ -83,6 +127,17 @@ export const SelfProfileBasicsSection: React.FC<SelfProfileBasicsSectionProps> =
             <Briefcase size={16} />
             <span>Demographic Details &amp; Preferences</span>
           </h3>
+        </div>
+
+        <div className="self-profile-photo-upload-row">
+          <span className="self-profile-label">Profile Photo</span>
+          <ImageUpload
+            folder="contact-photos"
+            label={isMobile ? 'Update Profile Picture' : ''}
+            value={formData.photo ? [formData.photo] : []}
+            onChange={(urls) => handleFieldChange('photo', urls[0] || '')}
+            enableImageEditor
+          />
         </div>
 
         <div className={gridClass} style={stackStyle}>

@@ -115,11 +115,11 @@ export const VoucherQuickRowPricingSection: React.FC<VoucherQuickRowPricingSecti
           }}
         />
       </div>
-      <div>
+      <div style={{ gridColumn: 'span 2', minWidth: 0 }}>
         <label style={{ display: 'block', fontSize: '0.7rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}>
           Barcode
         </label>
-        <div style={{ display: 'flex', gap: '4px' }}>
+        <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
           <input
             type="text"
             aria-label="Barcode"
@@ -143,7 +143,8 @@ export const VoucherQuickRowPricingSection: React.FC<VoucherQuickRowPricingSecti
               }
             }}
             style={{
-              width: '100%',
+              flex: '1 1 120px',
+              minWidth: '110px',
               padding: '7px 10px',
               fontSize: '0.82rem',
               fontWeight: 600,

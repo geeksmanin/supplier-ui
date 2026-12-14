@@ -80,7 +80,7 @@ export interface WhatsAppMessageBubbleMediaState {
   activePhoneAction: ActivePhoneAction | null;
   setActivePhoneAction: Dispatch<SetStateAction<ActivePhoneAction | null>>;
   phoneCopied: boolean;
-  waShareFeedback: { kind: 'success' | 'warning'; message: string; popupUrl?: string } | null;
+  waShareFeedback: { kind: 'success' | 'warning'; message: string; popupUrl?: string; showShareImages?: boolean } | null;
   dismissWaShareFeedback: () => void;
   copied: boolean;
   sharedStatus: 'idle' | 'shared' | 'copied_fallback';
