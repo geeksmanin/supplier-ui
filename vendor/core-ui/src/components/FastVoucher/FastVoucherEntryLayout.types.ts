@@ -84,6 +84,7 @@ export interface VoucherCatalogConfig {
   onNavigateToCreateProduct?: (searchQuery: string) => void;
   resolveProductById?: (id: string) => Promise<any>;
   productsFirst?: boolean;
+  hideZeroStock?: boolean;
   batchLookupEndpoint?: string;
   autoAddOnScan?: boolean;
   onCheckDuplicateBarcode?: (code: string, excludeVariantId?: string) => Promise<{ exists: boolean; conflictOwnerId?: string }>;
@@ -106,6 +107,7 @@ export interface VoucherLineItem {
   product_name: string;
   image_url?: string;
   quantity: number;
+  free_qty?: number;
   packaging_name: string;
   packaging_size: number;
   packagings?: VoucherPackagingOption[];
@@ -132,6 +134,7 @@ export interface VoucherLineItem {
   line_total: number;
   tax_inclusive?: boolean;
   remarks?: string;
+  sales_person_id?: string;
   metadata?: Record<string, any>;
 }
 
@@ -175,6 +178,7 @@ export interface FastVoucherEntryLayoutProps {
   dueDate?: string;
   onDueDateChange?: (date: string) => void;
   entryDate?: string;
+  onEntryDateChange?: (date: string) => void;
   autoConfirm?: boolean;
   onAutoConfirmChange?: (val: boolean) => void;
   autoConfirmLabel?: string;
@@ -230,6 +234,7 @@ export interface FastVoucherEntryLayoutProps {
   onAddItems?: (items: VoucherLineItem[]) => void;
   headerExtraActions?: React.ReactNode;
   renderSalesPersonSelect?: () => React.ReactNode;
+  renderLineSalesPersonSelect?: (item: VoucherLineItem, index: number) => React.ReactNode;
 
   // Bill Parking (F6 / F7)
   enableBillParking?: boolean;

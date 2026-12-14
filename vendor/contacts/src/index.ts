@@ -64,5 +64,23 @@ export { PartyLedgerStatementPage } from './components/ledger/PartyLedgerStateme
 export { PartyEntryFormPage } from './components/ledger/PartyEntryFormPage';
 export { VoucherEntriesDrawer } from './components/ledger/VoucherEntriesDrawer';
 export * from './components/ledger/partyLedger.types';
+export {
+  useQuickCustomer,
+  useQuickCustomerForm,
+  type QuickCustomerPartyOption,
+  type QuickCustomerCreatePayload,
+} from './hooks/useQuickCustomer';
+export { QuickCustomerModal } from './components/quick-customer/QuickCustomerModal';
+export type {
+  QuickCustomerFieldConfig,
+  QuickCustomerModalProps,
+} from './components/quick-customer/QuickCustomerModal.types';
 
 
+export {
+  useServiceBranch,
+  resolvePortalServiceBranch,
+  type ServiceBranchSource,
+  type ServiceBranchInput,
+  type ServiceBranchResult,
+} from './hooks/useServiceBranch';

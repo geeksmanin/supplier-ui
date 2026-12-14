@@ -44,6 +44,7 @@ export const CustomerCallerDetailsSection: React.FC<CustomerCallerDetailsSection
 }) => {
   return (
     <div
+      data-testid="customer-caller-details-section"
       style={{
         display: 'flex',
         flexDirection: 'column',

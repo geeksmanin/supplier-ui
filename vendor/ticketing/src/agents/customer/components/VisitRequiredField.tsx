@@ -6,6 +6,9 @@ export interface VisitRequiredFieldProps {
   onChange: (value: boolean) => void;
   disabled?: boolean;
   maxWidth?: string;
+  fieldLabel?: string;
+  remoteLabel?: string;
+  visitLabel?: string;
 }
 
 const fieldWrapperStyle: React.CSSProperties = {
@@ -55,6 +58,9 @@ export const VisitRequiredField: React.FC<VisitRequiredFieldProps> = ({
   onChange,
   disabled = false,
   maxWidth,
+  fieldLabel = 'Visit Required?',
+  remoteLabel = 'No (Remote)',
+  visitLabel = '🏠 Yes, Visit Required',
 }) => {
   const rowStyle: React.CSSProperties = maxWidth
     ? { display: 'flex', gap: '8px', maxWidth }
@@ -64,7 +70,7 @@ export const VisitRequiredField: React.FC<VisitRequiredFieldProps> = ({
     <div style={fieldWrapperStyle}>
       <label style={labelStyle}>
         <MapPin size={14} color="#0284c7" />
-        Visit Required?
+        {fieldLabel}
       </label>
       <div style={rowStyle}>
         <button
@@ -75,7 +81,7 @@ export const VisitRequiredField: React.FC<VisitRequiredFieldProps> = ({
           disabled={disabled}
           style={getToggleBtnStyle(!visitRequired, 'neutral')}
         >
-          No (Remote)
+          {remoteLabel}
         </button>
         <button
           type="button"
@@ -85,7 +91,7 @@ export const VisitRequiredField: React.FC<VisitRequiredFieldProps> = ({
           disabled={disabled}
           style={getToggleBtnStyle(visitRequired, 'visit')}
         >
-          🏠 Yes, Visit Required
+          {visitLabel}
         </button>
       </div>
     </div>

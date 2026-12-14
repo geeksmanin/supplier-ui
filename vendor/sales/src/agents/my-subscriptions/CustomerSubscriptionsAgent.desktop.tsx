@@ -22,6 +22,7 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
   onRefresh,
   onRenew,
   onOpenBuyModal,
+  renewCardNode,
 }) => {
   const activeSubscription = useMemo(() => {
     return subscriptions.find((s) => s.id === selectedSubId) || subscriptions[0] || null;
@@ -228,11 +229,14 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
         <main className="customer-sub-right-canvas">
           <div className="customer-sub-canvas-inner">
             {activeSubscription ? (
-              <SubscriptionDetailCanvas
-                subscription={activeSubscription}
-                organisations={organisations}
-                onRenew={onRenew}
-              />
+              <>
+                <SubscriptionDetailCanvas
+                  subscription={activeSubscription}
+                  organisations={organisations}
+                  onRenew={onRenew}
+                />
+                {renewCardNode}
+              </>
             ) : (
               <div className="customer-sub-empty-box">
                 <div className="customer-sub-empty-icon">

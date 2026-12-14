@@ -120,6 +120,7 @@ export const PurchaseInvoiceViewPageDesktop: React.FC<PurchaseInvoiceViewPageDes
           sku: l.sku,
           hsnCode: l.hsn_code,
           quantity: l.quantity,
+          freeQty: Number(l.free_qty || 0),
           currentStock: stockMap[String(l.variant_id || l.product_id)],
           uom: l.uom,
           unitPrice: l.unit_price,

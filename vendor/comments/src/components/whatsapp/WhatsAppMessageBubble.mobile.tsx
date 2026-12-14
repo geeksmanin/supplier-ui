@@ -1,4 +1,4 @@
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Clock, RotateCcw, ZoomIn, FileText, Download, Play, MoreVertical, Ban } from 'lucide-react';
 import { resolveMediaUrl, getDocTheme } from '@geeksman/core-ui';
 import { WhatsAppAudioPlayer } from './WhatsAppVoiceRecorder';
@@ -16,6 +16,15 @@ import { getBubbleVisualTheme } from './messageBubbleHelpers';
 import { MessageBubbleFooter } from './MessageBubbleFooter';
 import { MessageBubbleContextMenu } from './MessageBubbleContextMenu';
 import { MessagePhoneActionMenuMobile } from './MessagePhoneActionMenu.mobile';
+import {
+  CopiedNumberToast,
+  FloatingCopyPill,
+  SelectionCopyPosition,
+  getActiveSelectionInside,
+  getSelectionCopyPosition,
+  selectWordAtPoint,
+  tryCopyHighlightedNumberFromEvent,
+} from './WhatsAppMessageBubble.copyPill';
 
 export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProps> = (props) => {
   const {
@@ -41,9 +50,15 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
     isDiscarded, isInternal, isSelf, trackReplyStatus, replyCount: effectiveReplyCount, hasReplyTo: Boolean(replyTo || props.replyToId),
   });
 
+  const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const contentRef = useRef<HTMLDivElement | null>(null);
+  const singleTapTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const copiedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const touchStartPosRef = useRef<{ x: number; y: number; time: number } | null>(null);
   const isScrollingRef = useRef<boolean>(false);
   const isLongPressTriggeredRef = useRef<boolean>(false);
+  const [selectionCopyPos, setSelectionCopyPos] = useState<SelectionCopyPosition | null>(null);
+  const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
 
   const clearLongPressTimer = () => {
     if (longPressTimerRef.current) {
@@ -52,6 +67,37 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
     }
     touchStartPosRef.current = null;
   };
+
+  const clearSingleTapTimer = () => {
+    if (singleTapTimerRef.current) {
+      clearTimeout(singleTapTimerRef.current);
+      singleTapTimerRef.current = null;
+    }
+  };
+
+  const triggerCopiedFeedback = (val: string) => {
+    setCopiedNumber(val);
+    if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    copiedTimerRef.current = setTimeout(() => setCopiedNumber(null), 1600);
+  };
+
+  useEffect(() => {
+    const handleSelectionChange = () => {
+      if (isRecomposing) {
+        setSelectionCopyPos(null);
+        return;
+      }
+      const pos = getSelectionCopyPosition(bubbleRef.current, contentRef.current);
+      setSelectionCopyPos(pos);
+      if (pos) setShowMenu(false);
+    };
+    document.addEventListener('selectionchange', handleSelectionChange);
+    return () => {
+      document.removeEventListener('selectionchange', handleSelectionChange);
+      if (singleTapTimerRef.current) clearTimeout(singleTapTimerRef.current);
+      if (copiedTimerRef.current) clearTimeout(copiedTimerRef.current);
+    };
+  }, [isRecomposing]);
 
   const isInteractiveTarget = (target: EventTarget | null) => {
     if (!target || typeof (target as HTMLElement).closest !== 'function') return false;
@@ -76,7 +122,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
     isLongPressTriggeredRef.current = false;
     if (longPressTimerRef.current) clearTimeout(longPressTimerRef.current);
     longPressTimerRef.current = setTimeout(() => {
-      if (!isScrollingRef.current) {
+      if (!isScrollingRef.current && !getActiveSelectionInside(contentRef.current)) {
         isLongPressTriggeredRef.current = true;
         setShowMenu(true);
         if (typeof navigator !== 'undefined' && navigator.vibrate) {
@@ -100,6 +146,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
     if (Math.hypot(dx, dy) > 15) {
       isScrollingRef.current = true;
       clearLongPressTimer();
+      clearSingleTapTimer();
     }
   };
 
@@ -108,14 +155,39 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
     if (isRecomposing || isInteractiveTarget(e.target)) return;
     if (isLongPressTriggeredRef.current) { isLongPressTriggeredRef.current = false; return; }
     if (isScrollingRef.current) { isScrollingRef.current = false; return; }
-    const sel = typeof window !== 'undefined' ? window.getSelection() : null;
-    if (sel && !sel.isCollapsed && sel.toString().length > 0) return;
-    if (e.detail >= 2) { setShowMenu(true); return; }
-    setShowMenu((prev) => !prev);
+    if (getActiveSelectionInside(contentRef.current)) return;
+
+    const targetEl = e.target as HTMLElement | null;
+    const isInsideContent = Boolean(contentRef.current && targetEl && contentRef.current.contains(targetEl));
+    const isCopyableNumber = Boolean(targetEl?.closest?.('.wa-copyable-number'));
+
+    clearSingleTapTimer();
+    if (e.detail >= 2) {
+      if (!isInsideContent) {
+        setShowMenu(true);
+      }
+      return;
+    }
+
+    if (isCopyableNumber) {
+      singleTapTimerRef.current = setTimeout(() => {
+        singleTapTimerRef.current = null;
+        const copiedNum = tryCopyHighlightedNumberFromEvent(e);
+        if (copiedNum) triggerCopiedFeedback(copiedNum);
+      }, 220);
+      return;
+    }
+
+    singleTapTimerRef.current = setTimeout(() => {
+      singleTapTimerRef.current = null;
+      if (getActiveSelectionInside(contentRef.current)) return;
+      setShowMenu((prev) => !prev);
+    }, 220);
   };
 
   const handleContextMenu = (e: React.MouseEvent) => {
     if (isRecomposing || isInteractiveTarget(e.target)) return;
+    if (getActiveSelectionInside(contentRef.current)) return;
     e.preventDefault();
     e.stopPropagation();
     if (!isScrollingRef.current) {
@@ -150,6 +222,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
         .wa-message-bubble.wa-flash-highlight { animation: waReplyFlashHighlight 1.6s ease-out forwards; }
       `}</style>
       <div
+        ref={bubbleRef}
         className="wa-message-bubble"
         data-reply-state={bubbleTheme.replyState}
         data-reply-count={effectiveReplyCount}
@@ -172,6 +245,15 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
         onDoubleClick={(e) => {
           e.stopPropagation();
           if (isRecomposing || isInteractiveTarget(e.target)) return;
+          clearSingleTapTimer();
+          const targetEl = e.target as HTMLElement | null;
+          if (contentRef.current && targetEl && contentRef.current.contains(targetEl)) {
+            selectWordAtPoint(contentRef.current, e.clientX, e.clientY);
+            const pos = getSelectionCopyPosition(bubbleRef.current, contentRef.current);
+            setSelectionCopyPos(pos);
+            if (pos) setShowMenu(false);
+            return;
+          }
           setShowMenu(true);
         }}
         onTouchStart={handleTouchStart}
@@ -229,7 +311,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
             onClose={() => setShowMenu(false)}
             onCopy={handleCopy}
             onShare={handleShare}
-            onShareOnWhatsApp={(phone) => { void handleShareOnWhatsApp(phone); }}
+            onShareOnWhatsApp={(phone, target) => { void handleShareOnWhatsApp(phone, target); }}
             onDownload={handleDownload}
           />
         )}
@@ -239,10 +321,24 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
           hasImage={hasImage}
           hasMultipleImages={hasMultipleImages}
           phoneCopied={phoneCopied}
-          onShareWhatsApp={(phone) => { void handleShareOnWhatsApp(phone); }}
+          onShareWhatsApp={(phone, target) => { void handleShareOnWhatsApp(phone, target); }}
+          onShareImages={() => {
+            setActivePhoneAction(null);
+            void handleShare();
+          }}
           onCopyPhone={(displayPhone) => { void handleCopyPhone(displayPhone); }}
           onClose={() => setActivePhoneAction(null)}
         />
+
+        {selectionCopyPos && (
+          <FloatingCopyPill
+            pos={selectionCopyPos}
+            onCopy={(text) => {
+              setSelectionCopyPos(null);
+              triggerCopiedFeedback(text.length > 24 ? `${text.slice(0, 24)}…` : text);
+            }}
+          />
+        )}
 
         {showReactions && onReact && (
           <WhatsAppReactionsPopover isSelf={isSelf} onSelectReaction={(emoji) => onReact(id, emoji)} onClose={() => setShowReactions(false)} />
@@ -321,7 +417,13 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
 
         {displayContent && (
           <div
-            onClick={handlePhoneElementClick}
+            ref={contentRef}
+            className="wa-message-content"
+            onClick={(e) => {
+              if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
+                handlePhoneElementClick(e);
+              }
+            }}
             onPointerDown={(e) => {
               if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) e.stopPropagation();
             }}
@@ -329,9 +431,17 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
               if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) e.stopPropagation();
             }}
             onKeyDown={(e) => {
-              if ((e.key === 'Enter' || e.key === ' ') && (e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
-                e.preventDefault();
-                handlePhoneElementClick(e);
+              if (e.key === 'Enter' || e.key === ' ') {
+                const copiedNum = tryCopyHighlightedNumberFromEvent(e);
+                if (copiedNum) {
+                  e.preventDefault();
+                  triggerCopiedFeedback(copiedNum);
+                  return;
+                }
+                if ((e.target as HTMLElement | null)?.closest?.('[data-wa-phone]')) {
+                  e.preventDefault();
+                  handlePhoneElementClick(e);
+                }
               }
             }}
             style={{
@@ -377,6 +487,8 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
           </div>
         )}
 
+        {copiedNumber && <CopiedNumberToast copiedValue={copiedNumber} />}
+
         {waShareFeedback && (
           <div style={{ ...menuStyles.waFeedbackBanner, ...(waShareFeedback.kind === 'warning' ? menuStyles.waFeedbackWarning : menuStyles.waFeedbackSuccess) }}>
             <span>{waShareFeedback.message}</span>
@@ -384,6 +496,18 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
               <a href={waShareFeedback.popupUrl} target="_blank" rel="noopener noreferrer" style={menuStyles.waFeedbackLinkBtn} onClick={dismissWaShareFeedback}>
                 Open WhatsApp Chat
               </a>
+            )}
+            {waShareFeedback.showShareImages && (
+              <button
+                type="button"
+                style={menuStyles.waFeedbackLinkBtn}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  void handleShare(e);
+                }}
+              >
+                Share via WhatsApp / Share Images
+              </button>
             )}
           </div>
         )}

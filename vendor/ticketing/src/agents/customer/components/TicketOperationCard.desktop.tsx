@@ -80,6 +80,8 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     filteredSubscriptions,
     isSubscriptionOnly,
     hideQueryTypes,
+    showCallerInfo,
+    isSynchxTenant,
     showOrgPicker,
     needsOrganisationSelection,
     hasDraft,
@@ -295,24 +297,26 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
             />
           </div>
 
-          {/* 6. Caller & Contact Details (Auto-filled, editable) */}
-          <CustomerCallerDetailsSection
-            callerName={callerName}
-            onCallerNameChange={setCallerName}
-            callerPhone={callerPhone}
-            onCallerPhoneChange={setCallerPhone}
-            callerEmail={callerEmail}
-            onCallerEmailChange={setCallerEmail}
-            callerDesignation={callerDesignation}
-            onCallerDesignationChange={setCallerDesignation}
-            disabled={submitting}
-          />
+          {/* 6. Caller & Contact Details (Auto-filled, editable, configurable via Portal Settings) */}
+          {showCallerInfo && (
+            <CustomerCallerDetailsSection
+              callerName={callerName}
+              onCallerNameChange={setCallerName}
+              callerPhone={callerPhone}
+              onCallerPhoneChange={setCallerPhone}
+              callerEmail={callerEmail}
+              onCallerEmailChange={setCallerEmail}
+              callerDesignation={callerDesignation}
+              onCallerDesignationChange={setCallerDesignation}
+              disabled={submitting}
+            />
+          )}
 
-          {/* 7. Urgency Toggle Row */}
+          {/* 7. Urgency / Priority Toggle Row */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Zap size={14} color="#f59e0b" />
-              Urgency Level
+              {isSynchxTenant ? 'Priority Level' : 'Urgency Level'}
             </label>
             <div style={{ display: 'flex', gap: '8px', maxWidth: '320px' }}>
               <button
@@ -331,7 +335,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
                   cursor: 'pointer',
                 }}
               >
-                Normal
+                {isSynchxTenant ? 'Low' : 'Normal'}
               </button>
               <button
                 type="button"
@@ -349,7 +353,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
                   cursor: 'pointer',
                 }}
               >
-                ⚡ Urgent
+                {isSynchxTenant ? 'High' : '⚡ Urgent'}
               </button>
             </div>
           </div>
@@ -359,6 +363,8 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
             onChange={setVisitRequired}
             disabled={submitting}
             maxWidth="320px"
+            fieldLabel={isSynchxTenant ? 'Call Type' : 'Visit Required?'}
+            remoteLabel={isSynchxTenant ? 'Call (Remote)' : 'No (Remote)'}
           />
 
           {/* 8. Photo Proof Bar */}
