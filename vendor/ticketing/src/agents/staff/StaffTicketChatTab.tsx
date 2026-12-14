@@ -50,6 +50,8 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
     channelId,
     ticketNumber,
     visitRequired,
+    resolvedPriority,
+    subscriptionInfo,
     callerInfo,
     businessInfo,
     mergedMessages,
@@ -350,9 +352,9 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
               ? `Ticket #${ticketNumber}`
               : activeTicket.title || 'Support Ticket'
         }
-        subtitle={`${activeTicket.title || 'Support Discussion'} • ${activeTicket.status.toUpperCase()} • ${activeTicket.priority.toUpperCase()}`}
+        subtitle={`${activeTicket.title || 'Support Discussion'} • ${activeTicket.status.toUpperCase()} • ${resolvedPriority.toUpperCase()}`}
         avatarText={getCustomerInitials(activeTicket.customer_name)}
-        avatarBg={activeTicket.priority === 'urgent' ? '#FEE2E2' : '#DCFCE7'}
+        avatarBg={resolvedPriority === 'urgent' ? '#FEE2E2' : '#DCFCE7'}
         messages={mergedMessages}
         currentUserId={currentUserId}
         ticketId={activeTicket.id}
@@ -394,9 +396,17 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
       <TicketDetailDrawer
         isOpen={isDetailDrawerOpen}
         onClose={() => setIsDetailDrawerOpen(false)}
-        ticket={{ ...activeTicket, visit_required: visitRequired, ticket_number: ticketNumber || 'Support Ticket' }}
+        ticket={{
+          ...activeTicket,
+          priority: resolvedPriority,
+          visit_required: visitRequired,
+          subscription_name: subscriptionInfo?.name || activeTicket.subscription_name,
+          organisation_name: businessInfo?.legalName || activeTicket.organisation_name,
+          ticket_number: ticketNumber || 'Support Ticket',
+        }}
         callerInfo={callerInfo}
         businessInfo={businessInfo}
+        subscriptionInfo={subscriptionInfo}
         onStatusChange={async (newStatus) => {
           await updateTicketStatus(activeTicket.id, newStatus);
           if (context?.showToast) {

@@ -19,12 +19,19 @@ export interface TicketBusinessInfo {
   branchCode?: string;
 }
 
+export interface TicketSubscriptionInfo {
+  name?: string;
+  license?: string;
+  status?: string;
+}
+
 export interface TicketDetailDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   ticket: StaffTicketItem | null;
   callerInfo?: TicketCallerInfo;
   businessInfo?: TicketBusinessInfo;
+  subscriptionInfo?: TicketSubscriptionInfo;
   onStatusChange?: (newStatus: string) => Promise<boolean | void> | void;
   onPriorityChange?: (newPriority: string) => Promise<boolean | void> | void;
   onLevelChange?: (newLevel: string) => Promise<boolean | void> | void;
@@ -62,6 +69,9 @@ export interface TicketDetailDrawerViewState {
   orgName: string;
   orgGstin: string;
   branchCode: string;
+  subscriptionName: string;
+  subscriptionLicense: string;
+  subscriptionStatus: string;
   callerInitials: string;
 }
 
