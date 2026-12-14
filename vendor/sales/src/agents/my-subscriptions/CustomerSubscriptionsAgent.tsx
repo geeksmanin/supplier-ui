@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { CustomerSubscriptionsAgentProps } from './CustomerSubscriptionsAgent.types';
 import { useCustomerSubscriptionsAgent } from './useCustomerSubscriptionsAgent';
@@ -25,21 +25,37 @@ export const CustomerSubscriptionsAgent: React.FC<CustomerSubscriptionsAgentProp
     buyCustomerSubscription,
   } = useCustomerSubscriptionsAgent(props);
 
-  return (
-    <>
-      {isDesktop ? (
-        <CustomerSubscriptionsAgentDesktop {...viewProps} />
-      ) : (
-        <CustomerSubscriptionsAgentMobile {...viewProps} />
-      )}
+  const renewCardContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isRenewOpen) {
+      requestAnimationFrame(() => {
+        renewCardContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  }, [isRenewOpen, selectedSubForRenew?.id]);
+
+  const renewCardNode = (
+    <div ref={renewCardContainerRef}>
       <SubscriptionRenewModal
-        key={selectedSubForRenew?.id || 'renew-modal'}
+        key={selectedSubForRenew?.id || 'renew-card'}
+        inlineCard
         isOpen={isRenewOpen}
         onClose={() => setIsRenewOpen(false)}
         subscription={selectedSubForRenew}
         onSuccess={fetchSubs}
         onRenewSubscription={renewCustomerSubscription}
       />
+    </div>
+  );
+
+  return (
+    <>
+      {isDesktop ? (
+        <CustomerSubscriptionsAgentDesktop {...viewProps} renewCardNode={renewCardNode} />
+      ) : (
+        <CustomerSubscriptionsAgentMobile {...viewProps} renewCardNode={renewCardNode} />
+      )}
       <SubscriptionBuyModal
         key={buyOrgId || 'buy-modal'}
         isOpen={isBuyOpen}

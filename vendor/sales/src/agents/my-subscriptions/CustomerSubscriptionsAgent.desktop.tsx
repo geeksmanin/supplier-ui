@@ -4,6 +4,7 @@ import { Subscription3DIcon } from '@geeksman/core-ui';
 import {
   CustomerSubscriptionsAgentViewProps,
   buildGroupedSubscriptionSections,
+  getEffectiveSubscriptionStatus,
 } from './CustomerSubscriptionsAgent.types';
 import { SubscriptionListItem, SubscriptionDetailCanvas } from './components/CustomerSubscriptionCard';
 import './CustomerSubscriptionsWorkspace.css';
@@ -22,6 +23,7 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
   onRefresh,
   onRenew,
   onOpenBuyModal,
+  renewCardNode,
 }) => {
   const activeSubscription = useMemo(() => {
     return subscriptions.find((s) => s.id === selectedSubId) || subscriptions[0] || null;
@@ -29,9 +31,9 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
 
   const fallbackCounts = useMemo(() => {
     const total = subscriptions.length;
-    const active = subscriptions.filter((s) => s.status === 'ACTIVE').length;
-    const expiring = subscriptions.filter((s) => s.status === 'EXPIRING').length;
-    const expired = subscriptions.filter((s) => s.status === 'EXPIRED').length;
+    const active = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'ACTIVE').length;
+    const expiring = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'EXPIRING').length;
+    const expired = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'EXPIRED').length;
     return { total, active, expiring, expired };
   }, [subscriptions]);
   const counts = propsCounts || fallbackCounts;
@@ -228,11 +230,14 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
         <main className="customer-sub-right-canvas">
           <div className="customer-sub-canvas-inner">
             {activeSubscription ? (
-              <SubscriptionDetailCanvas
-                subscription={activeSubscription}
-                organisations={organisations}
-                onRenew={onRenew}
-              />
+              <>
+                <SubscriptionDetailCanvas
+                  subscription={activeSubscription}
+                  organisations={organisations}
+                  onRenew={onRenew}
+                />
+                {renewCardNode}
+              </>
             ) : (
               <div className="customer-sub-empty-box">
                 <div className="customer-sub-empty-icon">

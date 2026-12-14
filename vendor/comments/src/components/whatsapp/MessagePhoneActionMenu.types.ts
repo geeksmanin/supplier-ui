@@ -13,6 +13,7 @@ export interface MessagePhoneActionMenuProps {
   hasMultipleImages: boolean;
   phoneCopied: boolean;
   onShareWhatsApp: (phone: string, target?: WhatsAppTarget) => void;
+  onShareImages?: () => void;
   onCopyPhone: (displayPhone: string) => void;
   onClose: () => void;
 }
