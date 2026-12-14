@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Subscription3DIcon, useToast } from '@geeksman/core-ui';
 import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
-import { resolveSubscriptionOrg } from '../CustomerSubscriptionsAgent.types';
+import { getEffectiveSubscriptionStatus, resolveSubscriptionOrg } from '../CustomerSubscriptionsAgent.types';
 import '../CustomerSubscriptionsWorkspace.css';
 
 /* -------------------------------------------------------------------------- */
@@ -48,7 +48,7 @@ const calculateValidity = (startDate?: string, endDate?: string) => {
   const end = endDate ? new Date(endDate).getTime() : Date.now();
   const now = Date.now();
   const totalDays = Math.max(1, Math.round((end - start) / (1000 * 3600 * 24)));
-  const remainingDays = Math.max(0, Math.round((end - now) / (1000 * 3600 * 24)));
+  const remainingDays = end <= now ? 0 : Math.ceil((end - now) / (1000 * 3600 * 24));
   const percentRemaining = Math.min(100, Math.max(0, Math.round((remainingDays / totalDays) * 100)));
 
   const formatDate = (dateStr?: string) => {
@@ -93,7 +93,8 @@ export const SubscriptionListItem: React.FC<SubscriptionListItemProps> = ({
     [subscription.start_date, subscription.end_date]
   );
 
-  const statusClass = (subscription.status || 'ACTIVE').toLowerCase();
+  const effectiveStatus = getEffectiveSubscriptionStatus(subscription);
+  const statusClass = effectiveStatus.toLowerCase();
 
   return (
     <div
@@ -115,7 +116,7 @@ export const SubscriptionListItem: React.FC<SubscriptionListItemProps> = ({
       <div className="customer-sub-item-body">
         <div className="customer-sub-item-header">
           <span className="customer-sub-item-name">{subscription.subscription_name}</span>
-          <span className={`customer-sub-badge ${statusClass}`}>{subscription.status}</span>
+          <span className={`customer-sub-badge ${statusClass}`}>{effectiveStatus}</span>
         </div>
 
         <div className="customer-sub-item-key">
@@ -160,7 +161,8 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
     [subscription.start_date, subscription.end_date]
   );
 
-  const statusClass = (subscription.status || 'ACTIVE').toLowerCase();
+  const effectiveStatus = getEffectiveSubscriptionStatus(subscription);
+  const statusClass = effectiveStatus.toLowerCase();
 
   const handleCopyLicense = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -180,7 +182,7 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
 
   const handleCopySummary = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const summary = `Software: ${subscription.subscription_name}\nLicense Key: ${subscription.license_number || 'N/A'}\nStatus: ${subscription.status}\nSeats: ${subscription.quantity || 1}\nValid Until: ${validity.endDateFormatted}`;
+    const summary = `Software: ${subscription.subscription_name}\nLicense Key: ${subscription.license_number || 'N/A'}\nStatus: ${effectiveStatus}\nSeats: ${subscription.quantity || 1}\nValid Until: ${validity.endDateFormatted}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(summary);
@@ -224,7 +226,7 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
           </div>
         </div>
 
-        <span className={`customer-sub-badge ${statusClass}`}>{subscription.status}</span>
+        <span className={`customer-sub-badge ${statusClass}`}>{effectiveStatus}</span>
       </div>
 
       {/* Owning Organisation Attribution Banner */}

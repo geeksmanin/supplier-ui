@@ -7,7 +7,7 @@ import {
   AffectedItem,
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
-import { isSynchxCustomerTenant } from '../utils/portalPolicy';
+import { formatSubscriptionReferenceName } from '../../../utils/subscriptionLabel';
 
 function resolveConfiguredReferenceType(
   explicit?: 'order' | 'subscription' | 'invoice' | 'product' | 'none'
@@ -222,7 +222,7 @@ export function useTicketOperationForm({
       !referenceId
     ) {
       const onlySub = filteredSubscriptions[0];
-      const displayName = `${onlySub.name} (${onlySub.plan_name})`;
+      const displayName = formatSubscriptionReferenceName(onlySub);
       setReferenceId(onlySub.id);
       setReferenceName(displayName);
       setSubject((prev) =>

@@ -4,6 +4,7 @@ import { Subscription3DIcon } from '@geeksman/core-ui';
 import {
   CustomerSubscriptionsAgentViewProps,
   buildGroupedSubscriptionSections,
+  getEffectiveSubscriptionStatus,
 } from './CustomerSubscriptionsAgent.types';
 import { SubscriptionListItem, SubscriptionDetailCanvas } from './components/CustomerSubscriptionCard';
 import './CustomerSubscriptionsWorkspace.css';
@@ -30,9 +31,9 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
 
   const fallbackCounts = useMemo(() => {
     const total = subscriptions.length;
-    const active = subscriptions.filter((s) => s.status === 'ACTIVE').length;
-    const expiring = subscriptions.filter((s) => s.status === 'EXPIRING').length;
-    const expired = subscriptions.filter((s) => s.status === 'EXPIRED').length;
+    const active = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'ACTIVE').length;
+    const expiring = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'EXPIRING').length;
+    const expired = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'EXPIRED').length;
     return { total, active, expiring, expired };
   }, [subscriptions]);
   const counts = propsCounts || fallbackCounts;
