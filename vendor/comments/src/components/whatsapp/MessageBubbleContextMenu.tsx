@@ -6,15 +6,15 @@ import {
   Download,
   Copy,
   Share2,
-  MessageCircle,
   Trash2,
   Ban,
 } from 'lucide-react';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { styles } from './WhatsAppMessageBubble.styles';
 import { menuStyles } from './MessageBubbleMenus.styles';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { ParsedPhoneNumber } from '../../utils/phoneUtils';
-import { WhatsAppTarget } from './shareUtils';
+import { WhatsAppTarget, getPreferredWhatsAppApp } from './shareUtils';
 
 export interface MessageBubbleContextMenuProps {
   message: WhatsAppMessageProps;
@@ -46,7 +46,14 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
   onDownload,
 }) => {
   const { id, isSelf, isDiscarded, canDiscard, canDelete, onReact, onReply, onRecompose, onToggleDiscard, onDelete } = message;
-  const shareLabel = sharedStatus === 'shared' ? 'Shared!' : sharedStatus === 'copied_fallback' ? 'Copied link & text' : 'Share';
+  const shareLabel = sharedStatus === 'shared'
+    ? 'Shared!'
+    : sharedStatus === 'copied_fallback'
+      ? 'Copied link & text'
+      : hasMedia
+        ? 'Share via Apps / Images'
+        : 'Share';
+  const preferredApp = isMobile ? getPreferredWhatsAppApp() : null;
 
   return (
     <>
@@ -124,21 +131,53 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
 
         {detectedPhoneNumbers.length <= 1 ? (
           isMobile ? (
-            <button
-              type="button"
-              style={styles.menuItem}
-              onClick={(e) => {
-                e.stopPropagation();
-                onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'auto');
-              }}
-            >
-              <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
-              <span>
-                {detectedPhoneNumbers.length === 1
-                  ? `Share on WhatsApp (${detectedPhoneNumbers[0].display})`
-                  : 'Share on WhatsApp'}
-              </span>
-            </button>
+            <>
+              <button
+                type="button"
+                style={styles.menuItem}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'auto');
+                }}
+              >
+                <WhatsAppIcon size={15} />
+                <span>
+                  {detectedPhoneNumbers.length === 1
+                    ? `Share on WhatsApp (${detectedPhoneNumbers[0].display})`
+                    : 'Share on WhatsApp'}
+                </span>
+              </button>
+              <button
+                type="button"
+                style={styles.menuItem}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'business');
+                }}
+              >
+                <WhatsAppIcon size={15} />
+                <span>
+                  {detectedPhoneNumbers.length === 1
+                    ? `WhatsApp Business (${detectedPhoneNumbers[0].display})`
+                    : `WhatsApp Business${preferredApp === 'business' ? ' (Preferred)' : ''}`}
+                </span>
+              </button>
+              <button
+                type="button"
+                style={styles.menuItem}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'messenger');
+                }}
+              >
+                <WhatsAppIcon size={15} />
+                <span>
+                  {detectedPhoneNumbers.length === 1
+                    ? `WhatsApp Messenger (${detectedPhoneNumbers[0].display})`
+                    : `WhatsApp Messenger${preferredApp === 'messenger' ? ' (Preferred)' : ''}`}
+                </span>
+              </button>
+            </>
           ) : (
             <>
               <button
@@ -149,7 +188,7 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
                   onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'desktop');
                 }}
               >
-                <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+                <WhatsAppIcon size={15} />
                 <span>
                   {detectedPhoneNumbers.length === 1
                     ? `WhatsApp Desktop (${detectedPhoneNumbers[0].display})`
@@ -164,7 +203,7 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
                   onShareOnWhatsApp(detectedPhoneNumbers[0]?.normalized, 'web');
                 }}
               >
-                <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+                <WhatsAppIcon size={15} />
                 <span>
                   {detectedPhoneNumbers.length === 1
                     ? `WhatsApp Web (${detectedPhoneNumbers[0].display})`
@@ -186,7 +225,7 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
                   onShareOnWhatsApp(p.normalized);
                 }}
               >
-                <MessageCircle size={14} color="var(--color-primary-dark, #008069)" />
+                <WhatsAppIcon size={14} />
                 <span>{p.display}</span>
               </button>
             ))}

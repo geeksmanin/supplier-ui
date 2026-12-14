@@ -6,6 +6,7 @@ import { useCustomerSales } from '@geeksman/sales';
 import { useCustomerTickets } from './useCustomerTickets';
 import { readCustomerPortalPolicy } from '../agents/customer/utils/portalPolicy';
 import { resolveTicketPriority } from '../utils/ticketMetadata';
+import { dedupeSubscriptionSegments, normalizeSubscriptionLabel } from '../utils/subscriptionLabel';
 import {
   CustomerTicketSummary,
   CustomerTicketStatus,
@@ -415,17 +416,31 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       }));
       setOrders(mappedOrders);
 
-      const mappedSubs: CustomerReferenceSubscription[] = (Array.isArray(rawSubs) ? rawSubs : []).map((s: any) => ({
-        id: String(s.id),
-        name: s.subscription_name || s.name || s.plan_name || 'Software Subscription',
-        plan_name: s.plan_name || s.subscription_name || s.name || 'Standard Plan',
-        status: s.status || 'Active',
-        valid_until: s.valid_until || s.end_date || s.expiry_date,
-        license_key: s.license_key || s.license_number,
-        owner_id: s.owner_id ? String(s.owner_id) : (s.customer_id ? String(s.customer_id) : undefined),
-        organisation_name: s.organisation_name || s.customer_name || undefined,
-        organisation_code: s.organisation_code || undefined,
-      }));
+      const mappedSubs: CustomerReferenceSubscription[] = (Array.isArray(rawSubs) ? rawSubs : []).map((s: any) => {
+        const cleanName = normalizeSubscriptionLabel(
+          s.product_name || s.subscription_name || s.name || s.plan_name || 'Software Subscription'
+        );
+        const rawEdition = normalizeSubscriptionLabel(
+          s.edition_name || s.edition || s.plan_name || s.variant_name || ''
+        );
+        const nameSegmentKeys = new Set(
+          dedupeSubscriptionSegments(cleanName).map((seg) => seg.toLowerCase())
+        );
+        const distinctEditionSegments = dedupeSubscriptionSegments(rawEdition).filter(
+          (seg) => !nameSegmentKeys.has(seg.toLowerCase())
+        );
+        return {
+          id: String(s.id),
+          name: cleanName || 'Software Subscription',
+          plan_name: distinctEditionSegments.join(' - '),
+          status: s.status || 'Active',
+          valid_until: s.valid_until || s.end_date || s.expiry_date,
+          license_key: s.license_key || s.license_number,
+          owner_id: s.owner_id ? String(s.owner_id) : (s.customer_id ? String(s.customer_id) : undefined),
+          organisation_name: s.organisation_name || s.customer_name || undefined,
+          organisation_code: s.organisation_code || undefined,
+        };
+      });
       setSubscriptions(mappedSubs);
 
       const mappedInvoices: CustomerReferenceInvoice[] = (Array.isArray(rawInvoices) ? rawInvoices : []).map((i: any) => ({

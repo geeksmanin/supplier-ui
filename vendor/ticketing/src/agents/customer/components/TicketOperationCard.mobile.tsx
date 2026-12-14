@@ -80,6 +80,8 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
     filteredSubscriptions,
     isSubscriptionOnly,
     hideQueryTypes,
+    showCallerInfo,
+    isSynchxTenant,
     showOrgPicker,
     needsOrganisationSelection,
     hasDraft,
@@ -275,25 +277,27 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
             />
           </div>
 
-          {/* 6. Caller & Contact Details (Auto-filled, editable) */}
-          <CustomerCallerDetailsSection
-            callerName={callerName}
-            onCallerNameChange={setCallerName}
-            callerPhone={callerPhone}
-            onCallerPhoneChange={setCallerPhone}
-            callerEmail={callerEmail}
-            onCallerEmailChange={setCallerEmail}
-            callerDesignation={callerDesignation}
-            onCallerDesignationChange={setCallerDesignation}
-            disabled={submitting}
-            compact
-          />
+          {/* 6. Caller & Contact Details (Auto-filled, editable, configurable via Portal Settings) */}
+          {showCallerInfo && (
+            <CustomerCallerDetailsSection
+              callerName={callerName}
+              onCallerNameChange={setCallerName}
+              callerPhone={callerPhone}
+              onCallerPhoneChange={setCallerPhone}
+              callerEmail={callerEmail}
+              onCallerEmailChange={setCallerEmail}
+              callerDesignation={callerDesignation}
+              onCallerDesignationChange={setCallerDesignation}
+              disabled={submitting}
+              compact
+            />
+          )}
 
-          {/* 7. Urgency Toggle Row */}
+          {/* 7. Urgency / Priority Toggle Row */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Zap size={14} color="#f59e0b" />
-              Urgency Level
+              {isSynchxTenant ? 'Priority Level' : 'Urgency Level'}
             </label>
             <div style={{ display: 'flex', gap: '8px' }}>
               <button
@@ -311,7 +315,7 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
                   border: urgency === 'NORMAL' ? '1px solid #94a3b8' : '1px solid #e2e8f0',
                 }}
               >
-                Normal
+                {isSynchxTenant ? 'Low' : 'Normal'}
               </button>
               <button
                 type="button"
@@ -328,7 +332,7 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
                   border: urgency === 'URGENT' ? '1px solid #f87171' : '1px solid #e2e8f0',
                 }}
               >
-                ⚡ Urgent
+                {isSynchxTenant ? 'High' : '⚡ Urgent'}
               </button>
             </div>
           </div>
@@ -337,6 +341,8 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
             visitRequired={visitRequired}
             onChange={setVisitRequired}
             disabled={submitting}
+            fieldLabel={isSynchxTenant ? 'Call Type' : 'Visit Required?'}
+            remoteLabel={isSynchxTenant ? 'Call (Remote)' : 'No (Remote)'}
           />
 
           {/* 8. Photo Proof Bar */}

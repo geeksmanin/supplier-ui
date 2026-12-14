@@ -47,6 +47,8 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
   const {
     qty,
     setQty,
+    freeQty,
+    setFreeQty,
     packagingName,
     batchCode,
     setBatchCode,
@@ -88,6 +90,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     effectiveBatches,
     calculations,
     qtyInputRef,
+    freeQtyInputRef,
     packagingSelectRef,
     batchInputRef,
     expiryInputRef,
@@ -228,6 +231,8 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         allowRateOverride={allowRateOverride}
         qty={qty}
         setQty={setQty}
+        freeQty={freeQty}
+        setFreeQty={setFreeQty}
         packagingName={packagingName}
         handlePackagingChange={handlePackagingChange}
         batchCode={batchCode}
@@ -265,6 +270,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         discountAmount={discountAmount}
         setDiscountAmount={setDiscountAmount}
         qtyInputRef={qtyInputRef}
+        freeQtyInputRef={freeQtyInputRef}
         packagingSelectRef={packagingSelectRef}
         batchInputRef={batchInputRef}
         expiryInputRef={expiryInputRef}

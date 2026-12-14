@@ -84,6 +84,8 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
       { key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true },
       { key: 'hide_query_type_fields', label: 'Hide Query Type & Subtype Fields', defaultValue: false },
       { key: 'auto_select_single_org_sub', label: 'Auto-Select Single Organisation & Subscription', defaultValue: false },
+      { key: 'show_caller_info', label: 'Show Contact & Caller Information', defaultValue: true },
+      { key: 'use_priority_and_call_type_labels', label: 'Use Priority & Call Type Labels', defaultValue: false },
     ],
   },
   'agent-catalog': {

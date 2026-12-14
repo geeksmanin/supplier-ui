@@ -17,7 +17,7 @@ import {
 } from 'lucide-react';
 import { Subscription3DIcon, useToast } from '@geeksman/core-ui';
 import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
-import { resolveSubscriptionOrg } from '../CustomerSubscriptionsAgent.types';
+import { getEffectiveSubscriptionStatus, resolveSubscriptionOrg } from '../CustomerSubscriptionsAgent.types';
 import '../CustomerSubscriptionsWorkspace.css';
 
 /* -------------------------------------------------------------------------- */
@@ -48,7 +48,7 @@ const calculateValidity = (startDate?: string, endDate?: string) => {
   const end = endDate ? new Date(endDate).getTime() : Date.now();
   const now = Date.now();
   const totalDays = Math.max(1, Math.round((end - start) / (1000 * 3600 * 24)));
-  const remainingDays = Math.max(0, Math.round((end - now) / (1000 * 3600 * 24)));
+  const remainingDays = end <= now ? 0 : Math.ceil((end - now) / (1000 * 3600 * 24));
   const percentRemaining = Math.min(100, Math.max(0, Math.round((remainingDays / totalDays) * 100)));
 
   const formatDate = (dateStr?: string) => {
@@ -93,7 +93,8 @@ export const SubscriptionListItem: React.FC<SubscriptionListItemProps> = ({
     [subscription.start_date, subscription.end_date]
   );
 
-  const statusClass = (subscription.status || 'ACTIVE').toLowerCase();
+  const effectiveStatus = getEffectiveSubscriptionStatus(subscription);
+  const statusClass = effectiveStatus.toLowerCase();
 
   return (
     <div
@@ -115,7 +116,7 @@ export const SubscriptionListItem: React.FC<SubscriptionListItemProps> = ({
       <div className="customer-sub-item-body">
         <div className="customer-sub-item-header">
           <span className="customer-sub-item-name">{subscription.subscription_name}</span>
-          <span className={`customer-sub-badge ${statusClass}`}>{subscription.status}</span>
+          <span className={`customer-sub-badge ${statusClass}`}>{effectiveStatus}</span>
         </div>
 
         <div className="customer-sub-item-key">
@@ -160,7 +161,8 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
     [subscription.start_date, subscription.end_date]
   );
 
-  const statusClass = (subscription.status || 'ACTIVE').toLowerCase();
+  const effectiveStatus = getEffectiveSubscriptionStatus(subscription);
+  const statusClass = effectiveStatus.toLowerCase();
 
   const handleCopyLicense = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -180,7 +182,7 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
 
   const handleCopySummary = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const summary = `Software: ${subscription.subscription_name}\nLicense Key: ${subscription.license_number || 'N/A'}\nStatus: ${subscription.status}\nSeats: ${subscription.quantity || 1}\nValid Until: ${validity.endDateFormatted}`;
+    const summary = `Software: ${subscription.subscription_name}\nLicense Key: ${subscription.license_number || 'N/A'}\nStatus: ${effectiveStatus}\nSeats: ${subscription.quantity || 1}\nValid Until: ${validity.endDateFormatted}`;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard) {
         await navigator.clipboard.writeText(summary);
@@ -224,7 +226,7 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
           </div>
         </div>
 
-        <span className={`customer-sub-badge ${statusClass}`}>{subscription.status}</span>
+        <span className={`customer-sub-badge ${statusClass}`}>{effectiveStatus}</span>
       </div>
 
       {/* Owning Organisation Attribution Banner */}
@@ -331,6 +333,67 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
           <span className="customer-sub-stat-value">Annual</span>
         </div>
       </div>
+
+      {/* 4b. Licensed Resources & Add-on Entitlements */}
+      {subscription.resources && subscription.resources.length > 0 && (
+        <div
+          data-testid="customer-sub-resources-list"
+          style={{
+            marginTop: '12px',
+            marginBottom: '14px',
+            padding: '12px 14px',
+            borderRadius: '12px',
+            border: '1px solid var(--color-border, #E2E8F0)',
+            backgroundColor: 'var(--color-surface-muted, #F8FAFC)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
+          }}
+        >
+          <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
+            Licensed Resources & Add-ons
+          </div>
+          {subscription.resources.map((res: any) => {
+            const label = res.display_name || res.resource_type || res.resource_code || 'Resource';
+            const activeQty = Number(res.active_quantity ?? res.included_quantity ?? 0);
+            const includedQty = Number(res.included_quantity ?? 0);
+            const extraQty = Math.max(0, activeQty - includedQty);
+            const renRate = Number(res.addon_renewal_rate ?? 0);
+            return (
+              <div
+                key={res.id || res.resource_type || res.resource_code}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '12px',
+                  padding: '6px 8px',
+                  borderRadius: '8px',
+                  backgroundColor: 'var(--color-surface, #FFFFFF)',
+                  border: '1px solid var(--color-border, #E2E8F0)',
+                }}
+              >
+                <div>
+                  <span style={{ fontWeight: 600, color: 'var(--color-text-primary, #0F172A)' }}>{label}</span>
+                  <span style={{ color: 'var(--color-text-muted, #64748B)', marginLeft: '6px', fontSize: '11px' }}>
+                    (Bundled: {includedQty}{extraQty > 0 ? ` • Extra: ${extraQty}` : ''})
+                  </span>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  {renRate > 0 && (
+                    <span style={{ fontSize: '11px', color: 'var(--color-text-muted, #64748B)' }}>
+                      ₹{renRate.toLocaleString('en-IN')}/yr
+                    </span>
+                  )}
+                  <span style={{ fontWeight: 700, color: 'var(--color-primary, #1E40AF)' }}>
+                    {activeQty} Active
+                  </span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
 
       {/* 5. Self-Service Actions */}
       <div className="customer-sub-action-row">

@@ -616,6 +616,27 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     }
 
     const vIdStr = String(rawProduct.id || rawProduct.variant_id || '');
+    let variantPricing: any = null;
+    if (vIdStr && catalogConfig?.onFetchVariantPricing) {
+      variantPricing = await catalogConfig.onFetchVariantPricing(vIdStr).catch(() => null);
+    }
+    const matchedPricingBatch =
+      initialBatchCode && Array.isArray(variantPricing?.batches)
+        ? variantPricing.batches.find(
+            (b: any) => String(b?.batch_code || '').toLowerCase() === String(initialBatchCode).toLowerCase()
+          )
+        : null;
+    const resolvedMrp = Number(matchedPricingBatch?.mrp ?? variantPricing?.mrp ?? rawProduct.mrp ?? 0);
+    const resolvedSalePrice = Number(matchedPricingBatch?.sale_price ?? variantPricing?.sale_price ?? 0);
+    const resolvedSaleDiscount = Number(matchedPricingBatch?.sale_discount ?? variantPricing?.sale_discount ?? rawProduct.sale_discount ?? 0);
+    const resolvedBarcode = String(matchedPricingBatch?.barcode ?? variantPricing?.barcode ?? rawProduct.barcode ?? '');
+    const isSalesVoucher =
+      voucherType.toUpperCase().includes('SALES') || voucherType.toUpperCase() === 'POS';
+    const effectivePrice =
+      isSalesVoucher && resolvedSalePrice > 0
+        ? resolvedSalePrice
+        : price;
+
     const currentStock = liveStockMap[vIdStr] !== undefined
       ? liveStockMap[vIdStr]
       : (rawProduct.available_quantity !== undefined ? Number(rawProduct.available_quantity) : undefined);
@@ -657,10 +678,16 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
         batches,
         available_quantity: currentStock,
       },
-      unit_price: price,
+      unit_price: effectivePrice,
+      sales_price: resolvedSalePrice > 0 ? resolvedSalePrice : effectivePrice,
+      sale_discount: resolvedSaleDiscount,
+      barcode: resolvedBarcode || undefined,
       tax_percent: taxRate,
+      discount_type: isSalesVoucher && resolvedSaleDiscount > 0 ? 'FIXED' : undefined,
+      discount_value: isSalesVoucher && resolvedSaleDiscount > 0 ? resolvedSaleDiscount : undefined,
+      discount_amount: isSalesVoucher && resolvedSaleDiscount > 0 ? resolvedSaleDiscount : 0,
       discount_percent: 0,
-      mrp: Number(rawProduct.mrp || price),
+      mrp: resolvedMrp > 0 ? resolvedMrp : Number(rawProduct.mrp || effectivePrice),
       tax_inclusive:
         props.pricingConfig?.taxInclusive !== undefined
           ? props.pricingConfig.taxInclusive
@@ -711,10 +738,12 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
           line_total: lineTotal,
         });
       } else {
+        const autoDiscAmt = isSalesVoucher && resolvedSaleDiscount > 0 ? resolvedSaleDiscount : 0;
+        const netAutoTotal = Math.max(0, effectivePrice - autoDiscAmt);
         const taxAmt = taxInclusive
-          ? +(price - price / (1 + taxRate / 100)).toFixed(2)
-          : +((price * taxRate) / 100).toFixed(2);
-        const lineTotal = taxInclusive ? +price.toFixed(2) : +(price + taxAmt).toFixed(2);
+          ? +(netAutoTotal - netAutoTotal / (1 + taxRate / 100)).toFixed(2)
+          : +((netAutoTotal * taxRate) / 100).toFixed(2);
+        const lineTotal = taxInclusive ? +netAutoTotal.toFixed(2) : +(netAutoTotal + taxAmt).toFixed(2);
 
         onAddItem({
           variant_id: String(draftLine.variant_id || ''),
@@ -734,11 +763,16 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
           is_serial_tracking_enabled: draftLine.is_serial_tracking_enabled,
           is_expiry_enabled: draftLine.is_expiry_enabled,
           tax_inclusive: taxInclusive,
-          mrp: Number(rawProduct.mrp || price),
-          unit_price: price,
+          mrp: draftLine.mrp || Number(rawProduct.mrp || effectivePrice),
+          unit_price: effectivePrice,
+          sales_price: draftLine.sales_price,
+          sale_discount: draftLine.sale_discount,
+          barcode: draftLine.barcode,
           tax_percent: taxRate,
+          discount_type: autoDiscAmt > 0 ? 'FIXED' : undefined,
+          discount_value: autoDiscAmt > 0 ? autoDiscAmt : undefined,
           discount_percent: 0,
-          discount_amount: 0,
+          discount_amount: autoDiscAmt,
           tax_amount: taxAmt,
           line_total: lineTotal,
           metadata: draftLine.metadata,

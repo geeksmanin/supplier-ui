@@ -7,6 +7,7 @@ import {
   AffectedItem,
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
+import { formatSubscriptionReferenceName } from '../../../utils/subscriptionLabel';
 
 function resolveConfiguredReferenceType(
   explicit?: 'order' | 'subscription' | 'invoice' | 'product' | 'none'
@@ -46,6 +47,8 @@ export function useTicketOperationForm({
 
   const isSubscriptionOnly = portalPolicy?.ticket_category_mode === 'subscription_only';
   const hideQueryTypes = Boolean(portalPolicy?.hide_query_type_fields);
+  const showCallerInfo = portalPolicy?.show_caller_info !== false;
+  const isSynchxTenant = Boolean(portalPolicy?.use_priority_and_call_type_labels);
   const autoSelectSingle = Boolean(portalPolicy?.auto_select_single_org_sub);
   const showOrgPicker =
     organisations.length > 1 || (organisations.length === 1 && !autoSelectSingle && isSubscriptionOnly);
@@ -219,7 +222,7 @@ export function useTicketOperationForm({
       !referenceId
     ) {
       const onlySub = filteredSubscriptions[0];
-      const displayName = `${onlySub.name} (${onlySub.plan_name})`;
+      const displayName = formatSubscriptionReferenceName(onlySub);
       setReferenceId(onlySub.id);
       setReferenceName(displayName);
       setSubject((prev) =>
@@ -477,6 +480,8 @@ export function useTicketOperationForm({
     filteredSubscriptions,
     isSubscriptionOnly,
     hideQueryTypes,
+    showCallerInfo,
+    isSynchxTenant,
     showOrgPicker,
     needsOrganisationSelection,
     hasDraft,

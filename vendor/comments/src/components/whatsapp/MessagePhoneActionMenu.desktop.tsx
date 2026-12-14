@@ -1,6 +1,7 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Copy, MessageCircle, X } from 'lucide-react';
+import { Check, Copy, X } from 'lucide-react';
+import { WhatsAppIcon } from './WhatsAppIcon';
 import { styles } from './WhatsAppMessageBubble.styles';
 import { menuStyles } from './MessageBubbleMenus.styles';
 import { MessagePhoneActionMenuProps } from './MessagePhoneActionMenu.types';
@@ -62,7 +63,7 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
           style={styles.menuItem}
           onClick={() => onShareWhatsApp(activePhone.normalized, 'desktop')}
         >
-          <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+          <WhatsAppIcon size={15} />
           <div>
             <span>WhatsApp Desktop</span>
             <span style={menuStyles.phoneMenuSubtext}>{mediaHint}</span>
@@ -73,7 +74,7 @@ export const MessagePhoneActionMenuDesktop: React.FC<MessagePhoneActionMenuProps
           style={styles.menuItem}
           onClick={() => onShareWhatsApp(activePhone.normalized, 'web')}
         >
-          <MessageCircle size={15} color="var(--color-primary-dark, #008069)" />
+          <WhatsAppIcon size={15} />
           <div>
             <span>WhatsApp Web</span>
             <span style={menuStyles.phoneMenuSubtext}>{mediaHint}</span>
