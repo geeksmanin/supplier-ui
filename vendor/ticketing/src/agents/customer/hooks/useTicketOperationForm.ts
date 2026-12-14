@@ -7,6 +7,7 @@ import {
   AffectedItem,
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
+import { isSynchxCustomerTenant } from '../utils/portalPolicy';
 import { formatSubscriptionReferenceName } from '../../../utils/subscriptionLabel';
 
 function resolveConfiguredReferenceType(
@@ -47,6 +48,8 @@ export function useTicketOperationForm({
 
   const isSubscriptionOnly = portalPolicy?.ticket_category_mode === 'subscription_only';
   const hideQueryTypes = Boolean(portalPolicy?.hide_query_type_fields);
+  const showCallerInfo = portalPolicy?.show_caller_info !== false;
+  const isSynchxTenant = useMemo(() => isSynchxCustomerTenant(), []);
   const autoSelectSingle = Boolean(portalPolicy?.auto_select_single_org_sub);
   const showOrgPicker =
     organisations.length > 1 || (organisations.length === 1 && !autoSelectSingle && isSubscriptionOnly);
@@ -478,6 +481,8 @@ export function useTicketOperationForm({
     filteredSubscriptions,
     isSubscriptionOnly,
     hideQueryTypes,
+    showCallerInfo,
+    isSynchxTenant,
     showOrgPicker,
     needsOrganisationSelection,
     hasDraft,
