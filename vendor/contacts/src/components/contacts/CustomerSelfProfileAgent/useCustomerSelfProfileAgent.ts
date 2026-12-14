@@ -49,8 +49,13 @@ export function useCustomerSelfProfileAgent() {
     email: currentUser?.userEmail || '',
   }));
   const [savingProfile, setSavingProfile] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
   const [isMoreDetailsOpen, setIsMoreDetailsOpen] = useState(false);
   const [hasEditedMoreDetails, setHasEditedMoreDetails] = useState(false);
+
+  const handleStartEdit = useCallback(() => {
+    setIsEditing(true);
+  }, []);
 
   const toggleMoreDetails = useCallback(() => {
     setIsMoreDetailsOpen((prev) => !prev);
@@ -303,13 +308,18 @@ export function useCustomerSelfProfileAgent() {
     setFormData((prev) => ({ ...prev, bank_accounts: accounts }));
   }, []);
 
-  // ── Reset & Save Profile ──
+  // ── Reset, Cancel & Save Profile ──
   const handleResetProfile = useCallback(() => {
     setFormData(mapProfileToForm(profile));
     setHasEditedMoreDetails(false);
     handleCancelAddressEdit();
     setDocumentDraft({ ...DEFAULT_SELF_DOCUMENT_DRAFT });
   }, [profile, handleCancelAddressEdit]);
+
+  const handleCancelEdit = useCallback(() => {
+    handleResetProfile();
+    setIsEditing(false);
+  }, [handleResetProfile]);
 
   const handleSaveProfile = useCallback(
     async (e?: React.FormEvent) => {
@@ -345,6 +355,7 @@ export function useCustomerSelfProfileAgent() {
           setHasEditedMoreDetails(false);
           handleCancelAddressEdit();
           setDocumentDraft({ ...DEFAULT_SELF_DOCUMENT_DRAFT });
+          setIsEditing(false);
         }
       } finally {
         setSavingProfile(false);
@@ -399,6 +410,9 @@ export function useCustomerSelfProfileAgent() {
     handleAttachDocument,
     handleConfirmDeleteDocument,
     handleBankAccountsChange,
+    isEditing,
+    handleStartEdit,
+    handleCancelEdit,
     isMoreDetailsOpen,
     toggleMoreDetails,
     handleResetProfile,

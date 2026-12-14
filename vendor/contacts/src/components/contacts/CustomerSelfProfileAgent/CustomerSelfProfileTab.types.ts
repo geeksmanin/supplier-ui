@@ -122,6 +122,9 @@ export interface CustomerSelfProfileTabViewProps {
   handleAttachDocument: () => Promise<void>;
   handleConfirmDeleteDocument: () => void;
   handleBankAccountsChange: (accounts: CustomerBankAccount[]) => void;
+  isEditing: boolean;
+  handleStartEdit: () => void;
+  handleCancelEdit: () => void;
   isMoreDetailsOpen: boolean;
   toggleMoreDetails: () => void;
   handleResetProfile: () => void;

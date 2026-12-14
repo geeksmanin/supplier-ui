@@ -1,9 +1,19 @@
 import React from 'react';
-import { User, Save, RotateCcw, RefreshCw, ChevronDown, ChevronUp } from 'lucide-react';
+import {
+  User,
+  Save,
+  RotateCcw,
+  RefreshCw,
+  ChevronDown,
+  ChevronUp,
+  Edit3,
+  X,
+} from 'lucide-react';
 import { ConfirmModal, resolveMediaUrl } from '@geeksman/core-ui';
 import { BankAccountSectionDesktop } from '../../common/BankAccountSection';
 import { CustomerSelfProfileTabViewProps } from './CustomerSelfProfileTab.types';
-import { SelfProfileEssentialSection, SelfProfileBasicsSection } from './SelfProfileBasicsSection';
+import { SelfProfileEssentialSection } from './SelfProfileEssentialSection';
+import { SelfProfileBasicsSection } from './SelfProfileBasicsSection';
 import { SelfProfileChannelsSection } from './SelfProfileChannelsSection';
 import { SelfProfileAddressesSection } from './SelfProfileAddressesSection';
 import { SelfProfileDocumentsSection } from './SelfProfileDocumentsSection';
@@ -23,6 +33,9 @@ export const CustomerSelfProfileTabDesktop: React.FC<CustomerSelfProfileTabViewP
     handleConfirmDeleteAddress,
     handleConfirmDeleteDocument,
     handleBankAccountsChange,
+    isEditing,
+    handleStartEdit,
+    handleCancelEdit,
     isMoreDetailsOpen,
     toggleMoreDetails,
     handleResetProfile,
@@ -59,38 +72,68 @@ export const CustomerSelfProfileTabDesktop: React.FC<CustomerSelfProfileTabViewP
                 {profile?.code && <span className="self-profile-pill">Code: {profile.code}</span>}
                 <span className="self-profile-pill">{profile?.contact_type || 'CUSTOMER'}</span>
                 <span className="self-profile-pill">{profile?.status || 'ACTIVE'}</span>
+                {isEditing && (
+                  <span className="self-profile-pill self-profile-pill-amber">Editing Mode</span>
+                )}
               </div>
             </div>
           </div>
 
           <div className="self-profile-actions">
-            <button
-              type="button"
-              className="self-profile-btn self-profile-btn-secondary"
-              onClick={() => void refreshProfile()}
-              disabled={loading || savingProfile}
-            >
-              <RefreshCw size={14} />
-              <span>Refresh</span>
-            </button>
-            <button
-              type="button"
-              className="self-profile-btn self-profile-btn-secondary"
-              onClick={handleResetProfile}
-              disabled={savingProfile}
-            >
-              <RotateCcw size={14} />
-              <span>Reset</span>
-            </button>
-            <button
-              type="submit"
-              data-testid="save-profile-btn"
-              className="self-profile-btn self-profile-btn-primary"
-              disabled={savingProfile || loading}
-            >
-              <Save size={14} />
-              <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
-            </button>
+            {!isEditing ? (
+              <>
+                <button
+                  type="button"
+                  className="self-profile-btn self-profile-btn-secondary"
+                  onClick={() => void refreshProfile()}
+                  disabled={loading || savingProfile}
+                >
+                  <RefreshCw size={14} />
+                  <span>Refresh</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="edit-profile-btn"
+                  className="self-profile-btn self-profile-btn-primary"
+                  onClick={handleStartEdit}
+                  disabled={loading}
+                >
+                  <Edit3 size={14} />
+                  <span>Edit Profile</span>
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  data-testid="cancel-edit-btn"
+                  className="self-profile-btn self-profile-btn-secondary"
+                  onClick={handleCancelEdit}
+                  disabled={savingProfile}
+                >
+                  <X size={14} />
+                  <span>Cancel</span>
+                </button>
+                <button
+                  type="button"
+                  className="self-profile-btn self-profile-btn-secondary"
+                  onClick={handleResetProfile}
+                  disabled={savingProfile}
+                >
+                  <RotateCcw size={14} />
+                  <span>Reset</span>
+                </button>
+                <button
+                  type="submit"
+                  data-testid="save-profile-btn"
+                  className="self-profile-btn self-profile-btn-primary"
+                  disabled={savingProfile || loading}
+                >
+                  <Save size={14} />
+                  <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
@@ -134,36 +177,48 @@ export const CustomerSelfProfileTabDesktop: React.FC<CustomerSelfProfileTabViewP
                   accounts={formData.bank_accounts}
                   onChange={handleBankAccountsChange}
                   defaultAccountHolderName={formData.display_name}
+                  readonly={!isEditing}
                 />
               </section>
             </div>
           )}
         </div>
 
-        <div className="self-profile-sticky-bar">
-          <span className="self-profile-section-sub">
-            Changes to profile, addresses, documents &amp; bank accounts save together.
-          </span>
-          <div className="self-profile-actions">
-            <button
-              type="button"
-              className="self-profile-btn self-profile-btn-secondary"
-              onClick={handleResetProfile}
-              disabled={savingProfile}
-            >
-              <RotateCcw size={15} />
-              <span>Reset</span>
-            </button>
-            <button
-              type="submit"
-              className="self-profile-btn self-profile-btn-primary"
-              disabled={savingProfile || loading}
-            >
-              <Save size={15} />
-              <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
-            </button>
+        {isEditing && (
+          <div className="self-profile-sticky-bar">
+            <span className="self-profile-section-sub">
+              Changes to profile, addresses, documents &amp; bank accounts save together.
+            </span>
+            <div className="self-profile-actions">
+              <button
+                type="button"
+                className="self-profile-btn self-profile-btn-secondary"
+                onClick={handleCancelEdit}
+                disabled={savingProfile}
+              >
+                <X size={15} />
+                <span>Cancel</span>
+              </button>
+              <button
+                type="button"
+                className="self-profile-btn self-profile-btn-secondary"
+                onClick={handleResetProfile}
+                disabled={savingProfile}
+              >
+                <RotateCcw size={15} />
+                <span>Reset</span>
+              </button>
+              <button
+                type="submit"
+                className="self-profile-btn self-profile-btn-primary"
+                disabled={savingProfile || loading}
+              >
+                <Save size={15} />
+                <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
+              </button>
+            </div>
           </div>
-        </div>
+        )}
       </form>
 
       <ConfirmModal
