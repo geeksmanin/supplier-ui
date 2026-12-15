@@ -81,7 +81,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     isSubscriptionOnly,
     hideQueryTypes,
     showCallerInfo,
-    isSynchxTenant,
+    usePriorityAndCallTypeLabels,
     showOrgPicker,
     needsOrganisationSelection,
     hasDraft,
@@ -316,7 +316,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Zap size={14} color="#f59e0b" />
-              {isSynchxTenant ? 'Priority Level' : 'Urgency Level'}
+              {usePriorityAndCallTypeLabels ? 'Priority' : 'Urgency Level'}
             </label>
             <div style={{ display: 'flex', gap: '8px', maxWidth: '320px' }}>
               <button
@@ -335,7 +335,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
                   cursor: 'pointer',
                 }}
               >
-                {isSynchxTenant ? 'Low' : 'Normal'}
+                {usePriorityAndCallTypeLabels ? 'Low' : 'Normal'}
               </button>
               <button
                 type="button"
@@ -353,7 +353,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
                   cursor: 'pointer',
                 }}
               >
-                {isSynchxTenant ? 'High' : '⚡ Urgent'}
+                {usePriorityAndCallTypeLabels ? 'High' : '⚡ Urgent'}
               </button>
             </div>
           </div>
@@ -363,8 +363,9 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
             onChange={setVisitRequired}
             disabled={submitting}
             maxWidth="320px"
-            fieldLabel={isSynchxTenant ? 'Call Type' : 'Visit Required?'}
-            remoteLabel={isSynchxTenant ? 'Call (Remote)' : 'No (Remote)'}
+            fieldLabel={usePriorityAndCallTypeLabels ? 'Call Type' : 'Visit Required?'}
+            remoteLabel={usePriorityAndCallTypeLabels ? 'Call (Remote)' : 'No (Remote)'}
+            visitLabel={usePriorityAndCallTypeLabels ? '🏠 Visit Required' : '🏠 Yes, Visit Required'}
           />
 
           {/* 8. Photo Proof Bar */}
