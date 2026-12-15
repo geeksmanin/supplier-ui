@@ -56,7 +56,7 @@ export interface TicketOperationFormState {
   isSubscriptionOnly: boolean;
   hideQueryTypes: boolean;
   showCallerInfo: boolean;
-  isSynchxTenant: boolean;
+  usePriorityAndCallTypeLabels: boolean;
   showOrgPicker: boolean;
   needsOrganisationSelection: boolean;
   hasDraft: boolean;

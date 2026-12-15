@@ -39,7 +39,7 @@ export function useTicketOperationForm({
   const isSubscriptionOnly = portalPolicy?.ticket_category_mode === 'subscription_only';
   const hideQueryTypes = Boolean(portalPolicy?.hide_query_type_fields);
   const showCallerInfo = portalPolicy?.show_caller_info !== false;
-  const isSynchxTenant = Boolean(portalPolicy?.use_priority_and_call_type_labels);
+  const usePriorityAndCallTypeLabels = Boolean(portalPolicy?.use_priority_and_call_type_labels);
   const autoSelectSingle = Boolean(portalPolicy?.auto_select_single_org_sub);
   const showOrgPicker =
     organisations.length > 1 || (organisations.length === 1 && !autoSelectSingle && isSubscriptionOnly);
@@ -472,7 +472,7 @@ export function useTicketOperationForm({
     isSubscriptionOnly,
     hideQueryTypes,
     showCallerInfo,
-    isSynchxTenant,
+    usePriorityAndCallTypeLabels,
     showOrgPicker,
     needsOrganisationSelection,
     hasDraft,
