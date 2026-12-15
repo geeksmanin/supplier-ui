@@ -80,6 +80,7 @@ export const WhatsAppChatRoomDesktop: React.FC<WhatsAppChatRoomProps> = ({
   onDeleteChatForMe,
   onClearChat,
   onDeleteMessage,
+  onForwardMessage,
   onToggleDiscardMessage,
   onRetryMessage,
   orderCode,
@@ -959,6 +960,7 @@ export const WhatsAppChatRoomDesktop: React.FC<WhatsAppChatRoomProps> = ({
                   isRecomposing={recomposingTableMsgId === msg.id}
                   canDelete={canDeleteMsg}
                   onDelete={onDeleteMessage}
+                  onForward={onForwardMessage}
                   onRetry={onRetryMessage}
                   onReply={(m) => setReplyingTo(m)}
                   onReplyQuoteClick={handleReplyQuoteClick}

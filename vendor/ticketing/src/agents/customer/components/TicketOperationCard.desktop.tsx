@@ -316,7 +316,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Zap size={14} color="#f59e0b" />
-              {isSynchxTenant ? 'Priority Level' : 'Urgency Level'}
+              {isSynchxTenant ? 'Priority' : 'Urgency Level'}
             </label>
             <div style={{ display: 'flex', gap: '8px', maxWidth: '320px' }}>
               <button
@@ -365,6 +365,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
             maxWidth="320px"
             fieldLabel={isSynchxTenant ? 'Call Type' : 'Visit Required?'}
             remoteLabel={isSynchxTenant ? 'Call (Remote)' : 'No (Remote)'}
+            visitLabel={isSynchxTenant ? '🏠 Visit Required' : '🏠 Yes, Visit Required'}
           />
 
           {/* 8. Photo Proof Bar */}

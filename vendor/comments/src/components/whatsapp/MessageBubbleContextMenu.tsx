@@ -2,6 +2,7 @@ import React from 'react';
 import {
   Check,
   CornerUpLeft,
+  Forward,
   RotateCcw,
   Download,
   Copy,
@@ -45,7 +46,7 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
   onShareOnWhatsApp,
   onDownload,
 }) => {
-  const { id, isSelf, isDiscarded, canDiscard, canDelete, onReact, onReply, onRecompose, onToggleDiscard, onDelete } = message;
+  const { id, isSelf, isDiscarded, canDiscard, canDelete, onReact, onReply, onForward, onRecompose, onToggleDiscard, onDelete } = message;
   const shareLabel = sharedStatus === 'shared'
     ? 'Shared!'
     : sharedStatus === 'copied_fallback'
@@ -112,6 +113,21 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
           >
             <CornerUpLeft size={15} color="var(--color-icon-secondary, #54656F)" />
             <span>Reply</span>
+          </button>
+        )}
+
+        {onForward && !isDiscarded && (
+          <button
+            type="button"
+            style={styles.menuItem}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+              onForward(message);
+            }}
+          >
+            <Forward size={15} color="var(--color-icon-secondary, #54656F)" />
+            <span>Forward</span>
           </button>
         )}
 

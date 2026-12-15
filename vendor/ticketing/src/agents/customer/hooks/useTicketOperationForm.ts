@@ -16,8 +16,10 @@ function resolveConfiguredReferenceType(
   if (typeof window === 'undefined') return 'subscription';
   try {
     const user = getCurrentUser() as any;
-    const tc = user?.tenantCode || localStorage.getItem('tenant_code') || 'platform';
-    const raw = localStorage.getItem(`portal_configs_${tc}`);
+    const rawTc = String(user?.tenantCode || user?.tenant_code || localStorage.getItem('tenant_code') || 'platform').trim();
+    const raw =
+      localStorage.getItem(`portal_configs_${rawTc}`) ||
+      localStorage.getItem(`portal_configs_${rawTc.toLowerCase()}`);
     if (raw) {
       const parsed = JSON.parse(raw);
       const val = String(parsed?.customer?.settings?.default_ticket_reference_type || '').toLowerCase();

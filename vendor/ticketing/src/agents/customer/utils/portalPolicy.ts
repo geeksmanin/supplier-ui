@@ -16,8 +16,12 @@ export function readCustomerPortalPolicy(): CustomerPortalTicketingPolicy {
 
   try {
     const user = getCurrentUser() as Record<string, any> | null;
-    const tenantCode = user?.tenantCode || user?.tenant_code || localStorage.getItem('tenant_code') || 'platform';
-    const raw = localStorage.getItem(`portal_configs_${tenantCode}`);
+    const rawTenantCode = String(
+      user?.tenantCode || user?.tenant_code || localStorage.getItem('tenant_code') || 'platform'
+    ).trim();
+    const raw =
+      localStorage.getItem(`portal_configs_${rawTenantCode}`) ||
+      localStorage.getItem(`portal_configs_${rawTenantCode.toLowerCase()}`);
     if (!raw) {
       return DEFAULT_CUSTOMER_PORTAL_TICKETING_POLICY;
     }
