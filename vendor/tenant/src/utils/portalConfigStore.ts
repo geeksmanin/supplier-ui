@@ -19,6 +19,23 @@ export interface PortalSummaryConfig {
 export const PORTAL_CONFIG_STORAGE_PREFIX = 'portal_configs_';
 export const PORTAL_CONFIG_UPDATED_EVENT = 'tenant_portal_config_updated';
 
+const readRawPortalConfigs = (tenantCode: string): string | null => {
+  const trimmed = String(tenantCode || '').trim();
+  if (!trimmed) return null;
+  const exactKey = `${PORTAL_CONFIG_STORAGE_PREFIX}${trimmed}`;
+  const lowerKey = `${PORTAL_CONFIG_STORAGE_PREFIX}${trimmed.toLowerCase()}`;
+  const direct = localStorage.getItem(exactKey) || localStorage.getItem(lowerKey);
+  if (direct) return direct;
+
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.toLowerCase() === lowerKey) {
+      return localStorage.getItem(k);
+    }
+  }
+  return null;
+};
+
 export const getStoredPortalConfigs = (
   tenantCode?: string
 ): Record<string, PortalSummaryConfig> => {
@@ -29,7 +46,7 @@ export const getStoredPortalConfigs = (
     getAppConfig().tenantCode ||
     'platform';
   try {
-    const raw = localStorage.getItem(`${PORTAL_CONFIG_STORAGE_PREFIX}${tc}`);
+    const raw = readRawPortalConfigs(tc);
     if (!raw) return {};
     const parsed = JSON.parse(raw);
     return parsed && typeof parsed === 'object' ? parsed : {};
@@ -42,13 +59,18 @@ export const persistPortalConfigs = (
   tenantCode: string,
   portals?: Record<string, PortalSummaryConfig>
 ): void => {
-  if (typeof window === 'undefined' || !tenantCode || !portals) return;
+  const trimmed = String(tenantCode || '').trim();
+  if (typeof window === 'undefined' || !trimmed || !portals) return;
   try {
-    const key = `${PORTAL_CONFIG_STORAGE_PREFIX}${tenantCode}`;
-    localStorage.setItem(key, JSON.stringify(portals));
+    const payload = JSON.stringify(portals);
+    const lowerKey = `${PORTAL_CONFIG_STORAGE_PREFIX}${trimmed.toLowerCase()}`;
+    localStorage.setItem(lowerKey, payload);
+    if (trimmed !== trimmed.toLowerCase()) {
+      localStorage.setItem(`${PORTAL_CONFIG_STORAGE_PREFIX}${trimmed}`, payload);
+    }
     window.dispatchEvent(
       new CustomEvent(PORTAL_CONFIG_UPDATED_EVENT, {
-        detail: { tenant_code: tenantCode, portals },
+        detail: { tenant_code: trimmed, portals },
       })
     );
   } catch {

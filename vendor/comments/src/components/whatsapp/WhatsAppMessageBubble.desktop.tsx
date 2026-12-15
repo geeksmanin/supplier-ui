@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, Smile, CornerUpLeft, RotateCcw, ZoomIn, FileText, Download, Play, MoreVertical, Ban } from 'lucide-react';
+import { Clock, Smile, CornerUpLeft, Forward, RotateCcw, ZoomIn, FileText, Download, Play, MoreVertical, Ban } from 'lucide-react';
 import { resolveMediaUrl, getDocTheme } from '@geeksman/core-ui';
 import { WhatsAppAudioPlayer } from './WhatsAppVoiceRecorder';
 import { WhatsAppReactionsPopover } from './WhatsAppReactionsPopover';
@@ -25,7 +25,7 @@ import {
 export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewProps> = (props) => {
   const {
     id, senderId, senderName, content, isSelf, status = 'read', reactions = [],
-    replyTo, onReply, onReact, onImageClick, isDiscarded = false, discardedBy,
+    replyTo, onReply, onForward, onReact, onImageClick, isDiscarded = false, discardedBy,
     isRecomposing = false, isInternal = false, onRecompose, onRecomposeSend,
     onRecomposeCancel, onReplyQuoteClick, replyCount = 0, trackReplyStatus = false,
     onReplyCountClick, mediaState,
@@ -95,6 +95,11 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
           {onReply && (
             <button style={styles.actionBtn} onClick={() => onReply(props)} title="Reply" type="button">
               <CornerUpLeft size={16} color="var(--color-icon-secondary, #54656F)" />
+            </button>
+          )}
+          {onForward && !isDiscarded && (
+            <button style={styles.actionBtn} onClick={() => onForward(props)} title="Forward" type="button">
+              <Forward size={16} color="var(--color-icon-secondary, #54656F)" />
             </button>
           )}
           {onRecompose && hasTable && (

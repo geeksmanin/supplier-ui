@@ -42,6 +42,7 @@ export interface WhatsAppMessageProps {
     duration?: number;
   }[];
   onReply?: (msg: WhatsAppMessageProps) => void;
+  onForward?: (msg: WhatsAppMessageProps) => void;
   onReact?: (msgId: string, emoji: string) => void;
   onImageClick?: (url: string, caption?: string, images?: Array<{ url: string; caption?: string }>) => void;
   isGroup?: boolean;
