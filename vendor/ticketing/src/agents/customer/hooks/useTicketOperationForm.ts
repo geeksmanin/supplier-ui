@@ -8,28 +8,17 @@ import {
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
 import { formatSubscriptionReferenceName } from '../../../utils/subscriptionLabel';
+import { readStoredCustomerPortalSettings } from '../utils/portalPolicy';
 
 function resolveConfiguredReferenceType(
   explicit?: 'order' | 'subscription' | 'invoice' | 'product' | 'none'
 ): 'order' | 'subscription' | 'invoice' | 'product' | 'none' {
   if (explicit) return explicit;
-  if (typeof window === 'undefined') return 'subscription';
-  try {
-    const user = getCurrentUser() as any;
-    const rawTc = String(user?.tenantCode || user?.tenant_code || localStorage.getItem('tenant_code') || 'platform').trim();
-    const raw =
-      localStorage.getItem(`portal_configs_${rawTc}`) ||
-      localStorage.getItem(`portal_configs_${rawTc.toLowerCase()}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const val = String(parsed?.customer?.settings?.default_ticket_reference_type || '').toLowerCase();
-      if (val === 'order' || val === 'subscription' || val === 'invoice') return val;
-      if (val === 'enquiry') return 'product';
-      if (val === 'general') return 'none';
-    }
-  } catch {
-    // ignore storage errors
-  }
+  const settings = readStoredCustomerPortalSettings();
+  const val = String(settings?.default_ticket_reference_type || '').toLowerCase();
+  if (val === 'order' || val === 'subscription' || val === 'invoice') return val;
+  if (val === 'enquiry') return 'product';
+  if (val === 'general') return 'none';
   return 'subscription';
 }
 
