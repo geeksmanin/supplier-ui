@@ -80,6 +80,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   onClearChat,
   onDeleteMessage,
   onToggleDiscardMessage,
+  onRetryMessage,
   orderCode,
   customerName,
   orderStatus,
@@ -973,6 +974,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                 isRecomposing={recomposingTableMsgId === msg.id}
                 canDelete={canDeleteMsg}
                 onDelete={onDeleteMessage}
+                onRetry={onRetryMessage}
                 onReply={(m) => setReplyingTo(m)}
                 onReplyQuoteClick={handleReplyQuoteClick}
                 onRecompose={handleRecompose}

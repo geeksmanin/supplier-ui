@@ -11,6 +11,7 @@ import {
   Play,
   MoreVertical,
   Copy,
+  Share2,
   Trash2,
   Ban,
 } from 'lucide-react';
@@ -79,7 +80,9 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageProps> = (pro
     voiceAttachment,
     hasMedia,
     copied,
+    sharedStatus,
     handleCopy,
+    handleShare,
     handleDownload,
   } = useMessageBubbleMedia(props, () => setShowMenu(false));
 
@@ -316,6 +319,18 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageProps> = (pro
                 {copied ? <Check size={15} color="var(--color-primary-dark, #008069)" /> : <Copy size={15} color="var(--color-icon-secondary, #54656F)" />}
                 <span style={{ color: copied ? 'var(--color-primary-dark, #008069)' : undefined, fontWeight: copied ? 600 : undefined }}>
                   {copied ? 'Copied to clipboard' : 'Copy'}
+                </span>
+              </button>
+
+              {/* Share */}
+              <button
+                type="button"
+                style={styles.menuItem}
+                onClick={handleShare}
+              >
+                {sharedStatus !== 'idle' ? <Check size={15} color="var(--color-primary-dark, #008069)" /> : <Share2 size={15} color="var(--color-icon-secondary, #54656F)" />}
+                <span style={{ color: sharedStatus !== 'idle' ? 'var(--color-primary-dark, #008069)' : undefined, fontWeight: sharedStatus !== 'idle' ? 600 : undefined }}>
+                  {sharedStatus === 'shared' ? 'Shared!' : sharedStatus === 'copied_fallback' ? 'Copied link & text' : 'Share'}
                 </span>
               </button>
 

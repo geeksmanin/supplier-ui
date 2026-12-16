@@ -24,6 +24,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     onVoucherNumberChange,
     voucherNumberLabel,
     voucherNumberPlaceholder,
+    showExpectedInvoiceAmount = false,
+    expectedInvoiceAmount,
+    onExpectedInvoiceAmountChange,
     seriesList,
     selectedSeriesCode,
     onSeriesChange,
@@ -33,6 +36,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     dueDate,
     onDueDateChange,
     entryDate,
+    onEntryDateChange,
     autoConfirm,
     onAutoConfirmChange,
     notes,
@@ -114,7 +118,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     setSelectedResultIndex,
     liveStockMap,
     renderVariantMatrixModal,
+    openCreateVariant,
+    renderCreateVariantModal,
     handleSelectProduct,
+    resolveImmediateSearch,
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,
@@ -171,6 +178,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         onVoucherNumberChange={onVoucherNumberChange}
         voucherNumberLabel={voucherNumberLabel}
         voucherNumberPlaceholder={voucherNumberPlaceholder}
+        showExpectedInvoiceAmount={showExpectedInvoiceAmount}
+        expectedInvoiceAmount={expectedInvoiceAmount}
+        onExpectedInvoiceAmountChange={onExpectedInvoiceAmountChange}
         seriesList={seriesList}
         selectedSeriesCode={selectedSeriesCode}
         onSeriesChange={onSeriesChange}
@@ -194,6 +204,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         dueDate={dueDate}
         onDueDateChange={onDueDateChange}
         entryDate={entryDate}
+        onEntryDateChange={onEntryDateChange}
         autoConfirm={autoConfirm}
         onAutoConfirmChange={onAutoConfirmChange}
         autoConfirmLabel={props.autoConfirmLabel || (props.voucherType === 'SALES_INVOICE' ? 'Deduct Stock' : 'Inward Stock')}
@@ -208,6 +219,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         setIsParkedModalOpen={setIsParkedModalOpen}
         activeParkedCount={activeParkedCount}
         headerExtraActions={headerExtraActions}
+        renderSalesPersonSelect={props.renderSalesPersonSelect}
         onDiscard={handleDiscard}
       />
 
@@ -237,6 +249,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             partySearchQuery={partySearchQuery}
             setPartySearchQuery={setPartySearchQuery}
             partyLoading={partyLoading}
+            onOpenCreateVariant={openCreateVariant}
             partyOptions={partyOptions}
             searchInputRef={searchInputRef}
             searchContainerRef={searchContainerRef}
@@ -251,6 +264,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             selectedResultIndex={selectedResultIndex}
             setSelectedResultIndex={setSelectedResultIndex}
             handleSelectProduct={handleSelectProduct}
+            resolveImmediateSearch={resolveImmediateSearch}
             liveStockMap={liveStockMap}
             isStepperOpen={isStepperOpen}
             activeStepperItem={activeStepperItem}
@@ -276,6 +290,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             focusedRowIndex={focusedRowIndex}
             setFocusedRowIndex={setFocusedRowIndex}
             hasMoreDetails={Boolean(renderMoreDetailsDrawer)}
+            renderLineSalesPersonSelect={props.renderLineSalesPersonSelect}
             onEditRow={(idx, row) => {
               setEditingRowIndex(idx);
               setActiveStepperItem(row);
@@ -355,6 +370,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
 
       {/* Product Variant Matrix Modal */}
       {renderVariantMatrixModal()}
+
+      {/* Quick Create Variant Modal */}
+      {renderCreateVariantModal()}
 
       {/* Unsaved Changes Confirmation Modal */}
       <ConfirmModal {...unsavedGuard.confirmModalProps} />

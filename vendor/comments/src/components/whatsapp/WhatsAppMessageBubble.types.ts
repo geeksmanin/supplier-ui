@@ -8,6 +8,8 @@ export interface WhatsAppMessageProps {
   timestamp: string;
   isSelf: boolean;
   status?: 'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'error';
+  canRetry?: boolean;
+  onRetry?: (msgId: string) => void;
   _createdAt?: number;
   createdAt?: string | number | Date;
   created_at?: string | number | Date;

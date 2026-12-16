@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { resolveMediaUrl, useCachedMediaUrl, isDocumentFile, isUrlString, extractMediaUrl, downloadFile } from '@geeksman/core-ui';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { writeCleanClipboardText, normalizeMessageTextForCopy } from './WhatsAppFormattingToolbar.utils';
+import { normalizeShareText, shareMessageContent, ShareableMediaItem } from './shareUtils';
 
 export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?: () => void) {
   const {
@@ -15,6 +16,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?:
   } = props;
 
   const [copied, setCopied] = useState(false);
+  const [sharedStatus, setSharedStatus] = useState<'idle' | 'shared' | 'copied_fallback'>('idle');
 
   const detectedPhotos = useMemo(() => {
     const rawList = photos || metadata?.photos || metadata?.metadata?.photos;
@@ -193,21 +195,44 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?:
 
   const hasMedia = Boolean(
     detectedImageUrl ||
+    detectedPhotos.length > 0 ||
     docAttachment?.url ||
     voiceAttachment?.url ||
     (typeof mediaUrl === 'string' && mediaUrl) ||
     attachments.length > 0
   );
 
+  const shareableMediaItems = useMemo((): ShareableMediaItem[] => {
+    const seen = new Set<string>();
+    const items: ShareableMediaItem[] = [];
+    const pushUnique = (url?: string | null, name?: string, mimeType?: string) => {
+      if (!url) return;
+      const resolved = resolveMediaUrl(url);
+      if (seen.has(resolved)) return;
+      seen.add(resolved);
+      items.push({ url, name, mimeType });
+    };
+
+    detectedPhotos.forEach((p, idx) => pushUnique(p, `image-${idx + 1}.jpg`));
+    pushUnique(detectedImageUrl, props.mediaName || 'image.jpg');
+    pushUnique(docAttachment?.url, docAttachment?.name);
+    pushUnique(voiceAttachment?.url, voiceAttachment?.name);
+    attachments.forEach((att) => pushUnique(att.url, att.name));
+    if (typeof mediaUrl === 'string' && mediaUrl) {
+      pushUnique(mediaUrl, props.mediaName);
+    }
+    return items;
+  }, [detectedPhotos, detectedImageUrl, docAttachment, voiceAttachment, attachments, mediaUrl, props.mediaName]);
+
   const handleCopy = async (e?: React.MouseEvent) => {
     e?.stopPropagation();
     const textToCopy = displayContent || (typeof content === 'string' ? content : '');
-    if (!textToCopy) {
+    const cleanText = normalizeShareText(textToCopy);
+    if (!cleanText) {
       onMenuClose?.();
       return;
     }
     try {
-      const cleanText = normalizeMessageTextForCopy(textToCopy);
       await writeCleanClipboardText(cleanText);
       setCopied(true);
       setTimeout(() => {
@@ -216,6 +241,29 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?:
       }, 900);
     } catch (err) {
       console.warn('[WhatsAppMessageBubble] Copy failed:', err);
+      onMenuClose?.();
+    }
+  };
+
+  const handleShare = async (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    const textToShare = displayContent || (typeof content === 'string' ? content : '');
+    try {
+      const result = await shareMessageContent({
+        text: textToShare,
+        mediaItems: shareableMediaItems,
+      });
+      if (result === 'shared' || result === 'copied_fallback') {
+        setSharedStatus(result);
+        setTimeout(() => {
+          setSharedStatus('idle');
+          onMenuClose?.();
+        }, 900);
+      } else {
+        onMenuClose?.();
+      }
+    } catch (err) {
+      console.warn('[WhatsAppMessageBubble] Share failed:', err);
       onMenuClose?.();
     }
   };
@@ -254,7 +302,9 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps, onMenuClose?:
     voiceAttachment,
     hasMedia,
     copied,
+    sharedStatus,
     handleCopy,
+    handleShare,
     handleDownload,
   };
 }

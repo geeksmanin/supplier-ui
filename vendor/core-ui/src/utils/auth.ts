@@ -4,6 +4,7 @@ export interface CurrentUser {
   userName: string;
   tenantCode: string;
   roles?: string[];
+  permissions?: string[];
 }
 
 /**
@@ -28,6 +29,7 @@ export function getCurrentUser(): CurrentUser {
     tenantCode = '';
   }
   let roles: string[] = [];
+  let permissions: string[] = [];
 
   const token = localStorage.getItem('token');
   if (token) {
@@ -38,6 +40,18 @@ export function getCurrentUser(): CurrentUser {
         const decoded = JSON.parse(decodeURIComponent(escape(atob(payloadBase64))));
         if (Array.isArray(decoded.roles)) {
           roles = decoded.roles;
+        } else if (Array.isArray(decoded.role)) {
+          roles = decoded.role;
+        } else if (typeof decoded.role === 'string' && decoded.role) {
+          roles = [decoded.role];
+        }
+        if (decoded.is_admin === true || String(decoded.user_type || '').toLowerCase() === 'admin') {
+          if (!roles.some((r) => String(r).toLowerCase() === 'admin')) {
+            roles = [...roles, 'admin'];
+          }
+        }
+        if (Array.isArray(decoded.permissions)) {
+          permissions = decoded.permissions;
         }
 
         if (!userId && (decoded.user_id || decoded.id || decoded.sub)) {
@@ -79,6 +93,7 @@ export function getCurrentUser(): CurrentUser {
     userName: userName || (userEmail ? userEmail.split('@')[0] : 'Staff Member'),
     tenantCode: tenantCode || '',
     roles,
+    permissions,
   };
 }
 
