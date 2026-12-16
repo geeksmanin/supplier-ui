@@ -29,6 +29,8 @@
       "@geeksman/inventory/*": ["./vendor/inventory/src/*"],
       "@geeksman/purchase": ["./vendor/purchase/src"],
       "@geeksman/purchase/*": ["./vendor/purchase/src/*"],
+      "@geeksman/pricing": ["./vendor/pricing/src"],
+      "@geeksman/pricing/*": ["./vendor/pricing/src/*"],
       "@geeksman/tenant": ["./vendor/tenant/src"],
       "@geeksman/tenant/*": ["./vendor/tenant/src/*"]
     }

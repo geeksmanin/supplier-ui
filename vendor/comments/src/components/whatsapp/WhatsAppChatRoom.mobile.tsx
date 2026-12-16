@@ -143,6 +143,8 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     url: ''
   });
   const [recomposingTableMsgId, setRecomposingTableMsgId] = useState<string | null>(null);
+  const isRecomposingRef = useRef<boolean>(false);
+  isRecomposingRef.current = Boolean(recomposingTableMsgId);
   const [isComposerExpanded, setIsComposerExpanded] = useState<boolean>(false);
   const [draftTableData, setDraftTableData] = useState<TableData | null>(null);
   const [showInsertTableModal, setShowInsertTableModal] = useState<boolean>(false);
@@ -215,7 +217,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const handleResize = () => {
       setViewportHeight(vv.height);
       setTimeout(() => {
-        if (!userHasScrolledUpRef.current) {
+        if (!userHasScrolledUpRef.current && !isRecomposingRef.current) {
           scrollToBottom(true);
         }
         handleStreamScroll();
@@ -301,7 +303,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const prevCount = prevMessagesCountRef.current;
     prevMessagesCountRef.current = messages.length;
 
-    if (userHasScrolledUpRef.current) {
+    if (userHasScrolledUpRef.current || isRecomposingRef.current) {
       if (messages.length > prevCount) {
         setUnreadBelowCount((c) => c + (messages.length - prevCount));
       }
@@ -312,7 +314,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const smooth = !isInitialMountRef.current;
     scrollToBottom(smooth);
     const timer = setTimeout(() => {
-      if (!userHasScrolledUpRef.current) {
+      if (!userHasScrolledUpRef.current && !isRecomposingRef.current) {
         scrollToBottom(smooth);
       }
     }, 60);
@@ -328,7 +330,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const ro = new ResizeObserver(() => {
       if (el.scrollHeight !== prevScrollHeight) {
         prevScrollHeight = el.scrollHeight;
-        if (!userHasScrolledUpRef.current) {
+        if (!userHasScrolledUpRef.current && !isRecomposingRef.current) {
           scrollToBottom(false);
         }
       }

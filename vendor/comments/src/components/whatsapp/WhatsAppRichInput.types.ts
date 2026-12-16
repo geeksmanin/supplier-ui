@@ -11,5 +11,6 @@ export interface WhatsAppRichInputProps {
   className?: string;
   autoFocus?: boolean;
   isExpanded?: boolean;
+  showFloatingPaste?: boolean;
 }
 
