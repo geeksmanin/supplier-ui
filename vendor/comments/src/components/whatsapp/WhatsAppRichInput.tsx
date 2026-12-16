@@ -14,6 +14,7 @@ import {
   whatsAppMarkdownToHtml
 } from './WhatsAppFormattingToolbar';
 import { WhatsAppRichInputProps } from './WhatsAppRichInput.types';
+import { focusEditorAndPlaceCaretAtEnd } from '../../utils/editorFocusUtils';
 import { containerStyle, placeholderStyle, defaultEditorStyle, expandedEditorStyle } from './WhatsAppRichInput.styles';
 import { handleRichInputKeyDown } from './WhatsAppRichInput.shortcuts';
 import { useRichInputLongPress } from './WhatsAppRichInput.longpress';
@@ -177,6 +178,9 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
         // External update (recompose, clear, draft restore)
         lastEmittedValueRef.current = value;
         el.innerHTML = whatsAppMarkdownToHtml(value);
+        if (isDomEmpty && document.activeElement === el) {
+          focusEditorAndPlaceCaretAtEnd(el);
+        }
       }
     }, [value]);
 

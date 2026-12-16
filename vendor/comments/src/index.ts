@@ -41,6 +41,8 @@ export { useLiveMessages } from './hooks/useLiveMessages';
 export { useStaffComments } from './hooks/useStaffComments';
 export type { PostTicketCommentPayload } from './hooks/useStaffComments';
 export { useAudio, useVoiceRecorder, useAudioPlayer, formatAudioTimer, formatRecordingTimer } from './hooks/useAudio';
+export { useWhatsAppComposeDraft } from './hooks/useWhatsAppComposeDraft';
+export type { ComposeDraftPayload } from './hooks/useWhatsAppComposeDraft';
 export type {
   UseAudioOptions,
   UseAudioReturn,
