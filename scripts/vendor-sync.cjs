@@ -14,6 +14,7 @@ const sources = [
   { name: 'contacts', src: path.resolve(geeksmaninDir, 'contacts-ui'), dest: path.resolve(rootDir, 'vendor/contacts') },
   { name: 'inventory', src: path.resolve(geeksmaninDir, 'inventory-ui'), dest: path.resolve(rootDir, 'vendor/inventory') },
   { name: 'tenant', src: path.resolve(geeksmaninDir, 'tenant-ui/packages/tenant'), dest: path.resolve(rootDir, 'vendor/tenant') },
+  { name: 'pricing', src: path.resolve(geeksmaninDir, 'pricing-ui'), dest: path.resolve(rootDir, 'vendor/pricing') },
   { name: 'purchase', src: path.resolve(geeksmaninDir, 'purchase-ui'), dest: path.resolve(rootDir, 'vendor/purchase') },
 ];
 
