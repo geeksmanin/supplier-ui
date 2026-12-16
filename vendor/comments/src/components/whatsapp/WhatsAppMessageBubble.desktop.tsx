@@ -84,31 +84,11 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
         @keyframes waReplyFlashHighlight { 0% { background-color: rgba(0, 168, 132, 0.35); } 100% { background-color: transparent; } }
         .wa-message-bubble.wa-flash-highlight { animation: waReplyFlashHighlight 1.6s ease-out forwards; }
         .wa-message-bubble-wrapper:hover .wa-three-dots-btn, .wa-message-bubble-wrapper:focus-within .wa-three-dots-btn { opacity: 1 !important; pointer-events: auto !important; }
-        .wa-message-bubble-wrapper:hover .wa-quick-actions, .wa-message-bubble-wrapper:focus-within .wa-quick-actions { display: flex !important; }
+        .wa-message-bubble-wrapper:hover .wa-quick-actions, .wa-message-bubble-wrapper:focus-within .wa-quick-actions, .wa-quick-actions:hover { display: flex !important; }
+        .wa-quick-actions::after { content: ""; position: absolute; top: -8px; bottom: -8px; width: 14px; }
+        .wa-quick-actions[data-side="left"]::after { right: -12px; }
+        .wa-quick-actions[data-side="right"]::after { left: -12px; }
       `}</style>
-
-      {!isRecomposing && (
-        <div className="wa-quick-actions" style={{ ...styles.quickActions, display: showReactions ? 'flex' : 'none', left: isSelf ? '-92px' : 'auto', right: isSelf ? 'auto' : '-92px' }}>
-          <button style={styles.actionBtn} onClick={() => setShowReactions(!showReactions)} title="React" type="button">
-            <Smile size={16} color="var(--color-icon-secondary, #54656F)" />
-          </button>
-          {onReply && (
-            <button style={styles.actionBtn} onClick={() => onReply(props)} title="Reply" type="button">
-              <CornerUpLeft size={16} color="var(--color-icon-secondary, #54656F)" />
-            </button>
-          )}
-          {onForward && !isDiscarded && (
-            <button style={styles.actionBtn} onClick={() => onForward(props)} title="Forward" type="button">
-              <Forward size={16} color="var(--color-icon-secondary, #54656F)" />
-            </button>
-          )}
-          {onRecompose && hasTable && (
-            <button style={styles.actionBtn} onClick={() => onRecompose(props)} title="Recompose Table" type="button">
-              <RotateCcw size={16} color="var(--color-primary-dark, #008069)" />
-            </button>
-          )}
-        </div>
-      )}
 
       <div
         className="wa-message-bubble"
@@ -128,7 +108,13 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
           backgroundColor: bubbleTheme.backgroundColor,
           border: bubbleTheme.border,
           borderRadius: isSelf ? '8px 0px 8px 8px' : '0px 8px 8px 8px',
-          maxWidth: isRecomposing ? 'min(720px, 92%)' : hasTable ? 'min(720px, 85%)' : detectedImageUrl ? 'min(480px, 85%)' : '82%',
+          maxWidth: isRecomposing
+            ? 'min(720px, 92%)'
+            : hasTable
+              ? 'min(720px, calc(100% - 116px))'
+              : detectedImageUrl
+                ? 'min(480px, calc(100% - 116px))'
+                : 'min(82%, calc(100% - 116px))',
           width: isRecomposing ? '100%' : hasTable || detectedImageUrl ? 'fit-content' : undefined,
           minWidth: isRecomposing ? '340px' : detectedImageUrl ? '240px' : replyTo || trackReplyStatus || effectiveReplyCount > 0 ? 'min(220px, 82%)' : 0,
           padding: detectedImageUrl ? '3px 3px 5px 3px' : styles.bubbleContainer.padding,
@@ -137,6 +123,37 @@ export const WhatsAppMessageBubbleDesktop: React.FC<WhatsAppMessageBubbleViewPro
           opacity: isDiscarded ? 0.88 : 1,
         }}
       >
+        {!isRecomposing && (
+          <div
+            className="wa-quick-actions"
+            data-side={isSelf ? 'left' : 'right'}
+            style={{
+              ...styles.quickActions,
+              display: showReactions ? 'flex' : 'none',
+              right: isSelf ? 'calc(100% + 8px)' : 'auto',
+              left: isSelf ? 'auto' : 'calc(100% + 8px)',
+            }}
+          >
+            <button style={styles.actionBtn} onClick={(e) => { e.stopPropagation(); setShowReactions(!showReactions); }} title="React" type="button">
+              <Smile size={16} color="var(--color-icon-secondary, #54656F)" />
+            </button>
+            {onReply && (
+              <button style={styles.actionBtn} onClick={(e) => { e.stopPropagation(); onReply(props); }} title="Reply" type="button">
+                <CornerUpLeft size={16} color="var(--color-icon-secondary, #54656F)" />
+              </button>
+            )}
+            {onForward && !isDiscarded && (
+              <button style={styles.actionBtn} onClick={(e) => { e.stopPropagation(); onForward(props); }} title="Forward" type="button">
+                <Forward size={16} color="var(--color-icon-secondary, #54656F)" />
+              </button>
+            )}
+            {onRecompose && hasTable && (
+              <button style={styles.actionBtn} onClick={(e) => { e.stopPropagation(); onRecompose(props); }} title="Recompose Table" type="button">
+                <RotateCcw size={16} color="var(--color-primary-dark, #008069)" />
+              </button>
+            )}
+          </div>
+        )}
         {isSelf ? (
           <svg style={styles.tailRight} viewBox="0 0 8 13" width="8" height="13">
             <path opacity="0.13" fill="#000000" d="M5.188 1H0v11.193l6.467-8.625C7.526 2.156 6.958 1 5.188 1z" />
