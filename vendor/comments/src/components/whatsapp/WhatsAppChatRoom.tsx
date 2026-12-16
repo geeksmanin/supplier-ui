@@ -6,7 +6,11 @@ import { WhatsAppChatRoomDesktop } from './WhatsAppChatRoom.desktop';
 
 export const WhatsAppChatRoom: React.FC<WhatsAppChatRoomProps> = (props) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  return isDesktop ? <WhatsAppChatRoomDesktop {...props} /> : <WhatsAppChatRoomMobile {...props} />;
+  return isDesktop ? (
+    <WhatsAppChatRoomDesktop key={props.channelId} {...props} />
+  ) : (
+    <WhatsAppChatRoomMobile key={props.channelId} {...props} />
+  );
 };
 
 export { WhatsAppChatRoomMobile } from './WhatsAppChatRoom.mobile';

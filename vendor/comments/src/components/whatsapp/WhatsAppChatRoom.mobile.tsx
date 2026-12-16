@@ -27,6 +27,7 @@ import { WhatsAppImageLightbox } from './WhatsAppImageLightbox';
 import { WhatsAppEmojiPicker } from './WhatsAppEmojiPicker';
 import { WhatsAppFormattingToolbar, applyFormattingToEditor, insertEmojiToEditor, htmlToWhatsAppMarkdown } from './WhatsAppFormattingToolbar';
 import { focusEditorAndPlaceCaretAtEnd } from '../../utils/editorFocusUtils';
+import { useWhatsAppComposeDraft } from '../../hooks/useWhatsAppComposeDraft';
 import { WhatsAppRichInput } from './WhatsAppRichInput';
 import { styles } from './WhatsAppChatRoom.mobile.styles';
 import { CameraCaptureModal, ImageLightboxModal } from '@geeksman/core-ui';
@@ -109,7 +110,13 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   enableDocumentViewer = true,
   autoFocus = false,
 }) => {
-  const [inputText, setInputText] = useState('');
+  const {
+    inputText,
+    setInputText,
+    draftTableData,
+    setDraftTableData,
+    clearDraft,
+  } = useWhatsAppComposeDraft(channelId, currentUserId);
   const [replyingTo, setReplyingTo] = useState<WhatsAppMessageProps | null>(null);
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const {
@@ -144,7 +151,6 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   });
   const [recomposingTableMsgId, setRecomposingTableMsgId] = useState<string | null>(null);
   const [isComposerExpanded, setIsComposerExpanded] = useState<boolean>(false);
-  const [draftTableData, setDraftTableData] = useState<TableData | null>(null);
   const [showInsertTableModal, setShowInsertTableModal] = useState<boolean>(false);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
 
@@ -361,11 +367,10 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
         ? `${currentText.trim()}\n\n${tableHtml}`
         : tableHtml;
       onSendMessage(fullContent, replyingTo?.id);
-      setInputText('');
+      clearDraft();
       if (textInputRef.current) textInputRef.current.innerHTML = '';
       setManualToolbarOpen(false);
       setHasTextSelection(false);
-      setDraftTableData(null);
       setReplyingTo(null);
       setTimeout(() => textInputRef.current?.focus(), 15);
       return;
@@ -375,7 +380,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     isSubmittingRef.current = true;
     setTimeout(() => { isSubmittingRef.current = false; }, 600);
     onSendMessage(currentText.trim(), replyingTo?.id);
-    setInputText('');
+    clearDraft();
     if (textInputRef.current) textInputRef.current.innerHTML = '';
     setManualToolbarOpen(false);
     setHasTextSelection(false);
@@ -1360,6 +1365,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                 </button>
 
                 <WhatsAppRichInput
+                  key={channelId}
                   ref={textInputRef}
                   autoFocus={autoFocus !== false}
                   value={inputText}
