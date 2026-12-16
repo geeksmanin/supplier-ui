@@ -35,7 +35,8 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
       style,
       className,
       autoFocus,
-      isExpanded
+      isExpanded,
+      showFloatingPaste = true
     },
     ref
   ) => {
@@ -411,7 +412,7 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
         />
 
         {/* In-app floating Paste pill when tapping/long-pressing without text selection */}
-        {floatingPastePos && (
+        {showFloatingPaste && floatingPastePos && (
           <FloatingPastePill pos={floatingPastePos} onPaste={handleFloatingPaste} hint={pasteHint} />
         )}
       </div>
