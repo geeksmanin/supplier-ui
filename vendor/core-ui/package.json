@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
+    "./local-db": "./src/local-db/index.ts",
     "./e2e": "./e2e/index.ts",
     "./e2e/*": "./e2e/*.ts"
   },
