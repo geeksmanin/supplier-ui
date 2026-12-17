@@ -23,6 +23,21 @@ export interface UseAppInstallPromptReturn {
   clearInstructions: () => void;
 }
 
+export const isDesktopApp = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  try {
+    return Boolean(
+      (window as any).wails ||
+      (window as any).go ||
+      window.location.hostname === 'wails' ||
+      window.location.protocol === 'wails:' ||
+      window.location.hostname.includes('wails')
+    );
+  } catch (e) {
+    return false;
+  }
+};
+
 export const checkIsStandalone = (): boolean => {
   if (typeof window === 'undefined') return false;
   try {
@@ -31,7 +46,7 @@ export const checkIsStandalone = (): boolean => {
       (window.navigator as any).standalone === true ||
       document.referrer.includes('android-app://') ||
       Boolean((window as any).Capacitor?.isNativePlatform?.()) ||
-      Boolean((window as any).wails)
+      isDesktopApp()
     );
   } catch (e) {
     return false;
