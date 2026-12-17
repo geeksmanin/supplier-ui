@@ -26,7 +26,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
   allMessages, commonMessages, recordingMovement, assistantProcessing, handleExecuteMovement, handleOpenInChatSettings, handleSendChatMessage, handlePhotoUpload,
   handleCameraCapture, handleApplyEditedPhoto, handleOpenMovement, handleOpenProductDetails,
   handlePostLiveStockBreakdown, handleSaveSettings, handleDismissEphemeral, handleOpenProductDrilldown,
-  handleRefresh, handleCommonFeedBack, handleScanSuccess,
+  handleRefresh, handleCommonFeedBack, handleScanSuccess, onRetryMessage,
 }) => {
   return (
     <div className="stock-agent-container">
@@ -199,6 +199,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
             onFetchStockBreakdown={fetchStockBreakdown}
             onExecuteMovement={handleExecuteMovement}
             onZoomPhoto={handleOpenPhotoZoom}
+            onRetryMessage={onRetryMessage}
           />
         </div>
       )}
