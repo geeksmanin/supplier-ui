@@ -1,5 +1,18 @@
 import { useState, useEffect, useCallback } from 'react';
 import { dispatchGlobalToast } from '../Toast/Toast';
+import { ClientPlatform } from './types';
+
+export const detectPlatform = (): ClientPlatform => {
+  if (typeof window === 'undefined') return 'unknown';
+  const ua = (window.navigator.userAgent || '').toLowerCase();
+  const platform = ((window.navigator as any).userAgentData?.platform || window.navigator.platform || '').toLowerCase();
+  if (/android/.test(ua)) return 'android';
+  if (/iphone|ipad|ipod/.test(ua)) return 'ios';
+  if (platform.includes('win') || ua.includes('windows')) return 'windows';
+  if (platform.includes('mac') || ua.includes('macintosh')) return 'macos';
+  if (platform.includes('linux') || ua.includes('linux')) return 'linux';
+  return 'unknown';
+};
 
 export interface UseAppInstallPromptOptions {
   dismissStorageKey?: string;
@@ -15,6 +28,9 @@ export interface UseAppInstallPromptReturn {
   isDismissed: boolean;
   isInstallable: boolean;
   canPromptPwa: boolean;
+  platform: ClientPlatform;
+  isNativeAppInstalled: boolean;
+  openNativeApp: (protocolUrl?: string) => void;
   installPwa: () => Promise<boolean>;
   downloadApk: () => void;
   dismiss: () => void;
@@ -119,6 +135,27 @@ export const useAppInstallPrompt = (options: UseAppInstallPromptOptions = {}): U
 
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [instructionText, setInstructionText] = useState<string | null>(null);
+  const [platform] = useState<ClientPlatform>(() => detectPlatform());
+  const [isNativeAppInstalled, setIsNativeAppInstalled] = useState<boolean>(() => {
+    if (typeof window === 'undefined' || isDesktopApp()) return false;
+    try {
+      return localStorage.getItem('native_app_installed') === 'true';
+    } catch (e) {
+      return false;
+    }
+  });
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isDesktopApp()) return;
+    const nav = window.navigator as any;
+    if (typeof nav.getInstalledRelatedApps === 'function') {
+      nav.getInstalledRelatedApps().then((apps: any[]) => {
+        if (Array.isArray(apps) && apps.length > 0) {
+          setIsNativeAppInstalled(true);
+        }
+      }).catch(() => {});
+    }
+  }, []);
 
   const [isDismissed, setIsDismissed] = useState<boolean>(() => {
     if (isForced || isLocalhost) return false;
@@ -279,11 +316,22 @@ export const useAppInstallPrompt = (options: UseAppInstallPromptOptions = {}): U
     setInstructionText(null);
   }, []);
 
+  const openNativeApp = useCallback((protocolUrl = 'geeksman://open') => {
+    if (typeof window === 'undefined') return;
+    try {
+      localStorage.setItem('native_app_installed', 'true');
+    } catch (e) {}
+    window.location.href = protocolUrl;
+  }, []);
+
   return {
     isStandalone,
     isDismissed,
     isInstallable: !isStandalone,
     canPromptPwa: Boolean(deferredPrompt),
+    platform,
+    isNativeAppInstalled,
+    openNativeApp,
     installPwa,
     downloadApk,
     dismiss,
