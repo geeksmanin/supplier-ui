@@ -20,7 +20,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
   isLoading = false, hideHeader = false, onLoadOlderMessages, hasOlderMessages, loadingOlderMessages,
   productMessages, commonMessages, handleExecuteMovement, handleOpenInChatSettings, handleSendChatMessage,
   handlePhotoUpload, handleCameraCapture, handleApplyEditedPhoto, handleOpenMovement, handleOpenProductDetails,
-  handlePostLiveStockBreakdown, handleSaveSettings, handleDismissEphemeral, handleOpenProductDrilldown, handleRefresh,
+  handlePostLiveStockBreakdown, handleSaveSettings, handleDismissEphemeral, handleOpenProductDrilldown, handleRefresh, onRetryMessage,
 }) => {
   const openProductDrilldownDesktop = (vId: string | number, name?: string, sku?: string, unit?: string) =>
     handleOpenProductDrilldown(vId, name, sku, unit, false);
@@ -152,6 +152,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
             hasOlderMessages={hasOlderMessages}
             loadingOlderMessages={loadingOlderMessages}
             onOpenProductDrilldown={openProductDrilldownDesktop}
+            onRetryMessage={onRetryMessage}
           />
         ) : (
           <AgentChatStream
@@ -203,6 +204,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
             hasOlderMessages={hasOlderMessages}
             loadingOlderMessages={loadingOlderMessages}
             onOpenProductDrilldown={openProductDrilldownDesktop}
+            onRetryMessage={onRetryMessage}
           />
         )}
       </div>

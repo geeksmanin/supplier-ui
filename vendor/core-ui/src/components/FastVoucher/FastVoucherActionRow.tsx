@@ -333,7 +333,9 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
               if (e.key === 'Enter') {
                 e.preventDefault();
                 e.stopPropagation();
-                if (searchQuery.trim() && resolveImmediateSearch) {
+                if (isSearchOpen && searchResults.length > 0 && searchResults[selectedResultIndex]) {
+                  handleSelectProduct(searchResults[selectedResultIndex]);
+                } else if (searchQuery.trim() && resolveImmediateSearch) {
                   void resolveImmediateSearch(searchQuery).then((matched) => {
                     if (matched) {
                       handleSelectProduct(matched);
@@ -341,8 +343,6 @@ export const FastVoucherActionRow: React.FC<FastVoucherActionRowProps> = ({
                       onNavigateToCreateProduct?.(searchQuery);
                     }
                   });
-                } else if (searchResults[selectedResultIndex]) {
-                  handleSelectProduct(searchResults[selectedResultIndex]);
                 } else if (isSearchOpen && searchResults.length === 0) {
                   onNavigateToCreateProduct?.(searchQuery);
                 }

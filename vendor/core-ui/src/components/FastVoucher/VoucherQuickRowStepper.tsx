@@ -118,6 +118,10 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     if (e.key === 'Escape') {
       e.stopPropagation();
       onCancel();
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCommit();
     }
   };
 
