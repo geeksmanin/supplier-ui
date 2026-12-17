@@ -319,11 +319,26 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
           />
         )}
 
-        {(isVoucher || timeStr) && (
+        {(isVoucher || timeStr || voucherStatus === 'pending' || voucherStatus === 'failed') && (
           <div style={streamStyles.cardFooterTimestamp}>
-            {isVoucher && <StockVoucherStatusBadge status={voucherStatus} error={errMsg} onRetry={handleRetryMovement} size="sm" />}
+            {(isVoucher || voucherStatus === 'pending' || voucherStatus === 'failed') && (
+              <StockVoucherStatusBadge
+                status={voucherStatus}
+                error={errMsg}
+                onRetry={
+                  isVoucher
+                    ? handleRetryMovement
+                    : streamProps.onRetryMessage
+                      ? () => streamProps.onRetryMessage!(String(msg.id))
+                      : undefined
+                }
+                size="sm"
+              />
+            )}
             {timeStr && <span>{formatCardTimestamp(timeStr)}</span>}
-            {!isVoucher && <CheckCheck size={isMobile ? 13 : 14} color="#53BDEB" />}
+            {!isVoucher && voucherStatus !== 'pending' && voucherStatus !== 'failed' && (
+              <CheckCheck size={isMobile ? 13 : 14} color="#53BDEB" />
+            )}
           </div>
         )}
       </div>

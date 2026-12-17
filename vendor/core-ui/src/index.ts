@@ -10,6 +10,39 @@ export type { UseMediaUploadOptions, UseMediaUploadReturn } from './hooks/useMed
 export { useMedia } from './hooks/useMedia';
 export type { UseMediaOptions, UseMediaReturn } from './hooks/useMedia';
 
+// Local-First SQLite Storage (@geeksman/core-ui/local-db)
+export {
+  BaseRepository,
+  LocalDB,
+  LocalDBFactory,
+  Migrator,
+  TauriSqliteDriver,
+  CapacitorSqliteDriver,
+  WebSqliteDriver,
+  emitResourceEvent,
+  subscribeResourceEvent,
+  registerLoginCallback,
+  registerLogoutCallback,
+  emitLoginEvent,
+  emitLogoutEvent,
+} from './local-db';
+export type {
+  AuthLifecycleContext,
+  AuthLifecycleCallback,
+  ResourceEvent,
+  ResourceEventType,
+  RepositoryExecutor,
+  OpfsWorkerBridge,
+  DBScope,
+  Migration,
+  QueryResult,
+  RuntimePlatform,
+  StorageDriver,
+  Transaction,
+} from './local-db';
+export { OutboxRepository } from './repositories/OutboxRepository';
+export type { CoreOutboxRow } from './repositories/OutboxRepository';
+
 // Native Bridge & Push Notifications (Capacitor)
 export { usePushNotifications, unregisterPushNotifications, isNativePlatform, getNativePlatform, getCapacitor, checkNotificationPermission, useNotificationPermission } from './native/usePushNotifications';
 export type { NotificationPermissionState, UsePushNotificationsOptions } from './native/usePushNotifications';
