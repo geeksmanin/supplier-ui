@@ -27,6 +27,11 @@ export const isDesktopApp = (): boolean => {
   if (typeof window === 'undefined') return false;
   try {
     return Boolean(
+      (window as any).__TAURI__ ||
+      (window as any).__TAURI_INTERNALS__ ||
+      window.location.protocol === 'tauri:' ||
+      window.location.hostname === 'tauri.localhost' ||
+      window.location.hostname.endsWith('.tauri.localhost') ||
       (window as any).wails ||
       (window as any).go ||
       window.location.hostname === 'wails' ||
