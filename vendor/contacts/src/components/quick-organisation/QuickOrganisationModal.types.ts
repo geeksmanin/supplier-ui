@@ -45,8 +45,19 @@ export interface QuickOrganisationFieldsProps {
   roleLabel: string;
   name: string;
   setName: (v: string) => void;
+  showGstinSection: boolean;
+  onToggleGstinSection: () => void;
   gstin: string;
   setGstin: (v: string) => void;
+  captchaBase64: string;
+  captchaInput: string;
+  setCaptchaInput: (v: string) => void;
+  loadingCaptcha: boolean;
+  verifyingGst: boolean;
+  gstVerified: boolean;
+  gstError: string;
+  onRefreshCaptcha: () => void;
+  onVerifyGst: () => void;
   organisationTypeId: string;
   setOrganisationTypeId: (v: string) => void;
   orgTypeOptions: OrgTypeOption[];
@@ -63,6 +74,7 @@ export interface QuickOrganisationFieldsProps {
   onOpenFullForm: () => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
+  onFormKeyDown: (e: React.KeyboardEvent<HTMLFormElement>) => void;
 }
 
 export interface QuickOrganisationModalViewProps extends QuickOrganisationFieldsProps {

@@ -1,6 +1,8 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
 import { organisationService } from '../components/organisations/services/organisationService';
+import { fetchOfficialGstCaptcha, fetchOfficialGstTaxpayerDetails } from '../components/organisations/services/gstService';
+import { parseGstDetailsForForm } from '../components/organisations/cards/quickGstOnboarding.helpers';
 import { Organisation } from '../components/organisations/types';
 import {
   OrgTypeOption,
@@ -20,7 +22,7 @@ export function resolveQuickOrganisationFieldConfig(
     preset === 'minimal'
       ? {
           showGstin: false,
-          showOrgType: true,
+          showOrgType: false,
           showAddress: false,
           showPhone: true,
           showEmail: false,
@@ -30,9 +32,9 @@ export function resolveQuickOrganisationFieldConfig(
           requireAddress: false,
         }
       : {
-          // 'invoice-b2b' default (Issue #93 6-field quick modal)
+          // 'invoice-b2b' default (Issue #93 quick modal: caller supplies role)
           showGstin: true,
-          showOrgType: true,
+          showOrgType: false,
           showAddress: true,
           showPhone: true,
           showEmail: true,
@@ -82,7 +84,16 @@ export function useQuickOrganisationForm({
   const apiRole = isSupplier ? 'SUPPLIER' : normalizedRole === 'customer' ? 'CUSTOMER' : 'CUSTOMER';
 
   const [name, setName] = useState(initialValues?.name || '');
+  const [showGstinSection, setShowGstinSection] = useState(Boolean(initialValues?.gstin));
   const [gstin, setGstin] = useState(initialValues?.gstin || '');
+  const [captchaBase64, setCaptchaBase64] = useState('');
+  const [captchaImageUrl, setCaptchaImageUrl] = useState('');
+  const [gstCookies, setGstCookies] = useState<string | undefined>(undefined);
+  const [captchaInput, setCaptchaInput] = useState('');
+  const [loadingCaptcha, setLoadingCaptcha] = useState(false);
+  const [verifyingGst, setVerifyingGst] = useState(false);
+  const [gstVerified, setGstVerified] = useState(false);
+  const [gstError, setGstError] = useState('');
   const [organisationTypeId, setOrganisationTypeId] = useState(initialValues?.organisation_type_id || '');
   const [address, setAddress] = useState(initialValues?.address || '');
   const [phone, setPhone] = useState(initialValues?.phone || '');
@@ -93,10 +104,20 @@ export function useQuickOrganisationForm({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!isOpen) return;
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!justOpened) return;
     setName(initialValues?.name || '');
+    setShowGstinSection(Boolean(initialValues?.gstin));
     setGstin(initialValues?.gstin || '');
+    setCaptchaBase64('');
+    setGstCookies(undefined);
+    setCaptchaInput('');
+    setGstVerified(false);
+    setGstError('');
     setOrganisationTypeId(initialValues?.organisation_type_id || '');
     setAddress(initialValues?.address || '');
     setPhone(initialValues?.phone || '');
@@ -108,6 +129,8 @@ export function useQuickOrganisationForm({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('[data-select-dropdown]')) return;
+        e.preventDefault();
         e.stopPropagation();
         onClose();
       }
@@ -117,7 +140,97 @@ export function useQuickOrganisationForm({
   }, [isOpen, onClose]);
 
   useEffect(() => {
-    if (!isOpen || !fieldConfig.showOrgType) return;
+    if (!captchaBase64) {
+      setCaptchaImageUrl('');
+      return;
+    }
+    try {
+      const binary = window.atob(captchaBase64);
+      const bytes = new Uint8Array(binary.length);
+      for (let i = 0; i < binary.length; i++) {
+        bytes[i] = binary.charCodeAt(i);
+      }
+      const url = URL.createObjectURL(new Blob([bytes], { type: 'image/png' }));
+      setCaptchaImageUrl(url);
+      return () => URL.revokeObjectURL(url);
+    } catch {
+      setCaptchaImageUrl('');
+    }
+  }, [captchaBase64]);
+
+  const loadCaptcha = useCallback(async () => {
+    setLoadingCaptcha(true);
+    setGstError('');
+    try {
+      const res = await fetchOfficialGstCaptcha();
+      setCaptchaBase64(res.captchaBase64 || '');
+      setGstCookies(res.cookies);
+      setCaptchaInput('');
+    } catch (err: any) {
+      setGstError(err?.message || 'Could not load GST Captcha. Click refresh to retry.');
+    } finally {
+      setLoadingCaptcha(false);
+    }
+  }, []);
+
+  const handleGstinChange = useCallback(
+    (val: string) => {
+      const upper = val.toUpperCase().trim();
+      setGstin(upper);
+      setGstVerified(false);
+      setGstError('');
+      if (upper.length === 15 && !captchaBase64 && !loadingCaptcha) {
+        void loadCaptcha();
+      }
+    },
+    [captchaBase64, loadingCaptcha, loadCaptcha]
+  );
+
+  const handleToggleGstinSection = useCallback(() => {
+    setShowGstinSection((prev) => {
+      const next = !prev;
+      if (!next) {
+        setGstin('');
+        setCaptchaInput('');
+        setGstVerified(false);
+        setGstError('');
+      }
+      return next;
+    });
+  }, []);
+
+  const handleVerifyGst = useCallback(async () => {
+    const cleanGstin = gstin.trim().toUpperCase();
+    if (!GSTIN_REGEX.test(cleanGstin)) {
+      setGstError('Invalid GSTIN format (expected 15-character alphanumeric GSTIN).');
+      return;
+    }
+    if (!captchaInput.trim()) {
+      setGstError('Please enter the captcha characters.');
+      return;
+    }
+    setVerifyingGst(true);
+    setGstError('');
+    try {
+      const details = await fetchOfficialGstTaxpayerDetails(cleanGstin, captchaInput.trim(), gstCookies);
+      const parsed = parseGstDetailsForForm(details);
+      if (parsed.name) setName(parsed.name);
+      const fullAddress = [parsed.addressLine1, parsed.addressLine2, parsed.city, parsed.state, parsed.pincode]
+        .filter(Boolean)
+        .join(', ');
+      if (fullAddress) setAddress(fullAddress);
+      setGstVerified(true);
+      showToast('GSTIN verified & details auto-filled', 'success');
+    } catch (err: any) {
+      setGstError(err?.message || 'Failed to verify GSTIN. Please check captcha and try again.');
+      void loadCaptcha();
+    } finally {
+      setVerifyingGst(false);
+    }
+  }, [gstin, captchaInput, gstCookies, showToast, loadCaptcha]);
+
+  useEffect(() => {
+    if (!isOpen) return;
     let cancelled = false;
     setLoadingOrgTypes(true);
     apiClient
@@ -277,13 +390,58 @@ export function useQuickOrganisationForm({
     ]
   );
 
+  const handleFormKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLFormElement>) => {
+      if (e.key !== 'Enter') return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        void handleSubmit(e as unknown as React.FormEvent);
+        return;
+      }
+      if (e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest('[data-select-dropdown]') ||
+        target.closest('[data-select-container]') ||
+        target.tagName === 'BUTTON'
+      ) {
+        return;
+      }
+      if (target.tagName === 'INPUT') {
+        const focusables = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            'input:not([disabled]):not([type="hidden"]), [data-select-container] [tabindex="0"]'
+          )
+        );
+        const idx = focusables.indexOf(target);
+        if (idx >= 0 && idx < focusables.length - 1) {
+          e.preventDefault();
+          focusables[idx + 1].focus();
+        }
+      }
+    },
+    [handleSubmit]
+  );
+
   return {
     fieldConfig,
     roleLabel,
     name,
     setName,
+    showGstinSection,
+    onToggleGstinSection: handleToggleGstinSection,
     gstin,
-    setGstin,
+    setGstin: handleGstinChange,
+    captchaBase64: captchaImageUrl,
+    captchaInput,
+    setCaptchaInput,
+    loadingCaptcha,
+    verifyingGst,
+    gstVerified,
+    gstError,
+    onRefreshCaptcha: loadCaptcha,
+    onVerifyGst: handleVerifyGst,
     organisationTypeId,
     setOrganisationTypeId,
     orgTypeOptions,
@@ -299,5 +457,6 @@ export function useQuickOrganisationForm({
     fullFormUrl,
     handleOpenFullForm,
     handleSubmit,
+    handleFormKeyDown,
   };
 }
