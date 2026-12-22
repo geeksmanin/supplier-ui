@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useToast } from '@geeksman/core-ui';
 import { useContacts } from './useContacts';
 import {
@@ -52,6 +52,8 @@ export function useQuickContactForm({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('[data-select-dropdown]')) return;
+        e.preventDefault();
         e.stopPropagation();
         onClose();
       }
@@ -60,8 +62,12 @@ export function useQuickContactForm({
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [isOpen, onClose]);
 
+  const wasOpenRef = useRef(false);
+
   useEffect(() => {
-    if (!isOpen) return;
+    const justOpened = isOpen && !wasOpenRef.current;
+    wasOpenRef.current = isOpen;
+    if (!justOpened) return;
     setName(initialValues?.name || '');
     setPhone(initialValues?.phone || '');
     setEmail(initialValues?.email || '');
