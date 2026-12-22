@@ -6,7 +6,7 @@
  */
 
 import { registerNotificationConsumer } from '@geeksman/core-ui';
-import { upsertLiveStock, LiveInventoryRecord } from './inventoryIndexedDB';
+import { upsertLiveStock, LiveInventoryRecord } from './inventoryDB';
 
 export type StockUpdateListener = (delta: LiveInventoryRecord) => void;
 export type ConnectionStatusListener = (isConnected: boolean) => void;

@@ -28,13 +28,9 @@ export class BaseRepository<T extends Record<string, unknown>> {
    */
   withTx(tx?: Transaction): this {
     if (!tx) return this;
-    const Ctor = this.constructor as new (
-      getDB: () => LocalDB,
-      tableName: string,
-      primaryKey: string,
-      tx?: Transaction
-    ) => this;
-    return new Ctor(this.getDB, this.tableName, this.primaryKey, tx);
+    const clone = Object.create(Object.getPrototypeOf(this)) as this;
+    Object.assign(clone, this, { tx });
+    return clone;
   }
 
   async findById(id: string | number): Promise<T | null> {

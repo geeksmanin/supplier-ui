@@ -93,15 +93,6 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
             <span>Refresh</span>
           </button>
-          <button
-            type="button"
-            onClick={() => handleBuyLicense()}
-            className="customer-sub-btn-translucent-primary"
-            aria-label="Buy License"
-          >
-            <Plus size={14} />
-            <span>Buy License</span>
-          </button>
         </div>
       </header>
 

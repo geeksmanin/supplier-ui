@@ -13,6 +13,24 @@ export { defaultBrandResolver } from './api/contactsAndBrands';
 export * from './types/ticket';
 export * from './types/customerSupport';
 export * from './agents';
+export { StaffTaskAgentView } from './agents/staff/StaffTaskAgentView';
+export { IncomingStockTaskCard } from './components/IncomingStockTaskCard';
+export {
+  parseIncomingStockTaskMessage,
+  isCheckedReplyMessage,
+} from './utils/incomingStockParser';
+export type {
+  ParsedIncomingStockTask,
+  ParsedTaskItem,
+} from './utils/incomingStockParser';
+export {
+  registerTaskMessageParser,
+  getRegisteredTaskParsers,
+  getEnabledTaskParserIds,
+  setEnabledTaskParserIds,
+  parseTaskMessageWithRegistry,
+} from './utils/taskMessageParserRegistry';
+export type { TaskMessageParserPlugin } from './utils/taskMessageParserRegistry';
 export { useCustomerTickets } from './hooks/useCustomerTickets';
 export type { CustomerTicket } from './hooks/useCustomerTickets';
 export { useCustomerSupportAgent } from './hooks/useCustomerSupportAgent';

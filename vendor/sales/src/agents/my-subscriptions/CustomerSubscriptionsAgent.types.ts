@@ -50,8 +50,11 @@ export interface GroupedSubscriptionSection {
   subscriptions: SubscriptionItem[];
 }
 
+export const RENEWAL_WINDOW_DAYS = 15;
+
 export const getEffectiveSubscriptionStatus = (sub: Pick<SubscriptionItem, 'status' | 'end_date'>): string => {
-  if (sub.status === 'CANCELLED' || sub.status === 'EXPIRED') return sub.status;
+  const rawStatus = String(sub.status || '').toUpperCase();
+  if (rawStatus === 'CANCELLED' || rawStatus === 'EXPIRED' || rawStatus === 'INACTIVE') return rawStatus;
   if (sub.end_date) {
     const end = new Date(sub.end_date).getTime();
     if (!Number.isNaN(end)) {
@@ -62,6 +65,29 @@ export const getEffectiveSubscriptionStatus = (sub: Pick<SubscriptionItem, 'stat
     }
   }
   return sub.status || 'ACTIVE';
+};
+
+/**
+ * Determines whether the Renew Plan action should be visible for a subscription:
+ * - Hidden for cancelled/inactive subscriptions
+ * - Visible for expired subscriptions
+ * - Visible only when remaining validity is <= 15 days
+ */
+export const isSubscriptionRenewalVisible = (
+  sub: Pick<SubscriptionItem, 'status' | 'end_date'> | null | undefined
+): boolean => {
+  if (!sub) return false;
+  const rawStatus = String(sub.status || '').toUpperCase();
+  if (rawStatus === 'CANCELLED' || rawStatus === 'INACTIVE') return false;
+  const effectiveStatus = getEffectiveSubscriptionStatus(sub);
+  if (effectiveStatus === 'CANCELLED' || effectiveStatus === 'INACTIVE') return false;
+  if (effectiveStatus === 'EXPIRED') return true;
+  if (!sub.end_date) return false;
+  const end = new Date(sub.end_date).getTime();
+  if (Number.isNaN(end)) return false;
+  if (end <= Date.now()) return true;
+  const remainingDays = Math.ceil((end - Date.now()) / (1000 * 3600 * 24));
+  return remainingDays <= RENEWAL_WINDOW_DAYS;
 };
 
 export const getOrgDisplayName = (org: any): string =>

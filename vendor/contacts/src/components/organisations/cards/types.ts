@@ -25,6 +25,9 @@ export interface BusinessOverviewData {
   organisation_type?: string;
   organisation_group_id?: string;
   organisation_group_name?: string;
+  parent_organisation_id?: string;
+  parent_organisation_name?: string;
+  parent_company?: string;
   addresses?: AddressItemData[];
   contacts?: ContactPersonItemData[];
   bank_accounts?: BankAccountItemData[];

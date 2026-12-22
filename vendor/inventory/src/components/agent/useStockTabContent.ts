@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { uploadMediaFile, useToast, getCurrentUser, getActiveTenant, registerNotificationConsumer } from '@geeksman/core-ui';
 import { useInventoryAgent, AgentProductItem, StockMovementPayload, AgentStockSettings, AgentLocation, AgentLedgerEntry, AgentBatchItem } from '../../hooks/useInventoryAgent';
 import { useStockAssistant } from '../../hooks/useStockAssistant';
-import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryIndexedDB';
+import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryDB';
 import { subscribeConnectionStatus, isInventorySSEConnected } from '../../utils/inventorySSEClient';
 import { enqueueStockMovement, removeStockOutboxItem, markStockMovementFailed } from '../../utils/inventoryOutbox';
 import { useStockTabOutbox } from '../../hooks/useStockTabOutbox';

@@ -77,6 +77,7 @@ export interface WhatsAppMessageBubbleMediaState {
   hasMedia: boolean;
   hasImage: boolean;
   hasMultipleImages: boolean;
+  shareableMediaItems: import('./shareUtils').ShareableMediaItem[];
   detectedPhoneNumbers: ParsedPhoneNumber[];
   activePhoneAction: ActivePhoneAction | null;
   setActivePhoneAction: Dispatch<SetStateAction<ActivePhoneAction | null>>;
@@ -85,10 +86,10 @@ export interface WhatsAppMessageBubbleMediaState {
   dismissWaShareFeedback: () => void;
   copied: boolean;
   sharedStatus: 'idle' | 'shared' | 'copied_fallback';
-  handleCopy: (e?: MouseEvent) => Promise<void>;
-  handleShare: (e?: MouseEvent) => Promise<void>;
+  handleCopy: (e?: MouseEvent, overrideText?: string) => Promise<void>;
+  handleShare: (e?: MouseEvent, overrides?: { text?: string; mediaItems?: import('./shareUtils').ShareableMediaItem[] }) => Promise<void>;
   handleCopyPhone: (displayPhone: string) => Promise<void>;
-  handleShareOnWhatsApp: (phone?: string, target?: import('./shareUtils').WhatsAppTarget) => Promise<void>;
+  handleShareOnWhatsApp: (phone?: string, target?: import('./shareUtils').WhatsAppTarget, overrides?: { text?: string; mediaItems?: import('./shareUtils').ShareableMediaItem[] }) => Promise<void>;
   handlePhoneElementClick: (e: MouseEvent | KeyboardEvent) => void;
   handleDownload: (e?: MouseEvent) => Promise<void>;
 }

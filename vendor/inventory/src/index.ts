@@ -157,8 +157,8 @@ export {
   getLiveStocksByVariant,
   clearLiveInventoryCache,
   buildLiveStockKey,
-} from './utils/inventoryIndexedDB';
-export type { LiveInventoryRecord } from './utils/inventoryIndexedDB';
+} from './utils/inventoryDB';
+export type { LiveInventoryRecord } from './utils/inventoryDB';
 
 export {
   initInventorySSE,

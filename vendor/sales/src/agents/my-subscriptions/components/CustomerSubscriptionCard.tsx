@@ -12,139 +12,50 @@ import {
   Calendar,
   Sparkles,
   ShieldCheck,
-  ChevronRight,
   Building2,
+  ShoppingBag,
 } from 'lucide-react';
-import { Subscription3DIcon, useToast } from '@geeksman/core-ui';
+import { Subscription3DIcon, useToast, resolveMediaUrl } from '@geeksman/core-ui';
 import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
-import { getEffectiveSubscriptionStatus, resolveSubscriptionOrg } from '../CustomerSubscriptionsAgent.types';
+import {
+  getEffectiveSubscriptionStatus,
+  isSubscriptionRenewalVisible,
+  resolveSubscriptionOrg,
+} from '../CustomerSubscriptionsAgent.types';
+import {
+  SubscriptionListItem,
+  SubscriptionListItemProps,
+  calculateValidity,
+  maskLicenseKey,
+} from './SubscriptionListItem';
 import '../CustomerSubscriptionsWorkspace.css';
+
+export { SubscriptionListItem };
+export type { SubscriptionListItemProps };
 
 /* -------------------------------------------------------------------------- */
 /* Types                                                                      */
 /* -------------------------------------------------------------------------- */
 
-export interface SubscriptionListItemProps {
-  subscription: SubscriptionItem;
-  isSelected?: boolean;
-  onClick?: () => void;
-}
-
 export interface SubscriptionDetailCanvasProps {
   subscription: SubscriptionItem;
   organisations?: any[];
   onRenew?: (sub: SubscriptionItem) => void;
+  onAddOn?: (sub: SubscriptionItem) => void;
   style?: React.CSSProperties;
 }
 
 export interface CustomerSubscriptionCardProps extends SubscriptionDetailCanvasProps {}
 
 /* -------------------------------------------------------------------------- */
-/* Helper Functions                                                           */
-/* -------------------------------------------------------------------------- */
-
-const calculateValidity = (startDate?: string, endDate?: string) => {
-  const start = startDate ? new Date(startDate).getTime() : Date.now();
-  const end = endDate ? new Date(endDate).getTime() : Date.now();
-  const now = Date.now();
-  const totalDays = Math.max(1, Math.round((end - start) / (1000 * 3600 * 24)));
-  const remainingDays = end <= now ? 0 : Math.ceil((end - now) / (1000 * 3600 * 24));
-  const percentRemaining = Math.min(100, Math.max(0, Math.round((remainingDays / totalDays) * 100)));
-
-  const formatDate = (dateStr?: string) => {
-    if (!dateStr) return 'N/A';
-    try {
-      return new Date(dateStr).toLocaleDateString('en-IN', {
-        day: '2-digit',
-        month: 'short',
-        year: 'numeric',
-      });
-    } catch {
-      return dateStr;
-    }
-  };
-
-  return {
-    remainingDays,
-    percentRemaining,
-    startDateFormatted: formatDate(startDate),
-    endDateFormatted: formatDate(endDate),
-  };
-};
-
-const maskLicenseKey = (key?: string, reveal?: boolean) => {
-  if (!key) return 'UNASSIGNED-KEY';
-  if (reveal) return key;
-  if (key.length <= 8) return '•••• ' + key.slice(-4);
-  return '••••-••••-' + key.slice(-4);
-};
-
-/* -------------------------------------------------------------------------- */
-/* 1. Subscription List Item (Left Pane & Mobile Feed)                        */
-/* -------------------------------------------------------------------------- */
-
-export const SubscriptionListItem: React.FC<SubscriptionListItemProps> = ({
-  subscription,
-  isSelected = false,
-  onClick,
-}) => {
-  const validity = useMemo(
-    () => calculateValidity(subscription.start_date, subscription.end_date),
-    [subscription.start_date, subscription.end_date]
-  );
-
-  const effectiveStatus = getEffectiveSubscriptionStatus(subscription);
-  const statusClass = effectiveStatus.toLowerCase();
-
-  return (
-    <div
-      onClick={onClick}
-      className={`customer-sub-item ${isSelected ? 'selected' : ''}`}
-      role="button"
-      tabIndex={0}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter' || e.key === ' ') {
-          e.preventDefault();
-          onClick?.();
-        }
-      }}
-    >
-      <div className="customer-sub-item-icon-box">
-        <Subscription3DIcon size={20} />
-      </div>
-
-      <div className="customer-sub-item-body">
-        <div className="customer-sub-item-header">
-          <span className="customer-sub-item-name">{subscription.subscription_name}</span>
-          <span className={`customer-sub-badge ${statusClass}`}>{effectiveStatus}</span>
-        </div>
-
-        <div className="customer-sub-item-key">
-          {maskLicenseKey(subscription.license_number, false)}
-        </div>
-
-        <div className="customer-sub-item-meta">
-          <span style={{ color: validity.remainingDays < 15 ? 'var(--apple-danger)' : 'var(--apple-blue)', fontWeight: 600 }}>
-            {validity.remainingDays} Days Left
-          </span>
-          <span className="customer-sub-dot-separator">•</span>
-          <span className="customer-sub-meta-seats">{subscription.quantity || 1} Seat{(subscription.quantity || 1) > 1 ? 's' : ''}</span>
-        </div>
-      </div>
-
-      <ChevronRight size={16} color={isSelected ? 'var(--apple-blue)' : '#CBD5E1'} style={{ alignSelf: 'center', flexShrink: 0 }} />
-    </div>
-  );
-};
-
-/* -------------------------------------------------------------------------- */
-/* 2. Subscription Detail Canvas (Right Pane & Mobile Detail View)            */
+/* Subscription Detail Canvas (Right Pane & Mobile Detail View)               */
 /* -------------------------------------------------------------------------- */
 
 export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> = ({
   subscription,
   organisations,
   onRenew,
+  onAddOn,
   style,
 }) => {
   const { showToast } = useToast();
@@ -163,6 +74,21 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
 
   const effectiveStatus = getEffectiveSubscriptionStatus(subscription);
   const statusClass = effectiveStatus.toLowerCase();
+  const showRenewPlan = Boolean(onRenew) && isSubscriptionRenewalVisible(subscription);
+  const [heroImgError, setHeroImgError] = useState(false);
+  const rawHeroLogo = (subscription as { product_image_url?: string }).product_image_url;
+  const resolvedHeroLogo = rawHeroLogo ? resolveMediaUrl(rawHeroLogo) : '';
+
+  const handleAddOn = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (onAddOn) {
+      onAddOn(subscription);
+      return;
+    }
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#/catalog';
+    }
+  };
 
   const handleCopyLicense = async (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -207,7 +133,16 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
       <div className="customer-sub-detail-hero">
         <div className="customer-sub-detail-hero-left">
           <div className="customer-sub-detail-hero-icon">
-            <Subscription3DIcon size={28} />
+            {resolvedHeroLogo && !heroImgError ? (
+              <img
+                src={resolvedHeroLogo}
+                alt={subscription.subscription_name}
+                onError={() => setHeroImgError(true)}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '10px' }}
+              />
+            ) : (
+              <Subscription3DIcon size={28} />
+            )}
           </div>
           <div>
             <h2 className="customer-sub-detail-title">{subscription.subscription_name}</h2>
@@ -415,7 +350,16 @@ export const SubscriptionDetailCanvas: React.FC<SubscriptionDetailCanvasProps> =
           <span>Copy Summary</span>
         </button>
 
-        {onRenew && (
+        <button
+          type="button"
+          className="customer-sub-btn-secondary"
+          onClick={handleAddOn}
+        >
+          <ShoppingBag size={14} />
+          <span>Add-on</span>
+        </button>
+
+        {showRenewPlan && onRenew && (
           <button
             type="button"
             className="customer-sub-btn-primary"

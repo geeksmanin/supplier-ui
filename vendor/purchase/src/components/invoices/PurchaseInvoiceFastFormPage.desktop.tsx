@@ -301,6 +301,7 @@ export const PurchaseInvoiceFastFormPageDesktop: React.FC<PurchaseInvoiceFastFor
     enableBillParking: true,
     draftKey: 'pi-new-fast-draft',
     isEdit: form.isEditMode,
+    enableSequentialKeyboardFlow: !form.isEditMode,
     moreDetails: {
       vendorInvoiceNumber: form.vendorInvoiceNumber,
       entryDate: form.entryDate,

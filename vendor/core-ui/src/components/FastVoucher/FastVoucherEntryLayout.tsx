@@ -1,10 +1,11 @@
-import React, { useRef, useEffect } from 'react';
+import React, { useRef, useEffect, useMemo } from 'react';
 import { FastVoucherEntryLayoutProps } from './FastVoucherEntryLayout.types';
 import { VoucherLiveInvoicePreview } from './VoucherLiveInvoicePreview';
 import { VoucherParkedBillsModal } from './VoucherParkedBillsModal';
 import { DraftBanner } from '../../hooks/useFormDraft';
 import { ConfirmModal } from '../ConfirmModal';
 import { useFastVoucherOrchestrator } from './useFastVoucherOrchestrator';
+import { QuickEntityModalHost } from '../QuickModalRegistry';
 import { FastVoucherHeaderRibbon } from './FastVoucherHeaderRibbon';
 import { FastVoucherActionRow } from './FastVoucherActionRow';
 import { FastVoucherTableSection } from './FastVoucherTableSection';
@@ -125,11 +126,18 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,
+    isQuickProductModalOpen,
+    setIsQuickProductModalOpen,
+    quickProductSeedName,
     resolvedBatchMode,
     resolvedSerialMode,
   } = useFastVoucherOrchestrator(props);
 
   const searchContainerRef = useRef<HTMLDivElement>(null);
+  const quickProductInitialValues = useMemo(
+    () => ({ name: quickProductSeedName }),
+    [quickProductSeedName]
+  );
 
   // Click-outside listener to dismiss search dropdown
   useEffect(() => {
@@ -221,6 +229,8 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         headerExtraActions={headerExtraActions}
         renderSalesPersonSelect={props.renderSalesPersonSelect}
         onDiscard={handleDiscard}
+        enableSequentialKeyboardFlow={props.enableSequentialKeyboardFlow}
+        isEdit={props.isEdit}
       />
 
       {/* Main Body: Split View */}
@@ -373,6 +383,38 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
 
       {/* Quick Create Variant Modal */}
       {renderCreateVariantModal()}
+
+      {/* Quick Create Product Modal */}
+      {isQuickProductModalOpen && (
+        <QuickEntityModalHost
+          entityType="product"
+          modalKey={`fv-quick-product-${quickProductSeedName || 'new'}`}
+          isOpen={isQuickProductModalOpen}
+          onClose={() => setIsQuickProductModalOpen(false)}
+          initialValues={quickProductInitialValues}
+          onSuccess={(created: any) => {
+            if (created) {
+              const firstVariant =
+                Array.isArray(created?.variants) && created.variants.length > 0
+                  ? created.variants[0]
+                  : null;
+              handleSelectProduct({
+                ...created,
+                id: firstVariant?.id || created.id || created.ID,
+                product_id: created.id || created.ID,
+                variant_id: firstVariant?.id || created.default_variant_id || created.id,
+                name: firstVariant?.name || created.name,
+                product_name: created.name,
+                variant_name: firstVariant?.name || created.name,
+                sku_code: firstVariant?.sku_code || created.sku || created.sku_code || '',
+                mrp: firstVariant?.mrp ?? created.mrp ?? 0,
+                sale_price: firstVariant?.sale_price ?? created.sale_price ?? 0,
+                purchase_price: firstVariant?.purchase_price ?? created.purchase_price ?? 0,
+              });
+            }
+          }}
+        />
+      )}
 
       {/* Unsaved Changes Confirmation Modal */}
       <ConfirmModal {...unsavedGuard.confirmModalProps} />

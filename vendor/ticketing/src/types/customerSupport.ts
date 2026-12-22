@@ -136,6 +136,19 @@ export interface CustomerReferenceOrder {
   }>;
 }
 
+export interface SubscriptionResourceSummary {
+  id?: string | number;
+  resource_type?: string;
+  resource_code?: string;
+  display_name?: string;
+  included_quantity?: number;
+  purchased_quantity?: number;
+  active_quantity?: number;
+  used_quantity?: number;
+  available_quantity?: number;
+  addon_renewal_rate?: number;
+}
+
 export interface CustomerReferenceSubscription {
   id: string;
   name: string;
@@ -143,9 +156,11 @@ export interface CustomerReferenceSubscription {
   status: string;
   valid_until?: string;
   license_key?: string;
+  remarks?: string;
   owner_id?: string;
   organisation_name?: string;
   organisation_code?: string;
+  resources?: SubscriptionResourceSummary[];
 }
 
 export interface CustomerReferenceInvoice {

@@ -335,7 +335,7 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
                   cursor: 'pointer',
                 }}
               >
-                {usePriorityAndCallTypeLabels ? 'Low' : 'Normal'}
+                Normal
               </button>
               <button
                 type="button"
