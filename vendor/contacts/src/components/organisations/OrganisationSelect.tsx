@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Building2, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SearchableEntitySelect, useIsTabActive } from '@geeksman/core-ui';
@@ -107,6 +107,14 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
   const [refreshKey, setRefreshKey] = useState(0);
   const [quickModalOpen, setQuickModalOpen] = useState(false);
   const [quickModalSeedName, setQuickModalSeedName] = useState('');
+  const quickModalInitialValues = useMemo(
+    () => ({ name: quickModalSeedName }),
+    [quickModalSeedName]
+  );
+  const quickModalLockedContext = useMemo(
+    () => ({ role: baseFilter?.organisationType || 'customer' }),
+    [baseFilter?.organisationType]
+  );
 
   const { searchOrganisations, getOrganisationById, refresh } = useOrganisations({
     baseFilter,
@@ -389,8 +397,8 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
           key={`quick-org-${quickModalSeedName || 'new'}`}
           isOpen={quickModalOpen}
           onClose={() => setQuickModalOpen(false)}
-          initialValues={{ name: quickModalSeedName }}
-          lockedContext={{ role: baseFilter?.organisationType || 'customer' }}
+          initialValues={quickModalInitialValues}
+          lockedContext={quickModalLockedContext}
           fieldConfig={quickCreateFieldConfig}
           preset={quickCreatePreset}
           onSuccess={handleQuickCreated}

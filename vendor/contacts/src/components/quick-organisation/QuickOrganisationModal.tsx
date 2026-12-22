@@ -33,6 +33,7 @@ export const QuickOrganisationModal: React.FC<QuickOrganisationModalProps> = ({
     fullFormUrl: form.fullFormUrl,
     onOpenFullForm: form.handleOpenFullForm,
     onSubmit: form.handleSubmit,
+    onFormKeyDown: form.handleFormKeyDown,
     ...form,
   };
 

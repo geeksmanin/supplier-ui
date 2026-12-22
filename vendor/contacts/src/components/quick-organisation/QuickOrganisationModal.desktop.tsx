@@ -15,6 +15,11 @@ export const QuickOrganisationModalDesktop: React.FC<QuickOrganisationModalViewP
       role="dialog"
       aria-modal="true"
       aria-label={`Quick Add ${formProps.roleLabel}`}
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') {
+          e.stopPropagation();
+        }
+      }}
       style={{
         position: 'fixed',
         inset: 0,

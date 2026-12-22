@@ -1,5 +1,5 @@
 import React from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react';
 import { Button, Input, Select } from '@geeksman/core-ui';
 import { QuickOrganisationFieldsProps } from './QuickOrganisationModal.types';
 
@@ -8,8 +8,19 @@ export const QuickOrganisationFields: React.FC<QuickOrganisationFieldsProps> = (
   roleLabel,
   name,
   setName,
+  showGstinSection,
+  onToggleGstinSection,
   gstin,
   setGstin,
+  captchaBase64,
+  captchaInput,
+  setCaptchaInput,
+  loadingCaptcha,
+  verifyingGst,
+  gstVerified,
+  gstError,
+  onRefreshCaptcha,
+  onVerifyGst,
   organisationTypeId,
   setOrganisationTypeId,
   orgTypeOptions,
@@ -25,9 +36,10 @@ export const QuickOrganisationFields: React.FC<QuickOrganisationFieldsProps> = (
   onOpenFullForm,
   onClose,
   onSubmit,
+  onFormKeyDown,
 }) => {
   return (
-    <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+    <form onSubmit={onSubmit} onKeyDown={onFormKeyDown} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
       {error && (
         <div
           role="alert"
@@ -77,16 +89,169 @@ export const QuickOrganisationFields: React.FC<QuickOrganisationFieldsProps> = (
 
       {fieldConfig.showGstin && (
         <div>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
-            GSTIN {fieldConfig.requireGstin && <span style={{ color: '#ef4444' }}>*</span>}
-          </label>
-          <Input
-            data-testid="quick-org-gstin"
-            value={gstin}
-            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGstin(e.target.value.toUpperCase())}
-            placeholder="e.g. 27ABCDE1234F1Z5"
-            maxLength={15}
-          />
+          {!showGstinSection ? (
+            <button
+              type="button"
+              data-testid="quick-org-add-gst-btn"
+              onClick={onToggleGstinSection}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                background: '#f8fafc',
+                border: '1px dashed #94a3b8',
+                borderRadius: '8px',
+                padding: '7px 12px',
+                color: '#2563eb',
+                fontSize: '0.8rem',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <ShieldCheck size={14} />
+              <span>+ Add GSTIN (with Captcha Verification)</span>
+            </button>
+          ) : (
+            <div
+              data-testid="quick-org-gst-section"
+              style={{
+                padding: '10px 12px',
+                borderRadius: '8px',
+                backgroundColor: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '8px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155' }}>
+                  GSTIN {fieldConfig.requireGstin && <span style={{ color: '#ef4444' }}>*</span>}
+                  {gstVerified && (
+                    <span style={{ marginLeft: '8px', color: '#16a34a', fontWeight: 700, fontSize: '0.75rem' }}>
+                      Verified
+                    </span>
+                  )}
+                </label>
+                {!fieldConfig.requireGstin && (
+                  <button
+                    type="button"
+                    data-testid="quick-org-remove-gst-btn"
+                    onClick={onToggleGstinSection}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#64748b',
+                      fontSize: '0.75rem',
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      padding: 0,
+                    }}
+                  >
+                    Remove GSTIN
+                  </button>
+                )}
+              </div>
+
+              <Input
+                data-testid="quick-org-gstin"
+                value={gstin}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setGstin(e.target.value.toUpperCase())}
+                placeholder="Enter 15-digit GSTIN (e.g. 27ABCDE1234F1Z5)"
+                maxLength={15}
+                containerStyle={{ marginBottom: 0 }}
+              />
+
+              {gstin.trim().length === 15 && !gstVerified && (
+                <div
+                  data-testid="quick-org-gst-captcha-flow"
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '4px' }}
+                >
+                  <div
+                    style={{
+                      width: '120px',
+                      height: '36px',
+                      backgroundColor: '#ffffff',
+                      border: '1px solid #cbd5e1',
+                      borderRadius: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      overflow: 'hidden',
+                    }}
+                  >
+                    {loadingCaptcha ? (
+                      <div
+                        aria-label="Refreshing captcha"
+                        className="animate-pulse"
+                        style={{ width: '100%', height: '100%', backgroundColor: '#e2e8f0' }}
+                      />
+                    ) : captchaBase64 ? (
+                      <img
+                        src={captchaBase64}
+                        alt="GST Captcha"
+                        style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                      />
+                    ) : (
+                      <span style={{ fontSize: '11px', color: '#dc2626' }}>Captcha unavailable</span>
+                    )}
+                  </div>
+
+                  <button
+                    type="button"
+                    data-testid="quick-org-refresh-captcha"
+                    onClick={onRefreshCaptcha}
+                    disabled={loadingCaptcha}
+                    title="Refresh Captcha"
+                    style={{
+                      padding: '8px',
+                      height: '36px',
+                      borderRadius: '6px',
+                      border: '1px solid #cbd5e1',
+                      backgroundColor: '#ffffff',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                    }}
+                  >
+                    <RefreshCw size={14} className={loadingCaptcha ? 'animate-spin' : ''} />
+                  </button>
+
+                  <input
+                    type="text"
+                    data-testid="quick-org-gst-captcha-input"
+                    value={captchaInput}
+                    onChange={(e) => setCaptchaInput(e.target.value)}
+                    placeholder="Enter Captcha"
+                    style={{
+                      width: '125px',
+                      height: '36px',
+                      padding: '0 10px',
+                      borderRadius: '6px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '0.82rem',
+                    }}
+                  />
+
+                  <Button
+                    type="button"
+                    variant="primary"
+                    data-testid="quick-org-verify-gst-btn"
+                    onClick={onVerifyGst}
+                    disabled={verifyingGst || loadingCaptcha || !captchaInput.trim()}
+                  >
+                    {verifyingGst ? 'Verifying...' : 'Verify GST'}
+                  </Button>
+                </div>
+              )}
+
+              {gstError && (
+                <div data-testid="quick-org-gst-error" style={{ fontSize: '0.75rem', color: '#dc2626', fontWeight: 500 }}>
+                  {gstError}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
