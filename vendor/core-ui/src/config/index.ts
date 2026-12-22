@@ -560,5 +560,32 @@ export const resolveAppConfig = <T = Record<string, any>>(
  */
 export const initAppConfig = <T = Record<string, any>>(configs: EnvironmentConfigs<T>): AppConfig<T> => {
   const resolved = resolveAppConfig<T>(configs.local, configs.staging, configs.prod, configs.testing);
+  const desktopCfg =
+    typeof window !== 'undefined' ? (window as any).__GEEKSMAN_DESKTOP_CONFIG__ : undefined;
+  const desktopTenant =
+    desktopCfg && typeof desktopCfg.tenant === 'string'
+      ? desktopCfg.tenant.trim().toLowerCase()
+      : '';
+  const envForceTenant =
+    typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FORCE_TENANT
+      ? String((import.meta as any).env.VITE_FORCE_TENANT).trim().toLowerCase()
+      : '';
+
+  const forcedTenant = desktopTenant || envForceTenant;
+  const shouldLockTenant = Boolean(desktopCfg?.lockTenant) || Boolean(envForceTenant);
+
+  if (forcedTenant && !isBusinessWorkspace(forcedTenant) && forcedTenant !== 'platform') {
+    resolved.defaultTenant = forcedTenant;
+    resolved.lockTenant = shouldLockTenant;
+    if (shouldLockTenant) {
+      resolved.resolveTenantFromUrl = false;
+    }
+  }
+  if (desktopCfg && typeof desktopCfg.apiBaseUrl === 'string' && desktopCfg.apiBaseUrl.trim()) {
+    const cleanApi = desktopCfg.apiBaseUrl.trim().replace(/\/+$/, '');
+    resolved.apiBaseUrl = cleanApi;
+    resolved.ticketingApiBaseUrl = `${cleanApi}/ticketing`;
+    resolved.commentsApiBaseUrl = `${cleanApi}/comments`;
+  }
   return initializeConfig<T>(resolved);
 };

@@ -4,8 +4,10 @@ use std::process::Command;
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
-    Manager, WebviewWindow, WindowEvent,
+    Manager, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
+
+const DESKTOP_RUNTIME_CONFIG_JSON: &str = include_str!("../desktop-runtime-config.json");
 
 /// Triggers the native OS print dialog for the active webview window.
 #[tauri::command]
@@ -57,6 +59,18 @@ pub fn run() {
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
         .setup(|app| {
+            let init_script = format!(
+                "window.__GEEKSMAN_DESKTOP_CONFIG__ = {};",
+                DESKTOP_RUNTIME_CONFIG_JSON.trim()
+            );
+            if app.get_webview_window("main").is_none() {
+                if let Some(win_cfg) = app.config().app.windows.first().cloned() {
+                    WebviewWindowBuilder::from_config(app.handle(), &win_cfg)?
+                        .initialization_script(&init_script)
+                        .build()?;
+                }
+            }
+
             let show_i = MenuItem::with_id(app, "show", "Open", true, None::<&str>)?;
             let quit_i = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
             let menu = Menu::with_items(app, &[&show_i, &quit_i])?;

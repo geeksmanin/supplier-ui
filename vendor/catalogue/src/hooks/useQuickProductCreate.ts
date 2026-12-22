@@ -5,7 +5,10 @@ import {
   fetchCatalogueBrands,
   fetchCatalogueCategories,
   fetchCatalogueGroups,
+  fetchCatalogueHsnMasters,
+  fetchCatalogueProductById,
 } from './useCatalogueMasterApi';
+import { createCatalogueHsnMaster, invalidateHSNReferenceCache } from './useHSNReference';
 import {
   QuickProductFieldConfig,
   QuickProductInitialValues,
@@ -59,7 +62,7 @@ export function useQuickProductCreate({
   );
 
   const [name, setName] = useState(initialValues?.name || '');
-  const [productType, setProductType] = useState(initialValues?.product_type || 'GOODS');
+  const [productType, setProductType] = useState(initialValues?.product_type || 'product');
   const [categoryId, setCategoryId] = useState(initialValues?.category_id || '');
   const [groupId, setGroupId] = useState(initialValues?.group_id || '');
   const [brandId, setBrandId] = useState(initialValues?.brand_id || '');
@@ -91,7 +94,7 @@ export function useQuickProductCreate({
     wasOpenRef.current = isOpen;
     if (!justOpened) return;
     setName(initialValues?.name || '');
-    setProductType(initialValues?.product_type || 'GOODS');
+    setProductType(initialValues?.product_type || 'product');
     setCategoryId(initialValues?.category_id || '');
     setGroupId(initialValues?.group_id || '');
     setBrandId(initialValues?.brand_id || '');
@@ -172,30 +175,101 @@ export function useQuickProductCreate({
       setSaving(true);
       setError(null);
       try {
+        const cleanHsn = hsn.trim();
+        const numericGst = gstRate !== '' ? Number(gstRate) : undefined;
+        let resolvedHsnId: string | null = null;
+        if (cleanHsn) {
+          try {
+            const hsnRes = await fetchCatalogueHsnMasters({ search: cleanHsn, limit: 20 });
+            const hsnRows = hsnRes?.data?.data || hsnRes?.data || [];
+            const matchedHsn = Array.isArray(hsnRows)
+              ? hsnRows.find((r: any) => String(r.code || r.hsn || '').trim() === cleanHsn)
+              : null;
+            if (matchedHsn?.id) {
+              resolvedHsnId = String(matchedHsn.id);
+            } else if (numericGst !== undefined && !Number.isNaN(numericGst)) {
+              const createdHsnRes = await createCatalogueHsnMaster({
+                code: cleanHsn,
+                tax_rules: [{ tax_type: 'IGST', rate: numericGst }],
+              }).catch(() => null);
+              const createdHsn = createdHsnRes?.data?.data || createdHsnRes?.data;
+              if (createdHsn?.id) {
+                resolvedHsnId = String(createdHsn.id);
+              }
+              invalidateHSNReferenceCache(cleanHsn);
+            }
+          } catch {
+            // Non-blocking: proceed with hsn_code even if master lookup fails
+          }
+        }
+
+        const cleanType = productType || 'product';
+        const cleanUnit = unit.trim() || 'PCS';
+        const cleanSku = sku.trim();
+        const numericMrp = mrp ? Number(mrp) : 0;
+        const numericSalePrice = salePrice ? Number(salePrice) : 0;
+        const numericPurchasePrice = purchasePrice ? Number(purchasePrice) : 0;
+
         const payload: Record<string, any> = {
           name: trimmedName,
-          product_type: productType || 'GOODS',
-          category_id: categoryId || undefined,
-          group_id: groupId || undefined,
-          brand_id: brandId || undefined,
-          unit: unit.trim() || 'PCS',
-          sku: sku.trim() || undefined,
-          hsn: hsn.trim() || undefined,
-          gst_rate: gstRate ? Number(gstRate) : undefined,
-          tax_percent: gstRate ? Number(gstRate) : undefined,
-          mrp: mrp ? Number(mrp) : 0,
-          sale_price: salePrice ? Number(salePrice) : 0,
-          purchase_price: purchasePrice ? Number(purchasePrice) : 0,
-          description: description.trim() || undefined,
+          product_type: cleanType,
+          category_id: categoryId || null,
+          group_id: groupId || null,
+          brand_id: brandId || null,
+          unit: cleanUnit,
+          sku_code: cleanSku || '',
+          hsn: cleanHsn || '',
+          hsn_code: cleanHsn || '',
+          hsn_id: resolvedHsnId,
+          mrp: numericMrp,
+          sale_price: numericSalePrice,
+          custom_fields: numericPurchasePrice > 0 ? { purchase_price: numericPurchasePrice } : {},
+          description: description.trim() || '',
+          is_refillable: cleanType === 'refillable',
+          is_returnable_container: cleanType === 'container',
           is_active: true,
         };
         const res = await createCatalogueProduct(payload);
         const raw = res?.data?.data || res?.data;
-        const prod = raw?.product || raw;
+        const createdId = String(raw?.id || raw?.ID || raw?.product?.id || '');
+        let fullProd: any = raw?.product || raw || {};
+        if (createdId) {
+          try {
+            const detailRes = await fetchCatalogueProductById(createdId);
+            const detailData = detailRes?.data?.data || detailRes?.data;
+            if (detailData) {
+              fullProd = detailData;
+            }
+          } catch {
+            // Fallback to partial create response
+          }
+        }
+
+        const rawVariants = Array.isArray(fullProd?.variants) ? fullProd.variants : [];
+        const enrichedVariants = rawVariants.map((v: any) => ({
+          ...v,
+          unit: v.unit || fullProd?.unit || cleanUnit,
+          sku_code: v.sku_code || cleanSku || '',
+          hsn: v.hsn || fullProd?.hsn_code || cleanHsn || '',
+          mrp: v.mrp ?? numericMrp,
+          sale_price: v.sale_price ?? numericSalePrice,
+          purchase_price: numericPurchasePrice > 0 ? numericPurchasePrice : v.purchase_price,
+          tax_percent: numericGst !== undefined && !Number.isNaN(numericGst) ? numericGst : v.tax_percent,
+        }));
+
         const created = {
-          ...prod,
-          name: prod?.name || trimmedName,
-          variants: raw?.variants || prod?.variants || [],
+          ...fullProd,
+          id: createdId || fullProd?.id || fullProd?.ID,
+          name: fullProd?.name || trimmedName,
+          unit: fullProd?.unit || cleanUnit,
+          sku_code: fullProd?.sku_code || cleanSku || '',
+          hsn_code: fullProd?.hsn_code || cleanHsn || '',
+          mrp: fullProd?.mrp ?? numericMrp,
+          sale_price: fullProd?.sale_price ?? numericSalePrice,
+          purchase_price: numericPurchasePrice > 0 ? numericPurchasePrice : fullProd?.purchase_price,
+          gst_rate: numericGst !== undefined && !Number.isNaN(numericGst) ? numericGst : undefined,
+          tax_percent: numericGst !== undefined && !Number.isNaN(numericGst) ? numericGst : undefined,
+          variants: enrichedVariants,
         };
         showToast('Product created successfully', 'success');
         onSuccess(created);
