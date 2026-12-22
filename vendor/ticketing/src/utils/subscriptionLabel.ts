@@ -80,15 +80,24 @@ export function formatSubscriptionReferenceName(sub?: {
 }
 
 /**
- * Builds the dropdown option label retaining status indicator:
- * e.g. "Gold Edition (ACTIVE)" or "Marg ERP Software - Gold Edition (ACTIVE)".
+ * Builds the dropdown option label retaining license number, remarks, and status indicator:
+ * e.g. "Gold Edition • LIC-1001 • Main Office (ACTIVE)".
  */
 export function formatSubscriptionDropdownLabel(sub?: {
   name?: string;
   plan_name?: string;
   status?: string;
+  license_key?: string;
+  remarks?: string;
 }): string {
   const displayName = formatSubscriptionReferenceName(sub);
+  const licenseKey = String(sub?.license_key || '').trim();
+  const remarks = String(sub?.remarks || '').trim();
   const status = String(sub?.status || '').trim();
-  return status ? `${displayName} (${status})` : displayName;
+
+  const parts = [displayName];
+  if (licenseKey) parts.push(licenseKey);
+  if (remarks) parts.push(remarks);
+  const baseLabel = parts.join(' • ');
+  return status ? `${baseLabel} (${status})` : baseLabel;
 }

@@ -74,8 +74,14 @@ interface SamvadSharePluginInterface {
     text?: string;
     title?: string;
     targetPackage?: string;
+    copyTextToClipboard?: boolean;
     files?: NativeShareFilePayload[];
-  }): Promise<{ shared?: boolean; fileCount?: number; targetPackage?: string }>;
+  }): Promise<{
+    shared?: boolean;
+    fileCount?: number;
+    targetPackage?: string;
+    textCopiedToClipboard?: boolean;
+  }>;
 }
 
 function getSamvadSharePlugin(): SamvadSharePluginInterface | null {
@@ -125,6 +131,7 @@ export interface ShareToWhatsAppResult {
   hasMultipleImages: boolean;
   popupBlocked: boolean;
   nativeShared?: boolean;
+  textCopiedToClipboard?: boolean;
 }
 
 const DEFAULT_MAX_WA_ENCODED_TEXT = 1800;
@@ -488,10 +495,13 @@ export async function shareToWhatsApp(input: ShareToWhatsAppInput): Promise<Shar
             ? 'com.whatsapp'
             : '';
       const files = await prepareNativeShareFiles(allMediaItems);
-      await samvadShare.share({
+      const shouldCopyCaption =
+        Boolean(rawCleanText) && (resolvedTarget === 'business' || allMediaItems.length > 1);
+      const nativeRes = await samvadShare.share({
         text: rawCleanText,
         title: 'Share to WhatsApp',
         targetPackage,
+        copyTextToClipboard: shouldCopyCaption,
         files,
       });
       return {
@@ -507,6 +517,7 @@ export async function shareToWhatsApp(input: ShareToWhatsAppInput): Promise<Shar
         hasMultipleImages,
         popupBlocked: false,
         nativeShared: true,
+        textCopiedToClipboard: Boolean(nativeRes?.textCopiedToClipboard) || shouldCopyCaption,
       };
     } catch {
       // Fall through to URL sharing if native share intent fails

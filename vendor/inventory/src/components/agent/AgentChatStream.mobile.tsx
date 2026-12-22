@@ -36,7 +36,6 @@ export const AgentChatStreamMobile: React.FC<AgentChatStreamViewProps> = (props)
     unreadBelowCount,
     isCompactMode,
     expandedCards,
-    toggleCompactMode,
     toggleCardExpanded,
     handleScroll,
     handleJumpToBottom,
@@ -55,10 +54,6 @@ export const AgentChatStreamMobile: React.FC<AgentChatStreamViewProps> = (props)
       <div ref={streamContainerRef} onScroll={handleScroll} className="stock-messages-stream" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
         {isLoading ? (
           <div className="transaction-skeleton-container" aria-label="Loading transactions">
-            <div className="transaction-loading-indicator">
-              <span className="transaction-pulse-dot" />
-              <span>{loadingText}</span>
-            </div>
             <div className="transaction-skeleton-bubble skeleton-inward">
               <div className="skeleton-header-row"><div className="stock-skeleton-shimmer skeleton-dot" /><div className="stock-skeleton-shimmer skeleton-title-1" /></div>
               <div className="stock-skeleton-shimmer skeleton-line-lg" /><div className="stock-skeleton-shimmer skeleton-line-sm" /><div className="stock-skeleton-shimmer skeleton-badge-btn" />
@@ -113,11 +108,6 @@ export const AgentChatStreamMobile: React.FC<AgentChatStreamViewProps> = (props)
 
         <div ref={bottomRef} style={{ height: 1 }} />
       </div>
-
-      <button type="button" onClick={toggleCompactMode} className="stock-compact-toggle-btn" title={isCompactMode ? 'Switch to detailed cards' : 'Switch to compact cards'} style={{ position: 'absolute', top: header ? 66 : 14, right: 14, padding: '4px 10px', borderRadius: 18, backgroundColor: isCompactMode ? '#008069' : 'rgba(255, 255, 255, 0.92)', color: isCompactMode ? '#FFFFFF' : '#54656F', border: '1px solid rgba(0, 0, 0, 0.08)', boxShadow: '0 2px 6px rgba(0, 0, 0, 0.1)', display: 'flex', alignItems: 'center', gap: 5, fontSize: 11, fontWeight: 700, cursor: 'pointer', zIndex: 20, backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', transition: 'all 0.15s ease' }}>
-        <LayoutGrid size={13} color={isCompactMode ? '#FFFFFF' : '#008069'} />
-        <span>{isCompactMode ? 'Compact' : 'Detailed'}</span>
-      </button>
 
       {showJumpBottom && (
         <button type="button" onClick={handleJumpToBottom} className="stock-jump-bottom-btn" title="Jump to latest transaction" style={{ position: 'absolute', bottom: 72, right: 18, width: 38, height: 38, borderRadius: '50%', backgroundColor: '#FFFFFF', border: '1px solid #E2E8F0', boxShadow: '0 3px 10px rgba(0,0,0,0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', zIndex: 20 }}>

@@ -651,12 +651,12 @@
 
 .wa-business-card {
   background-color: #ffffff;
-  border-radius: 14px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border-radius: 10px;
+  box-shadow: 0 1px 1.5px rgba(11, 20, 26, 0.1);
   border: 1px solid #e2e8f0;
-  max-width: 100%;
+  max-width: 680px;
   width: 100%;
-  margin: 8px 0 14px 0;
+  margin: 4px 0 8px 0;
   box-sizing: border-box;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   overflow: hidden;
@@ -664,14 +664,14 @@
 }
 
 .wa-business-card:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
 }
 
 .wa-business-card-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 10px 14px;
+  padding: 7px 11px;
   border-bottom: 1px solid rgba(0, 0, 0, 0.05);
   background-color: rgba(255, 255, 255, 0.98);
 }
@@ -679,18 +679,18 @@
 .wa-business-card-sender {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
   flex: 1;
 }
 
 .wa-business-avatar {
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   background-color: #eff6ff;
   color: #007aff;
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -713,8 +713,8 @@
 .wa-business-sender-name {
   display: flex;
   align-items: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: 5px;
+  font-size: 13px;
   font-weight: 700;
   color: #0f172a;
 }
@@ -728,16 +728,16 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 1px 6px;
-  border-radius: 10px;
+  padding: 1px 5px;
+  border-radius: 8px;
   background-color: rgba(234, 179, 8, 0.12);
   color: #ca8a04;
 }
 
 .wa-business-sender-sub {
-  font-size: 11px;
+  font-size: 10.5px;
   color: #64748b;
   white-space: nowrap;
   overflow: hidden;
@@ -745,10 +745,10 @@
 }
 
 .wa-status-badge {
-  font-size: 10px;
+  font-size: 9.5px;
   font-weight: 700;
-  padding: 2px 8px;
-  border-radius: 10px;
+  padding: 2px 6px;
+  border-radius: 8px;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
@@ -764,35 +764,35 @@
 }
 
 .wa-business-card-body {
-  padding: 12px 14px;
+  padding: 8px 11px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
 }
 
 .wa-business-section {
   background-color: #f8fafc;
-  border-radius: 10px;
-  padding: 9px 12px;
+  border-radius: 8px;
+  padding: 6px 9px;
   border: 1px solid #f1f5f9;
 }
 
 .wa-section-title {
   display: flex;
   align-items: center;
-  gap: 5px;
-  font-size: 11px;
+  gap: 4px;
+  font-size: 10px;
   font-weight: 700;
   color: #64748b;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
 }
 
 .wa-grid-2col {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 6px;
 }
 
 .wa-data-field {
@@ -803,13 +803,13 @@
 }
 
 .wa-field-label {
-  font-size: 10px;
+  font-size: 9.5px;
   color: #64748b;
   font-weight: 500;
 }
 
 .wa-field-value {
-  font-size: 12px;
+  font-size: 11.5px;
   color: #0f172a;
   word-break: break-word;
 }
@@ -853,9 +853,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 14px 8px 14px;
+  padding: 4px 11px 6px 11px;
   border-top: 1px solid #f1f5f9;
-  font-size: 11px;
+  font-size: 10px;
   color: #94a3b8;
 }
 

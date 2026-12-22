@@ -290,9 +290,9 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     [displayContent, content]
   );
 
-  const handleCopy = async (e?: React.MouseEvent) => {
+  const handleCopy = async (e?: React.MouseEvent, overrideText?: string) => {
     e?.stopPropagation();
-    const textToCopy = displayContent || (typeof content === 'string' ? content : '');
+    const textToCopy = overrideText !== undefined ? overrideText : (displayContent || (typeof content === 'string' ? content : ''));
     const cleanText = normalizeShareText(textToCopy);
     if (!cleanText) {
       setShowMenu(false);
@@ -311,13 +311,21 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     }
   };
 
-  const handleShare = async (e?: React.MouseEvent) => {
+  const handleShare = async (
+    e?: React.MouseEvent,
+    overrides?: { text?: string; mediaItems?: ShareableMediaItem[] }
+  ) => {
     e?.stopPropagation();
-    const textToShare = displayContent || (typeof content === 'string' ? content : '');
+    const textToShare =
+      overrides?.text !== undefined
+        ? overrides.text
+        : displayContent || (typeof content === 'string' ? content : '');
+    const itemsToShare =
+      overrides?.mediaItems !== undefined ? overrides.mediaItems : shareableMediaItems;
     try {
       const result = await shareMessageContent({
         text: textToShare,
-        mediaItems: shareableMediaItems,
+        mediaItems: itemsToShare,
       });
       if (result === 'shared' || result === 'copied_fallback') {
         setSharedStatus(result);
@@ -350,8 +358,17 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     }
   };
 
-  const handleShareOnWhatsApp = async (phone?: string, target?: WhatsAppTarget) => {
-    const textToShare = displayContent || (typeof content === 'string' ? content : '');
+  const handleShareOnWhatsApp = async (
+    phone?: string,
+    target?: WhatsAppTarget,
+    overrides?: { text?: string; mediaItems?: ShareableMediaItem[] }
+  ) => {
+    const textToShare =
+      overrides?.text !== undefined
+        ? overrides.text
+        : displayContent || (typeof content === 'string' ? content : '');
+    const itemsToShare =
+      overrides?.mediaItems !== undefined ? overrides.mediaItems : shareableMediaItems;
     setShowMenu(false);
     setActivePhoneAction(null);
 
@@ -361,7 +378,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     try {
       const res = await shareToWhatsApp({
         text: textToShare,
-        mediaItems: shareableMediaItems,
+        mediaItems: itemsToShare,
         phone,
         normalizedPhone: isPreNormalized ? phone : undefined,
         target,
@@ -369,12 +386,15 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
       if (res.status === 'empty') return;
 
       if (res.nativeShared) {
-        const nativeMsg =
+        const baseMsg =
           res.targetUsed === 'business'
             ? 'Shared to WhatsApp Business.'
             : res.targetUsed === 'messenger'
               ? 'Shared to WhatsApp Messenger.'
               : 'Shared to WhatsApp.';
+        const nativeMsg = res.textCopiedToClipboard
+          ? `${baseMsg} Caption copied to clipboard — paste if not pre-filled.`
+          : baseMsg;
         setWaShareFeedback({
           kind: 'success',
           message: nativeMsg,
@@ -497,6 +517,7 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     hasMedia,
     hasImage: shareableImageItems.length > 0,
     hasMultipleImages: shareableImageItems.length > 1,
+    shareableMediaItems,
     detectedPhoneNumbers,
     activePhoneAction,
     setActivePhoneAction,

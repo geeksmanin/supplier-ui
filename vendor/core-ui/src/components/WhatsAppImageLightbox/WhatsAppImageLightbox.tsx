@@ -1,5 +1,5 @@
 import React from 'react';
-import { useMediaQuery } from '@geeksman/core-ui';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { WhatsAppImageLightboxProps } from './WhatsAppImageLightbox.types';
 import { WhatsAppImageLightboxDesktop } from './WhatsAppImageLightbox.desktop';
 import { WhatsAppImageLightboxMobile } from './WhatsAppImageLightbox.mobile';

@@ -152,3 +152,31 @@ export function formatSubscriptionProductName(name: string, row?: any): string {
   return raw;
 }
 
+/**
+ * Safely parses subscription metadata whether it arrives as an object or a JSON string.
+ */
+export function parseSubscriptionMetadata(metadata: any): Record<string, any> {
+  if (!metadata) return {};
+  if (typeof metadata === 'string') {
+    try {
+      const parsed = JSON.parse(metadata);
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+    } catch {
+      return {};
+    }
+  }
+  return typeof metadata === 'object' && !Array.isArray(metadata) ? metadata : {};
+}
+
+/**
+ * Extracts provisioning notes from top-level remarks or metadata.remarks.
+ */
+export function getSubscriptionProvisioningNotes(subscription: any): string {
+  if (!subscription) return '';
+  if (typeof subscription.remarks === 'string' && subscription.remarks.trim()) {
+    return subscription.remarks;
+  }
+  const meta = parseSubscriptionMetadata(subscription.metadata);
+  return typeof meta.remarks === 'string' ? meta.remarks : '';
+}
+

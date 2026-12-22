@@ -5,6 +5,7 @@ import {
   CustomerSubscriptionsAgentViewProps,
   buildGroupedSubscriptionSections,
   getEffectiveSubscriptionStatus,
+  isSubscriptionRenewalVisible,
 } from './CustomerSubscriptionsAgent.types';
 import { SubscriptionListItem, SubscriptionDetailCanvas } from './components/CustomerSubscriptionCard';
 import './CustomerSubscriptionsWorkspace.css';
@@ -129,14 +130,6 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
             aria-label="Refresh Subscriptions"
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          </button>
-          <button
-            type="button"
-            onClick={() => handleBuyLicense()}
-            className="customer-sub-btn-translucent-icon"
-            aria-label="Buy License"
-          >
-            <Plus size={15} />
           </button>
         </div>
       </header>
@@ -273,7 +266,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
             )}
           </div>
 
-          {onRenew && activeSubscription && (
+          {onRenew && activeSubscription && isSubscriptionRenewalVisible(activeSubscription) && (
             <div className="customer-sub-mobile-footer-renew">
               <button
                 type="button"

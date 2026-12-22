@@ -259,10 +259,16 @@ export const useAppInstallPrompt = (options: UseAppInstallPromptOptions = {}): U
     return false;
   }, [deferredPrompt, onInstallPwa]);
 
-  // Download APK helper with HTML fallback preflight check
+  // Download APK or open Play Store / App Store listing
   const downloadApk = useCallback(async () => {
     if (onDownloadApk) onDownloadApk();
     if (typeof document === 'undefined') return;
+
+    const isExternalStore = /^https?:\/\/(play\.google\.com|apps\.apple\.com)/i.test(apkDownloadUrl);
+    if (isExternalStore) {
+      window.open(apkDownloadUrl, '_blank', 'noopener,noreferrer');
+      return;
+    }
 
     try {
       // Preflight check: verify the target is actually an APK file and not an SPA index.html fallback

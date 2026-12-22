@@ -207,7 +207,7 @@ export const SupportAgentHeaderDesktop: React.FC<SupportAgentHeaderDesktopProps>
                 textOverflow: 'ellipsis',
               }}
             >
-              #{activeTicket.ticket_number || activeTicket.id.slice(0, 8).toUpperCase()} • {activeTicket.category || 'General Support'}
+              {activeTicket.category || 'General Support'}
               {activeTicket.reference_name && ` • Ref: ${activeTicket.reference_name}`} • Click for info ℹ️
             </span>
           </div>
@@ -232,7 +232,7 @@ export const SupportAgentHeaderDesktop: React.FC<SupportAgentHeaderDesktopProps>
                   textOverflow: 'ellipsis',
                 }}
               >
-                Support Assistant • Live Activity Stream
+                Support Assistant
               </span>
               <VerifiedBlueTick size={16} />
               <span

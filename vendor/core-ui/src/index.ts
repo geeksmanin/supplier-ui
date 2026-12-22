@@ -1,4 +1,6 @@
-export { apiClient, getWorkspaceFromUrl, resolveTenantCodeFromServer, resolveTenantByCode, clearActiveWorkspace, createApiClient, getDefaultBackendUrl, getBaseUrl, requestSamwadThreads, requestActiveThreadIDs, requestThreadMessages, postThreadMessage } from './api/client';
+export { apiClient, getWorkspaceFromUrl, resolveTenantByCode, clearActiveWorkspace, createApiClient, getDefaultBackendUrl, getBaseUrl, requestSamwadThreads, requestActiveThreadIDs, requestThreadMessages, postThreadMessage } from './api/client';
+export { resolveTenantCodeFromServer } from './api/tenantResolution';
+export { applyNativePackageTenantLock } from './native/tenantPackage';
 export type { TenantMetadata, SamwadThreadsParams } from './api/client';
 export { fetchSelectOptions } from './api/selectService';
 export type { FetchSelectOptionsParams } from './api/selectService';
@@ -16,6 +18,7 @@ export {
   LocalDB,
   LocalDBFactory,
   Migrator,
+  loadSqlMigrations,
   TauriSqliteDriver,
   CapacitorSqliteDriver,
   WebSqliteDriver,
@@ -45,6 +48,7 @@ export type { CoreOutboxRow } from './repositories/OutboxRepository';
 
 // Native Bridge & Push Notifications (Capacitor)
 export { usePushNotifications, unregisterPushNotifications, isNativePlatform, getNativePlatform, getCapacitor, checkNotificationPermission, useNotificationPermission } from './native/usePushNotifications';
+export { syncNativePushConfig, clearNativePushConfig } from './native/pushSyncBridge';
 export type { NotificationPermissionState, UsePushNotificationsOptions } from './native/usePushNotifications';
 export { useNativeDevice } from './native/useNativeDevice';
 export type { UseNativeDeviceOptions } from './native/useNativeDevice';
@@ -56,6 +60,19 @@ export { AppUpdateModal } from './native/AppUpdateModal';
 export type { AppUpdateModalProps } from './native/AppUpdateModal';
 export { AppUpdateBanner } from './native/AppUpdateBanner';
 export type { AppUpdateBannerProps } from './native/AppUpdateBanner';
+export { PlayStoreUpdateBanner } from './native/PlayStoreUpdateBanner';
+export type { PlayStoreUpdateBannerProps } from './native/PlayStoreUpdateBanner';
+export { WebBundleUpdateBanner } from './native/WebBundleUpdateBanner';
+export type { WebBundleUpdateBannerProps } from './native/WebBundleUpdateBanner';
+export { StorageExplorerPanel } from './components/StorageExplorer/StorageExplorerPanel';
+export { useStorageExplorer } from './components/StorageExplorer/useStorageExplorer';
+export type { DBExplorerEntry, DBQueryResult } from './components/StorageExplorer/useStorageExplorer';
+export { SamwadFloatingBar } from './components/SamwadAssistant/SamwadFloatingBar';
+export type { SamwadFloatingBarProps } from './components/SamwadAssistant/SamwadFloatingBar';
+export { AppErrorBoundary } from './components/AppErrorBoundary';
+export type { AppErrorBoundaryProps } from './components/AppErrorBoundary';
+export { getNativeInstallSource, isPlayStoreInstall, checkPlayStoreUpdate, triggerPlayStoreUpdate } from './native/appInstallSource';
+export type { InstallSourceResult, PlayStoreUpdateStatus } from './native/appInstallSource';
 export { InstallChoiceModal } from './native/InstallChoiceModal';
 export type { InstallChoiceModalProps } from './native/InstallChoiceModal';
 export { NativeContainer } from './native/NativeContainer';
@@ -135,6 +152,7 @@ export {
   resolveAppConfig,
   isBusinessWorkspace,
   isBusinessTenant,
+  resolveTenantFromUrl,
 } from './config';
 export type { BaseAppConfig, AppConfig, EnvironmentType, EnvironmentConfigs } from './config';
 export { useAppConfig } from './hooks/useAppConfig';
@@ -149,6 +167,8 @@ export { SystemVersionModal, SystemVersionBadge } from './components/SystemVersi
 export type { SystemVersionModalProps, SystemVersionBadgeProps } from './components/SystemVersion';
 export { useAppVersion } from './hooks/useAppVersion';
 export type { AppVersionState, BackendVersionData } from './hooks/useAppVersion';
+export { useWebAppUpdater } from './hooks/useWebAppUpdater';
+export type { UseWebAppUpdaterOptions, WebAppUpdaterState, BundleDownloadProgress } from './hooks/useWebAppUpdater';
 export { useSystemVersion } from './hooks/useSystemVersion';
 export type { SystemVersionInfo } from './hooks/useSystemVersion';
 export { HelpGuide } from './components/HelpGuide';
@@ -172,6 +192,13 @@ export { PrintPage } from './components/PrintPage';
 export { printHTML } from './utils/printHelper';
 export { BarcodeQRScannerModal } from './components/BarcodeQRScannerModal';
 export type { BarcodeQRScannerModalProps } from './components/BarcodeQRScannerModal';
+export { DocumentScannerModal, tryNativeCapacitorDocScan } from './components/DocumentScannerModal';
+export type {
+  DocumentScannerModalProps,
+  Point2D,
+  QuadPoints,
+  ScanFilterMode,
+} from './components/DocumentScannerModal';
 export { useBarcodeLookup } from './hooks/useBarcodeLookup';
 export type { UseBarcodeLookupOptions, UseBarcodeLookupReturn } from './hooks/useBarcodeLookup';
 export { saveFormDraft, getFormDraft, clearFormDraft } from './utils/draftStore';
@@ -179,7 +206,16 @@ export { useFormDraft, DraftBanner, discardFormAndCloseTab } from './hooks/useFo
 export type { UseFormDraftOptions, UseFormDraftReturn, DraftBannerProps } from './hooks/useFormDraft';
 export { DraftBanner as DraftBannerComponent } from './components/DraftBanner';
 export { isMobileDevice } from './utils/device';
-export { resolveMediaUrl, uploadMediaFile, toRelativeMediaUrl, getActiveTenant } from './utils/media';
+export { resolveMediaUrl, uploadMediaFile, toRelativeMediaUrl, getActiveTenant, extractClipboardImageFiles } from './utils/media';
+export {
+  WhatsAppImageLightbox,
+  WhatsAppImageLightboxDesktop,
+  WhatsAppImageLightboxMobile,
+} from './components/WhatsAppImageLightbox/WhatsAppImageLightbox';
+export type {
+  WhatsAppImageLightboxProps,
+  LightboxImageItem,
+} from './components/WhatsAppImageLightbox/WhatsAppImageLightbox.types';
 export type { ResolveMediaOptions, UploadMediaOptions } from './utils/media';
 export { compressImageFile } from './utils/imageCompressor';
 export type { ImageCompressionOptions } from './utils/imageCompressor';
@@ -197,7 +233,34 @@ export {
   useCachedMediaUrl,
   useCachedMedia,
   clearMediaCache,
+  getMediaCacheStats,
+  listCachedMedia,
+  listCachedMediaFolders,
+  getCachedMediaPreviewUrl,
+  evictMediaCacheIfNeeded,
+  removeCachedMedia,
 } from './utils/mediaCache';
+export type {
+  CachedMediaEntry,
+  CachedMediaFolder,
+  MediaCacheSortField,
+  MediaCacheSortDir,
+} from './utils/mediaCache';
+export {
+  getMediaFileDriver,
+  OpfsMediaFileDriver,
+  CapacitorMediaFileDriver,
+  TauriMediaFileDriver,
+} from './utils/mediaFileDriver';
+export type { MediaFileDriver, MediaDriverName } from './utils/mediaFileDriver';
+export {
+  kvGet,
+  kvSet,
+  kvDelete,
+  kvClearNamespace,
+  getKvDB,
+} from './utils/kvStore';
+export type { KvScope } from './utils/kvStore';
 export { CachedImage } from './components/CachedImage';
 export type { CachedImageProps } from './components/CachedImage';
 export { ImageThumbnailWithZoom } from './components/ImageThumbnailWithZoom';
@@ -221,17 +284,31 @@ export { MobileFAB } from './components/Mobile/MobileFAB';
 export type { MobileFABProps } from './components/Mobile/MobileFAB';
 export { DataListMobile } from './components/DataList/DataListMobile';
 export type { DataListMobileProps, DataListFilterOption, DataListCardProps, DataListDetailSection, DataListDetailConfig } from './components/DataList/DataListMobile';
+export { WhatsAppRecordChatView } from './components/DataList/WhatsAppRecordChatView';
+export type { WhatsAppRecordChatViewProps } from './components/DataList/WhatsAppRecordChatView';
 export type { AppTab, AppFolderItem, AppFolderGroup } from './types/MobileTabTypes';
 
 // Form Defaults & Dynamic Configuration System (IndexedDB + API)
 export { saveStoredFormDefaults, getStoredFormDefaults, clearStoredFormDefaults } from './utils/defaultsStore';
 export { saveStoredSettings, getStoredSettings, fetchAndCacheWarehouseSettings } from './utils/settingsStore';
+export { migrateAllLegacyCoreIndexedDBs } from './utils/migrateLegacyCoreIDBs';
 export { useFormDefaults } from './hooks/useFormDefaults';
 export type { UseFormDefaultsOptions, UseFormDefaultsReturn } from './hooks/useFormDefaults';
 export { FormDefaultsConfig } from './components/FormDefaults/FormDefaultsConfig';
 export type { FormDefaultFieldDefinition, FormDefaultsConfigProps } from './components/FormDefaults/FormDefaultsConfig';
 export { QuickMasterModal } from './components/QuickMasterModal';
 export type { QuickMasterModalProps } from './components/QuickMasterModal';
+export {
+  registerQuickModalRenderer,
+  getQuickModalRenderer,
+  QuickEntityModalHost,
+} from './components/QuickModalRegistry';
+export type {
+  QuickModalEntityType,
+  QuickModalBaseProps,
+  QuickModalRenderer,
+  QuickEntityModalHostProps,
+} from './components/QuickModalRegistry';
 
 // 3D Volumetric Vector Icons Suite
 export * from './components/icons3d';

@@ -1,4 +1,7 @@
+import type React from 'react';
+
 export interface StockTabContentProps {
+  leftHeader?: React.ReactNode;
   onOpenLedgerInChat?: (variantId?: string | number, voucherRef?: string) => void;
   onPostMovementToChat?: (content: string, metadata?: any) => Promise<void>;
   messages?: any[];

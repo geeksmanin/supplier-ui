@@ -28,6 +28,7 @@ export interface MessageBubbleContextMenuProps {
   onCopy: (e?: React.MouseEvent) => void;
   onShare: (e?: React.MouseEvent) => void;
   onShareOnWhatsApp: (phone?: string, target?: WhatsAppTarget) => void;
+  onOpenShareDrawer?: () => void;
   onDownload: (e?: React.MouseEvent) => void;
 }
 
@@ -44,6 +45,7 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
   onCopy,
   onShare,
   onShareOnWhatsApp,
+  onOpenShareDrawer,
   onDownload,
 }) => {
   const { id, isSelf, isDiscarded, canDiscard, canDelete, onReact, onReply, onForward, onRecompose, onToggleDiscard, onDelete } = message;
@@ -138,15 +140,30 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
           </span>
         </button>
 
-        <button type="button" style={styles.menuItem} onClick={onShare}>
-          {sharedStatus !== 'idle' ? <Check size={15} color="var(--color-primary-dark, #008069)" /> : <Share2 size={15} color="var(--color-icon-secondary, #54656F)" />}
-          <span style={sharedStatus !== 'idle' ? styles.menuItemRestoreText : undefined}>
-            {shareLabel}
-          </span>
-        </button>
+        {isMobile && onOpenShareDrawer ? (
+          <button
+            type="button"
+            style={styles.menuItem}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+              onOpenShareDrawer();
+            }}
+          >
+            <Share2 size={15} color="var(--color-primary-dark, #008069)" />
+            <span>Share...</span>
+          </button>
+        ) : (
+          <>
+            <button type="button" style={styles.menuItem} onClick={onShare}>
+              {sharedStatus !== 'idle' ? <Check size={15} color="var(--color-primary-dark, #008069)" /> : <Share2 size={15} color="var(--color-icon-secondary, #54656F)" />}
+              <span style={sharedStatus !== 'idle' ? styles.menuItemRestoreText : undefined}>
+                {shareLabel}
+              </span>
+            </button>
 
-        {detectedPhoneNumbers.length <= 1 ? (
-          isMobile ? (
+            {detectedPhoneNumbers.length <= 1 ? (
+              isMobile ? (
             <>
               <button
                 type="button"
@@ -245,6 +262,8 @@ export const MessageBubbleContextMenu: React.FC<MessageBubbleContextMenuProps> =
                 <span>{p.display}</span>
               </button>
             ))}
+          </>
+        )}
           </>
         )}
 

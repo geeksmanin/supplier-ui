@@ -315,7 +315,7 @@ export const TicketOperationCardMobile: React.FC<TicketOperationCardViewProps> =
                   border: urgency === 'NORMAL' ? '1px solid #94a3b8' : '1px solid #e2e8f0',
                 }}
               >
-                {usePriorityAndCallTypeLabels ? 'Low' : 'Normal'}
+                Normal
               </button>
               <button
                 type="button"
