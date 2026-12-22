@@ -1,5 +1,5 @@
 import React from 'react';
-import { Camera, Send, ChevronDown, Minimize2, Maximize2 } from 'lucide-react';
+import { Camera, Send, ChevronDown } from 'lucide-react';
 import { StockActionBar } from './buttons';
 import { AgentChatMessageItem } from './AgentChatMessageItem';
 import { streamStyles } from './AgentChatStream.styles';
@@ -39,7 +39,6 @@ export const AgentChatStreamDesktop: React.FC<AgentChatStreamViewProps> = (props
     unreadBelowCount,
     isCompactMode,
     expandedCards,
-    toggleCompactMode,
     toggleCardExpanded,
     handleScroll,
     handleJumpToBottom,
@@ -57,10 +56,6 @@ export const AgentChatStreamDesktop: React.FC<AgentChatStreamViewProps> = (props
         <div style={streamStyles.desktopMessagesWrapper}>
           {isLoading ? (
             <div className="transaction-skeleton-container" aria-label="Loading transactions">
-              <div className="transaction-loading-indicator">
-                <span className="transaction-pulse-dot" />
-                <span>{loadingText}</span>
-              </div>
               <div className="transaction-skeleton-bubble skeleton-inward">
                 <div className="skeleton-header-row"><div className="stock-skeleton-shimmer skeleton-dot" /><div className="stock-skeleton-shimmer skeleton-title-1" /></div>
                 <div className="stock-skeleton-shimmer skeleton-line-lg" /><div className="stock-skeleton-shimmer skeleton-line-sm" /><div className="stock-skeleton-shimmer skeleton-badge-btn" />
@@ -116,11 +111,6 @@ export const AgentChatStreamDesktop: React.FC<AgentChatStreamViewProps> = (props
           <div ref={bottomRef} style={{ height: 1 }} />
         </div>
       </div>
-
-      <button type="button" onClick={toggleCompactMode} className="stock-compact-toggle-btn" title={isCompactMode ? 'Switch to detailed cards' : 'Switch to compact cards'} style={{ position: 'absolute', top: header ? 72 : 16, right: 28, padding: '4px 12px', borderRadius: 20, backgroundColor: isCompactMode ? '#008069' : 'rgba(255, 255, 255, 0.92)', color: isCompactMode ? '#FFFFFF' : '#54656F', border: '1px solid rgba(0, 0, 0, 0.08)', boxShadow: '0 2px 8px rgba(0, 0, 0, 0.1)', display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700, cursor: 'pointer', zIndex: 20, backdropFilter: 'blur(8px)', WebkitBackdropFilter: 'blur(8px)', transition: 'all 0.15s ease' }}>
-        {isCompactMode ? <Minimize2 size={13} color="#FFFFFF" /> : <Maximize2 size={13} color="#008069" />}
-        <span>{isCompactMode ? 'Compact' : 'Detailed'}</span>
-      </button>
 
       {showJumpBottom && (
         <button type="button" onClick={handleJumpToBottom} className="stock-jump-bottom-btn" title="Jump to latest transaction" style={{ ...streamStyles.jumpBottomBtn, position: 'absolute' }}>

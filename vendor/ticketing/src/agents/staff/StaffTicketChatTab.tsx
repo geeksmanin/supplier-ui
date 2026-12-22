@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { CheckCircle2, Clock, Share2, Headset, Info, UserCheck } from 'lucide-react';
+import { CheckCircle2, Clock, Share2, Info, UserCheck } from 'lucide-react';
 import { AgentTabProps, getCurrentUser } from '@geeksman/core-ui';
 import { WhatsAppChatRoom, WhatsAppChatMenuAction } from '@geeksman/comments';
 import { useStaffTicketing, StaffTicketItem, TransferPayload } from '../hooks/useStaffTicketing';
 import { useStaffTicketChat } from '../hooks/useStaffTicketChat';
 import { StaffTicketTransferModal } from './StaffTicketTransferModal';
 import { TicketDetailDrawer } from './TicketDetailDrawer';
+import { StaffTicketSummaryCard } from './StaffTicketSummaryCard';
+import { StaffTicketEmptyChatState } from './StaffTicketEmptyChatState';
 
 export interface StaffTicketChatTabProps extends AgentTabProps {
   selectedTicket?: StaffTicketItem | null;
@@ -117,58 +119,10 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
 
   if (!activeTicket) {
     return (
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          height: '100%',
-          backgroundColor: '#F0F2F5',
-          padding: '24px',
-          textAlign: 'center',
-        }}
-      >
-        <div
-          style={{
-            width: '80px',
-            height: '80px',
-            borderRadius: '50%',
-            backgroundColor: '#DCFCE7',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            marginBottom: '16px',
-            boxShadow: '0 4px 12px rgba(0, 128, 105, 0.12)',
-          }}
-        >
-          <Headset size={40} color="#008069" />
-        </div>
-        <h3 style={{ fontSize: '1.25rem', fontWeight: 600, color: '#111B21', margin: '0 0 8px' }}>
-          Staff Resolution Room
-        </h3>
-        <p style={{ fontSize: '0.875rem', color: '#667781', maxWidth: '380px', margin: '0 0 20px', lineHeight: 1.5 }}>
-          Select a ticket from the left queue to review customer inquiries, reply in real-time, or transfer issues across departments.
-        </p>
-        {!isSplitView && onNavigateToTab && (
-          <button
-            onClick={() => onNavigateToTab('tickets')}
-            style={{
-              padding: '10px 20px',
-              borderRadius: '24px',
-              backgroundColor: '#008069',
-              color: '#FFFFFF',
-              border: 'none',
-              fontWeight: 600,
-              fontSize: '0.875rem',
-              cursor: 'pointer',
-              boxShadow: '0 2px 5px rgba(0,0,0,0.1)',
-            }}
-          >
-            Pick Ticket from Inbox →
-          </button>
-        )}
-      </div>
+      <StaffTicketEmptyChatState
+        isSplitView={isSplitView}
+        onNavigateToTab={onNavigateToTab}
+      />
     );
   }
 
@@ -300,6 +254,7 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
           )}
           <button
             type="button"
+            data-testid="staff-ticket-transfer-btn"
             onClick={() => setShowTransferModal(true)}
             style={{
               display: 'inline-flex',
@@ -361,6 +316,20 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
         ticketTitle={activeTicket.title}
         currentAssigneeName={activeTicket.assigned_to_name}
         menuActions={menuActions}
+        customCardComponent={
+          <StaffTicketSummaryCard
+            ticket={activeTicket}
+            ticketNumber={ticketNumber}
+            priority={resolvedPriority}
+            visitRequired={visitRequired}
+            orgName={businessInfo?.legalName || businessInfo?.tradeName || activeTicket.organisation_name}
+            parentOrgName={businessInfo?.parentOrgName}
+            callerName={callerInfo?.name || activeTicket.customer_name}
+            callerPhone={callerInfo?.phone || activeTicket.caller_phone}
+            subscriptionName={subscriptionInfo?.name || activeTicket.subscription_name}
+            onOpenDetails={() => setIsDetailDrawerOpen(true)}
+          />
+        }
         onHeaderClick={() => setIsDetailDrawerOpen(true)}
         onBack={() => {
           if (onNavigateToTab) onNavigateToTab('tickets');
@@ -382,6 +351,7 @@ export const StaffTicketChatTab: React.FC<StaffTicketChatTabProps> = ({
       {/* Transfer Staff Modal */}
       {showTransferModal && (
         <StaffTicketTransferModal
+          key={activeTicket.id}
           ticket={activeTicket}
           isOpen={showTransferModal}
           onClose={() => setShowTransferModal(false)}

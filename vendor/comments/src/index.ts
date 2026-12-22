@@ -91,8 +91,8 @@ export { WhatsAppAttachmentMenu } from './components/whatsapp/WhatsAppAttachment
 export type { WhatsAppAttachmentMenuProps } from './components/whatsapp/WhatsAppAttachmentMenu';
 export { WhatsAppVoiceRecordingBar, WhatsAppAudioPlayer, WhatsAppMicButton } from './components/whatsapp/WhatsAppVoiceRecorder';
 export type { WhatsAppVoiceRecordingBarProps, WhatsAppAudioPlayerProps, WhatsAppMicButtonProps } from './components/whatsapp/WhatsAppVoiceRecorder';
-export { WhatsAppImageLightbox } from './components/whatsapp/WhatsAppImageLightbox';
-export type { WhatsAppImageLightboxProps } from './components/whatsapp/WhatsAppImageLightbox';
+export { WhatsAppImageLightbox } from '@geeksman/core-ui';
+export type { WhatsAppImageLightboxProps } from '@geeksman/core-ui';
 export { WhatsAppOrderCard, WhatsAppOrderCardMobile, WhatsAppOrderCardDesktop } from './components/whatsapp/WhatsAppOrderCard';
 export type { WhatsAppOrderCardProps, OrderLineItem } from './components/whatsapp/WhatsAppOrderCard.types';
 export { WhatsAppDirectory, WhatsAppDirectoryMobile, WhatsAppDirectoryDesktop } from './components/whatsapp/WhatsAppDirectory';

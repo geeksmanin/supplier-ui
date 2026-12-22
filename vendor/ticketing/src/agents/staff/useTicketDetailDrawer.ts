@@ -106,11 +106,14 @@ export function useTicketDetailDrawer({
   const callerDept = callerInfo?.department || '';
 
   const orgName = businessInfo?.legalName || businessInfo?.tradeName || ticket?.organisation_name || ticket?.customer_name || 'Organisation';
+  const parentOrgName = businessInfo?.parentOrgName || (ticket as any)?.parent_organisation_name || '';
   const orgGstin = businessInfo?.gstin || '';
   const branchCode = businessInfo?.branchCode || '';
   const subscriptionName = subscriptionInfo?.name || ticket?.subscription_name || '';
   const subscriptionLicense = subscriptionInfo?.license || '';
   const subscriptionStatus = subscriptionInfo?.status || '';
+  const subscriptionValidUntil = subscriptionInfo?.validUntil || '';
+  const subscriptionResources = subscriptionInfo?.resources;
 
   const nameParts = callerName.trim().split(' ');
   const callerInitials = nameParts.length >= 2 ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase() : callerName.slice(0, 2).toUpperCase();
@@ -135,11 +138,14 @@ export function useTicketDetailDrawer({
     callerDesignation,
     callerDept,
     orgName,
+    parentOrgName,
     orgGstin,
     branchCode,
     subscriptionName,
     subscriptionLicense,
     subscriptionStatus,
+    subscriptionValidUntil,
+    subscriptionResources,
     callerInitials,
   };
 }

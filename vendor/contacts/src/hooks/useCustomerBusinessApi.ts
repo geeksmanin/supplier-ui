@@ -11,6 +11,17 @@ export function useCustomerBusinessApi() {
     return Array.isArray(rawList) ? rawList : [];
   }, []);
 
+  const fetchCustomerEligibleParents = useCallback(async (excludeId?: string) => {
+    const res = await apiClient.get('/contacts/customer/organisations', {
+      params: {
+        eligible_parent_only: true,
+        ...(excludeId ? { exclude_id: excludeId } : {}),
+      },
+    });
+    const rawList = res.data?.data || res.data || [];
+    return Array.isArray(rawList) ? rawList : [];
+  }, []);
+
   const createCustomerOrganisation = useCallback(async (payload: Record<string, any>) => {
     const res = await apiClient.post('/contacts/customer/organisations', payload);
     return res?.data?.data || res?.data;
@@ -62,8 +73,17 @@ export function useCustomerBusinessApi() {
     await apiClient.delete(`/contacts/customer/organisations/${orgId}/contacts/${contactId}`);
   }, []);
 
+  const searchCustomerByExactPhone = useCallback(async (phone: string) => {
+    const res = await apiClient.get('/contacts/customer/contacts/search-by-phone', {
+      params: { phone },
+    });
+    const list = res?.data?.data || res?.data || [];
+    return Array.isArray(list) ? list : [];
+  }, []);
+
   return {
     fetchCustomerOrganisationsList,
+    fetchCustomerEligibleParents,
     createCustomerOrganisation,
     putCustomerOrganisation,
     fetchCustomerOrganisationStatutory,
@@ -72,5 +92,6 @@ export function useCustomerBusinessApi() {
     postCustomerOrganisationContact,
     patchCustomerOrganisationContact,
     deleteCustomerOrganisationContact,
+    searchCustomerByExactPhone,
   };
 }

@@ -49,8 +49,19 @@ export function useStaffTicketChat({
 
   const [httpMessages, setHttpMessages] = useState<WhatsAppMessageProps[]>([]);
   const [detailedTicketInfo, setDetailedTicketInfo] = useState<any>(null);
-  const [resolvedOrgFallback, setResolvedOrgFallback] = useState<{ name?: string; gstin?: string } | null>(null);
-  const [resolvedSubFallback, setResolvedSubFallback] = useState<{ name?: string; license?: string; status?: string } | null>(null);
+  const [resolvedOrgFallback, setResolvedOrgFallback] = useState<{
+    name?: string;
+    gstin?: string;
+    parentOrgId?: string;
+    parentOrgName?: string;
+  } | null>(null);
+  const [resolvedSubFallback, setResolvedSubFallback] = useState<{
+    name?: string;
+    license?: string;
+    status?: string;
+    validUntil?: string;
+    resources?: any[];
+  } | null>(null);
   const lastSentMsgRef = useRef<{ text: string; time: number } | null>(null);
   const activeTicketRef = useRef(activeTicket);
   activeTicketRef.current = activeTicket;
@@ -78,16 +89,21 @@ export function useStaffTicketChat({
             (currentTicket.organisation_name && currentTicket.organisation_name !== currentTicket.customer_name
               ? currentTicket.organisation_name
               : '');
+          const parentOrgName =
+            extractStringField(data.parent_organisation_name) ||
+            extractStringField(currentTicket.parent_organisation_name);
           const ownerId = extractStringField(data.owner_id) || extractStringField(currentTicket.customer_id);
-          if (!orgName && ownerId) {
+          if ((!orgName || !parentOrgName) && ownerId) {
             getOrganisationById(ownerId)
               .then((org) => {
                 if (isCancelled || !org) return;
                 const orgRaw = org as Record<string, any>;
-                if (org.name || orgRaw.trade_name) {
+                if (org.name || orgRaw.trade_name || orgRaw.parent_organisation_name) {
                   setResolvedOrgFallback({
-                    name: String(org.name || orgRaw.trade_name),
+                    name: String(org.name || orgRaw.trade_name || ''),
                     gstin: orgRaw.gstin || org.tax_number || orgRaw.tax_id || '',
+                    parentOrgId: String(orgRaw.parent_organisation_id || orgRaw.parent_organisation?.id || ''),
+                    parentOrgName: String(orgRaw.parent_organisation_name || orgRaw.parent_organisation?.name || ''),
                   });
                 }
               })
@@ -109,16 +125,18 @@ export function useStaffTicketChat({
             extractStringField(data.metadata?.reference_id) ||
             extractStringField(currentTicket.reference_id);
           const existingSubName = resolveTicketSubscriptionName(data) || currentTicket.subscription_name;
-          if ((refType === 'subscription' || Boolean(directSubId)) && subId && !existingSubName) {
+          if ((refType === 'subscription' || Boolean(directSubId)) && subId) {
             getSubscriptionById(subId)
               .then((subRes) => {
                 if (isCancelled) return;
                 const sub = subRes?.data?.data || subRes?.data || subRes;
-                if (sub?.subscription_name || sub?.name) {
+                if (sub) {
                   setResolvedSubFallback({
-                    name: String(sub.subscription_name || sub.name),
-                    license: sub.license_number || '',
+                    name: String(sub.subscription_name || sub.product_name || sub.name || existingSubName || ''),
+                    license: sub.license_number || sub.license_key || '',
                     status: sub.status || '',
+                    validUntil: sub.valid_until || sub.end_date || sub.expiry_date || '',
+                    resources: Array.isArray(sub.resources) ? sub.resources : [],
                   });
                 }
               })
@@ -154,13 +172,19 @@ export function useStaffTicketChat({
     tradeName: resolvedOrgName || activeTicket?.customer_name,
     gstin: extractStringField(mergedSource?.metadata?.gstin) || resolvedOrgFallback?.gstin || '',
     branchCode: extractStringField(mergedSource?.business_code) || extractStringField(mergedSource?.branch_code) || extractStringField(mergedSource?.metadata?.branch_code) || '',
+    parentOrgId: extractStringField(mergedSource?.parent_organisation_id) || resolvedOrgFallback?.parentOrgId || extractStringField((activeTicket as any)?.parent_organisation_id),
+    parentOrgName: extractStringField(mergedSource?.parent_organisation_name) || resolvedOrgFallback?.parentOrgName || extractStringField((activeTicket as any)?.parent_organisation_name),
   }), [mergedSource, resolvedOrgName, resolvedOrgFallback, activeTicket]);
 
   const subscriptionInfo = useMemo(() => {
     const name = resolveTicketSubscriptionName(detailedTicketInfo) || resolveTicketSubscriptionName(activeTicket) || resolvedSubFallback?.name || '';
     const license = extractStringField(mergedSource?.metadata?.license_number) || resolvedSubFallback?.license || '';
     const status = extractStringField(mergedSource?.metadata?.subscription_status) || resolvedSubFallback?.status || '';
-    return name || license ? { name, license, status } : undefined;
+    const validUntil = resolvedSubFallback?.validUntil || extractStringField(mergedSource?.metadata?.valid_until) || '';
+    const resources = resolvedSubFallback?.resources;
+    return name || license || (resources && resources.length > 0)
+      ? { name, license, status, validUntil, resources }
+      : undefined;
   }, [detailedTicketInfo, activeTicket, mergedSource, resolvedSubFallback]);
 
   const resolvedPriority = useMemo(
@@ -300,14 +324,16 @@ export function useStaffTicketChat({
   // Global chat refresh listener
   useEffect(() => {
     const handleRefresh = (e: any) => {
-      const targetId = e?.detail?.ticketId;
+      const targetId = e?.detail?.ticketId || e?.detail?.threadId;
       if (!targetId || (activeTicket && activeTicket.id === targetId)) {
         fetchMessages();
       }
     };
     window.addEventListener('chat_refresh_trigger', handleRefresh);
+    window.addEventListener('samwad_thread_updated', handleRefresh);
     return () => {
       window.removeEventListener('chat_refresh_trigger', handleRefresh);
+      window.removeEventListener('samwad_thread_updated', handleRefresh);
     };
   }, [fetchMessages, activeTicket]);
 

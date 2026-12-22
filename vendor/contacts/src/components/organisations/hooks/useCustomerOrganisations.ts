@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useToast, getCurrentUser } from '@geeksman/core-ui';
 import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
+import { extractApiErrorMessage } from '../../../utils/apiError';
 import {
   BusinessOverviewData,
   AddressItemData,
@@ -74,6 +75,9 @@ function mapOrganisationToOverview(org: any, isPrimary = false): BusinessOvervie
     is_primary: isPrimary || org.is_primary === true,
     is_active: org.is_active !== undefined ? org.is_active : true,
     assigned_branch_code: org.assigned_branch_code || '',
+    parent_organisation_id: org.parent_organisation_id || org.parent_organisation?.id || '',
+    parent_organisation_name: org.parent_organisation_name || org.parent_organisation?.name || org.parent_company || '',
+    parent_company: org.parent_organisation_name || org.parent_organisation?.name || org.parent_company || '',
     primary_contact_id: org.primary_contact_id || primaryContact?.id || '',
     primary_contact_name:
       primaryContact?.full_name ||
@@ -122,7 +126,7 @@ function mapOrganisationToOverview(org: any, isPrimary = false): BusinessOvervie
           organisation_id: c.organisation_id || org.id,
           first_name: c.first_name || c.full_name || c.name || '',
           last_name: c.last_name || '',
-          designation: c.designation || '',
+          designation: c.designation || c.designation_str || c.contact_person_designation || '',
           department: c.department || '',
           phone_number: c.mobile_no || c.phone || c.mobile || '',
           email: c.email || '',
@@ -169,6 +173,7 @@ export function useCustomerOrganisations() {
     postCustomerOrganisationContact,
     patchCustomerOrganisationContact,
     deleteCustomerOrganisationContact,
+    searchCustomerByExactPhone,
   } = useCustomerBusinessApi();
 
   // Invalidate memory cache if logged-in user changed
@@ -310,7 +315,7 @@ export function useCustomerOrganisations() {
         showToast('Business details updated', 'success');
         return updated;
       } catch (err: any) {
-        const msg = err.response?.data?.message || err.message || 'Failed to update business';
+        const msg = extractApiErrorMessage(err, 'Failed to update business');
         setError(msg);
         showToast(msg, 'error');
         throw err;
@@ -329,7 +334,7 @@ export function useCustomerOrganisations() {
         showToast('Primary business updated successfully', 'success');
         return updated;
       } catch (err: any) {
-        const msg = err.response?.data?.message || 'Failed to update primary business';
+        const msg = extractApiErrorMessage(err, 'Failed to update primary business');
         showToast(msg, 'error');
         throw err;
       }
@@ -344,7 +349,7 @@ export function useCustomerOrganisations() {
         showToast('Statutory details saved', 'success');
         return data;
       } catch (err: any) {
-        const msg = err?.response?.data?.message || err?.message || 'Failed to save statutory licenses';
+        const msg = extractApiErrorMessage(err, 'Failed to save statutory licenses');
         showToast(msg, 'error');
         throw err;
       }
@@ -464,6 +469,7 @@ export function useCustomerOrganisations() {
     saveCustomerOrganisationContact,
     updateCustomerOrganisationContact,
     unmapCustomerOrganisationContact,
+    searchCustomerByExactPhone,
     refresh: () => fetchCustomerOrganisations(true),
   };
 }

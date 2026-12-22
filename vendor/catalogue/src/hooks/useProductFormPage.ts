@@ -19,6 +19,8 @@ import {
   fetchCatalogueAttributeById,
   saveVariantSubscriptionRule,
 } from './useCatalogueMasterApi';
+import { createCatalogueHsnMaster } from './useHSNReference';
+import { invalidateHSNCache } from './useHsnTaxResolver';
 
 export interface ResourceRuleConfig {
   resource_type: 'USER' | 'COMPANY' | 'BRANCH';
@@ -973,6 +975,46 @@ export const useProductFormPage = () => {
     }),
   };
 
+  const handleCreateCustomHsn = async ({
+    code,
+    description,
+    gstRate,
+  }: {
+    code: string;
+    description: string;
+    gstRate: number;
+  }) => {
+    try {
+      const halfRate = +(gstRate / 2).toFixed(2);
+      const res = await createCatalogueHsnMaster({
+        code,
+        description,
+        tax_rules: [
+          { tax_type: 'IGST', rate: gstRate },
+          { tax_type: 'CGST', rate: halfRate },
+          { tax_type: 'SGST', rate: halfRate },
+        ],
+      });
+      const created = res.data?.data || {};
+      const idStr = String(created.id || created.ID || code);
+      const createdCode = String(created.code || code);
+      invalidateHSNCache(createdCode);
+      const hsnItem = { id: idStr as any, name: createdCode, code: createdCode, gst_rate: gstRate };
+      setHsnList((prev: any[]) => [...prev.filter((h) => String(h.id) !== idStr), hsnItem]);
+      setFormData((prev: any) => ({
+        ...prev,
+        hsn: createdCode,
+        hsn_id: idStr,
+        tax_percent: gstRate,
+      }));
+      showToast(`HSN "${createdCode}" (${gstRate}% GST) created successfully`, 'success');
+      setMasterCreateConfig((prev: any) => ({ ...prev, isOpen: false }));
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || err?.message || 'Failed to create HSN Master', 'error');
+      throw err;
+    }
+  };
+
   return {
     isDesktop,
     props,
@@ -984,6 +1026,7 @@ export const useProductFormPage = () => {
     setHsnList,
     setFormData,
     showToast,
+    handleCreateCustomHsn,
   };
 };
 

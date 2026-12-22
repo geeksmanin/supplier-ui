@@ -78,7 +78,7 @@ export class LocalDB {
   }
 
   private async runRawTransaction<R>(fn: (tx: Transaction) => Promise<R>): Promise<R> {
-    const useSqlTx = this.driver.platform !== 'indexeddb';
+    const useSqlTx = this.driver.platform !== 'indexeddb' && this.driver.platform !== 'tauri';
     if (useSqlTx) {
       await this.driver.execute('BEGIN IMMEDIATE');
     }
@@ -107,7 +107,7 @@ export class LocalDB {
     fn: (tx: Transaction) => Promise<R>,
     parentTx: Transaction
   ): Promise<R> {
-    const useSqlTx = this.driver.platform !== 'indexeddb';
+    const useSqlTx = this.driver.platform !== 'indexeddb' && this.driver.platform !== 'tauri';
     const sp = `sp_${++this.savepointSeq}`;
     if (useSqlTx) {
       await this.driver.execute(`SAVEPOINT ${sp}`);

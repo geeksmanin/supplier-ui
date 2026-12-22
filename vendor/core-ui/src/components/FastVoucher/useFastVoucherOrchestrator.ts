@@ -17,6 +17,7 @@ import { apiClient } from '../../api/client';
 import { resolveVoucherTrackingModes } from './voucherTrackingPolicy';
 import { resolveCatalogPackagings } from './fastVoucherUnitUtils';
 import { resolveItemTaxInclusive } from './voucherTaxEngine';
+import { getQuickModalRenderer } from '../QuickModalRegistry';
 
 // Helper to sanitize product variant attributes so nested GORM models / objects are flattened to strings,
 // preventing React child render crashes and localeCompare crashes in matrix modals.
@@ -426,9 +427,20 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     // Router context not available
   }
 
+  const [isQuickProductModalOpen, setIsQuickProductModalOpen] = useState(false);
+  const [quickProductSeedName, setQuickProductSeedName] = useState('');
+
   const handleNavigateToCreateProduct = useCallback((query?: string) => {
     if (catalogConfig?.onNavigateToCreateProduct) {
       catalogConfig.onNavigateToCreateProduct(query || searchQuery);
+      return;
+    }
+
+    const quickQuery = (query !== undefined ? query : searchQuery).trim();
+    if (getQuickModalRenderer('product')) {
+      setQuickProductSeedName(quickQuery);
+      setIsSearchOpen(false);
+      setIsQuickProductModalOpen(true);
       return;
     }
 
@@ -491,7 +503,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     tableRef,
     isStepperOpen,
     isDrawerOpen,
-    isModalOpen: isPartyDropdownOpen || isParkedModalOpen || isInternalMatrixOpen || unsavedGuard.isConfirmOpen,
+    isModalOpen: isPartyDropdownOpen || isParkedModalOpen || isInternalMatrixOpen || isQuickProductModalOpen || unsavedGuard.isConfirmOpen,
     isSearchOpen,
     itemsCount: items.length,
     focusedRowIndex,
@@ -945,6 +957,9 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,
+    isQuickProductModalOpen,
+    setIsQuickProductModalOpen,
+    quickProductSeedName,
     resolvedBatchMode,
     resolvedSerialMode,
   };

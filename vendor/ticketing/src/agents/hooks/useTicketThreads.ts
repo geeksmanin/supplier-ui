@@ -15,6 +15,13 @@ import {
   deleteCachedConversation,
   subscribeToDB,
 } from '@geeksman/comments';
+import {
+  getCachedTicketThreadsFromSQLite,
+  upsertTicketThreadsToSQLite,
+  deleteTicketThreadFromSQLite,
+  getTicketThreadMetricsFromSQLite,
+  getCachedTasksFromSQLite,
+} from '../../utils/ticketingLocalDB';
 
 export interface TicketThreadItem {
   id: string;
@@ -40,6 +47,8 @@ export interface TicketThreadItem {
   caller_department?: string;
   organisation_id?: string;
   organisation_name?: string;
+  parent_organisation_id?: string;
+  parent_organisation_name?: string;
   subscription_id?: string;
   subscription_name?: string;
   reference_type?: string;
@@ -127,7 +136,7 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
       pickNonUuid(raw.assigned_staff_name) ||
       pickNonUuid(raw.assignee_name) ||
       pickNonUuid(raw.assigned_to?.name) ||
-      (assignedStaff ? 'Assigned Staff' : 'Unassigned'),
+      (assignedStaff ? 'Assigned' : 'Unassigned'),
     assigned_team_id: assignedTeam,
     caller_id: extractStringField(raw.caller_id),
     caller_name: callerName,
@@ -137,6 +146,8 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
     caller_department: extractStringField(raw.caller_department),
     organisation_id: extractStringField(raw.organisation_id) || raw.owner_id || '',
     organisation_name: resolveTicketOrgName(raw),
+    parent_organisation_id: extractStringField(raw.parent_organisation_id) || extractStringField(raw.metadata?.parent_organisation_id),
+    parent_organisation_name: extractStringField(raw.parent_organisation_name) || extractStringField(raw.metadata?.parent_organisation_name),
     subscription_id: extractStringField(raw.subscription_id) || extractStringField(raw.metadata?.subscription_id),
     subscription_name: resolveTicketSubscriptionName(raw),
     reference_type: extractStringField(raw.reference_type) || extractStringField(raw.metadata?.reference_type),
@@ -193,9 +204,11 @@ const upsertThreadDedup = (prev: TicketThreadItem[], incoming: TicketThreadItem)
 
 const syncTicketThreadCache = async (sorted: TicketThreadItem[], total: number): Promise<void> => {
   try {
+    const pruneStale = total <= sorted.length || sorted.length === 0;
+    await upsertTicketThreadsToSQLite(sorted, pruneStale);
     const cached = await getCachedConversations(DB_NAME);
     const keepIds = new Set(sorted.map((item) => item.id));
-    if (total <= sorted.length || sorted.length === 0) {
+    if (pruneStale) {
       const stale = cached.filter((item) => !keepIds.has(item.id));
       await Promise.all(stale.map((item) => deleteCachedConversation(item.id, DB_NAME, false)));
     }
@@ -203,7 +216,7 @@ const syncTicketThreadCache = async (sorted: TicketThreadItem[], total: number):
       await saveCachedConversations(sorted as any, DB_NAME, false);
     }
   } catch {
-    // Non-fatal IndexedDB cache sync failure
+    // Non-fatal local cache sync failure
   }
 };
 
@@ -238,18 +251,29 @@ export function useTicketThreads(customStaffId?: string) {
   const inFlightRef = useRef(false);
   const PAGE_LIMIT = 200;
 
-  // 1. Initial Instant Load from IndexedDB
+  // 1. Instant Load from Local SQLite (with legacy IndexedDB fallback)
   useEffect(() => {
     isMountedRef.current = true;
     if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
       navigator.storage.persist().catch(() => { });
     }
-    getCachedConversations(DB_NAME)
-      .then((cached) => {
-        if (isMountedRef.current && cached && cached.length > 0) {
-          const normalized = dedupeThreads(cached.map(normalizeTicketThread));
+    getCachedTicketThreadsFromSQLite(activeFilter, currentStaffId, search)
+      .then(async (sqliteCached) => {
+        if (!isMountedRef.current) return;
+        if (sqliteCached.length > 0) {
+          const normalized = dedupeThreads(sqliteCached.map(normalizeTicketThread));
           setThreads(normalized);
           setTotalCount(normalized.length);
+          return;
+        }
+        const idbCached = await getCachedConversations(DB_NAME).catch(() => []);
+        if (isMountedRef.current && idbCached && idbCached.length > 0) {
+          const normalized = dedupeThreads(idbCached.map(normalizeTicketThread));
+          await upsertTicketThreadsToSQLite(normalized, false);
+          const filtered = await getCachedTicketThreadsFromSQLite(activeFilter, currentStaffId, search);
+          const next = dedupeThreads((filtered.length > 0 ? filtered : normalized).map(normalizeTicketThread));
+          setThreads(next);
+          setTotalCount(next.length);
         }
       })
       .catch((err) => {
@@ -294,6 +318,19 @@ export function useTicketThreads(customStaffId?: string) {
         setLoadingMore(true);
       }
 
+      let networkSettled = false;
+      if (!append) {
+        getCachedTicketThreadsFromSQLite(activeFilter, currentStaffId, search)
+          .then((localMatches) => {
+            if (!networkSettled && isMountedRef.current && (localMatches.length > 0 || activeFilter !== 'all' || search.trim().length > 0)) {
+              const normalizedLocal = dedupeThreads(localMatches.map(normalizeTicketThread));
+              setThreads(normalizedLocal);
+              setTotalCount(normalizedLocal.length);
+            }
+          })
+          .catch(() => { });
+      }
+
       try {
         let dataList: any[] = [];
         let total = 0;
@@ -334,7 +371,17 @@ export function useTicketThreads(customStaffId?: string) {
         }
 
         if (isMountedRef.current) {
-          const normalized = dataList.map(normalizeTicketThread);
+          networkSettled = true;
+          const cachedTasks = await getCachedTasksFromSQLite('ALL', '').catch(() => []);
+          const taskPage = cachedTasks.length > 0 ? { items: cachedTasks } : await fetchTicketsPage(1, 100, { ticket_type: 'task' }).catch(() => ({ items: [] }));
+          const taskEntityIds = new Set((taskPage.items || []).map((t: any) => String(t?.id || '')).filter(Boolean));
+          const nonTaskList = dataList.filter((item: any) => {
+            const tt = String(item?.ticket_type || item?.metadata?.ticket_type || item?.entity_type || item?.type || '').toLowerCase();
+            if (tt === 'task') return false;
+            const eid = String((typeof item?.entity_id === 'object' ? item?.entity_id?.String : item?.entity_id) || item?.ticket_id || item?.id || '');
+            return !taskEntityIds.has(eid);
+          });
+          const normalized = nonTaskList.map(normalizeTicketThread);
           setTotalCount(total);
           setPage(targetPage);
 
@@ -358,6 +405,8 @@ export function useTicketThreads(customStaffId?: string) {
               });
               invalidateTicketThreadMetricsCache();
               syncTicketThreadCache(sorted, total).catch(() => { });
+            } else if (sorted.length > 0) {
+              upsertTicketThreadsToSQLite(sorted, false).catch(() => { });
             }
           }
         }
@@ -396,6 +445,7 @@ export function useTicketThreads(customStaffId?: string) {
       const next = prev.map((t, i) => (i === idx ? updated : t));
       const sorted = sortThreadsByRecent(next);
       upsertCachedConversation(updated as any, DB_NAME).catch(() => { });
+      upsertTicketThreadsToSQLite([updated], false).catch(() => { });
       return sorted;
     });
 
@@ -420,6 +470,10 @@ export function useTicketThreads(customStaffId?: string) {
       }
 
       const entityName = notif.entity_name || meta?.entity_name || meta?.module;
+      const ticketType = String(notif.ticket_type || meta?.ticket_type || '').toLowerCase();
+      const entityType = String(notif.entity_type || meta?.entity_type || '').toLowerCase();
+      if (ticketType === 'task' || entityType === 'task') return;
+
       const isTicketEvent =
         entityName === 'ticket' ||
         entityName === 'samwad' ||
@@ -492,17 +546,95 @@ export function useTicketThreads(customStaffId?: string) {
       handleNotification({ detail: event });
     });
 
+    const isTaskScopedEvent = (detail: any): boolean => {
+      const et = String(detail?.entity_type || '').toLowerCase();
+      const tt = String(detail?.ticket_type || '').toLowerCase();
+      return et === 'task' || tt === 'task';
+    };
+
+    const isTicketScopedEvent = (detail: any): boolean => {
+      if (isTaskScopedEvent(detail)) return false;
+      const et = String(detail?.entity_type || '').toLowerCase();
+      const tt = String(detail?.thread_type || '').toLowerCase();
+      return et === 'ticket' || tt === 'ticket' || Boolean(detail?.ticket_type);
+    };
+
+    const handleThreadCreatedOrUpdated = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail?.threadId || !isTicketScopedEvent(detail)) return;
+      const existing = threads.find((t) => t.id === detail.threadId || t.entity_id === detail.threadId);
+      if (existing) {
+        const patch: Partial<TicketThreadItem> = {};
+        if (detail.title) patch.title = detail.title;
+        if (detail.description !== undefined) patch.description = detail.description;
+        patchThreadInPlace(existing.id, patch);
+      } else {
+        fetchThreadsFromNetwork(1, false);
+      }
+    };
+
+    const handleThreadDeleted = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail?.threadId || isTaskScopedEvent(detail)) return;
+      setThreads((prev) => prev.filter((t) => t.id !== detail.threadId && t.entity_id !== detail.threadId));
+      setActiveThread((curr) => (curr && (curr.id === detail.threadId || curr.entity_id === detail.threadId) ? null : curr));
+      deleteCachedConversation(detail.threadId, DB_NAME).catch(() => {});
+      deleteTicketThreadFromSQLite(detail.threadId).catch(() => {});
+    };
+
+    const handleThreadPermissionChanged = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail?.threadId || !isTicketScopedEvent(detail)) return;
+      fetchThreadsFromNetwork(1, false);
+    };
+
+    const handleTicketMessageEvent = (e: Event) => {
+      const detail = (e as CustomEvent<any>).detail;
+      if (!detail?.threadId || isTaskScopedEvent(detail)) return;
+      const existing = threads.find((t) => t.id === detail.threadId || t.entity_id === detail.threadId);
+      if (!existing) {
+        if (isTicketScopedEvent(detail)) fetchThreadsFromNetwork(1, false);
+        return;
+      }
+      const patch: Partial<TicketThreadItem> = {
+        last_message_at: new Date().toISOString(),
+      };
+      if (e.type === 'samwad_message_deleted') {
+        patch.last_message_snippet = 'Message deleted';
+      } else if (detail.content) {
+        patch.last_message_snippet = String(detail.content);
+      }
+      patchThreadInPlace(existing.id, patch);
+    };
+
     window.addEventListener('chat_refresh_trigger', handleChatRefresh);
+    window.addEventListener('samwad_thread_created', handleThreadCreatedOrUpdated);
+    window.addEventListener('samwad_thread_updated', handleThreadCreatedOrUpdated);
+    window.addEventListener('samwad_thread_deleted', handleThreadDeleted);
+    window.addEventListener('samwad_thread_permission_changed', handleThreadPermissionChanged);
+    window.addEventListener('samwad_message_created', handleTicketMessageEvent);
+    window.addEventListener('samwad_message_updated', handleTicketMessageEvent);
+    window.addEventListener('samwad_message_deleted', handleTicketMessageEvent);
 
     return () => {
       unsubConsumer();
       window.removeEventListener('chat_refresh_trigger', handleChatRefresh);
+      window.removeEventListener('samwad_thread_created', handleThreadCreatedOrUpdated);
+      window.removeEventListener('samwad_thread_updated', handleThreadCreatedOrUpdated);
+      window.removeEventListener('samwad_thread_deleted', handleThreadDeleted);
+      window.removeEventListener('samwad_thread_permission_changed', handleThreadPermissionChanged);
+      window.removeEventListener('samwad_message_created', handleTicketMessageEvent);
+      window.removeEventListener('samwad_message_updated', handleTicketMessageEvent);
+      window.removeEventListener('samwad_message_deleted', handleTicketMessageEvent);
     };
-  }, [threads, patchThreadInPlace]);
+  }, [threads, patchThreadInPlace, fetchThreadsFromNetwork]);
 
   // Filtered threads in-memory for immediate instant search & tab switching
   const filteredThreads = useMemo(() => {
     return threads.filter((t) => {
+      if (String(t.ticket_type || '').toLowerCase() === 'task' || String(t.entity_type || '').toLowerCase() === 'task') {
+        return false;
+      }
       if (activeFilter === 'open' && t.status !== 'open' && t.status !== 'in_progress') return false;
       if (activeFilter === 'unassigned' && (Boolean(t.assigned_staff_id) || Boolean(t.assignee_id) || t.status === 'resolved' || t.status === 'closed')) return false;
       if (activeFilter === 'assigned_to_me' && t.assignee_id !== currentStaffId && t.assigned_staff_id !== currentStaffId) return false;
@@ -596,6 +728,8 @@ export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ tota
       return result;
     } catch (err) {
       try {
+        const sqliteMetrics = await getTicketThreadMetricsFromSQLite(staffId);
+        if (sqliteMetrics) return sqliteMetrics;
         const cached = await getCachedConversations(DB_NAME);
         if (cached && cached.length > 0) {
           const openTickets = cached.filter((t: any) => (t.status || 'open').toLowerCase() === 'open');

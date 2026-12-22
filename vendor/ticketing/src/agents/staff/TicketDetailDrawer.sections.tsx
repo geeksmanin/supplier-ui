@@ -15,6 +15,7 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { TicketBusinessInfo } from './TicketDetailDrawer.types';
+import { SubscriptionResourceSummary } from '../../types/customerSupport';
 import { drawerStyles as styles, STATUS_OPTIONS, PRIORITY_OPTIONS } from './TicketDetailDrawer.styles';
 import { StaffTicketItem } from '../hooks/useStaffTicketing';
 import { SlaBadgeInfo } from './useTicketDetailDrawer';
@@ -42,11 +43,14 @@ export interface TicketDetailSectionsProps {
   callerDesignation: string;
   callerDept: string;
   orgName: string;
+  parentOrgName?: string;
   orgGstin: string;
   branchCode: string;
   subscriptionName?: string;
   subscriptionLicense?: string;
   subscriptionStatus?: string;
+  subscriptionValidUntil?: string;
+  subscriptionResources?: SubscriptionResourceSummary[];
   callerInitials: string;
   onTransferClick?: () => void;
   onNavigateToEntity?: (referenceType: string, referenceId: string) => void;
@@ -75,11 +79,14 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
   callerDesignation,
   callerDept,
   orgName,
+  parentOrgName = '',
   orgGstin,
   branchCode,
   subscriptionName = '',
   subscriptionLicense = '',
   subscriptionStatus = '',
+  subscriptionValidUntil = '',
+  subscriptionResources,
   callerInitials,
   onTransferClick,
   onNavigateToEntity,
@@ -325,19 +332,66 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
             <Building2 size={16} color="#008069" />
             <div data-testid="drawer-org-name" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>{orgName}</div>
           </div>
+          {parentOrgName && parentOrgName !== 'Primary' && parentOrgName !== orgName && (
+            <div style={{ ...styles.rowFlex, paddingTop: '4px', borderTop: '1px dashed #E2E8F0' }}>
+              <span style={styles.metaLabel}>PARENT ORG</span>
+              <span data-testid="drawer-parent-org-name" style={{ ...styles.metaValue, color: '#334155', fontWeight: 600 }}>
+                {parentOrgName}
+              </span>
+            </div>
+          )}
           {subscriptionName && (
-            <div data-testid="drawer-subscription-card" style={{ ...styles.rowFlex, alignItems: 'flex-start', paddingTop: '4px', borderTop: '1px dashed #E2E8F0' }}>
-              <span style={styles.metaLabel}>SUBSCRIPTION</span>
-              <div style={{ textAlign: 'right' }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#0F172A' }}>{subscriptionName}</div>
-                {(subscriptionLicense || subscriptionStatus) && (
-                  <div style={{ fontSize: '0.72rem', color: '#64748B', marginTop: '1px' }}>
-                    {subscriptionLicense ? `License: ${subscriptionLicense}` : ''}
-                    {subscriptionLicense && subscriptionStatus ? ' • ' : ''}
-                    {subscriptionStatus || ''}
-                  </div>
-                )}
+            <div data-testid="drawer-subscription-card" style={styles.subCard}>
+              <div style={{ ...styles.rowFlex, alignItems: 'flex-start' }}>
+                <span style={styles.metaLabel}>SUBSCRIPTION</span>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={styles.metaValue}>{subscriptionName}</div>
+                  {(subscriptionLicense || subscriptionStatus || subscriptionValidUntil) && (
+                    <div style={styles.subResourceMeta}>
+                      {[
+                        subscriptionLicense ? `License: ${subscriptionLicense}` : '',
+                        subscriptionStatus || '',
+                        subscriptionValidUntil ? `Valid Until: ${new Date(subscriptionValidUntil).toLocaleDateString()}` : '',
+                      ].filter(Boolean).join(' • ')}
+                    </div>
+                  )}
+                </div>
               </div>
+              {subscriptionResources !== undefined && (
+                <div data-testid="drawer-sub-resources" style={styles.subResourcesBox}>
+                  <div style={styles.subResourcesTitle}>Licensed Resources &amp; Add-ons</div>
+                  {subscriptionResources.length === 0 ? (
+                    <div style={styles.subResourceMeta}>No additional resources configured.</div>
+                  ) : (
+                    <div style={styles.subResourceGrid}>
+                      {subscriptionResources.map((res, idx) => {
+                        const label = res.display_name || res.resource_type || res.resource_code || 'Resource';
+                        const includedQty = Number(res.included_quantity ?? 0);
+                        const activeQty = Number(res.active_quantity ?? includedQty);
+                        const purchasedQty = res.purchased_quantity !== undefined ? Number(res.purchased_quantity) : Math.max(0, activeQty - includedQty);
+                        const usedQty = res.used_quantity !== undefined ? Number(res.used_quantity) : undefined;
+                        const availQty = res.available_quantity !== undefined
+                          ? Number(res.available_quantity)
+                          : usedQty !== undefined
+                            ? Math.max(0, activeQty - usedQty)
+                            : undefined;
+                        return (
+                          <div key={String(res.id ?? res.resource_type ?? res.resource_code ?? idx)} style={styles.subResourceRow}>
+                            <span style={styles.subResourceName}>{label}</span>
+                            <span style={styles.subResourceQty}>
+                              Bundled: {includedQty}
+                              {purchasedQty > 0 ? ` • Extra: ${purchasedQty}` : ''}
+                              {` • Active: ${activeQty}`}
+                              {usedQty !== undefined ? ` • Used: ${usedQty}` : ''}
+                              {availQty !== undefined ? ` • Avail: ${availQty}` : ''}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
           {orgGstin && (

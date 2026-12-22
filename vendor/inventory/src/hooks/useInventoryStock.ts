@@ -8,7 +8,7 @@ import {
   bulkUpsertLiveStocks,
   clearLiveInventoryCache,
   buildLiveStockKey,
-} from '../utils/inventoryIndexedDB';
+} from '../utils/inventoryDB';
 import {
   subscribeStockUpdate,
   subscribeConnectionStatus,

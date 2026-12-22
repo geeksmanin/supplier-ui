@@ -20,7 +20,7 @@ import {
   getLiveStock,
   bulkUpsertLiveStocks,
   buildLiveStockKey,
-} from './inventoryIndexedDB';
+} from './inventoryDB';
 import {
   handleStockDelta,
   INVENTORY_STOCK_UPDATED_EVENT,

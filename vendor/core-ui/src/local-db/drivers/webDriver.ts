@@ -1,4 +1,5 @@
 import type { QueryResult, RuntimePlatform, StorageDriver } from '../types';
+import { registerOpfsSqliteBridge } from './opfsWorkerBridge';
 
 export interface OpfsWorkerBridge {
   open(dbName: string): Promise<void>;
@@ -23,6 +24,7 @@ export class WebSqliteDriver implements StorageDriver {
   private dbName = '';
 
   constructor() {
+    registerOpfsSqliteBridge();
     const g = (typeof globalThis !== 'undefined' ? globalThis : {}) as GlobalWithOpfs;
     if (typeof g.__GEEKSMAN_OPFS_SQLITE_BRIDGE__ === 'function') {
       this.bridge = g.__GEEKSMAN_OPFS_SQLITE_BRIDGE__();
