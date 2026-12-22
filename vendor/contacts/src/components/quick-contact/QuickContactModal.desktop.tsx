@@ -26,6 +26,11 @@ export const QuickContactModalDesktop: React.FC<QuickContactModalViewProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Quick Add Contact"
+      onKeyDown={(e) => {
+        if (e.key !== 'Escape') {
+          e.stopPropagation();
+        }
+      }}
       style={{
         position: 'fixed',
         inset: 0,
