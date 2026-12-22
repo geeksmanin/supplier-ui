@@ -14,6 +14,8 @@ export interface BaseAppConfig {
   defaultTenant: string;
   /** Enable automatic tenant code resolution from browser URL / subdomain */
   resolveTenantFromUrl: boolean;
+  /** Lock app to defaultTenant (used by white-labelled native/desktop builds) */
+  lockTenant?: boolean;
 
   /** True if an actual organization tenant has been resolved (not "business" or empty) */
   isTenantResolved?: boolean;

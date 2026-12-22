@@ -287,7 +287,13 @@ export const initializeConfig = <T = Record<string, any>>(config: AppConfig<T>):
     const defaultTenant = config.defaultTenant || 'platform';
     const resolveFromUrl = config.resolveTenantFromUrl ?? true;
 
-    if (!config.tenantCode) {
+    if (config.lockTenant && defaultTenant && !isBusinessWorkspace(defaultTenant) && defaultTenant !== 'platform') {
+      config.tenantCode = defaultTenant.trim().toLowerCase();
+      try {
+        localStorage.setItem('tenant_code', config.tenantCode);
+        localStorage.setItem('workspace_code', config.tenantCode);
+      } catch (e) {}
+    } else if (!config.tenantCode) {
       config.tenantCode = resolveActiveTenantCode(defaultTenant, resolveFromUrl);
     }
     if (!config.tenantName && localStorage.getItem('tenant_name')) {
@@ -526,5 +532,14 @@ export const resolveAppConfig = <T = Record<string, any>>(
  */
 export const initAppConfig = <T = Record<string, any>>(configs: EnvironmentConfigs<T>): AppConfig<T> => {
   const resolved = resolveAppConfig<T>(configs.local, configs.staging, configs.prod, configs.testing);
+  const envForceTenant =
+    typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FORCE_TENANT
+      ? String((import.meta as any).env.VITE_FORCE_TENANT).trim().toLowerCase()
+      : '';
+  if (envForceTenant && !isBusinessWorkspace(envForceTenant) && envForceTenant !== 'platform') {
+    resolved.defaultTenant = envForceTenant;
+    resolved.lockTenant = true;
+    resolved.resolveTenantFromUrl = false;
+  }
   return initializeConfig<T>(resolved);
 };
