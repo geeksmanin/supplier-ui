@@ -46,6 +46,7 @@ export const QuickProductModalMobile: React.FC<QuickProductModalViewProps> = ({
   onOpenFullForm,
   onClose,
   onSubmit,
+  onFormKeyDown,
 }) => {
   if (!isOpen) return null;
 
@@ -105,7 +106,7 @@ export const QuickProductModalMobile: React.FC<QuickProductModalViewProps> = ({
           </button>
         </div>
 
-        <form onSubmit={onSubmit} style={{ padding: '1rem 1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <form onSubmit={onSubmit} onKeyDown={onFormKeyDown} style={{ padding: '1rem 1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           {error && (
             <div
               role="alert"

@@ -390,7 +390,10 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
           entityType="product"
           modalKey={`fv-quick-product-${quickProductSeedName || 'new'}`}
           isOpen={isQuickProductModalOpen}
-          onClose={() => setIsQuickProductModalOpen(false)}
+          onClose={() => {
+            setIsQuickProductModalOpen(false);
+            setTimeout(() => searchInputRef.current?.focus(), 0);
+          }}
           initialValues={quickProductInitialValues}
           onSuccess={(created: any) => {
             if (created) {

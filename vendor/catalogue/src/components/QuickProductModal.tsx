@@ -28,6 +28,7 @@ export const QuickProductModal: React.FC<QuickProductModalProps> = ({
     onClose,
     onOpenFullForm: form.handleOpenFullForm,
     onSubmit: form.handleSubmit,
+    onFormKeyDown: form.handleFormKeyDown,
     ...form,
   };
 

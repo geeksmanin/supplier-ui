@@ -79,4 +79,5 @@ export interface QuickProductModalViewProps {
   onOpenFullForm: () => void;
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
+  onFormKeyDown: (e: React.KeyboardEvent<HTMLFormElement>) => void;
 }

@@ -112,6 +112,8 @@ export function useQuickProductCreate({
     if (!isOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (document.querySelector('[data-select-dropdown]')) return;
+        e.preventDefault();
         e.stopPropagation();
         onClose();
       }
@@ -226,6 +228,40 @@ export function useQuickProductCreate({
     ]
   );
 
+  const handleFormKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLFormElement>) => {
+      if (e.key !== 'Enter') return;
+      if (e.ctrlKey || e.metaKey) {
+        e.preventDefault();
+        void handleSubmit(e as unknown as React.FormEvent);
+        return;
+      }
+      if (e.shiftKey) return;
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest('[data-select-dropdown]') ||
+        target.closest('[data-select-container]') ||
+        target.tagName === 'BUTTON'
+      ) {
+        return;
+      }
+      if (target.tagName === 'INPUT') {
+        const focusables = Array.from(
+          e.currentTarget.querySelectorAll<HTMLElement>(
+            'input:not([disabled]):not([type="hidden"]), [data-select-container] [tabindex="0"]'
+          )
+        );
+        const idx = focusables.indexOf(target);
+        if (idx >= 0 && idx < focusables.length - 1) {
+          e.preventDefault();
+          focusables[idx + 1].focus();
+        }
+      }
+    },
+    [handleSubmit]
+  );
+
   return {
     fieldConfig,
     name,
@@ -261,5 +297,6 @@ export function useQuickProductCreate({
     error,
     handleOpenFullForm,
     handleSubmit,
+    handleFormKeyDown,
   };
 }
