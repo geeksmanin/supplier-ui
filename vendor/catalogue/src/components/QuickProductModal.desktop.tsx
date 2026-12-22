@@ -4,9 +4,12 @@ import { Button, Input, Select } from '@geeksman/core-ui';
 import { QuickProductModalViewProps } from './QuickProductModal.types';
 
 const PRODUCT_TYPE_OPTIONS = [
-  { value: 'GOODS', label: 'Goods' },
-  { value: 'SERVICE', label: 'Service' },
-  { value: 'COMBO', label: 'Combo' },
+  { value: 'product', label: 'Standard Product' },
+  { value: 'service', label: 'Service' },
+  { value: 'refillable', label: 'Refillable Gas / Liquid' },
+  { value: 'container', label: 'Returnable Container' },
+  { value: 'subscription', label: 'Subscription' },
+  { value: 'addon', label: 'Addon Product' },
 ];
 
 export const QuickProductModalDesktop: React.FC<QuickProductModalViewProps> = ({
