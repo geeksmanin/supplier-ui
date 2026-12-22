@@ -578,7 +578,17 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
 
     const pName = rawProduct.product?.name || rawProduct.product_name || rawProduct.name || 'Product';
     const sku = rawProduct.sku_code || rawProduct.sku || '';
+    const isSalesVoucherType =
+      voucherType.toUpperCase().includes('SALES') || voucherType.toUpperCase() === 'POS';
+    const purchasePriceCandidate = Number(
+      rawProduct.purchase_price ??
+      rawProduct.purchasePrice ??
+      rawProduct.unit_cost ??
+      rawProduct.product?.custom_fields?.purchase_price ??
+      0
+    );
     const price = Number(
+      (!isSalesVoucherType && purchasePriceCandidate > 0 ? purchasePriceCandidate : 0) ||
       rawProduct.sale_price || rawProduct.salePrice || rawProduct.price || rawProduct.selling_price || rawProduct.unit_cost || rawProduct.mrp || 0
     );
     const hsnCode = String(rawProduct.hsn || rawProduct.hsn_code || rawProduct.product?.hsn || rawProduct.product?.hsn_code || '');
