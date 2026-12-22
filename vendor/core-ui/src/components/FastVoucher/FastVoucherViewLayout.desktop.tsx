@@ -426,6 +426,7 @@ export const FastVoucherViewLayoutDesktop: React.FC<FastVoucherViewLayoutProps> 
                 <th style={{ width: '110px' }}>Batch No.</th>
                 <th style={{ width: '140px', textAlign: 'center' }}>Current Stock</th>
                 <th style={{ width: '110px', textAlign: 'right' }}>Invoiced Qty</th>
+                <th style={{ width: '90px', textAlign: 'right' }}>Free Qty</th>
                 <th style={{ width: '110px', textAlign: 'right' }}>Unit Rate</th>
                 <th style={{ width: '90px', textAlign: 'right' }}>Tax</th>
                 <th style={{ width: '120px', textAlign: 'right' }}>Line Total</th>
@@ -475,6 +476,9 @@ export const FastVoucherViewLayoutDesktop: React.FC<FastVoucherViewLayoutProps> 
                   </td>
                   <td style={{ textAlign: 'right', fontWeight: 700, color: '#1e293b' }}>
                     {line.quantity} {line.uom || ''}
+                  </td>
+                  <td style={{ textAlign: 'right', fontWeight: 600, color: Number(line.freeQty || 0) > 0 ? '#059669' : '#94a3b8' }}>
+                    {Number(line.freeQty || 0)}
                   </td>
                   <td style={{ textAlign: 'right', color: '#334155', fontFamily: 'monospace' }}>
                     {formatCurr(line.unitPrice)}
