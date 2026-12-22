@@ -179,6 +179,7 @@ export interface ProfilePayloadInput {
   businessCategoryId: string;
   businessCategories: string[];
   parentCompany: string;
+  parentOrganisationId?: string;
   industry: string;
   organisationCategories: string[];
   orgType: string;
@@ -270,6 +271,7 @@ export function buildBusinessProfilePayload(input: ProfilePayloadInput): Record<
     business_category_id: input.businessCategoryId || undefined,
     business_categories: input.businessCategories.length > 0 ? input.businessCategories : undefined,
     parent_company: input.parentCompany || undefined,
+    parent_organisation_id: input.parentOrganisationId,
     industry: input.industry || undefined,
     organisation_categories: input.organisationCategories.length > 0 ? input.organisationCategories : undefined,
     organisation_type: input.orgType || undefined,
@@ -375,6 +377,7 @@ export function normalizeCreateBusinessProfilePayload(payload: Record<string, an
     business_category_id: payload.business_category_id,
     business_categories: payload.business_categories,
     parent_company: payload.parent_company,
+    parent_organisation_id: payload.parent_organisation_id || undefined,
     industry: payload.industry,
     organisation_categories: payload.organisation_categories,
     organisation_type: payload.organisation_type,

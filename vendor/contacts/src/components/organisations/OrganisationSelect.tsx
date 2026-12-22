@@ -11,6 +11,9 @@ import {
 } from './organisationSelect.helpers';
 import { OrganisationPreviewCard } from './OrganisationPreviewCard';
 import { OrganisationOptionRow } from './OrganisationOptionRow';
+import { QuickOrganisationModal } from '../quick-organisation/QuickOrganisationModal';
+import { QuickOrganisationFieldConfig } from '../quick-organisation/QuickOrganisationModal.types';
+import { useOrganisationSelectSync } from '../../hooks/useOrganisationSelectSync';
 
 export {
   formatOrganisationLocation,
@@ -51,8 +54,14 @@ export interface OrganisationSelectProps {
   previewStyle?: React.CSSProperties;
   /** Custom dropdown style */
   dropdownStyle?: React.CSSProperties;
-  /** Callback to create a new organisation (if omitted and allowCreate is true, opens full creation in an in-app tab) */
+  /** Callback to create a new organisation (if omitted and allowCreate is true, opens QuickOrganisationModal or navigates) */
   onCreateNew?: (searchTerm: string) => void;
+  /** How to handle + Create when onCreateNew is omitted (defaults to 'modal') */
+  createMode?: 'modal' | 'navigate';
+  /** Optional field configuration for the built-in QuickOrganisationModal */
+  quickCreateFieldConfig?: QuickOrganisationFieldConfig;
+  /** Optional preset for the built-in QuickOrganisationModal ('invoice-b2b' | 'minimal') */
+  quickCreatePreset?: string;
   /** Enable quick creation on selection (defaults to true) */
   allowCreate?: boolean;
   /** Custom create new button text */
@@ -78,6 +87,9 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
   previewStyle,
   dropdownStyle,
   onCreateNew,
+  createMode = 'modal',
+  quickCreateFieldConfig,
+  quickCreatePreset = 'invoice-b2b',
   allowCreate = true,
   createNewText,
   showCreateButton = true,
@@ -93,6 +105,8 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
   const lastSearchTermRef = useRef('');
   const lastProcessedIdRef = useRef<string | null>(null);
   const [refreshKey, setRefreshKey] = useState(0);
+  const [quickModalOpen, setQuickModalOpen] = useState(false);
+  const [quickModalSeedName, setQuickModalSeedName] = useState('');
 
   const { searchOrganisations, getOrganisationById, refresh } = useOrganisations({
     baseFilter,
@@ -152,6 +166,11 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
         onCreateNew(term);
         return;
       }
+      if (createMode === 'modal') {
+        setQuickModalSeedName((term || '').trim());
+        setQuickModalOpen(true);
+        return;
+      }
       const role = (baseFilter?.organisationType || 'supplier').toUpperCase();
       const query = new URLSearchParams();
       query.set('role', role);
@@ -165,7 +184,7 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
         window.location.hash = `#${targetPath}`;
       }
     },
-    [onCreateNew, baseFilter?.organisationType, navigate]
+    [onCreateNew, createMode, baseFilter?.organisationType, navigate]
   );
 
   // Manual refresh callback that busts SearchableEntitySelect cache
@@ -260,92 +279,10 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
     [getOrganisationById, handleChange, matchesFilterRole, refresh]
   );
 
-  // Check recent contact creation in localStorage (for in-app tab switching or window focus)
-  const checkLatestCreatedContact = useCallback(() => {
-    try {
-      const cached = localStorage.getItem('last_created_contact');
-      if (cached) {
-        const parsed = JSON.parse(cached);
-        if (parsed?.id && parsed?._timestamp && Date.now() - parsed._timestamp < 180000) {
-          if (lastProcessedIdRef.current !== parsed.id) {
-            lastProcessedIdRef.current = parsed.id;
-            handleExternalOrganisationCreated(parsed);
-          }
-        }
-      }
-    } catch {
-      // ignore parsing error
-    }
-  }, [handleExternalOrganisationCreated]);
-
-  const checkLatestCreatedContactRef = useRef(checkLatestCreatedContact);
-  checkLatestCreatedContactRef.current = checkLatestCreatedContact;
-
-  const prevTabActiveRef = useRef(isTabActive);
-  // Re-check newly created contact when in-app tab transitions from inactive to active
-  useEffect(() => {
-    const wasInactive = !prevTabActiveRef.current;
-    prevTabActiveRef.current = isTabActive;
-    if (isTabActive && wasInactive) {
-      checkLatestCreatedContactRef.current();
-    }
-  }, [isTabActive]);
-
-  // Re-check newly created contact on window focus
-  useEffect(() => {
-    const handleFocus = () => {
-      checkLatestCreatedContactRef.current();
-    };
-    window.addEventListener('focus', handleFocus);
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-    };
-  }, []);
-
-  // Listen for BroadcastChannel, storage events, and window custom events
-  useEffect(() => {
-    let channel: BroadcastChannel | null = null;
-    if (typeof BroadcastChannel !== 'undefined') {
-      try {
-        channel = new BroadcastChannel('contacts_channel');
-        channel.onmessage = (event) => {
-          if (event.data?.type === 'ORGANISATION_CREATED' && event.data?.data) {
-            handleExternalOrganisationCreated(event.data.data);
-          }
-        };
-      } catch {
-        channel = null;
-      }
-    }
-
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === 'last_created_contact' && e.newValue) {
-        try {
-          const parsed = JSON.parse(e.newValue);
-          if (parsed?.id) {
-            handleExternalOrganisationCreated(parsed);
-          }
-        } catch {
-          // ignore parsing error
-        }
-      }
-    };
-
-    const handleCustomEvent = (e: any) => {
-      if (e.detail?.id) {
-        handleExternalOrganisationCreated(e.detail);
-      }
-    };
-
-    window.addEventListener('storage', handleStorage);
-    window.addEventListener('organisation_created', handleCustomEvent);
-
-    return () => {
-      channel?.close();
-      window.removeEventListener('storage', handleStorage);
-      window.removeEventListener('organisation_created', handleCustomEvent);
-    };
-  }, [handleExternalOrganisationCreated]);
+  useOrganisationSelectSync({
+    isTabActive,
+    onOrganisationCreated: handleExternalOrganisationCreated,
+  });
 
   // Additional tokens for fuzzy match
   const getSearchTokens = useCallback((org: Organisation): string[] => {
@@ -360,75 +297,105 @@ export const OrganisationSelect: React.FC<OrganisationSelectProps> = ({
     return tokens;
   }, []);
 
+  const handleQuickCreated = useCallback(
+    async (created: Organisation) => {
+      if (!created) return;
+      if (!multi) {
+        setActiveOrg(created);
+        onChange(created.id, created);
+      } else {
+        const currentIds = Array.isArray(value) ? value : [];
+        onChange([...currentIds, created.id], [created]);
+      }
+      await refresh();
+      setRefreshKey((k) => k + 1);
+    },
+    [multi, value, onChange, refresh]
+  );
+
   return (
-    <SearchableEntitySelect<Organisation>
-      key={refreshKey}
-      value={value}
-      onChange={handleChange}
-      multi={multi}
-      fetchEntities={handleFetchEntities}
-      selectedEntity={activeOrg}
-      getEntityId={(org) => org.id}
-      getEntityLabel={(org) => org.name}
-      getEntitySearchTokens={getSearchTokens}
-      placeholder={placeholder}
-      variant={variant}
-      disabled={disabled}
-      required={required}
-      clearable={clearable}
-      style={style}
-      previewStyle={previewStyle}
-      dropdownStyle={dropdownStyle}
-      renderOption={(org, isSelected) => (
-        <OrganisationOptionRow organisation={org} isSelected={isSelected} />
+    <>
+      <SearchableEntitySelect<Organisation>
+        key={refreshKey}
+        value={value}
+        onChange={handleChange}
+        multi={multi}
+        fetchEntities={handleFetchEntities}
+        selectedEntity={activeOrg}
+        getEntityId={(org) => org.id}
+        getEntityLabel={(org) => org.name}
+        getEntitySearchTokens={getSearchTokens}
+        placeholder={placeholder}
+        variant={variant}
+        disabled={disabled}
+        required={required}
+        clearable={clearable}
+        style={style}
+        previewStyle={previewStyle}
+        dropdownStyle={dropdownStyle}
+        renderOption={(org, isSelected) => (
+          <OrganisationOptionRow organisation={org} isSelected={isSelected} />
+        )}
+        renderPreview={
+          showPreview
+            ? (org, onClear) => (
+                <OrganisationPreviewCard
+                  organisation={org}
+                  onClear={onClear}
+                  showProfileLink={showProfileLink}
+                  clearable={clearable}
+                  disabled={disabled}
+                  previewStyle={previewStyle}
+                />
+              )
+            : undefined
+        }
+        createNewText={resolvedCreateText}
+        onRefresh={handleRefresh}
+        leftIcon={<Building2 size={15} style={{ color: '#64748b' }} />}
+        rightElement={
+          allowCreate && showCreateButton && !disabled ? (
+            <button
+              type="button"
+              data-testid="quick-create-org-btn"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleTriggerCreate('');
+              }}
+              title={
+                typeof resolvedCreateText === 'string'
+                  ? resolvedCreateText
+                  : 'Create New'
+              }
+              style={{
+                background: 'none',
+                border: 'none',
+                cursor: 'pointer',
+                color: '#2563eb',
+                padding: '2px 4px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                borderRadius: '4px',
+              }}
+            >
+              <Plus size={14} />
+            </button>
+          ) : undefined
+        }
+      />
+      {quickModalOpen && (
+        <QuickOrganisationModal
+          key={`quick-org-${quickModalSeedName || 'new'}`}
+          isOpen={quickModalOpen}
+          onClose={() => setQuickModalOpen(false)}
+          initialValues={{ name: quickModalSeedName }}
+          lockedContext={{ role: baseFilter?.organisationType || 'customer' }}
+          fieldConfig={quickCreateFieldConfig}
+          preset={quickCreatePreset}
+          onSuccess={handleQuickCreated}
+        />
       )}
-      renderPreview={
-        showPreview
-          ? (org, onClear) => (
-              <OrganisationPreviewCard
-                organisation={org}
-                onClear={onClear}
-                showProfileLink={showProfileLink}
-                clearable={clearable}
-                disabled={disabled}
-                previewStyle={previewStyle}
-              />
-            )
-          : undefined
-      }
-      createNewText={resolvedCreateText}
-      onRefresh={handleRefresh}
-      leftIcon={<Building2 size={15} style={{ color: '#64748b' }} />}
-      rightElement={
-        allowCreate && showCreateButton && !disabled ? (
-          <button
-            type="button"
-            data-testid="quick-create-org-btn"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleTriggerCreate('');
-            }}
-            title={
-              typeof resolvedCreateText === 'string'
-                ? resolvedCreateText
-                : 'Create New'
-            }
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              color: '#2563eb',
-              padding: '2px 4px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              borderRadius: '4px',
-            }}
-          >
-            <Plus size={14} />
-          </button>
-        ) : undefined
-      }
-    />
+    </>
   );
 };

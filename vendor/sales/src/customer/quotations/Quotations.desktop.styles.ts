@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles: Record<string, Omit<React.CSSProperties, 'pathLength' | 'pathOffset' | 'pathSpacing'>> = {
   container: {
     height: 'calc(100vh - 64px)',
     display: 'flex',

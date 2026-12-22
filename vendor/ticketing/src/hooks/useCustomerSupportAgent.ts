@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
-import { apiClient, useToast, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
+import { apiClient, useToast, getCurrentUser, registerNotificationConsumer, resolveMediaUrl } from '@geeksman/core-ui';
 import { useCustomerComments } from '@geeksman/comments';
 import { useCustomerOrganisations } from '@geeksman/contacts';
 import { useCustomerSales } from '@geeksman/sales';
@@ -56,13 +56,14 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
   const [activeTicketId, setActiveTicketId] = useState<string | null>(options?.initialTicketId || null);
   const ticketsRef = useRef<CustomerTicketSummary[]>([]);
   const pendingIdReplacementsRef = useRef<Map<string, string>>(new Map());
+  const referencesLoadedRef = useRef<boolean>(false);
 
   // Tickets List & Filters & Pagination
   const [tickets, setTickets] = useState<CustomerTicketSummary[]>([]);
   const [loadingTickets, setLoadingTickets] = useState<boolean>(true);
   const [ticketsError, setTicketsError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState<string>('');
-  const [statusFilter, setStatusFilter] = useState<'ALL' | CustomerTicketStatus>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | CustomerTicketStatus>('OPEN');
   const [ticketPage, setTicketPage] = useState<number>(1);
   const [totalTickets, setTotalTickets] = useState<number>(0);
   const [hasMoreTickets, setHasMoreTickets] = useState<boolean>(false);
@@ -189,8 +190,8 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
 
   // ─── 1. Fetch Tickets with Pagination ─────────────────────────────────────────
   const fetchTickets = useCallback(
-    async (pageToFetch = 1, append = false): Promise<CustomerTicketSummary[]> => {
-      if (!append) {
+    async (pageToFetch = 1, append = false, silent = false): Promise<CustomerTicketSummary[]> => {
+      if (!append && !silent && ticketsRef.current.length === 0) {
         setLoadingTickets(true);
       }
       setTicketsError(null);
@@ -207,7 +208,25 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         if (append) {
           setTickets((prev) => [...prev, ...mapped]);
         } else {
-          setTickets(mapped);
+          setTickets((prev) => {
+            if (
+              prev.length === mapped.length &&
+              prev.every((p, i) => {
+                const m = mapped[i];
+                return (
+                  p.id === m.id &&
+                  p.status === m.status &&
+                  p.subject === m.subject &&
+                  p.updated_at === m.updated_at &&
+                  p.reference_name === m.reference_name &&
+                  p.last_message?.body === m.last_message?.body
+                );
+              })
+            ) {
+              return prev;
+            }
+            return mapped;
+          });
         }
 
         setTicketPage(result.page);
@@ -280,9 +299,11 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
   }, []);
 
   // ─── 2. Fetch Active Ticket Chat Messages ─────────────────────────────────────
-  const fetchTicketMessages = useCallback(async (ticketId: string): Promise<TicketChatMessage[]> => {
+  const fetchTicketMessages = useCallback(async (ticketId: string, silent = false): Promise<TicketChatMessage[]> => {
     if (!ticketId) return [];
-    setLoadingTicketMessages(true);
+    if (!silent) {
+      setLoadingTicketMessages(true);
+    }
     try {
       let commentsList: any[] = [];
       try {
@@ -354,6 +375,21 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           cCreatorName ||
           (isCustomer ? currentUserName : 'Support Coordinator');
 
+        const rawMedia = Array.isArray(c.images)
+          ? c.images
+          : Array.isArray(c.attachments)
+          ? c.attachments
+          : [];
+        const normalizedImages = rawMedia
+          .map((item: any) => {
+            const rawUrl =
+              typeof item === 'string'
+                ? item
+                : item?.url || item?.file_url || item?.src || item?.path || '';
+            return rawUrl ? resolveMediaUrl(String(rawUrl)) : '';
+          })
+          .filter(Boolean);
+
         return {
           id: String(c.id || `tkt-msg-${ticketId}-${c.created_at || idx}`),
           ticket_id: ticketId,
@@ -361,13 +397,32 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           sender_id: cCreatorId || (isCustomer ? currentUserId : 'usr-staff'),
           sender_name: resolvedSenderName,
           body: c.body || c.content || c.message || '',
-          images: c.images || c.attachments || [],
+          images: normalizedImages,
           created_at: c.created_at || new Date().toISOString(),
           is_activity: c.is_activity || false,
         };
       });
 
-      setTicketMessages(mapped);
+      setTicketMessages((prev) => {
+        if (
+          prev.length === mapped.length &&
+          prev.every((p, i) => {
+            const m = mapped[i];
+            const pImgs = (p.images || []).join('|');
+            const mImgs = (m.images || []).join('|');
+            return (
+              p.id === m.id &&
+              p.body === m.body &&
+              p.sender_type === m.sender_type &&
+              p.sender_name === m.sender_name &&
+              pImgs === mImgs
+            );
+          })
+        ) {
+          return prev;
+        }
+        return mapped;
+      });
       return mapped;
     } catch (err) {
       console.error('[CustomerSupportAgent] Failed to load ticket messages:', err);
@@ -417,6 +472,14 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       setOrders(mappedOrders);
 
       const mappedSubs: CustomerReferenceSubscription[] = (Array.isArray(rawSubs) ? rawSubs : []).map((s: any) => {
+        let metaObj: Record<string, any> = {};
+        if (s.metadata) {
+          try {
+            metaObj = typeof s.metadata === 'string' ? JSON.parse(s.metadata) : s.metadata;
+          } catch {
+            metaObj = {};
+          }
+        }
         const cleanName = normalizeSubscriptionLabel(
           s.product_name || s.subscription_name || s.name || s.plan_name || 'Software Subscription'
         );
@@ -429,6 +492,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
         const distinctEditionSegments = dedupeSubscriptionSegments(rawEdition).filter(
           (seg) => !nameSegmentKeys.has(seg.toLowerCase())
         );
+        const rawNotes = s.remarks || s.notes || metaObj?.remarks || metaObj?.notes;
         return {
           id: String(s.id),
           name: cleanName || 'Software Subscription',
@@ -436,9 +500,11 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
           status: s.status || 'Active',
           valid_until: s.valid_until || s.end_date || s.expiry_date,
           license_key: s.license_key || s.license_number,
+          remarks: rawNotes ? String(rawNotes).trim() : undefined,
           owner_id: s.owner_id ? String(s.owner_id) : (s.customer_id ? String(s.customer_id) : undefined),
           organisation_name: s.organisation_name || s.customer_name || undefined,
           organisation_code: s.organisation_code || undefined,
+          resources: Array.isArray(s.resources) ? s.resources : [],
         };
       });
       setSubscriptions(mappedSubs);
@@ -459,12 +525,17 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
     }
   }, [fetchCustomerOrganisations, fetchCustomerOrders, fetchCustomerSubscriptions, fetchCustomerInvoices]);
 
-  // Initial Load
+  // Initial Load (references & query types once; tickets on filter/search change)
   useEffect(() => {
     fetchTickets(1, false);
+  }, [fetchTickets]);
+
+  useEffect(() => {
+    if (referencesLoadedRef.current) return;
+    referencesLoadedRef.current = true;
     fetchCustomerReferences();
     fetchQueryTypes();
-  }, [fetchTickets, fetchCustomerReferences, fetchQueryTypes]);
+  }, [fetchCustomerReferences, fetchQueryTypes]);
 
   // Load messages when activeTicketId changes
   useEffect(() => {
@@ -495,7 +566,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
       const cleanActive = String(activeTicketId || '').replace(/^(tkt|ord|po|room|ticket|thr)-/, '');
 
       if (!targetTicketId || cleanTarget === cleanActive || targetTicketId === activeTicketId) {
-        fetchTicketMessages(activeTicketId);
+        fetchTicketMessages(activeTicketId, true);
       }
     };
 
@@ -507,7 +578,7 @@ export function useCustomerSupportAgent(options?: UseCustomerSupportAgentOptions
 
     // Heartbeat: poll every 3 seconds while on active ticket chat for instantaneous message updates
     const timer = setInterval(() => {
-      fetchTicketMessages(activeTicketId);
+      fetchTicketMessages(activeTicketId, true);
     }, 3000);
 
     return () => {

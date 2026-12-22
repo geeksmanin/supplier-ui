@@ -257,7 +257,7 @@ export const ProductGeneralInfoSection: React.FC<ProductGeneralInfoSectionProps>
                         { value: '', label: 'None' },
                         ...records.map((h: any) => ({
                           value: String(h.hsn),
-                          label: `${h.hsn} - ${h.description?.length > 40 ? h.description.slice(0, 40) + '...' : h.description} (${h.igst}% GST)`,
+                          label: `${h.hsn} - ${h.description?.length > 40 ? h.description.slice(0, 40) + '...' : h.description} (${h.igst}% GST)${h.is_custom ? ' • Custom' : h.is_overridden ? ' • Overridden' : ''}`,
                           meta: h,
                         }))
                       ];

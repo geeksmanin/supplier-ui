@@ -1,16 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { X, Send, ZoomIn, ZoomOut, Download, Crop, Pen, Type, Plus, Camera, Image, ChevronLeft, ChevronRight } from 'lucide-react';
-import {
-  resolveMediaUrl,
-  useCachedMediaUrl,
-  ImageEditorModal,
-  ImageEditorResult,
-  EditorToolMode,
-} from '@geeksman/core-ui';
+import { X, Send, ZoomIn, ZoomOut, Download, Crop, Pen, Type, Plus, Camera, Image, ScanLine, ChevronLeft, ChevronRight } from 'lucide-react';
+import { resolveMediaUrl, extractClipboardImageFiles } from '../../utils/media';
+import { useCachedMediaUrl } from '../../utils/mediaCache';
+import { ImageEditorModal, ImageEditorResult, EditorToolMode } from '../ImageEditor';
 import { WhatsAppImageLightboxProps, LightboxImageItem } from './WhatsAppImageLightbox.types';
 import { lightboxDesktopStyles as styles } from './WhatsAppImageLightbox.desktop.styles';
-import { applyCleanedPasteToTextarea } from './WhatsAppFormattingToolbar.utils';
-import { parseFormattedText } from '../../utils/textParser';
 
 export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> = ({
   isOpen,
@@ -25,6 +19,9 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
   onSendMultipleImages,
   onAddMoreImages,
   onRequestCamera,
+  onRequestDocScanner,
+  formatCaption,
+  onPasteText,
 }) => {
   const [imageList, setImageList] = useState<LightboxImageItem[]>([]);
   const [activeIndex, setActiveIndex] = useState<number>(initialIndex);
@@ -41,20 +38,28 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
 
   const prevOpenRef = useRef(false);
   const prevUrlRef = useRef('');
+  const prevImagesLengthRef = useRef(0);
 
   useEffect(() => {
-    if (isOpen && (!prevOpenRef.current || prevUrlRef.current !== imageUrl || (images && images.length !== imageList.length))) {
+    const incomingLen = images ? images.length : 0;
+    const isInitialOpen = isOpen && !prevOpenRef.current;
+    const urlChanged = isOpen && prevUrlRef.current !== imageUrl;
+    const imagesLenChanged = isOpen && Boolean(images) && incomingLen !== prevImagesLengthRef.current;
+
+    if (isInitialOpen || urlChanged || imagesLenChanged) {
       setZoom(1);
       setIsEditorOpen(false);
       setShowAddMenu(false);
-      setUnifiedCaption(caption || '');
+      if (isInitialOpen) {
+        setUnifiedCaption(caption || '');
+      }
 
       if (images && images.length > 0) {
         setImageList(images);
-        const targetIdx = initialIndex >= 0 && initialIndex < images.length
+        const targetIdx = isInitialOpen && initialIndex >= 0 && initialIndex < images.length
           ? initialIndex
           : images.findIndex((img) => img.url === imageUrl);
-        setActiveIndex(targetIdx >= 0 ? targetIdx : 0);
+        setActiveIndex(targetIdx >= 0 ? targetIdx : images.length - 1);
       } else {
         setImageList([
           {
@@ -69,6 +74,7 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
     }
     prevOpenRef.current = isOpen;
     prevUrlRef.current = imageUrl;
+    prevImagesLengthRef.current = incomingLen;
   }, [isOpen, imageUrl, caption, file, images, initialIndex]);
 
   const handlePrev = useCallback(() => {
@@ -155,23 +161,44 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
     }
   };
 
-  const handleAddMoreFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(e.target.files || []);
+  const appendFilesToLightbox = useCallback((files: File[]) => {
     if (files.length === 0) return;
 
     if (onAddMoreImages) {
       onAddMoreImages(files);
     }
 
-    const newItems: LightboxImageItem[] = files.map((f, i) => ({
-      id: `img-${Date.now()}-${i + imageList.length}`,
-      url: URL.createObjectURL(f),
-      file: f,
-      caption: '',
-    }));
+    const baseTs = Date.now();
+    setImageList((prev) => {
+      const newItems: LightboxImageItem[] = files.map((f, i) => ({
+        id: `img-${baseTs}-${i + prev.length}`,
+        url: URL.createObjectURL(f),
+        file: f,
+        caption: '',
+      }));
+      setActiveIndex(prev.length);
+      return [...prev, ...newItems];
+    });
+    setZoom(1);
+  }, [onAddMoreImages]);
 
-    setImageList((prev) => [...prev, ...newItems]);
-    setActiveIndex(imageList.length);
+  useEffect(() => {
+    if (!isOpen || !isComposing || isEditorOpen) return;
+    const handleWindowPaste = (e: ClipboardEvent) => {
+      if (e.defaultPrevented) return;
+      const pastedImages = extractClipboardImageFiles(e.clipboardData);
+      if (pastedImages.length > 0) {
+        e.preventDefault();
+        appendFilesToLightbox(pastedImages);
+      }
+    };
+    window.addEventListener('paste', handleWindowPaste);
+    return () => window.removeEventListener('paste', handleWindowPaste);
+  }, [isOpen, isComposing, isEditorOpen, appendFilesToLightbox]);
+
+  const handleAddMoreFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    appendFilesToLightbox(files);
     e.target.value = '';
   };
 
@@ -414,13 +441,13 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
               </div>
             ))}
 
-            {/* Add More Pictures (+) Button with Camera / Gallery Choice - only in composing mode */}
+            {/* Add More Pictures (+) Button with Camera / Doc Scanner / Gallery Choice - only in composing mode */}
             {isComposing && (
               <button
                 type="button"
                 style={styles.addMoreBtn}
                 onClick={() => {
-                  if (onRequestCamera) {
+                  if (onRequestCamera || onRequestDocScanner) {
                     setShowAddMenu((prev) => !prev);
                   } else {
                     addMoreInputRef.current?.click();
@@ -504,6 +531,44 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
                 <span style={{ fontSize: '12px', fontWeight: 500 }}>Camera</span>
               </button>
             )}
+            {onRequestDocScanner && (
+              <button
+                type="button"
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: '8px',
+                  background: 'transparent',
+                  border: 'none',
+                  color: '#e9edef',
+                  cursor: 'pointer',
+                  padding: 0,
+                }}
+                onClick={() => {
+                  setShowAddMenu(false);
+                  onRequestDocScanner();
+                }}
+                aria-label="Doc Scanner"
+                data-testid="add-photo-doc-scanner-btn"
+              >
+                <div
+                  style={{
+                    width: 52,
+                    height: 52,
+                    borderRadius: '50%',
+                    backgroundColor: '#0284c7',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    boxShadow: '0 4px 12px rgba(2,132,199,0.3)',
+                  }}
+                >
+                  <ScanLine size={26} color="#ffffff" />
+                </div>
+                <span style={{ fontSize: '12px', fontWeight: 500 }}>Doc Scanner</span>
+              </button>
+            )}
             <button
               type="button"
               style={{
@@ -558,15 +623,23 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
               handleCaptionChange(e.target.value);
             }}
             onPaste={(e) => {
-              applyCleanedPasteToTextarea(
-                e,
-                unifiedCaption,
-                (nextVal) => {
-                  setUnifiedCaption(nextVal);
-                  handleCaptionChange(nextVal);
-                },
-                captionRef
-              );
+              const pastedImages = extractClipboardImageFiles(e.clipboardData);
+              if (pastedImages.length > 0) {
+                e.preventDefault();
+                appendFilesToLightbox(pastedImages);
+                return;
+              }
+              if (onPasteText) {
+                onPasteText(
+                  e,
+                  unifiedCaption,
+                  (nextVal) => {
+                    setUnifiedCaption(nextVal);
+                    handleCaptionChange(nextVal);
+                  },
+                  captionRef
+                );
+              }
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !e.shiftKey && !e.altKey && !e.ctrlKey && !e.metaKey && !e.nativeEvent.isComposing) {
@@ -588,7 +661,11 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
       ) : (
         currentCaption && (
           <div style={styles.viewCaptionBar}>
-            <span dangerouslySetInnerHTML={{ __html: parseFormattedText(currentCaption) }} />
+            {formatCaption ? (
+              <span dangerouslySetInnerHTML={{ __html: formatCaption(currentCaption) }} />
+            ) : (
+              <span>{currentCaption}</span>
+            )}
           </div>
         )
       )}

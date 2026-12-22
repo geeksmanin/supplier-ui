@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { useCustomerOrganisations } from '@geeksman/contacts';
+import { useCatalogue } from '@geeksman/catalogue';
 import { useSubscriptionManagement, SubscriptionItem } from '../../hooks/useSubscriptionManagement';
 import { useCustomerSubscriptionRenew } from '../../hooks/useCustomerSubscriptionRenew';
 import { useCustomerSubscriptionBuy } from '../../hooks/useCustomerSubscriptionBuy';
@@ -18,6 +19,8 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
   const { renewCustomerSubscription } = useCustomerSubscriptionRenew();
   const { buyCustomerSubscription } = useCustomerSubscriptionBuy();
   const { organisations } = useCustomerOrganisations();
+  const { fetchCustomerProducts } = useCatalogue();
+  const [catalogProducts, setCatalogProducts] = useState<any[]>([]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
@@ -42,6 +45,50 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
     fetchSubs();
   }, [customerId]);
 
+  useEffect(() => {
+    if (customerSubscriptions.length === 0 || catalogProducts.length > 0) return;
+    let mounted = true;
+    fetchCustomerProducts({ limit: 200 })
+      .then((prods) => {
+        if (mounted && Array.isArray(prods)) {
+          setCatalogProducts(prods);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, [customerSubscriptions.length, catalogProducts.length, fetchCustomerProducts]);
+
+  const productImageMap = useMemo(() => {
+    const byVariant = new Map<string, string>();
+    const byProduct = new Map<string, string>();
+    for (const prod of catalogProducts) {
+      const pAny = prod as any;
+      const pImg =
+        pAny?.image_url ||
+        (Array.isArray(pAny?.image_paths) && pAny.image_paths[0]) ||
+        (Array.isArray(pAny?.media_paths) && pAny.media_paths[0]) ||
+        '';
+      if (pAny?.id && pImg) {
+        byProduct.set(String(pAny.id), String(pImg));
+      }
+      if (Array.isArray(pAny?.variants)) {
+        for (const v of pAny.variants) {
+          const vImg =
+            v?.image_url ||
+            (Array.isArray(v?.image_paths) && v.image_paths[0]) ||
+            (Array.isArray(v?.media_paths) && v.media_paths[0]) ||
+            pImg;
+          if (v?.id && vImg) {
+            byVariant.set(String(v.id), String(vImg));
+          }
+        }
+      }
+    }
+    return { byVariant, byProduct };
+  }, [catalogProducts]);
+
   const counts = useMemo(() => {
     let active = 0;
     let expiring = 0;
@@ -56,7 +103,15 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
   }, [customerSubscriptions]);
 
   const filteredSubscriptions = useMemo(() => {
-    const filtered = customerSubscriptions.filter((sub) => {
+    const enriched = customerSubscriptions.map((sub) => {
+      const existingImg = (sub as { product_image_url?: string }).product_image_url;
+      const img =
+        existingImg ||
+        (sub.product_variant_id ? productImageMap.byVariant.get(String(sub.product_variant_id)) : undefined) ||
+        (sub.product_id ? productImageMap.byProduct.get(String(sub.product_id)) : undefined);
+      return img ? { ...sub, product_image_url: img } : sub;
+    });
+    const filtered = enriched.filter((sub) => {
       if (statusFilter !== 'ALL' && getEffectiveSubscriptionStatus(sub) !== statusFilter) return false;
       if (!searchQuery.trim()) return true;
       const q = searchQuery.toLowerCase();
@@ -68,7 +123,7 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
       );
     });
     return sortSubscriptions(filtered);
-  }, [customerSubscriptions, statusFilter, searchQuery, sortedOrganisations]);
+  }, [customerSubscriptions, productImageMap, statusFilter, searchQuery, sortedOrganisations]);
 
   useEffect(() => {
     const valid = filteredSubscriptions.some((s) => s.id === selectedSubId);

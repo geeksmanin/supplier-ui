@@ -74,6 +74,8 @@ export function useStaffTicketInboxTab(context?: AgentContext) {
             customer_id: activeThread.caller_id || activeThread.organisation_id,
             customer_name: activeThread.caller_name || activeThread.organisation_name,
             organisation_name: activeThread.organisation_name,
+            parent_organisation_id: activeThread.parent_organisation_id,
+            parent_organisation_name: activeThread.parent_organisation_name,
             subscription_id: activeThread.subscription_id,
             subscription_name: activeThread.subscription_name,
             reference_type: activeThread.reference_type,

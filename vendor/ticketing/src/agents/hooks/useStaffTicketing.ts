@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useMemo, useRef } from 'react';
 import { apiClient } from '@geeksman/core-ui';
+import { ticketingClient } from '../../api/ticketingClient';
 import {
   resolveTicketPriority,
   resolveTicketCallerPhone,
@@ -22,6 +23,8 @@ export interface StaffTicketItem {
   customer_id?: string;
   customer_name?: string;
   organisation_name?: string;
+  parent_organisation_id?: string;
+  parent_organisation_name?: string;
   subscription_id?: string;
   subscription_name?: string;
   reference_type?: string;
@@ -50,6 +53,7 @@ export interface TransferPayload {
   newStaffId?: string;
   newStaffName?: string;
   newTeamId?: string;
+  newTeamName?: string;
   reason?: string;
 }
 
@@ -107,6 +111,11 @@ async function requestStaffTicketsRaw(params: Record<string, any>) {
  * strict 10s cooldown throttling, and in-flight request deduplication.
  * Complies with 1:1 Domain API Route Ownership Standard (Rule 15).
  */
+export async function createStaffSupportTicket(payload: Record<string, any>) {
+  const res = await ticketingClient.post('/tickets', payload);
+  return res.data?.data || res.data;
+}
+
 export async function fetchTicketsPage(
   page = 1,
   limit = 100,
@@ -362,14 +371,15 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
     async (ticketId: string, payload: TransferPayload): Promise<boolean> => {
       setUpdating(true);
       try {
-        const body = {
-          assigned_to_id: payload.newStaffId,
-          assigned_to_name: payload.newStaffName,
-          staff_user_id: payload.newStaffId,
-          team_id: payload.newTeamId,
-          reason: payload.reason,
-          status: 'transferred',
+        const body: Record<string, any> = {
+          reason: payload.reason || '',
         };
+        if (payload.newTeamId !== undefined) {
+          body.assigned_team_id = payload.newTeamId;
+        }
+        if (payload.newStaffId !== undefined) {
+          body.assigned_staff_id = payload.newStaffId;
+        }
 
         await apiClient.put(`/ticketing/tickets/${ticketId}`, body);
 
@@ -378,10 +388,10 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
             t.id === ticketId
               ? {
                   ...t,
-                  assigned_to_id: payload.newStaffId,
-                  assigned_to_name: payload.newStaffName,
-                  team_id: payload.newTeamId,
-                  status: 'transferred',
+                  assigned_to_id: payload.newStaffId ?? t.assigned_to_id,
+                  assigned_to_name: payload.newStaffName ?? t.assigned_to_name,
+                  team_id: payload.newTeamId ?? t.team_id,
+                  team_name: payload.newTeamName ?? t.team_name,
                 }
               : t
           )
@@ -392,10 +402,10 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
             prev
               ? {
                   ...prev,
-                  assigned_to_id: payload.newStaffId,
-                  assigned_to_name: payload.newStaffName,
-                  team_id: payload.newTeamId,
-                  status: 'transferred',
+                  assigned_to_id: payload.newStaffId ?? prev.assigned_to_id,
+                  assigned_to_name: payload.newStaffName ?? prev.assigned_to_name,
+                  team_id: payload.newTeamId ?? prev.team_id,
+                  team_name: payload.newTeamName ?? prev.team_name,
                 }
               : null
           );

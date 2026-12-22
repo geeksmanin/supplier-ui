@@ -16,6 +16,7 @@ import { getBubbleVisualTheme } from './messageBubbleHelpers';
 import { MessageBubbleFooter } from './MessageBubbleFooter';
 import { MessageBubbleContextMenu } from './MessageBubbleContextMenu';
 import { MessagePhoneActionMenuMobile } from './MessagePhoneActionMenu.mobile';
+import { MessageShareDrawerMobile } from './MessageShareDrawer.mobile';
 import {
   CopiedNumberToast,
   FloatingCopyPill,
@@ -37,7 +38,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
   const {
     showMenu, setShowMenu, showReactions, setShowReactions, longPressTimerRef,
     detectedImageUrl, detectedPhotos, imageSrc, replyImageSrc, displayContent,
-    docAttachment, voiceAttachment, hasMedia, hasImage, hasMultipleImages,
+    docAttachment, voiceAttachment, hasMedia, hasImage, hasMultipleImages, shareableMediaItems,
     detectedPhoneNumbers, activePhoneAction, setActivePhoneAction, phoneCopied,
     waShareFeedback, dismissWaShareFeedback, copied, sharedStatus, handleCopy,
     handleShare, handleCopyPhone, handleShareOnWhatsApp, handlePhoneElementClick,
@@ -58,6 +59,7 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
   const isScrollingRef = useRef<boolean>(false);
   const isLongPressTriggeredRef = useRef<boolean>(false);
   const [selectionCopyPos, setSelectionCopyPos] = useState<SelectionCopyPosition | null>(null);
+  const [showShareDrawer, setShowShareDrawer] = useState(false);
   const [copiedNumber, setCopiedNumber] = useState<string | null>(null);
 
   const clearLongPressTimer = () => {
@@ -312,9 +314,24 @@ export const WhatsAppMessageBubbleMobile: React.FC<WhatsAppMessageBubbleViewProp
             onCopy={handleCopy}
             onShare={handleShare}
             onShareOnWhatsApp={(phone, target) => { void handleShareOnWhatsApp(phone, target); }}
+            onOpenShareDrawer={() => setShowShareDrawer(true)}
             onDownload={handleDownload}
           />
         )}
+
+        <MessageShareDrawerMobile
+          key={id}
+          isOpen={showShareDrawer}
+          text={displayContent || (typeof content === 'string' ? content : '')}
+          mediaItems={shareableMediaItems}
+          detectedPhoneNumbers={detectedPhoneNumbers}
+          onShareWhatsApp={(target, t, m, phone) =>
+            handleShareOnWhatsApp(phone, target, { text: t, mediaItems: m })
+          }
+          onShareSystem={(t, m) => handleShare(undefined, { text: t, mediaItems: m })}
+          onCopyText={(t) => handleCopy(undefined, t)}
+          onClose={() => setShowShareDrawer(false)}
+        />
 
         <MessagePhoneActionMenuMobile
           activePhone={activePhoneAction}

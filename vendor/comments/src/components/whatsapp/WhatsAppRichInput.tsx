@@ -408,6 +408,7 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
               : {})
           }}
           className={`wa-rich-input-content bare-input wa-bare-input ${isExpanded ? 'wa-rich-input-expanded' : ''} ${className || ''}`}
+          enterKeyHint={onEnterSend ? 'send' : 'enter'}
           data-bare-input="true"
         />
 
