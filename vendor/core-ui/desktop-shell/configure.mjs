@@ -29,6 +29,8 @@ const tauriConf = {
   app: {
     windows: [
       {
+        label: 'main',
+        create: false,
         title: cfg.window?.title || cfg.productName,
         ...(cfg.liveUrl ? { url: cfg.liveUrl } : {}),
         width: cfg.window?.width || 1280,
@@ -58,6 +60,20 @@ const tauriConf = {
 const tauriConfPath = path.join(__dirname, 'src-tauri', 'tauri.conf.json');
 fs.mkdirSync(path.dirname(tauriConfPath), { recursive: true });
 fs.writeFileSync(tauriConfPath, JSON.stringify(tauriConf, null, 2) + '\n');
+
+const forcedTenant = String(cfg.tenant || cfg.forceTenant || cfg.defaultTenant || '')
+  .trim()
+  .toLowerCase();
+const runtimeConfig = {
+  productName: cfg.productName || '',
+  version: cfg.version || '1.0.0',
+  identifier: cfg.identifier || '',
+  tenant: forcedTenant,
+  lockTenant: Boolean(cfg.lockTenant ?? forcedTenant),
+  apiBaseUrl: cfg.apiBaseUrl || '',
+};
+const runtimeConfPath = path.join(__dirname, 'src-tauri', 'desktop-runtime-config.json');
+fs.writeFileSync(runtimeConfPath, JSON.stringify(runtimeConfig, null, 2) + '\n');
 
 const escapeXml = (s) =>
   String(s || '')

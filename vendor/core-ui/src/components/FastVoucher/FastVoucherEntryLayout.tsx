@@ -409,10 +409,15 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
                 name: firstVariant?.name || created.name,
                 product_name: created.name,
                 variant_name: firstVariant?.name || created.name,
-                sku_code: firstVariant?.sku_code || created.sku || created.sku_code || '',
+                unit: firstVariant?.unit || created.unit || 'PCS',
+                packings: firstVariant?.packings || created.packings || [],
+                sku_code: firstVariant?.sku_code || created.sku_code || created.sku || '',
+                hsn_code: firstVariant?.hsn || created.hsn_code || created.hsn || '',
+                tax_percent: firstVariant?.tax_percent ?? created.tax_percent ?? created.gst_rate,
                 mrp: firstVariant?.mrp ?? created.mrp ?? 0,
                 sale_price: firstVariant?.sale_price ?? created.sale_price ?? 0,
                 purchase_price: firstVariant?.purchase_price ?? created.purchase_price ?? 0,
+                product: created,
               });
             }
           }}
