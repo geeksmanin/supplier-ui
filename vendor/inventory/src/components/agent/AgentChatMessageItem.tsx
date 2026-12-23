@@ -1,6 +1,6 @@
 import React from 'react';
 import { Camera, ChevronDown, CheckCheck } from 'lucide-react';
-import { CachedImage } from '@geeksman/core-ui';
+import { resolveMediaUrl } from '@geeksman/core-ui';
 import { EphemeralLiveStockCard } from './EphemeralLiveStockCard';
 import { EphemeralSettingsCard } from './EphemeralSettingsCard';
 import { StockOperationCard } from './StockOperationCard';
@@ -239,11 +239,11 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
   const shouldRenderCompact = isVoucher && isCompactMode && !expandedCards[cardId];
   const maxWidth = isTransfer
     ? isMobile
-      ? 'min(340px, 88%)'
-      : 'min(340px, 68%)'
+      ? 'min(440px, 92%)'
+      : 'min(440px, 80%)'
     : isMobile
-      ? 'min(300px, 84%)'
-      : 'min(310px, 62%)';
+      ? 'min(380px, 88%)'
+      : 'min(380px, 72%)';
   const locText = isTransfer && destLocationName ? `${locationName || 'Source'} ➔ ${destLocationName}` : locationName || destLocationName;
 
   if (shouldRenderCompact) {
@@ -271,11 +271,11 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
       {dateDividerEl}
       <div
         className={`stock-chat-bubble ${isVoucher ? 'stock-voucher-card' : ''} ${isRecent ? 'transaction-new-highlight' : ''}`}
-        style={{ backgroundColor: bubbleBg, alignSelf: bubbleAlign, padding: isMobile ? '7px 10px' : '8px 12px', borderRadius: isTransfer ? (isMobile ? 10 : 12) : fromSelf ? '10px 2px 10px 10px' : '2px 10px 10px 10px', width: 'fit-content', maxWidth, boxShadow: '0 1px 0.5px rgba(11,20,26,0.13)', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 4 : 4, overflow: 'hidden', boxSizing: 'border-box', ...borderStyle }}
+        style={{ backgroundColor: bubbleBg, alignSelf: bubbleAlign, padding: isMobile ? '10px 14px' : '12px 18px', borderRadius: isTransfer ? (isMobile ? 10 : 12) : fromSelf ? '12px 2px 12px 12px' : '2px 12px 12px 12px', width: 'fit-content', maxWidth, boxShadow: '0 1px 0.5px rgba(11,20,26,0.13)', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 6 : 8, overflow: 'hidden', boxSizing: 'border-box', ...borderStyle }}
       >
         <div style={streamStyles.senderHeaderRow}>
           <div style={{ ...streamStyles.senderAvatarWrap, backgroundColor: fromSelf ? '#008069' : '#0284C7' }}>
-            {senderAvatar ? <CachedImage src={senderAvatar} alt="" style={streamStyles.senderAvatarImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} /> : <span>{getInitials(senderName)}</span>}
+            {senderAvatar ? <img src={resolveMediaUrl(senderAvatar)} alt="" style={streamStyles.senderAvatarImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} /> : <span>{getInitials(senderName)}</span>}
           </div>
           <span style={{ ...streamStyles.senderName, color: fromSelf ? '#008069' : '#0284C7' }}>{senderName}</span>
           {(locationName || destLocationName) && (
@@ -295,7 +295,7 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
             {photos.map((pUrl, pIdx) => (
               <div key={pIdx} style={streamStyles.galleryThumbBox} onClick={() => onZoomPhoto && onZoomPhoto(pUrl)} title="Click to view full photo proof">
                 <Camera size={22} color="#8696A0" style={streamStyles.cameraCenter} />
-                <CachedImage src={pUrl} alt={`Proof ${pIdx + 1}`} style={streamStyles.photoThumbImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+                <img src={resolveMediaUrl(pUrl)} alt={`Proof ${pIdx + 1}`} style={streamStyles.photoThumbImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
               </div>
             ))}
           </div>
@@ -319,26 +319,11 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
           />
         )}
 
-        {(isVoucher || timeStr || voucherStatus === 'pending' || voucherStatus === 'failed') && (
+        {(isVoucher || timeStr) && (
           <div style={streamStyles.cardFooterTimestamp}>
-            {(isVoucher || voucherStatus === 'pending' || voucherStatus === 'failed') && (
-              <StockVoucherStatusBadge
-                status={voucherStatus}
-                error={errMsg}
-                onRetry={
-                  isVoucher
-                    ? handleRetryMovement
-                    : streamProps.onRetryMessage
-                      ? () => streamProps.onRetryMessage!(String(msg.id))
-                      : undefined
-                }
-                size="sm"
-              />
-            )}
+            {isVoucher && <StockVoucherStatusBadge status={voucherStatus} error={errMsg} onRetry={handleRetryMovement} size="sm" />}
             {timeStr && <span>{formatCardTimestamp(timeStr)}</span>}
-            {!isVoucher && voucherStatus !== 'pending' && voucherStatus !== 'failed' && (
-              <CheckCheck size={isMobile ? 13 : 14} color="#53BDEB" />
-            )}
+            {!isVoucher && <CheckCheck size={isMobile ? 13 : 14} color="#53BDEB" />}
           </div>
         )}
       </div>

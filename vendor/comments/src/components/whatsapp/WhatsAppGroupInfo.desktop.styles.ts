@@ -176,8 +176,8 @@ export const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: '0.5rem',
     backgroundColor: '#F0F2F5',
-    borderRadius: '9999px',
-    padding: '0.45rem 0.9rem',
+    borderRadius: '8px',
+    padding: '0.4rem 0.75rem',
     margin: '0.4rem 0 0.6rem 0'
   },
   searchInput: {
@@ -292,12 +292,9 @@ export const styles: Record<string, React.CSSProperties> = {
   staffPickerRow: {
     display: 'flex',
     alignItems: 'center',
-    padding: '0.6rem 0.65rem',
-    borderRadius: '10px',
-    marginBottom: '2px',
+    padding: '0.65rem 0',
     borderBottom: '1px solid #F1F5F9',
-    cursor: 'pointer',
-    transition: 'background-color 0.15s ease'
+    cursor: 'pointer'
   },
   checkboxCircle: {
     width: '20px',

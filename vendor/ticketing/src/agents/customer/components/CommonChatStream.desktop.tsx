@@ -24,8 +24,6 @@ export const CommonChatStreamDesktop: React.FC<CommonChatStreamViewProps> = ({
   onOpenOpCard,
   onSubmitTicket,
   isSubmittingTicket,
-  organisations = [],
-  portalPolicy,
   orders,
   subscriptions,
   invoices,
@@ -163,8 +161,6 @@ export const CommonChatStreamDesktop: React.FC<CommonChatStreamViewProps> = ({
               isOpen={isOpCardOpen}
               onClose={onCloseOpCard}
               prefill={opCardPrefill}
-              organisations={organisations}
-              portalPolicy={portalPolicy}
               orders={orders}
               subscriptions={subscriptions}
               invoices={invoices}
@@ -181,11 +177,7 @@ export const CommonChatStreamDesktop: React.FC<CommonChatStreamViewProps> = ({
       {/* 4. 2-Tier Desktop Bottom Bar: Action Pills Row + Message Input */}
       <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
         {/* Tier 1: Operational Action Bar */}
-        <CustomerTicketActionBar
-          onOpenOpCard={onOpenOpCard}
-          disabled={sending}
-          subscriptionOnly={portalPolicy?.ticket_category_mode === 'subscription_only'}
-        />
+        <CustomerTicketActionBar onOpenOpCard={onOpenOpCard} disabled={sending} />
 
         {/* Tier 2: Message Input Form */}
         <form

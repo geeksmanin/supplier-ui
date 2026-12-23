@@ -58,7 +58,13 @@ pub fn run() {
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_sql::Builder::default().build())
+        .register_uri_scheme_protocol("appbundle", |ctx, request| {
+            web_bundle::handle_appbundle_protocol(ctx.app_handle(), request)
+        })
         .setup(|app| {
+            // Run startup rollback check for staged OTA bundles before navigating WebView
+            let _ = web_bundle::resolve_active_bundle_dir(app.handle());
+
             let init_script = format!(
                 "window.__GEEKSMAN_DESKTOP_CONFIG__ = {};",
                 DESKTOP_RUNTIME_CONFIG_JSON.trim()
@@ -68,6 +74,22 @@ pub fn run() {
                     WebviewWindowBuilder::from_config(app.handle(), &win_cfg)?
                         .initialization_script(&init_script)
                         .build()?;
+                }
+            }
+
+            #[cfg(not(dev))]
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(current_url) = window.url() {
+                    let host = current_url.host_str().unwrap_or("");
+                    if current_url.scheme() == "tauri" || host == "tauri.localhost" {
+                        #[cfg(target_os = "windows")]
+                        let target_url = "http://appbundle.localhost/";
+                        #[cfg(not(target_os = "windows"))]
+                        let target_url = "appbundle://localhost/";
+                        if let Ok(parsed) = target_url.parse() {
+                            let _ = window.navigate(parsed);
+                        }
+                    }
                 }
             }
 

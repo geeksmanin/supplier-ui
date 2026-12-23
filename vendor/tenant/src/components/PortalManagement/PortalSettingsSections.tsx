@@ -1,8 +1,9 @@
 import React from 'react';
 import { AgentAvatar, ImageUpload, Select } from '@geeksman/core-ui';
-import type { PortalAgentOption, TenantPortalRecord } from '../../types/portal';
+import type { NotificationCapabilities, PortalAgentOption, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { getPortalDisplayName } from './PortalLogoAvatar';
+import { PortalAuthSettingsSection } from './PortalAuthSettingsSection';
 
 const CUSTOMER_TAB_OPTIONS = [
   { value: 'chat', label: 'Agent Chat First' },
@@ -142,6 +143,7 @@ export function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOpt
 export interface PortalSettingsSectionsProps {
   selectedPortal: TenantPortalRecord;
   formData: PortalFormState;
+  authCapabilities?: NotificationCapabilities | null;
   idPrefix?: string;
   showAppNameInput?: boolean;
   onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;
@@ -208,6 +210,7 @@ export const renderAgentSpecificSettings = (
 export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
   selectedPortal,
   formData,
+  authCapabilities,
   idPrefix = 'ptl-page',
   showAppNameInput = true,
   onFieldChange,
@@ -290,6 +293,13 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
           </div>
         )}
       </div>
+
+      {/* Authentication & OTP Settings */}
+      <PortalAuthSettingsSection
+        settings={formData.settings}
+        authCapabilities={authCapabilities}
+        onSettingChange={onSettingChange}
+      />
 
       {/* Agent-Wise Settings Cards */}
       {availableAgents.length > 0 && (

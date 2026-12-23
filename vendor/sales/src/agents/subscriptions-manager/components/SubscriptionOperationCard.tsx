@@ -1,85 +1,162 @@
-import React from 'react';
-import { ArrowLeft, Check, Loader2, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
+import { ArrowLeft, Check, Loader2 } from 'lucide-react';
 import { OrganisationSelect } from '@geeksman/contacts';
-import { Select, DraftBanner, Subscription3DIcon, Contacts3DIcon, Pricing3DIcon } from '@geeksman/core-ui';
+import { Select, useToast, useFormDraft, DraftBanner, Subscription3DIcon, Contacts3DIcon, Pricing3DIcon } from '@geeksman/core-ui';
 import { SubscriptionItem, CreateSubscriptionPayload } from '../../../hooks/useSubscriptionManagement';
-import { useSubscriptionForm } from '../../../hooks/useSubscriptionForm';
+import { generateRandomLicenseKey } from '../../../components/SubscriptionForm';
 import { SubscriptionPricingSummary } from './SubscriptionPricingSummary';
 
 export interface SubscriptionOperationCardProps {
   onSuccess: (created: SubscriptionItem) => void;
   onCancel?: () => void;
-  createSubscription?: (payload: CreateSubscriptionPayload) => Promise<SubscriptionItem | null>;
+  createSubscription: (payload: CreateSubscriptionPayload) => Promise<SubscriptionItem | null>;
   calculatePricing?: (payload: any) => Promise<any>;
-  subscriptionId?: string;
 }
 
 export const SubscriptionOperationCard: React.FC<SubscriptionOperationCardProps> = ({
   onSuccess,
   onCancel,
-  subscriptionId,
+  createSubscription,
 }) => {
-  const { formProps } = useSubscriptionForm({
-    subscriptionId,
-    draftKey: 'subscription-agent-new',
-    disableKeyboardShortcuts: true,
-    onSuccess,
-    onCancel,
+  const { showToast } = useToast();
+
+  const [customerId, setCustomerId] = useState<string>('');
+  const [selectedOrg, setSelectedOrg] = useState<any>(null);
+  const [productVariantId, setProductVariantId] = useState<string>('var-pharmacy-annual');
+  const [subscriptionName, setSubscriptionName] = useState<string>('Geeksman ERP Professional');
+  const [licenseNumber, setLicenseNumber] = useState<string>('');
+  const [autoGenerateLicense, setAutoGenerateLicense] = useState<boolean>(true);
+  const [startDate, setStartDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [durationMonths] = useState<number>(12);
+  const [endDate, setEndDate] = useState<string>(() => {
+    const d = new Date();
+    d.setFullYear(d.getFullYear() + 1);
+    return d.toISOString().split('T')[0];
   });
 
+  const [quantity, setQuantity] = useState<number>(1);
+  const [unitPrice, setUnitPrice] = useState<number>(15000);
+  const [renewalPrice, setRenewalPrice] = useState<number>(12000);
+  const [cgstRate, setCgstRate] = useState<number>(9.0);
+  const [sgstRate, setSgstRate] = useState<number>(9.0);
+  const [igstRate, setIgstRate] = useState<number>(0.0);
+
+  const [addonSeats, setAddonSeats] = useState<number>(0);
+  const [addonSeatRate, setAddonSeatRate] = useState<number>(500);
+  const [submitting, setSubmitting] = useState<boolean>(false);
+
+  const formData = useMemo(() => ({
+    customerId,
+    productVariantId,
+    subscriptionName,
+    unitPrice,
+    renewalPrice,
+    quantity,
+    cgstRate,
+    sgstRate,
+    igstRate,
+    addonSeats,
+    addonSeatRate,
+  }), [customerId, productVariantId, subscriptionName, unitPrice, renewalPrice, quantity, cgstRate, sgstRate, igstRate, addonSeats, addonSeatRate]);
+
+  const handleRestore = useCallback((draft: typeof formData) => {
+    if (draft.customerId) setCustomerId(draft.customerId);
+    if (draft.productVariantId) setProductVariantId(draft.productVariantId);
+    if (draft.subscriptionName) setSubscriptionName(draft.subscriptionName);
+    if (draft.unitPrice !== undefined) setUnitPrice(Number(draft.unitPrice));
+    if (draft.renewalPrice !== undefined) setRenewalPrice(Number(draft.renewalPrice));
+    if (draft.quantity !== undefined) setQuantity(Number(draft.quantity));
+    if (draft.cgstRate !== undefined) setCgstRate(Number(draft.cgstRate));
+    if (draft.sgstRate !== undefined) setSgstRate(Number(draft.sgstRate));
+    if (draft.addonSeats !== undefined) setAddonSeats(Number(draft.addonSeats));
+    showToast('Draft restored from local session', 'info');
+  }, [showToast]);
+
   const {
-    isEdit, loading, customerId, setCustomerId, productVariantId,
-    licenseNumber, setLicenseNumber, handleGenerateLicenseKey,
-    quantity, setQuantity, unitPrice, setUnitPrice, renewalPrice, setRenewalPrice,
-    cgstRate, setCgstRate, sgstRate, setSgstRate, remarks, setRemarks,
-    organisations, variants, resources, setResources,
-    hasDraft, draftTime, handleRestoreDraft, handleDismissDraft,
-    handleSave, handleSelectEditionVariant,
-  } = formProps;
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
+    handleClearDraft,
+  } = useFormDraft({
+    formKey: 'subscription-agent-new',
+    formData,
+    isEdit: false,
+    onRestore: handleRestore,
+  });
 
-  const selectedOrg = organisations.find((o: any) => String(o.id) === String(customerId)) || null;
-  const subscriptionVariants = variants.filter((v: any) => v.product_type === 'subscription' || !v.product_type);
-  const primaryResource = resources[0];
-  const addonSeats = primaryResource ? Number(primaryResource.purchased_headroom || 0) : 0;
-  const addonSeatRate = primaryResource ? Number(primaryResource.addon_purchase_rate || 0) : 0;
+  useEffect(() => {
+    if (startDate) {
+      const d = new Date(startDate);
+      d.setMonth(d.getMonth() + durationMonths);
+      setEndDate(d.toISOString().split('T')[0]);
+    }
+  }, [startDate, durationMonths]);
 
-  const baseTotal = (Number(unitPrice) || 0) * (Number(quantity) || 1);
-  const addonTotal = addonSeats * addonSeatRate * 12;
-  const subtotal = baseTotal + addonTotal;
-  const totalTax = (subtotal * ((Number(cgstRate) || 0) + (Number(sgstRate) || 0))) / 100;
-  const grandTotal = subtotal + totalTax;
+  const calculations = useMemo(() => {
+    const baseTotal = (Number(unitPrice) || 0) * (Number(quantity) || 1);
+    const addonTotal = (Number(addonSeats) || 0) * (Number(addonSeatRate) || 0) * (durationMonths || 12);
+    const subtotal = baseTotal + addonTotal;
+    const cgstAmt = (subtotal * (Number(cgstRate) || 0)) / 100;
+    const sgstAmt = (subtotal * (Number(sgstRate) || 0)) / 100;
+    const igstAmt = (subtotal * (Number(igstRate) || 0)) / 100;
+    const totalTax = cgstAmt + sgstAmt + igstAmt;
+    const grandTotal = subtotal + totalTax;
 
-  const handleVariantChange = (val: any) => {
-    const vId = Array.isArray(val) ? String(val[0] || '') : String(val || '');
-    const matched = subscriptionVariants.find((v: any) => String(v.id) === vId);
-    if (matched) handleSelectEditionVariant(vId, matched);
-  };
+    return { baseTotal, addonTotal, subtotal, totalTax, grandTotal };
+  }, [unitPrice, quantity, addonSeats, addonSeatRate, durationMonths, cgstRate, sgstRate, igstRate]);
 
-  const updatePrimaryResource = (headroom: number, rate: number) => {
-    setResources(prev => {
-      const base = prev[0] || {
-        resource_type: 'USER',
-        display_name: 'User Seats',
-        included_quantity: Number(quantity) || 1,
-        purchased_headroom: 0,
-        active_quantity: Number(quantity) || 1,
-        addon_purchase_rate: rate,
-        addon_renewal_rate: rate,
-      };
-      const updated = {
-        ...base,
-        purchased_headroom: headroom,
-        active_quantity: (base.included_quantity || Number(quantity) || 1) + headroom,
-        addon_purchase_rate: rate,
-        addon_renewal_rate: rate,
-      };
-      return prev.length > 0 ? [updated, ...prev.slice(1)] : [updated];
-    });
-  };
-
-  const onFormSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    await handleSave();
+    if (!customerId) {
+      showToast('Please select a customer organisation', 'error');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const finalKey = licenseNumber || generateRandomLicenseKey();
+      const payload: CreateSubscriptionPayload = {
+        customer_id: customerId,
+        owner_id: customerId,
+        owner_type: 'organisation',
+        product_id: 'prod-geeksman-erp',
+        product_variant_id: productVariantId,
+        subscription_name: subscriptionName,
+        license_number: finalKey,
+        auto_generate: false,
+        start_date: `${startDate}T00:00:00Z`,
+        end_date: `${endDate}T23:59:59Z`,
+        quantity: Number(quantity) || 1,
+        unit_price: Number(unitPrice) || 0,
+        renewal_price: Number(renewalPrice) || 0,
+        cgst_rate: Number(cgstRate) || 0,
+        sgst_rate: Number(sgstRate) || 0,
+        igst_rate: Number(igstRate) || 0,
+        remarks: 'Activated via Subscriptions Manager Agent',
+        resources: addonSeats > 0 ? [
+          {
+            resource_code: 'USER_SEATS',
+            display_name: 'User Seats',
+            included_quantity: Number(quantity) || 1,
+            purchased_headroom: Number(addonSeats) || 0,
+            active_quantity: (Number(quantity) || 1) + (Number(addonSeats) || 0),
+            addon_purchase_rate: Number(addonSeatRate) || 0,
+            addon_renewal_rate: Number(addonSeatRate) || 0,
+          }
+        ] : undefined,
+      };
+
+      const created = await createSubscription(payload);
+      if (created) {
+        handleClearDraft();
+        onSuccess(created);
+      }
+    } catch (err: any) {
+      console.error('Submit error:', err);
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -101,15 +178,13 @@ export const SubscriptionOperationCard: React.FC<SubscriptionOperationCardProps>
             <Subscription3DIcon size={20} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0F172A' }}>
-              {isEdit ? 'Edit Subscription' : 'Create New Subscription'}
-            </h3>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0F172A' }}>Create New Subscription</h3>
             <span style={{ fontSize: '11px', color: '#64748B', fontWeight: 500 }}>Staff rate overrides, GST calculation & addon headroom</span>
           </div>
         </div>
       </div>
 
-      <form onSubmit={onFormSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
         <div>
           <label className="sub-form-label">
             <Contacts3DIcon size={16} />
@@ -131,29 +206,24 @@ export const SubscriptionOperationCard: React.FC<SubscriptionOperationCardProps>
           </label>
           <Select
             value={productVariantId}
-            onChange={handleVariantChange}
-            options={subscriptionVariants.map((v: any) => ({
-              value: String(v.id),
-              label: `${v.label || v.name || 'Plan'}${v.sale_price || v.price ? ` (₹${Number(v.sale_price ?? v.price).toLocaleString('en-IN')})` : ''}`,
-            }))}
-            placeholder="Select Subscription Plan..."
+            onChange={(val: any) => {
+              setProductVariantId(val);
+              if (val.includes('enterprise')) {
+                setSubscriptionName('Geeksman ERP Enterprise');
+                setUnitPrice(35000);
+                setRenewalPrice(28000);
+              } else {
+                setSubscriptionName('Geeksman ERP Professional');
+                setUnitPrice(15000);
+                setRenewalPrice(12000);
+              }
+            }}
+            options={[
+              { value: 'var-pharmacy-annual', label: 'Geeksman ERP Professional (Annual ₹15,000)' },
+              { value: 'var-enterprise-annual', label: 'Geeksman ERP Enterprise Multi-Branch (Annual ₹35,000)' },
+              { value: 'var-standard-annual', label: 'Geeksman Standard Retail Plan (Annual ₹9,999)' },
+            ]}
           />
-        </div>
-
-        <div>
-          <label className="sub-form-sublabel">License Key *</label>
-          <div style={{ display: 'flex', gap: '8px' }}>
-            <input
-              type="text"
-              value={licenseNumber}
-              onChange={(e) => setLicenseNumber(e.target.value)}
-              placeholder="LIC-XXXX-XXXX-XXXX"
-              className="sub-form-input"
-            />
-            <button type="button" onClick={handleGenerateLicenseKey} className="sub-form-btn-cancel" title="Generate License Key">
-              <RefreshCw size={14} />
-            </button>
-          </div>
         </div>
 
         <div className="sub-form-section">
@@ -161,6 +231,7 @@ export const SubscriptionOperationCard: React.FC<SubscriptionOperationCardProps>
             <Pricing3DIcon size={16} />
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#0F172A' }}>Staff Rate Overrides & Taxes</span>
           </div>
+
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label className="sub-form-sublabel">Unit Price (₹)</label>
@@ -192,31 +263,20 @@ export const SubscriptionOperationCard: React.FC<SubscriptionOperationCardProps>
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
             <div>
               <label className="sub-form-sublabel">Purchased Addon Headroom</label>
-              <input type="number" min={0} value={addonSeats} onChange={(e) => updatePrimaryResource(Math.max(0, Number(e.target.value)), addonSeatRate)} placeholder="+3 Headroom Seats" className="sub-form-input" />
+              <input type="number" min={0} value={addonSeats} onChange={(e) => setAddonSeats(Math.max(0, Number(e.target.value)))} placeholder="+3 Headroom Seats" className="sub-form-input" />
             </div>
             <div>
               <label className="sub-form-sublabel">Addon Rate (₹/month)</label>
-              <input type="number" value={addonSeatRate} onChange={(e) => updatePrimaryResource(addonSeats, Number(e.target.value))} className="sub-form-input" />
+              <input type="number" value={addonSeatRate} onChange={(e) => setAddonSeatRate(Number(e.target.value))} className="sub-form-input" />
             </div>
           </div>
         </div>
 
-        <div>
-          <label className="sub-form-sublabel">Provisioning Notes</label>
-          <input
-            type="text"
-            value={remarks}
-            onChange={(e) => setRemarks(e.target.value)}
-            placeholder="Contract refs, SLA notes..."
-            className="sub-form-input"
-          />
-        </div>
-
         <SubscriptionPricingSummary
-          baseTotal={baseTotal}
-          addonTotal={addonTotal}
-          totalTax={totalTax}
-          grandTotal={grandTotal}
+          baseTotal={calculations.baseTotal}
+          addonTotal={calculations.addonTotal}
+          totalTax={calculations.totalTax}
+          grandTotal={calculations.grandTotal}
           quantity={quantity}
           unitPrice={unitPrice}
           addonSeats={addonSeats}
@@ -227,9 +287,9 @@ export const SubscriptionOperationCard: React.FC<SubscriptionOperationCardProps>
           {onCancel && (
             <button type="button" onClick={onCancel} className="sub-form-btn-cancel">Cancel</button>
           )}
-          <button type="submit" disabled={loading} className="sub-form-btn-submit">
-            {loading ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
-            <span>{isEdit ? 'Update Subscription' : 'Activate Subscription'}</span>
+          <button type="submit" disabled={submitting} className="sub-form-btn-submit">
+            {submitting ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />}
+            <span>Activate Subscription</span>
           </button>
         </div>
       </form>

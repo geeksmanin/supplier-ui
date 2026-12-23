@@ -5,8 +5,6 @@ import type { SelectOption } from '@geeksman/core-ui';
 import type { TicketStatus, SubqueryType } from '../../types/ticket';
 import type { TicketFormSubProps } from './TicketForm.types';
 import { ticketFormStyles as s } from './TicketForm.styles';
-import { SubscriptionResourcesCard } from './SubscriptionResourcesCard';
-import { useSubscriptionResources } from '../../hooks/useSubscriptionResources';
 
 const STATUS_OPTIONS: SelectOption[] = [
   { value: 'open', label: 'Open' },
@@ -39,8 +37,6 @@ export const TicketFormContextSection: React.FC<TicketFormSubProps> = (props) =>
     salesOrderOptions, allSubscriptionOptions, quotationOptions, selectedBrandIds, setSelectedBrandIds,
     subscriptionId, setSubscriptionId, setSubscriptionName, setShowAddCallerModal,
   } = props;
-
-  const selectedSubscriptionDetails = useSubscriptionResources(referenceType, referenceId || subscriptionId);
 
   return (
     <div>
@@ -123,10 +119,6 @@ export const TicketFormContextSection: React.FC<TicketFormSubProps> = (props) =>
           )}
         </div>
       </div>
-
-      {referenceType === 'subscription' && selectedSubscriptionDetails && (
-        <SubscriptionResourcesCard subscription={selectedSubscriptionDetails} testId="staff-ticket-sub-resources" />
-      )}
 
       {callerId && (callerName || callerPhone || callerEmail || callerDesignation) && (
         <div style={s.callerBox}>

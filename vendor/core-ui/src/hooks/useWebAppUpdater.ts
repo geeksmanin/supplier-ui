@@ -126,10 +126,16 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
   const resolveRemoteBase = useCallback((): string => {
     const cleanOta = otaBaseUrl.replace(/\/$/, '');
     if (!cleanOta || typeof window === 'undefined') return '';
+    const host = window.location.hostname.toLowerCase();
     const isLocalOrigin =
-      window.location.hostname === 'localhost' ||
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host.endsWith('.localhost') ||
       window.location.protocol === 'tauri:' ||
-      window.location.protocol === 'capacitor:';
+      window.location.protocol === 'capacitor:' ||
+      window.location.protocol === 'appbundle:' ||
+      Boolean(getTauriInvoke()) ||
+      Boolean(getCapacitorWebBundle());
     return isLocalOrigin ? cleanOta : '';
   }, [otaBaseUrl]);
 

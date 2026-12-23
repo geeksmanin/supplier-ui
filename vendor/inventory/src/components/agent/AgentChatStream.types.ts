@@ -79,5 +79,4 @@ export interface AgentChatStreamProps {
   onLoadOlderMessages?: () => Promise<void> | void;
   hasOlderMessages?: boolean;
   loadingOlderMessages?: boolean;
-  onRetryMessage?: (msgId: string) => Promise<void> | void;
 }
