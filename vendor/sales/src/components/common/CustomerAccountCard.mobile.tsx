@@ -14,27 +14,36 @@ export const CustomerAccountCardMobile: React.FC<CustomerAccountCardProps> = ({
 }) => {
   const [showAddCustomerModal, setShowAddCustomerModal] = useState(false);
 
-  const customerOptions = useMemo(() => {
-    const list = [...organisations];
-    if (formData.customer_id && !list.some(o => String(o.id) === String(formData.customer_id))) {
-      let label = `Customer #${formData.customer_id}`;
-      if (formData.customer_snapshot_json) {
-        try {
-          const snap = JSON.parse(formData.customer_snapshot_json);
-          if (snap?.name) label = snap.name;
-        } catch {}
-      }
-      list.unshift({ id: formData.customer_id, name: label });
+  const customerDisplayName = useMemo(() => {
+    if (formData.customer_name_snapshot) return formData.customer_name_snapshot;
+    if (formData.customer_snapshot_json) {
+      try {
+        const snap = typeof formData.customer_snapshot_json === 'string'
+          ? JSON.parse(formData.customer_snapshot_json)
+          : formData.customer_snapshot_json;
+        if (snap?.name) return snap.name;
+      } catch {}
     }
-    return list.map((org: any) => {
-      const code = org.code || org.organisation_code || org.internal_code || org.tax_number || '';
-      return {
-        value: String(org.id),
-        label: code ? `${org.name || org.legal_name || 'Customer'} (${code})` : (org.name || org.legal_name || `Customer #${org.id}`),
-        meta: org,
-      };
-    });
-  }, [organisations, formData.customer_id, formData.customer_snapshot_json]);
+    const matched = organisations.find(o => String(o.id) === String(formData.customer_id));
+    if (matched) return matched.name || matched.legal_name;
+    if (formData.customer_id) return `Customer #${formData.customer_id}`;
+    return 'Walk-in Customer (Retail / Cash)';
+  }, [formData.customer_name_snapshot, formData.customer_snapshot_json, formData.customer_id, organisations]);
+
+  const selectedOrgForSelect = useMemo(() => {
+    if (!formData.customer_id) return null;
+    const matched = organisations.find(o => String(o.id) === String(formData.customer_id));
+    if (matched) return matched;
+    if (customerDisplayName && customerDisplayName !== 'Walk-in Customer (Retail / Cash)') {
+      return { id: formData.customer_id, name: customerDisplayName } as any;
+    }
+    return null;
+  }, [formData.customer_id, organisations, customerDisplayName]);
+
+  const hasSnapshotCustomer = Boolean(
+    !formData.customer_id &&
+    (formData.customer_name_snapshot || formData.customer_snapshot_json)
+  );
 
   const handleCustomerCreated = (createdOrg: any) => {
     if (setOrganisations) {
@@ -92,14 +101,37 @@ export const CustomerAccountCardMobile: React.FC<CustomerAccountCardProps> = ({
         <label style={{ display: 'block', fontSize: '0.76rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
           Organisation <span style={{ color: '#ef4444' }}>*</span>
         </label>
+        {hasSnapshotCustomer && (
+          <div
+            data-testid="pos-customer-name-snapshot"
+            style={{
+              marginBottom: '0.4rem',
+              padding: '0.4rem 0.65rem',
+              backgroundColor: '#eff6ff',
+              border: '1px solid #bfdbfe',
+              borderRadius: '6px',
+              fontSize: '0.8rem',
+              fontWeight: 600,
+              color: '#1e40af',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span>{customerDisplayName}</span>
+            <span style={{ fontSize: '0.68rem', fontWeight: 500, color: '#3b82f6' }}>POS Customer</span>
+          </div>
+        )}
         <OrganisationSelect
           value={formData.customer_id}
+          selectedOrganisation={selectedOrgForSelect}
           disabled={isView}
           baseFilter={{ organisationType: 'customer', status: 'ACTIVE' }}
           onChange={(val, org: any) => {
             const selectedId = Array.isArray(val) ? val[0] : val;
             updateField('customer_id', selectedId ? String(selectedId) : '');
             if (org && !Array.isArray(org)) {
+              updateField('customer_name_snapshot', org.name || org.legal_name || '');
               if (setOrganisations) {
                 setOrganisations(prev => {
                   if (!prev.some(o => String(o.id) === String(org.id))) {
@@ -114,6 +146,8 @@ export const CustomerAccountCardMobile: React.FC<CustomerAccountCardProps> = ({
               if (gst) updateField('customer_gstin', gst.toUpperCase());
               if (panVal) updateField('customer_pan', panVal.toUpperCase());
               if (reg) updateField('customer_reg_type', reg);
+            } else if (!selectedId) {
+              updateField('customer_name_snapshot', '');
             }
           }}
           placeholder="Search Customer (e.g. RWA, ABC)..."

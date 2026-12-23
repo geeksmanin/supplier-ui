@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Send, CheckCheck, CheckCircle2, Clock, ArrowLeft, Info } from 'lucide-react';
 import { ImageLightboxModal } from '@geeksman/core-ui';
 import { TicketChatRoomViewProps } from './TicketChatRoom.types';
+import { CachedTicketAttachmentImage } from './CachedTicketAttachmentImage';
 import { TicketDetailsDrawer } from './TicketDetailsDrawer';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketCategoryIcon } from '../../../components/icons/TicketCategory3DIcon';
@@ -238,21 +239,25 @@ export const TicketChatRoomMobile: React.FC<TicketChatRoomViewProps> = ({
 
                 {msg.images && msg.images.length > 0 && (
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: '4px' }}>
-                    {msg.images.map((imgUrl, i) => (
-                      <img
-                        key={i}
-                        src={imgUrl}
-                        alt="Attachment"
-                        onClick={() => setZoomUrl(imgUrl)}
-                        style={{
-                          width: '64px',
-                          height: '64px',
-                          borderRadius: '6px',
-                          objectFit: 'cover',
-                          border: '1px solid #cbd5e1',
-                        }}
-                      />
-                    ))}
+                    {msg.images.map((rawImg: any, i: number) => {
+                      const imgUrl = typeof rawImg === 'string' ? rawImg : (rawImg?.url || rawImg?.file_url || rawImg?.src || rawImg?.path || '');
+                      if (!imgUrl) return null;
+                      return (
+                        <CachedTicketAttachmentImage
+                          key={imgUrl || i}
+                          src={imgUrl}
+                          alt="Attachment"
+                          onZoom={(resolved) => setZoomUrl(resolved)}
+                          style={{
+                            width: '64px',
+                            height: '64px',
+                            borderRadius: '6px',
+                            objectFit: 'cover',
+                            border: '1px solid #cbd5e1',
+                          }}
+                        />
+                      );
+                    })}
                   </div>
                 )}
 

@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { useBusinessProfileAgent } from '../hooks/useBusinessProfileAgent';
+import { useToast } from '@geeksman/core-ui';
+import { organisationService } from '../services/organisationService';
 import { ContactPersonItemData, ContactPersonsCardProps } from './types';
 
 export interface ContactPersonsConfirmState {
@@ -14,12 +15,8 @@ export function useContactPersonsCard({
   canManage = true,
   onPersonSaved,
 }: ContactPersonsCardProps) {
-  const {
-    saveContactPerson,
-    updateContactPerson,
-    removeContactPerson,
-    loading,
-  } = useBusinessProfileAgent();
+  const { showToast } = useToast();
+  const [loading, setLoading] = useState(false);
 
   const [isAdding, setIsAdding] = useState(false);
   const [firstName, setFirstName] = useState('');
@@ -39,26 +36,39 @@ export function useContactPersonsCard({
 
   const handleSave = useCallback(async () => {
     if (!canManage || !firstName.trim() || !phone.trim()) return;
+    const displayName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
     const payload = {
-      first_name: firstName.trim(),
-      last_name: lastName.trim(),
+      phone: phone.trim(),
+      contact_type: 'CUSTOMER',
       designation: designation.trim() || 'Key Contact',
-      phone_number: phone.trim(),
-      email: email.trim(),
       is_poc: isPoc,
       is_primary: persons.length === 0,
+      create_contact: {
+        display_name: displayName,
+        phone: phone.trim(),
+        email: email.trim(),
+        contact_type: 'CUSTOMER',
+      },
     };
-    const saved = await saveContactPerson(organisationId, payload);
-    if (saved && onPersonSaved) {
-      onPersonSaved(saved);
+    setLoading(true);
+    try {
+      const saved = await organisationService.saveOrganisationContact(organisationId, payload);
+      showToast('Contact person saved', 'success');
+      if (saved && onPersonSaved) {
+        onPersonSaved(saved);
+      }
+      setFirstName('');
+      setLastName('');
+      setDesignation('');
+      setPhone('');
+      setEmail('');
+      setIsPoc(false);
+      setIsAdding(false);
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || err?.message || 'Failed to save contact person', 'error');
+    } finally {
+      setLoading(false);
     }
-    setFirstName('');
-    setLastName('');
-    setDesignation('');
-    setPhone('');
-    setEmail('');
-    setIsPoc(false);
-    setIsAdding(false);
   }, [
     canManage,
     designation,
@@ -70,7 +80,7 @@ export function useContactPersonsCard({
     organisationId,
     persons.length,
     phone,
-    saveContactPerson,
+    showToast,
   ]);
 
   const handleKeyDown = useCallback(
@@ -97,26 +107,34 @@ export function useContactPersonsCard({
       return;
     }
     const target = confirmAction.person;
-    if (confirmAction.type === 'promote') {
-      await updateContactPerson(organisationId, target.id!, {
-        designation: target.designation || '',
-        department: target.department || '',
-        is_poc: Boolean(target.is_poc),
-        is_primary: true,
-      });
-      onPersonSaved?.({ ...target, is_primary: true });
-    } else {
-      await removeContactPerson(organisationId, target.id!);
-      onPersonSaved?.(target);
+    setLoading(true);
+    try {
+      if (confirmAction.type === 'promote') {
+        await organisationService.updateOrganisationContact(organisationId, target.id!, {
+          designation: target.designation || '',
+          department: target.department || '',
+          is_poc: Boolean(target.is_poc),
+          is_primary: true,
+        });
+        showToast('Primary Contact updated', 'success');
+        onPersonSaved?.({ ...target, is_primary: true });
+      } else {
+        await organisationService.deleteOrganisationContact(organisationId, target.id!);
+        showToast('Contact person removed', 'success');
+        onPersonSaved?.(target);
+      }
+    } catch (err: any) {
+      showToast(err?.response?.data?.message || err?.message || 'Failed to update contact person', 'error');
+    } finally {
+      setLoading(false);
+      setConfirmAction(null);
     }
-    setConfirmAction(null);
   }, [
     canManage,
     confirmAction,
     onPersonSaved,
     organisationId,
-    removeContactPerson,
-    updateContactPerson,
+    showToast,
   ]);
 
   return {

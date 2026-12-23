@@ -95,7 +95,7 @@ fn save_state(app: &AppHandle, st: &BundleState) -> Result<(), String> {
     fs::write(path, json).map_err(|e| e.to_string())
 }
 
-/// Called once during Tauri startup before navigating the WebView to run rollback checks.
+/// Called during Tauri startup before creating/navigating the WebView.
 pub fn resolve_active_bundle_dir(app: &AppHandle) -> Option<PathBuf> {
     let mut st = load_state(app);
     if !st.pending_sha.is_empty() && !st.boot_verified {
@@ -122,138 +122,6 @@ pub fn resolve_active_bundle_dir(app: &AppHandle) -> Option<PathBuf> {
         }
     }
     None
-}
-
-/// Non-mutating lookup used by the `appbundle` URI scheme handler per request.
-pub fn get_active_bundle_dir(app: &AppHandle) -> Option<PathBuf> {
-    let st = load_state(app);
-    if !st.active_path.is_empty() {
-        let p = PathBuf::from(&st.active_path);
-        if p.join("index.html").is_file() {
-            return Some(p);
-        }
-    }
-    None
-}
-
-fn mime_type_for_path(path: &str) -> &'static str {
-    let lower = path.to_ascii_lowercase();
-    if lower.ends_with(".html") || lower.ends_with(".htm") {
-        "text/html; charset=utf-8"
-    } else if lower.ends_with(".js") || lower.ends_with(".mjs") {
-        "application/javascript; charset=utf-8"
-    } else if lower.ends_with(".css") {
-        "text/css; charset=utf-8"
-    } else if lower.ends_with(".json") {
-        "application/json; charset=utf-8"
-    } else if lower.ends_with(".svg") {
-        "image/svg+xml"
-    } else if lower.ends_with(".png") {
-        "image/png"
-    } else if lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
-        "image/jpeg"
-    } else if lower.ends_with(".webp") {
-        "image/webp"
-    } else if lower.ends_with(".ico") {
-        "image/x-icon"
-    } else if lower.ends_with(".woff2") {
-        "font/woff2"
-    } else if lower.ends_with(".woff") {
-        "font/woff"
-    } else if lower.ends_with(".wasm") {
-        "application/wasm"
-    } else if lower.ends_with(".txt") {
-        "text/plain; charset=utf-8"
-    } else if lower.ends_with(".mp3") {
-        "audio/mpeg"
-    } else if lower.ends_with(".wav") {
-        "audio/wav"
-    } else if lower.ends_with(".ogg") {
-        "audio/ogg"
-    } else if lower.ends_with(".mp4") {
-        "video/mp4"
-    } else if lower.ends_with(".pdf") {
-        "application/pdf"
-    } else {
-        "application/octet-stream"
-    }
-}
-
-/// Serves files from the staged OTA bundle directory (if active) or falls back
-/// to the embedded `frontendDist` assets compiled into the Tauri binary.
-pub fn handle_appbundle_protocol(
-    app: &AppHandle,
-    request: tauri::http::Request<Vec<u8>>,
-) -> tauri::http::Response<Vec<u8>> {
-    let raw_path = request.uri().path().trim_start_matches('/');
-    if raw_path.split('/').any(|seg| seg == "..") {
-        return tauri::http::Response::builder()
-            .status(403)
-            .body(b"Forbidden".to_vec())
-            .unwrap();
-    }
-
-    let rel_path = if raw_path.is_empty() { "index.html" } else { raw_path };
-    let is_spa_route = !rel_path.contains('.');
-
-    if let Some(bundle_dir) = get_active_bundle_dir(app) {
-        let candidate = bundle_dir.join(rel_path);
-        let (target_file, resolved_name) = if candidate.is_file() {
-            (candidate, rel_path)
-        } else if is_spa_route {
-            (bundle_dir.join("index.html"), "index.html")
-        } else {
-            (candidate, rel_path)
-        };
-
-        if target_file.is_file() {
-            if let Ok(bytes) = fs::read(&target_file) {
-                let cache_ctrl = if resolved_name == "index.html" {
-                    "no-store, no-cache, must-revalidate"
-                } else {
-                    "public, max-age=31536000, immutable"
-                };
-                return tauri::http::Response::builder()
-                    .status(200)
-                    .header("Content-Type", mime_type_for_path(resolved_name))
-                    .header("Cache-Control", cache_ctrl)
-                    .body(bytes)
-                    .unwrap();
-            }
-        }
-    }
-
-    // Fallback to embedded frontendDist assets
-    let resolver = app.asset_resolver();
-    if let Some(asset) = resolver.get(rel_path.to_string()) {
-        let cache_ctrl = if rel_path == "index.html" {
-            "no-store, no-cache, must-revalidate"
-        } else {
-            "public, max-age=31536000, immutable"
-        };
-        return tauri::http::Response::builder()
-            .status(200)
-            .header("Content-Type", mime_type_for_path(rel_path))
-            .header("Cache-Control", cache_ctrl)
-            .body(asset.bytes)
-            .unwrap();
-    }
-
-    if is_spa_route {
-        if let Some(index_asset) = resolver.get("index.html".to_string()) {
-            return tauri::http::Response::builder()
-                .status(200)
-                .header("Content-Type", "text/html; charset=utf-8")
-                .header("Cache-Control", "no-store, no-cache, must-revalidate")
-                .body(index_asset.bytes)
-                .unwrap();
-        }
-    }
-
-    tauri::http::Response::builder()
-        .status(404)
-        .body(b"Not Found".to_vec())
-        .unwrap()
 }
 
 #[tauri::command]

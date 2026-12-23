@@ -149,7 +149,7 @@ export const PurchaseOrderFastFormPageMobile: React.FC<PurchaseOrderFastFormPage
         }
         partyConfig={form.partyConfig}
         catalogConfig={form.catalogConfig}
-        batchMode="none"
+        batchMode="create"
         serialMode="none"
         pricingConfig={{ mode: 'last_purchase_price', allowRateOverride: true }}
         selectedParty={form.selectedSupplier}

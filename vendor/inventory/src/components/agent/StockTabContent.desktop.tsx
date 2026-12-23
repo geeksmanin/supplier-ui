@@ -1,6 +1,32 @@
 import React from 'react';
 import { Search, Package, RefreshCw, X, Settings, BarChart2 } from 'lucide-react';
-import { resolveMediaUrl } from '@geeksman/core-ui';
+import { resolveMediaUrl, useCachedMediaUrl } from '@geeksman/core-ui';
+
+const EmptyStateProductThumb: React.FC<{ imagePath: string; alt: string; onError: () => void }> = ({
+  imagePath,
+  alt,
+  onError,
+}) => {
+  const src = useCachedMediaUrl(imagePath);
+  return (
+    <img
+      src={src}
+      alt={alt}
+      onError={onError}
+      style={{
+        width: 88,
+        height: 88,
+        borderRadius: 16,
+        objectFit: 'contain',
+        border: '1.5px solid #E2E8F0',
+        boxShadow: '0 8px 20px -6px rgba(0, 0, 0, 0.12)',
+        margin: '0 auto 14px',
+        backgroundColor: '#FFFFFF',
+        display: 'block',
+      }}
+    />
+  );
+};
 import { AgentChatStream } from './AgentChatStream';
 import { StockTabProductList } from './StockTabProductList';
 import { StockTabModals } from './StockTabModals';
@@ -10,7 +36,8 @@ import './StockAgent.css';
 
 export type { StockTabContentViewProps };
 
-export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
+export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftHeader?: React.ReactNode }> = ({
+  leftHeader,
   products, loadingProducts, loadingMore, productsError, loadMoreProducts, totalResults, hasMore,
   locations, loadLocations, selectedProduct, closeProductDrilldown, loadingLedger, searchCatalogueStocks, fetchStockBreakdown,
   searchTerm, isSearchFocused, setIsSearchFocused, handleSearchChange, recordingMovement, assistantProcessing,
@@ -20,7 +47,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
   isLoading = false, hideHeader = false, onLoadOlderMessages, hasOlderMessages, loadingOlderMessages,
   productMessages, commonMessages, handleExecuteMovement, handleOpenInChatSettings, handleSendChatMessage,
   handlePhotoUpload, handleCameraCapture, handleApplyEditedPhoto, handleOpenMovement, handleOpenProductDetails,
-  handlePostLiveStockBreakdown, handleSaveSettings, handleDismissEphemeral, handleOpenProductDrilldown, handleRefresh,
+  handlePostLiveStockBreakdown, handleSaveSettings, handleDismissEphemeral, handleOpenProductDrilldown, handleRefresh, onRetryMessage,
 }) => {
   const openProductDrilldownDesktop = (vId: string | number, name?: string, sku?: string, unit?: string) =>
     handleOpenProductDrilldown(vId, name, sku, unit, false);
@@ -28,6 +55,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
   return (
     <div style={tabStyles.mainContainer}>
       <div style={tabStyles.leftCol}>
+        {leftHeader}
         <div className="stock-agent-toolbar" style={tabStyles.toolbar}>
           <div
             className={`stock-search-wrap bounding-box ${isSearchFocused ? 'focused' : ''}`}
@@ -118,7 +146,15 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
             messages={productMessages}
             emptyState={
               <div style={{ textAlign: 'center', padding: '60px 16px', color: '#667781', margin: 'auto 0' }}>
-                <Package size={36} style={{ margin: '0 auto 12px', color: '#8696A0' }} />
+                {selectedProduct.image_path && !brokenImages[String(selectedProduct.id)] ? (
+                  <EmptyStateProductThumb
+                    imagePath={selectedProduct.image_path}
+                    alt={selectedProduct.variant_name}
+                    onError={() => markImageBroken(String(selectedProduct.id))}
+                  />
+                ) : (
+                  <Package size={36} style={{ margin: '0 auto 12px', color: '#8696A0' }} />
+                )}
                 <h3 style={{ margin: 0, fontSize: 17, color: '#111B21', fontWeight: 700 }}>{selectedProduct.variant_name}</h3>
                 <p style={{ margin: '8px auto 0', fontSize: 13, maxWidth: 420, lineHeight: 1.5 }}>No stock vouchers recorded yet for this item. Use the Stock In or Stock Out buttons below to record the first movement.</p>
               </div>
@@ -152,6 +188,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
             hasOlderMessages={hasOlderMessages}
             loadingOlderMessages={loadingOlderMessages}
             onOpenProductDrilldown={openProductDrilldownDesktop}
+            onRetryMessage={onRetryMessage}
           />
         ) : (
           <AgentChatStream
@@ -203,6 +240,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
             hasOlderMessages={hasOlderMessages}
             loadingOlderMessages={loadingOlderMessages}
             onOpenProductDrilldown={openProductDrilldownDesktop}
+            onRetryMessage={onRetryMessage}
           />
         )}
       </div>

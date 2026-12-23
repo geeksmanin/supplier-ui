@@ -1,6 +1,7 @@
 import React from 'react';
-import { Search, RefreshCw, Plus, Minus, Zap, ArrowLeft, X, ArrowRightLeft, BarChart2, MoreVertical, QrCode } from 'lucide-react';
+import { Search, RefreshCw, Plus, Minus, ArrowLeft, X, ArrowRightLeft, BarChart2, MoreVertical, QrCode } from 'lucide-react';
 import { VerifiedBlueTick } from '@geeksman/core-ui';
+import { AgentStockAvatar } from './AgentStockAvatar';
 import { ItemLedgerDrilldown } from './ItemLedgerDrilldown';
 import { AgentStockHeaderMenu } from './AgentStockHeaderMenu';
 import { AgentChatStream } from './AgentChatStream';
@@ -26,7 +27,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
   allMessages, commonMessages, recordingMovement, assistantProcessing, handleExecuteMovement, handleOpenInChatSettings, handleSendChatMessage, handlePhotoUpload,
   handleCameraCapture, handleApplyEditedPhoto, handleOpenMovement, handleOpenProductDetails,
   handlePostLiveStockBreakdown, handleSaveSettings, handleDismissEphemeral, handleOpenProductDrilldown,
-  handleRefresh, handleCommonFeedBack, handleScanSuccess,
+  handleRefresh, handleCommonFeedBack, handleScanSuccess, onRetryMessage,
 }) => {
   return (
     <div className="stock-agent-container">
@@ -138,21 +139,21 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
             header={
               <div style={tabStyles.commonChatHeader}>
                 <div style={tabStyles.flexRowGap10}>
-                  <button type="button" onClick={handleCommonFeedBack} title="Back to Product List" style={tabStyles.chatHeaderIconBtn}>
+                  <button type="button" onClick={handleCommonFeedBack} aria-label="Back" title="Back to Product List" style={tabStyles.chatHeaderIconBtn}>
                     <ArrowLeft size={20} />
                   </button>
-                  <div style={tabStyles.chatHeaderZap}><Zap size={20} /></div>
+                  <AgentStockAvatar size={36} />
                   <div style={tabStyles.minWidth0Flex1}>
                     <div style={tabStyles.chatHeaderTitle}>
                       <span>Agent Stock</span>
                       <VerifiedBlueTick size={15} />
-                      <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '0.62rem', fontWeight: 700, color: '#008069', backgroundColor: '#E8FAF4', border: '1px solid #A7F3D0', padding: '1px 5px', borderRadius: '4px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>AI</span>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', fontSize: '0.62rem', fontWeight: 700, color: '#FFFFFF', backgroundColor: 'rgba(255, 255, 255, 0.22)', border: '1px solid rgba(255, 255, 255, 0.35)', padding: '1px 5px', borderRadius: '4px', letterSpacing: '0.04em', textTransform: 'uppercase' }}>AI</span>
                     </div>
-                    <div style={{ fontSize: 11, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Stock Operations &amp; Common Activity Chat</div>
+                    <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.85)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Stock Operations &amp; Common Activity Chat</div>
                   </div>
                 </div>
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <button type="button" onClick={() => setHeaderMenuOpen(!headerMenuOpen)} title="Actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 8, border: 'none', backgroundColor: 'transparent', color: '#54656F', cursor: 'pointer' }}>
+                  <button type="button" onClick={() => setHeaderMenuOpen(!headerMenuOpen)} title="Actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 8, border: 'none', backgroundColor: 'transparent', color: '#FFFFFF', cursor: 'pointer' }}>
                     <MoreVertical size={20} />
                   </button>
                   <AgentStockHeaderMenu
@@ -199,6 +200,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
             onFetchStockBreakdown={fetchStockBreakdown}
             onExecuteMovement={handleExecuteMovement}
             onZoomPhoto={handleOpenPhotoZoom}
+            onRetryMessage={onRetryMessage}
           />
         </div>
       )}

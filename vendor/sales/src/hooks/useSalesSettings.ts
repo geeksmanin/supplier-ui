@@ -20,7 +20,8 @@ export const DEFAULT_SETTINGS: SalesSettingsFormData = {
   quotation_prefix: 'QT-',
   enquiry_prefix: 'ENQ-',
   container_holding_account: 'CUSTOMER_CONTAINER_HOLDING_ACC',
-  terms_and_conditions: '1) Goods once sold will not be taken back or Exchanged.\n2) Global Mobiles is not giving the warranty and does not holdout any warranty of product sold.\n3) Global Mobiles will not be responsible for any defective/deficient or unsatisfactory products.\n4) Any such defective or deficient goods has to be repaired only by the authorised service centre of the equipment manufacturer.'
+  terms_and_conditions: '1) Goods once sold will not be taken back or Exchanged.\n2) Global Mobiles is not giving the warranty and does not holdout any warranty of product sold.\n3) Global Mobiles will not be responsible for any defective/deficient or unsatisfactory products.\n4) Any such defective or deficient goods has to be repaired only by the authorised service centre of the equipment manufacturer.',
+  voucher_search_products_first: false
 };
 
 let cachedSalesTerms: string | null = null;
@@ -97,11 +98,13 @@ export function useSalesSettings(): SalesSettingsProps {
           quotation_prefix: d.quotation_prefix || 'QT-',
           enquiry_prefix: d.enquiry_prefix || 'ENQ-',
           container_holding_account: d.container_holding_account || 'CUSTOMER_CONTAINER_HOLDING_ACC',
-          terms_and_conditions: d.terms_and_conditions || DEFAULT_SETTINGS.terms_and_conditions || ''
+          terms_and_conditions: d.terms_and_conditions || DEFAULT_SETTINGS.terms_and_conditions || '',
+          voucher_search_products_first: Boolean(d.voucher_search_products_first)
         });
 
         if (typeof window !== 'undefined') {
           localStorage.setItem('sales_settings_terms', d.terms_and_conditions || DEFAULT_SETTINGS.terms_and_conditions || '');
+          localStorage.setItem('sales_voucher_search_products_first', String(Boolean(d.voucher_search_products_first)));
         }
       }
     } catch (err) {
@@ -134,10 +137,14 @@ export function useSalesSettings(): SalesSettingsProps {
         quotation_prefix: formData.quotation_prefix,
         enquiry_prefix: formData.enquiry_prefix,
         container_holding_account: formData.container_holding_account,
-        terms_and_conditions: formData.terms_and_conditions || ''
+        terms_and_conditions: formData.terms_and_conditions || '',
+        voucher_search_products_first: Boolean(formData.voucher_search_products_first)
       };
 
       await saveSalesSettings(payload, '1');
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('sales_voucher_search_products_first', String(payload.voucher_search_products_first));
+      }
       showToast('Sales Settings saved successfully', 'success');
     } catch (err: any) {
       console.error('Failed to save sales settings:', err);

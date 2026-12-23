@@ -25,6 +25,7 @@ const createEmptyLine = (): SalesInvoiceLineItem => ({
   sku: '',
   hsn_code_snapshot: '',
   quantity: 1,
+  free_qty: 0,
   unit_price: 0,
   tax_percent: 0,
   tax_amount: 0,
@@ -36,6 +37,7 @@ const initialFormData: SalesInvoiceFormData = {
   auto_generate_invoice_number: true,
   company_id: '1',
   customer_id: '',
+  customer_name_snapshot: '',
   customer_gstin: '',
   customer_pan: '',
   customer_reg_type: 'Regular',
@@ -231,17 +233,29 @@ export function useSalesInvoiceForm() {
     }
   }, [formData.customer_id]);
 
-  const computeFormSummary = (lines: SalesInvoiceLineItem[], discount: number) => {
+  const computeFormSummary = (
+    lines: SalesInvoiceLineItem[],
+    discount: number,
+    extraCharges?: { shipping_amount?: number; other_charges?: number; rounding_amount?: number }
+  ) => {
     const voucherLines = lines.map((line, idx) => {
       const qty = Number(line.quantity) || 0;
       const unitPrice = Number(line.unit_price) || 0;
       const lineBase = qty * unitPrice;
+      const lineDiscPct = Number(line.discount_percent) || 0;
+      const lineDiscAmt =
+        Number(line.discount_amount) > 0
+          ? Math.min(lineBase, Number(line.discount_amount))
+          : lineDiscPct > 0
+            ? Number(((lineBase * lineDiscPct) / 100).toFixed(2))
+            : 0;
+      const lineNet = Math.max(0, lineBase - lineDiscAmt);
       const lineTaxAmt = Number(line.tax_amount) || 0;
       const derivedTaxPct =
         Number(line.tax_percent) > 0
           ? Number(line.tax_percent)
-          : lineBase > 0 && lineTaxAmt > 0
-            ? +((lineTaxAmt / lineBase) * 100).toFixed(4)
+          : lineNet > 0 && lineTaxAmt > 0
+            ? +((lineTaxAmt / lineNet) * 100).toFixed(4)
             : 0;
       return {
         id: line.id || String(idx),
@@ -254,8 +268,8 @@ export function useSalesInvoiceForm() {
         unit_price: unitPrice,
         tax_percent: derivedTaxPct,
         tax_amount: lineTaxAmt,
-        discount_percent: 0,
-        discount_amount: 0,
+        discount_percent: lineDiscPct,
+        discount_amount: lineDiscAmt,
         line_total: Number(line.line_total) || 0,
       };
     });
@@ -265,10 +279,16 @@ export function useSalesInvoiceForm() {
       isRoundOffEnabled: false,
       taxInclusive: false,
     });
+    const shipping = Number(extraCharges?.shipping_amount ?? formData.shipping_amount ?? 0);
+    const other = Number(extraCharges?.other_charges ?? formData.other_charges ?? 0);
+    const rounding = Number(extraCharges?.rounding_amount ?? formData.rounding_amount ?? 0);
+    const totalAmount = Number(
+      Math.max(0, summary.grand_total + shipping + other + rounding).toFixed(2)
+    );
     return {
       subtotal: summary.subtotal,
       tax_amount: summary.tax_total,
-      total_amount: summary.grand_total,
+      total_amount: totalAmount,
     };
   };
 
@@ -338,14 +358,32 @@ export function useSalesInvoiceForm() {
         const metaIgst = extraMeta ? Number(extraMeta.igst) || Number(extraMeta.gst_rate) || Number(extraMeta.tax_percent) || Number(extraMeta.tax_rate) || 0 : 0;
         if (metaIgst > 0) current.tax_percent = metaIgst;
         else if (current.hsn_code_snapshot) hsnToFetchTax = current.hsn_code_snapshot;
-      } else if (field === 'tax_percent' || field === 'quantity' || field === 'unit_price') {
+      } else if (
+        field === 'tax_percent' ||
+        field === 'quantity' ||
+        field === 'unit_price' ||
+        field === 'mrp' ||
+        field === 'discount_amount' ||
+        field === 'discount_percent'
+      ) {
         current[field] = Number(value) || 0;
+        if (field === 'discount_percent') {
+          const base = (Number(current.quantity) || 0) * (Number(current.unit_price) || 0);
+          current.discount_amount = Number(((base * (Number(value) || 0)) / 100).toFixed(2));
+          current.discount_type = Number(value) > 0 ? 'PERCENTAGE' : undefined;
+          current.discount_value = Number(value) > 0 ? Number(value) : undefined;
+        } else if (field === 'discount_amount') {
+          current.discount_type = Number(value) > 0 ? 'FIXED' : undefined;
+          current.discount_value = Number(value) > 0 ? Number(value) : undefined;
+          current.discount_percent = 0;
+        }
       } else if (field === 'tax_amount') {
         current.tax_amount = Number(value) || 0;
         const qty = Number(current.quantity) || 0;
         const price = Number(current.unit_price) || 0;
-        if (qty * price > 0) {
-          current.tax_percent = Number(((current.tax_amount / (qty * price)) * 100).toFixed(2));
+        const netBase = Math.max(0, qty * price - (Number(current.discount_amount) || 0));
+        if (netBase > 0) {
+          current.tax_percent = Number(((current.tax_amount / netBase) * 100).toFixed(2));
         }
       } else {
         (current as any)[field] = value;
@@ -353,10 +391,12 @@ export function useSalesInvoiceForm() {
 
       const qty = Number(current.quantity) || 0;
       const price = Number(current.unit_price) || 0;
+      const lineDisc = Math.min(qty * price, Math.max(0, Number(current.discount_amount) || 0));
+      const netBase = Math.max(0, qty * price - lineDisc);
       if (field !== 'tax_amount' && current.tax_percent !== undefined && current.tax_percent !== null) {
-        current.tax_amount = Number(((qty * price * current.tax_percent) / 100).toFixed(2));
+        current.tax_amount = Number(((netBase * current.tax_percent) / 100).toFixed(2));
       }
-      current.line_total = Number((qty * price + (Number(current.tax_amount) || 0)).toFixed(2));
+      current.line_total = Number((netBase + (Number(current.tax_amount) || 0)).toFixed(2));
       newLines[index] = current;
 
       if (hsnToFetchTax) {
@@ -445,7 +485,17 @@ export function useSalesInvoiceForm() {
         fetchSalesOrdersList({ limit: 100 }),
         fetchCatalogueCurrencies({ limit: 100 }),
       ]);
-      if (orgs.status === 'fulfilled' && Array.isArray(orgs.value)) setOrganisations(orgs.value);
+      if (orgs.status === 'fulfilled' && Array.isArray(orgs.value)) {
+        setOrganisations((prev) => {
+          const merged = [...orgs.value];
+          prev.forEach((p) => {
+            if (!merged.some((m) => String(m.id) === String(p.id))) {
+              merged.push(p);
+            }
+          });
+          return merged;
+        });
+      }
       if (varRes.status === 'fulfilled' && varRes.value?.data) setVariants(varRes.value.data);
       if (orderRes.status === 'fulfilled' && orderRes.value?.data) setSalesOrders(orderRes.value.data);
       if (curRes.status === 'fulfilled' && curRes.value?.data) setCurrencies(curRes.value.data);
@@ -467,11 +517,13 @@ export function useSalesInvoiceForm() {
         let pos = inv.place_of_supply || '';
         let bAddr = inv.billing_address || '';
         let sAddr = inv.shipping_address || '';
+        let snapshotName = inv.customer_name_snapshot || inv.customer_name || '';
 
         if (inv.customer_snapshot_json) {
           try {
             const snap = typeof inv.customer_snapshot_json === 'string' ? JSON.parse(inv.customer_snapshot_json) : inv.customer_snapshot_json;
             if (snap) {
+              if (!snapshotName && snap.name) snapshotName = snap.name;
               if (snap.gstin) gstin = snap.gstin;
               if (snap.pan) pan = snap.pan;
               if (snap.reg_type) regType = snap.reg_type;
@@ -480,13 +532,37 @@ export function useSalesInvoiceForm() {
           } catch { }
         }
 
+        if (inv.customer_id && snapshotName) {
+          setOrganisations((prev) => {
+            if (prev.some((o) => String(o.id) === String(inv.customer_id))) return prev;
+            return [{ id: String(inv.customer_id), name: snapshotName, gstin, pan, reg_type: regType }, ...prev];
+          });
+        }
+
         const loadedLines: SalesInvoiceLineItem[] = rawLines.length > 0 ? rawLines.map((l: any) => {
           const qty = Number(l.quantity) || 1;
           const price = Number(l.unit_price) || 0;
+          const discAmt = Number(l.discount_amount) || 0;
+          const discPct =
+            Number(l.discount_percent) > 0
+              ? Number(l.discount_percent)
+              : l.discount_type === 'PERCENTAGE' && Number(l.discount_value) > 0
+                ? Number(l.discount_value)
+                : 0;
+          const netBase = Math.max(0, qty * price - discAmt);
           const tax = Number(l.tax_amount) || 0;
-          const taxPercent = l.tax_percent !== undefined && l.tax_percent !== null
-            ? Number(l.tax_percent)
-            : qty * price > 0 ? Number(((tax / (qty * price)) * 100).toFixed(2)) : undefined;
+          const sumComponentRates =
+            (Number(l.cgst_rate) || 0) + (Number(l.sgst_rate) || 0) + (Number(l.igst_rate) || 0);
+          const explicitTaxRate = Number(l.tax_rate ?? l.tax_percent ?? 0);
+          const taxPercent =
+            explicitTaxRate > 0
+              ? explicitTaxRate
+              : sumComponentRates > 0
+                ? sumComponentRates
+                : netBase > 0 && tax > 0
+                  ? Number(((tax / netBase) * 100).toFixed(2))
+                  : 0;
+          const mrpVal = Number(l.mrp) || 0;
           return {
             id: l.id,
             product_id: String(l.product_id || '1'),
@@ -495,10 +571,16 @@ export function useSalesInvoiceForm() {
             sku: l.sku,
             hsn_code_snapshot: l.hsn_code_snapshot,
             quantity: qty,
+            free_qty: Number(l.free_qty) || 0,
+            mrp: mrpVal,
             unit_price: price,
+            discount_type: l.discount_type || (discPct > 0 ? 'PERCENTAGE' : discAmt > 0 ? 'FIXED' : undefined),
+            discount_value: l.discount_value !== undefined && l.discount_value !== null ? Number(l.discount_value) : (discPct > 0 ? discPct : discAmt > 0 ? discAmt : undefined),
+            discount_percent: discPct,
+            discount_amount: discAmt,
             tax_percent: taxPercent,
             tax_amount: tax,
-            line_total: Number(l.line_total) || qty * price + tax,
+            line_total: Number(l.line_total) || Number((netBase + tax).toFixed(2)),
             batch_code: l.batch_code || l.batch_number || undefined,
             batch_number: l.batch_number || l.batch_code || undefined,
             location_id: l.location_id || undefined,
@@ -511,6 +593,12 @@ export function useSalesInvoiceForm() {
           auto_generate_invoice_number: false,
           company_id: String(inv.company_id || '1'),
           customer_id: String(inv.customer_id || ''),
+          customer_name_snapshot: snapshotName,
+          customer_snapshot_json: inv.customer_snapshot_json
+            ? (typeof inv.customer_snapshot_json === 'string'
+              ? inv.customer_snapshot_json
+              : JSON.stringify(inv.customer_snapshot_json))
+            : '',
           customer_gstin: gstin,
           customer_pan: pan,
           customer_reg_type: regType,
@@ -525,6 +613,9 @@ export function useSalesInvoiceForm() {
           subtotal: Number(inv.subtotal) || 0,
           discount_amount: Number(inv.discount_amount) || 0,
           tax_amount: Number(inv.tax_amount) || 0,
+          shipping_amount: Number(inv.shipping_amount) || 0,
+          other_charges: Number(inv.other_charges) || 0,
+          rounding_amount: Number(inv.rounding_amount) || 0,
           total_amount: Number(inv.total_amount) || 0,
           notes: inv.notes || '',
           payment_terms: inv.payment_terms || 'Net 15 Days',
@@ -561,7 +652,10 @@ export function useSalesInvoiceForm() {
       }
     } catch (err: any) {
       console.error('Failed to load invoice:', err);
-      showToast(err.response?.data?.message || 'Failed to load sales invoice', 'error');
+      showToast(
+        err.response?.data?.error?.message || (err.response?.data?.message && err.response.data.message !== 'Error' ? err.response.data.message : '') || 'Failed to load sales invoice',
+        'error',
+      );
     } finally {
       setLoading(false);
     }
@@ -574,7 +668,7 @@ export function useSalesInvoiceForm() {
 
   const handleSave = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (!formData.customer_id) {
+    if (!formData.customer_id && !formData.customer_name_snapshot) {
       showToast('Please select a customer organisation.', 'warning');
       return;
     }
@@ -594,9 +688,10 @@ export function useSalesInvoiceForm() {
 
     const linesTotals = computeFormSummary(validLines, formData.discount_amount);
     const selectedOrg = organisations.find((o) => String(o.id) === String(formData.customer_id));
+    const resolvedCustomerName = selectedOrg?.name || selectedOrg?.legal_name || formData.customer_name_snapshot || '';
     const customerSnapshot = {
       id: formData.customer_id,
-      name: selectedOrg ? selectedOrg.name : '',
+      name: resolvedCustomerName,
       gstin: formData.customer_gstin,
       pan: formData.customer_pan,
       reg_type: formData.customer_reg_type,
@@ -609,7 +704,8 @@ export function useSalesInvoiceForm() {
         invoice_number: formData.auto_generate_invoice_number ? '' : formData.invoice_number,
         series_id: formData.series_id ?? documentSeries.selectedSeriesId ?? undefined,
         series_code: formData.series_code || documentSeries.selectedSeriesCode || undefined,
-        customer_id: formData.customer_id,
+        customer_id: formData.customer_id || '',
+        customer_name_snapshot: resolvedCustomerName,
         customer_gstin: formData.customer_gstin || null,
         customer_pan: formData.customer_pan || null,
         customer_reg_type: formData.customer_reg_type || null,
@@ -626,6 +722,9 @@ export function useSalesInvoiceForm() {
         subtotal: linesTotals.subtotal,
         discount_amount: formData.discount_amount,
         tax_amount: linesTotals.tax_amount,
+        shipping_amount: Number(formData.shipping_amount || 0),
+        other_charges: Number(formData.other_charges || 0),
+        rounding_amount: Number(formData.rounding_amount || 0),
         total_amount: linesTotals.total_amount,
         immediate_payment:
           !isEdit &&
@@ -640,20 +739,35 @@ export function useSalesInvoiceForm() {
           post_ledger_entry: formData.auto_post_stock ?? true,
         },
       },
-      lines: validLines.map((l) => ({
-        id: l.id,
-        product_id: l.product_id || '1',
-        variant_id: l.variant_id || '',
-        sku: l.sku || undefined,
-        quantity: Number(l.quantity) || 1,
-        unit_price: Number(l.unit_price) || 0,
-        tax_amount: Number(l.tax_amount) || 0,
-        line_total: Number(l.line_total) || (Number(l.quantity) || 1) * (Number(l.unit_price) || 0) + (Number(l.tax_amount) || 0),
-        batch_number: l.batch_code || l.batch_number || undefined,
-        batch_code: l.batch_code || l.batch_number || undefined,
-        location_id: l.location_id || undefined,
-        serial_numbers: Array.isArray(l.serial_numbers) && l.serial_numbers.length > 0 ? l.serial_numbers : undefined,
-      })),
+      lines: validLines.map((l) => {
+        const qty = Number(l.quantity) || 1;
+        const unitPrice = Number(l.unit_price) || 0;
+        const discAmt = Number(l.discount_amount) || 0;
+        const discPct = Number(l.discount_percent) || 0;
+        const taxAmt = Number(l.tax_amount) || 0;
+        const netBase = Math.max(0, qty * unitPrice - discAmt);
+        return {
+          id: l.id,
+          product_id: l.product_id || '1',
+          variant_id: l.variant_id || '',
+          sku: l.sku || undefined,
+          quantity: qty,
+          free_qty: Number(l.free_qty) || 0,
+          mrp: Number(l.mrp) || 0,
+          unit_price: unitPrice,
+          discount_type: l.discount_type || (discPct > 0 ? 'PERCENTAGE' : discAmt > 0 ? 'FIXED' : undefined),
+          discount_value: l.discount_value ?? (discPct > 0 ? discPct : discAmt > 0 ? discAmt : undefined),
+          discount_percent: discPct,
+          discount_amount: discAmt,
+          tax_rate: Number(l.tax_percent) || 0,
+          tax_amount: taxAmt,
+          line_total: Number(l.line_total) || Number((netBase + taxAmt).toFixed(2)),
+          batch_number: l.batch_code || l.batch_number || undefined,
+          batch_code: l.batch_code || l.batch_number || undefined,
+          location_id: l.location_id || undefined,
+          serial_numbers: Array.isArray(l.serial_numbers) && l.serial_numbers.length > 0 ? l.serial_numbers : undefined,
+        };
+      }),
     };
 
     setSaving(true);
@@ -671,7 +785,10 @@ export function useSalesInvoiceForm() {
       onBack();
     } catch (err: any) {
       console.error('Failed to save invoice:', err);
-      showToast(err.response?.data?.message || err.message || 'Failed to save sales invoice.', 'error');
+      showToast(
+        err.response?.data?.error?.message || (err.response?.data?.message && err.response.data.message !== 'Error' ? err.response.data.message : '') || err.message || 'Failed to save sales invoice.',
+        'error',
+      );
     } finally {
       setSaving(false);
     }
