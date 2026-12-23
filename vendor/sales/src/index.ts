@@ -27,8 +27,6 @@ export * from './hooks/useSalesReferenceLookup';
 export { SalesChallanFormPage } from './components/SalesChallanFormPage';
 export { SalesInvoiceFormPage } from './components/SalesInvoiceFormPage';
 export { SalesSettings } from './components/SalesSettings';
-export { SalespersonPerformancePage } from './components/SalespersonPerformancePage';
-export { useSalespersonPerformance } from './hooks/useSalespersonPerformance';
 export {
   MaxxSyncButton,
   MaxxOrderSyncButton,

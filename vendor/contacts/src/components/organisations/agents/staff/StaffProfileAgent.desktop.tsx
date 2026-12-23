@@ -388,7 +388,6 @@ export const StaffProfileAgentDesktop: React.FC<StaffProfileAgentViewProps> = ({
             isPrimary={selectedBusiness.is_primary}
             onBusinessUpdated={onBusinessUpdated}
             onEdit={() => onSetMode('edit')}
-            scope="staff"
           />
         ) : (
           <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '32px', textAlign: 'center', color: '#64748B' }}>

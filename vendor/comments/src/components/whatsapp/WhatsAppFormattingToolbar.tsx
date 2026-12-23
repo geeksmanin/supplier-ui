@@ -235,11 +235,6 @@ export const WhatsAppFormattingToolbar: React.FC<WhatsAppFormattingToolbarProps>
         .wa-formatting-toolbar button:active {
           transform: scale(0.92) !important;
         }
-        .wa-formatting-toolbar button:disabled {
-          opacity: 0.38 !important;
-          cursor: default !important;
-          pointer-events: none !important;
-        }
       `}</style>
       <div
         style={{ ...(showTopRow ? styles.stackedContainer : styles.pillContainer), ...style }}
@@ -251,20 +246,19 @@ export const WhatsAppFormattingToolbar: React.FC<WhatsAppFormattingToolbarProps>
         {/* Row 1: Clipboard Actions & Expand Feature */}
         {showTopRow && (
           <div style={styles.topRow}>
-            {(showClipboardActions || hasSelection) && (
+            {hasSelection && (
               <>
                 <button
                   type="button"
-                  disabled={!hasSelection}
                   style={styles.clipActionBtn}
                   className="wa-clip-btn"
                   onMouseDown={(e) => {
                     e.preventDefault();
-                    if (hasSelection) executeGuardedAction(handleCut, false);
+                    executeGuardedAction(handleCut, false);
                   }}
                   onTouchStart={(e) => {
                     e.preventDefault();
-                    if (hasSelection) executeGuardedAction(handleCut, true);
+                    executeGuardedAction(handleCut, true);
                   }}
                   title="Cut selection"
                 >
@@ -272,16 +266,15 @@ export const WhatsAppFormattingToolbar: React.FC<WhatsAppFormattingToolbarProps>
                 </button>
                 <button
                   type="button"
-                  disabled={!hasSelection}
                   style={styles.clipActionBtn}
                   className="wa-clip-btn"
                   onMouseDown={(e) => {
                     e.preventDefault();
-                    if (hasSelection) executeGuardedAction(handleCopy, false);
+                    executeGuardedAction(handleCopy, false);
                   }}
                   onTouchStart={(e) => {
                     e.preventDefault();
-                    if (hasSelection) executeGuardedAction(handleCopy, true);
+                    executeGuardedAction(handleCopy, true);
                   }}
                   title="Copy selection"
                 >

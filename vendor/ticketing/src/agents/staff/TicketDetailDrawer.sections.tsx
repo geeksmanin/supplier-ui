@@ -15,11 +15,9 @@ import {
   Briefcase,
 } from 'lucide-react';
 import { TicketBusinessInfo } from './TicketDetailDrawer.types';
-import { SubscriptionResourceSummary } from '../../types/customerSupport';
 import { drawerStyles as styles, STATUS_OPTIONS, PRIORITY_OPTIONS } from './TicketDetailDrawer.styles';
 import { StaffTicketItem } from '../hooks/useStaffTicketing';
 import { SlaBadgeInfo } from './useTicketDetailDrawer';
-import { formatWhatsAppDigits, sanitizeTelHref, sanitizeMailtoHref } from '../../utils/ticketMetadata';
 
 export interface TicketDetailSectionsProps {
   ticket: StaffTicketItem;
@@ -30,7 +28,6 @@ export interface TicketDetailSectionsProps {
   activeLevel: string;
   currentStatus: string;
   currentPriority: string;
-  currentVisitRequired: boolean;
   handleStatusClick: (status: string) => void;
   handlePriorityClick: (priority: string) => void;
   handleLevelClick: (level: string) => void;
@@ -43,14 +40,8 @@ export interface TicketDetailSectionsProps {
   callerDesignation: string;
   callerDept: string;
   orgName: string;
-  parentOrgName?: string;
   orgGstin: string;
   branchCode: string;
-  subscriptionName?: string;
-  subscriptionLicense?: string;
-  subscriptionStatus?: string;
-  subscriptionValidUntil?: string;
-  subscriptionResources?: SubscriptionResourceSummary[];
   callerInitials: string;
   onTransferClick?: () => void;
   onNavigateToEntity?: (referenceType: string, referenceId: string) => void;
@@ -66,7 +57,6 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
   activeLevel,
   currentStatus,
   currentPriority,
-  currentVisitRequired,
   handleStatusClick,
   handlePriorityClick,
   handleLevelClick,
@@ -79,14 +69,8 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
   callerDesignation,
   callerDept,
   orgName,
-  parentOrgName = '',
   orgGstin,
   branchCode,
-  subscriptionName = '',
-  subscriptionLicense = '',
-  subscriptionStatus = '',
-  subscriptionValidUntil = '',
-  subscriptionResources,
   callerInitials,
   onTransferClick,
   onNavigateToEntity,
@@ -165,26 +149,6 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
                 </button>
               );
             })}
-          </div>
-        </div>
-
-        <div style={styles.metaItem}>
-          <span style={styles.metaLabel}>PHYSICAL VISIT REQUIRED</span>
-          <div style={styles.pillGroup}>
-            <span
-              data-testid="drawer-visit-required-badge"
-              data-visit-required={String(currentVisitRequired)}
-              style={{
-                ...styles.pillBtn,
-                cursor: 'default',
-                backgroundColor: currentVisitRequired ? '#E0F2FE' : '#F8FAFC',
-                borderColor: currentVisitRequired ? '#0284C7' : '#CBD5E1',
-                color: currentVisitRequired ? '#0369A1' : '#475569',
-                fontWeight: 700,
-              }}
-            >
-              {currentVisitRequired ? '🏠 Yes, Visit Required' : 'No (Remote)'}
-            </span>
           </div>
         </div>
 
@@ -283,117 +247,36 @@ export const TicketDetailSections: React.FC<TicketDetailSectionsProps> = ({
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#0F172A' }}>{callerName}</div>
             <div style={{ fontSize: '0.78rem', color: '#64748B' }}>{callerDesignation} {callerDept ? `• ${callerDept}` : ''}</div>
-            {callerPhone && (
-              <div data-testid="drawer-caller-phone" style={{ fontSize: '0.8rem', fontWeight: 600, color: '#0F172A', marginTop: '4px' }}>
-                📞 {callerPhone}
-              </div>
-            )}
-            {callerEmail && (
-              <div data-testid="drawer-caller-email" style={{ fontSize: '0.76rem', color: '#475569', marginTop: '2px', wordBreak: 'break-word' }}>
-                ✉️ {callerEmail}
-              </div>
-            )}
           </div>
         </div>
 
         <div style={styles.quickContactRow}>
-          {(() => {
-            const telValue = sanitizeTelHref(callerPhone);
-            const waDigits = formatWhatsAppDigits(callerPhone);
-            const mailtoTarget = sanitizeMailtoHref(callerEmail);
-            return (
-              <>
-                {telValue ? (
-                  <a href={`tel:${telValue}`} style={{ ...styles.contactActionBtn, backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }} title={`Call ${callerPhone}`}>
-                    <Phone size={14} /><span>Call</span>
-                  </a>
-                ) : (
-                  <span style={{ ...styles.contactActionBtn, backgroundColor: '#F1F5F9', color: '#94A3B8', border: '1px solid #E2E8F0', cursor: 'not-allowed' }}>
-                    <Phone size={14} /><span>No Phone</span>
-                  </span>
-                )}
-                {waDigits ? (
-                  <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" style={{ ...styles.contactActionBtn, backgroundColor: '#F0FDF4', color: '#16A34A', border: '1px solid #DCFCE7' }} title={`Message ${callerPhone} on WhatsApp`}>
-                    <MessageCircle size={14} /><span>WhatsApp</span>
-                  </a>
-                ) : null}
-                {mailtoTarget ? (
-                  <a href={`mailto:${mailtoTarget}`} style={{ ...styles.contactActionBtn, backgroundColor: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0' }} title={`Email ${callerEmail}`}>
-                    <Mail size={14} /><span>Email</span>
-                  </a>
-                ) : null}
-              </>
-            );
-          })()}
+          {callerPhone ? (
+            <a href={`tel:${callerPhone}`} style={{ ...styles.contactActionBtn, backgroundColor: '#EFF6FF', color: '#2563EB', border: '1px solid #DBEAFE' }} title="Call Caller">
+              <Phone size={14} /><span>Call</span>
+            </a>
+          ) : (
+            <span style={{ ...styles.contactActionBtn, backgroundColor: '#F1F5F9', color: '#94A3B8', border: '1px solid #E2E8F0', cursor: 'not-allowed' }}>
+              <Phone size={14} /><span>No Phone</span>
+            </span>
+          )}
+          {callerPhone ? (
+            <a href={`https://wa.me/${callerPhone.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" style={{ ...styles.contactActionBtn, backgroundColor: '#F0FDF4', color: '#16A34A', border: '1px solid #DCFCE7' }} title="Message on WhatsApp">
+              <MessageCircle size={14} /><span>WhatsApp</span>
+            </a>
+          ) : null}
+          {callerEmail ? (
+            <a href={`mailto:${callerEmail}`} style={{ ...styles.contactActionBtn, backgroundColor: '#F8FAFC', color: '#475569', border: '1px solid #E2E8F0' }} title="Send Email">
+              <Mail size={14} /><span>Email</span>
+            </a>
+          ) : null}
         </div>
 
         <div style={{ marginTop: '6px', padding: '12px', borderRadius: '8px', backgroundColor: '#F8FAFC', border: '1px solid #E2E8F0', display: 'flex', flexDirection: 'column', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Building2 size={16} color="#008069" />
-            <div data-testid="drawer-org-name" style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>{orgName}</div>
+            <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1E293B' }}>{orgName}</div>
           </div>
-          {parentOrgName && parentOrgName !== 'Primary' && parentOrgName !== orgName && (
-            <div style={{ ...styles.rowFlex, paddingTop: '4px', borderTop: '1px dashed #E2E8F0' }}>
-              <span style={styles.metaLabel}>PARENT ORG</span>
-              <span data-testid="drawer-parent-org-name" style={{ ...styles.metaValue, color: '#334155', fontWeight: 600 }}>
-                {parentOrgName}
-              </span>
-            </div>
-          )}
-          {subscriptionName && (
-            <div data-testid="drawer-subscription-card" style={styles.subCard}>
-              <div style={{ ...styles.rowFlex, alignItems: 'flex-start' }}>
-                <span style={styles.metaLabel}>SUBSCRIPTION</span>
-                <div style={{ textAlign: 'right' }}>
-                  <div style={styles.metaValue}>{subscriptionName}</div>
-                  {(subscriptionLicense || subscriptionStatus || subscriptionValidUntil) && (
-                    <div style={styles.subResourceMeta}>
-                      {[
-                        subscriptionLicense ? `License: ${subscriptionLicense}` : '',
-                        subscriptionStatus || '',
-                        subscriptionValidUntil ? `Valid Until: ${new Date(subscriptionValidUntil).toLocaleDateString()}` : '',
-                      ].filter(Boolean).join(' • ')}
-                    </div>
-                  )}
-                </div>
-              </div>
-              {subscriptionResources !== undefined && (
-                <div data-testid="drawer-sub-resources" style={styles.subResourcesBox}>
-                  <div style={styles.subResourcesTitle}>Licensed Resources &amp; Add-ons</div>
-                  {subscriptionResources.length === 0 ? (
-                    <div style={styles.subResourceMeta}>No additional resources configured.</div>
-                  ) : (
-                    <div style={styles.subResourceGrid}>
-                      {subscriptionResources.map((res, idx) => {
-                        const label = res.display_name || res.resource_type || res.resource_code || 'Resource';
-                        const includedQty = Number(res.included_quantity ?? 0);
-                        const activeQty = Number(res.active_quantity ?? includedQty);
-                        const purchasedQty = res.purchased_quantity !== undefined ? Number(res.purchased_quantity) : Math.max(0, activeQty - includedQty);
-                        const usedQty = res.used_quantity !== undefined ? Number(res.used_quantity) : undefined;
-                        const availQty = res.available_quantity !== undefined
-                          ? Number(res.available_quantity)
-                          : usedQty !== undefined
-                            ? Math.max(0, activeQty - usedQty)
-                            : undefined;
-                        return (
-                          <div key={String(res.id ?? res.resource_type ?? res.resource_code ?? idx)} style={styles.subResourceRow}>
-                            <span style={styles.subResourceName}>{label}</span>
-                            <span style={styles.subResourceQty}>
-                              Bundled: {includedQty}
-                              {purchasedQty > 0 ? ` • Extra: ${purchasedQty}` : ''}
-                              {` • Active: ${activeQty}`}
-                              {usedQty !== undefined ? ` • Used: ${usedQty}` : ''}
-                              {availQty !== undefined ? ` • Avail: ${availQty}` : ''}
-                            </span>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-          )}
           {orgGstin && (
             <div style={styles.rowFlex}>
               <span style={styles.metaLabel}>GSTIN</span>

@@ -419,37 +419,6 @@ export function useProductVariantMatrix({
     onClose();
   };
 
-  const [isCreateVariantOpen, setIsCreateVariantOpen] = useState(false);
-
-  const handleAppendCreatedVariant = useCallback(
-    (v: any) => {
-      if (!v) return;
-      const vId = String(v.id || v.variant_id || v.ID || v.sku_code || v.sku || Date.now());
-      const attrsList = parseVariantAttributes(v);
-      const price = Number(
-        v.purchase_price ?? v.sale_price ?? v.mrp ?? product?.sale_price ?? product?.price ?? 0
-      );
-      const newRow: VariantRowState = {
-        id: vId,
-        name: v.name || `${product?.name || 'Product'} - ${v.sku_code || 'Variant'}`,
-        sku_code: v.sku_code || v.sku || '',
-        attributes: attrsList,
-        mrp: Number(v.mrp || price),
-        unit_price: price,
-        sale_price: Number(v.sale_price || price),
-        quantity: 1,
-        selected: true,
-        packagings: resolveCatalogPackagings(v, product).packagings,
-        rawVariant: v,
-      };
-      setRows((prev) => {
-        if (prev.some((r) => r.id === vId)) return prev;
-        return [...prev, newRow];
-      });
-    },
-    [product]
-  );
-
   const isRowInDragRange = (idx: number) => {
     if (dragStartIndex === null || dragCurrentIndex === null) return false;
     const min = Math.min(dragStartIndex, dragCurrentIndex);
@@ -487,8 +456,5 @@ export function useProductVariantMatrix({
     setDragStartIndex,
     setDragCurrentIndex,
     setDragValue,
-    isCreateVariantOpen,
-    setIsCreateVariantOpen,
-    handleAppendCreatedVariant,
   };
 }
