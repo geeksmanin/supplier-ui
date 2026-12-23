@@ -329,16 +329,17 @@ export async function uploadMediaFile(
     const rawUrl = d?.upload_id || d?.uploadId || d?.relative_url || d?.media_url || d?.url || d?.filename;
     if (rawUrl) {
       const rel = toRelativeMediaUrl(String(rawUrl));
-      // Write-through caching before returning: guarantees 0ms immediate render!
-      try {
-        const { saveBlobToMediaCache } = await import('./mediaCache');
-        await saveBlobToMediaCache(String(rawUrl), fileToUpload);
-        if (rel && rel !== String(rawUrl)) {
-          await saveBlobToMediaCache(rel, fileToUpload);
-        }
-      } catch (cacheErr) {
-        console.warn('[mediaCache] Write-through cache save failed:', cacheErr);
-      }
+      // Write-through caching in background: don't block upload resolution on local DB/OPFS locks
+      void import('./mediaCache')
+        .then(async ({ saveBlobToMediaCache }) => {
+          await saveBlobToMediaCache(String(rawUrl), fileToUpload);
+          if (rel && rel !== String(rawUrl)) {
+            await saveBlobToMediaCache(rel, fileToUpload);
+          }
+        })
+        .catch((cacheErr) => {
+          console.warn('[mediaCache] Write-through cache save failed:', cacheErr);
+        });
       return rel;
     }
     throw new Error('Media upload completed but server returned no URL identifier');
@@ -346,4 +347,38 @@ export async function uploadMediaFile(
     console.error('Core media upload failed:', err);
     throw new Error(`Media upload failed: ${err instanceof Error ? err.message : String(err)}`);
   }
+}
+
+/**
+ * Extracts image File objects from a clipboard paste DataTransfer payload.
+ * Returns an empty array when the clipboard contains only text/non-image data.
+ */
+export function extractClipboardImageFiles(
+  clipboardData: DataTransfer | null | undefined
+): File[] {
+  if (!clipboardData) return [];
+
+  const isImageFile = (file: File | null | undefined): file is File => {
+    if (!file) return false;
+    if (file.type && file.type.startsWith('image/')) return true;
+    return !file.type && /\.(png|jpe?g|gif|webp|bmp|svg|heic|heif)$/i.test(file.name || '');
+  };
+
+  if (clipboardData.files && clipboardData.files.length > 0) {
+    const fromFiles = Array.from(clipboardData.files).filter(isImageFile);
+    if (fromFiles.length > 0) return fromFiles;
+  }
+
+  if (clipboardData.items && clipboardData.items.length > 0) {
+    const fromItems: File[] = [];
+    Array.from(clipboardData.items).forEach((item) => {
+      if (item.kind === 'file' && item.type.startsWith('image/')) {
+        const f = item.getAsFile();
+        if (f) fromItems.push(f);
+      }
+    });
+    return fromItems;
+  }
+
+  return [];
 }

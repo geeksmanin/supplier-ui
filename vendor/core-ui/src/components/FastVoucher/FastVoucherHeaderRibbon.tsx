@@ -2,91 +2,20 @@ import React from 'react';
 import { ArrowLeft, Calendar, Clock, RotateCcw, Hash } from 'lucide-react';
 import { VoucherPartyConfig, VoucherPartyOption } from './FastVoucherEntryLayout.types';
 import { FastVoucherHeaderPartySelect } from './FastVoucherHeaderPartySelect';
-
-import type { DocumentSeries } from '../../services/documentSeriesService';
+import { FastVoucherExpectedAmountInput } from './FastVoucherExpectedAmountInput';
+import type { FastVoucherHeaderRibbonProps } from './FastVoucherHeaderRibbon.types';
 import { SeriesSelectorPill } from '../DocumentSeries';
-
-interface FastVoucherHeaderRibbonProps {
-  documentTitle: string;
-  hideDocumentTitle?: boolean;
-  status: string;
-  voucherNumber?: string;
-  onVoucherNumberChange?: (val: string) => void;
-  voucherNumberLabel?: string;
-  voucherNumberPlaceholder?: string;
-  seriesList?: DocumentSeries[];
-  selectedSeriesCode?: string;
-  onSeriesChange?: (series: DocumentSeries) => void;
-  onOpenSeriesPicker?: () => void;
-  onCancel?: () => void;
-  partyLayout?: 'side-by-side' | 'header';
-  partyConfig: VoucherPartyConfig;
-  selectedParty: VoucherPartyOption | null;
-  onPartySelect?: (party: VoucherPartyOption) => void;
-  renderPartySelect?: (props: any) => React.ReactNode;
-  partyOptions: VoucherPartyOption[];
-  isPartyDropdownOpen: boolean;
-  setIsPartyDropdownOpen: (open: boolean) => void;
-  partySearchQuery: string;
-  setPartySearchQuery: (query: string) => void;
-  partyLoading: boolean;
-  partyInputRef: React.RefObject<HTMLInputElement | null>;
-  searchInputRef: React.RefObject<HTMLInputElement | null>;
-  voucherDate: string;
-  onVoucherDateChange?: (date: string) => void;
-  dueDate?: string;
-  onDueDateChange?: (date: string) => void;
-  entryDate?: string;
-  autoConfirm?: boolean;
-  onAutoConfirmChange?: (val: boolean) => void;
-  autoConfirmLabel?: string;
-  notes?: string;
-  onNotesChange?: (notes: string) => void;
-  hasMoreDetails?: boolean;
-  isDrawerOpen: boolean;
-  setIsDrawerOpen: (fn: (prev: boolean) => boolean) => void;
-  moreDetailsBadgeCount: number;
-  enableBillParking: boolean;
-  handleParkBill: () => void;
-  setIsParkedModalOpen: (open: boolean) => void;
-  activeParkedCount: number;
-  headerExtraActions?: React.ReactNode;
-  renderSalesPersonSelect?: () => React.ReactNode;
-  onDiscard?: () => void;
-}
+import { useFastVoucherHeaderKeyboard } from './useFastVoucherHeaderKeyboard';
 
 export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = ({
-  documentTitle,
-  hideDocumentTitle = false,
-  status,
-  voucherNumber,
-  onVoucherNumberChange,
-  voucherNumberLabel,
-  voucherNumberPlaceholder,
-  seriesList,
-  selectedSeriesCode,
-  onSeriesChange,
-  onOpenSeriesPicker,
-  onCancel,
-  partyLayout = 'side-by-side',
-  partyConfig,
-  selectedParty,
-  onPartySelect,
-  renderPartySelect,
-  partyOptions,
-  isPartyDropdownOpen,
-  setIsPartyDropdownOpen,
-  partySearchQuery,
-  setPartySearchQuery,
-  partyLoading,
-  partyInputRef,
-  searchInputRef,
-  voucherDate,
-  onVoucherDateChange,
-  dueDate,
-  onDueDateChange,
-  entryDate,
-  autoConfirm,
+  documentTitle, hideDocumentTitle = false, status, voucherNumber, onVoucherNumberChange,
+  voucherNumberLabel, voucherNumberPlaceholder, showExpectedInvoiceAmount = false,
+  expectedInvoiceAmount, onExpectedInvoiceAmountChange, seriesList, selectedSeriesCode,
+  onSeriesChange, onOpenSeriesPicker, onCancel, partyLayout = 'side-by-side',
+  partyConfig, selectedParty, onPartySelect, renderPartySelect, partyOptions,
+  isPartyDropdownOpen, setIsPartyDropdownOpen, partySearchQuery, setPartySearchQuery,
+  partyLoading, partyInputRef, searchInputRef, voucherDate, onVoucherDateChange,
+  dueDate, onDueDateChange, entryDate, onEntryDateChange, autoConfirm,
   onAutoConfirmChange,
   autoConfirmLabel,
   hasMoreDetails,
@@ -100,7 +29,24 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   headerExtraActions,
   renderSalesPersonSelect,
   onDiscard,
+  enableSequentialKeyboardFlow = false,
+  isEdit = false,
 }) => {
+  const {
+    entryDateInputRef,
+    voucherNumberInputRef,
+    voucherDateInputRef,
+    handleEntryDateKeyDown,
+    handleBillNoKeyDown,
+    handleInvDateKeyDown,
+  } = useFastVoucherHeaderKeyboard({
+    enableSequentialKeyboardFlow,
+    isEdit,
+    selectedParty,
+    partyInputRef,
+    searchInputRef,
+    setIsPartyDropdownOpen,
+  });
   return (
     <header
       style={{
@@ -184,9 +130,12 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
               <span>{voucherNumberLabel || 'Bill No.'} *</span>
             </label>
             <input
+              ref={voucherNumberInputRef}
+              data-testid="fast-voucher-bill-no-input"
               type="text"
               value={voucherNumber || ''}
               onChange={(e) => onVoucherNumberChange(e.target.value)}
+              onKeyDown={handleBillNoKeyDown}
               placeholder={voucherNumberPlaceholder || 'e.g. INV-001'}
               style={{
                 width: '135px',
@@ -206,6 +155,14 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           </div>
         ) : null}
 
+        {/* Optional Expected / Manual Invoice Amount for Tallying (voucher-level opt-in) */}
+        {showExpectedInvoiceAmount && onExpectedInvoiceAmountChange && (
+          <FastVoucherExpectedAmountInput
+            expectedInvoiceAmount={expectedInvoiceAmount}
+            onExpectedInvoiceAmountChange={onExpectedInvoiceAmountChange}
+          />
+        )}
+
         {/* Invoice Date */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
           <label style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '0.75rem', fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}>
@@ -213,9 +170,12 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
             <span>Inv Date *</span>
           </label>
           <input
+            ref={voucherDateInputRef}
+            data-testid="fast-voucher-inv-date-input"
             type="date"
             value={voucherDate}
             onChange={(e) => onVoucherDateChange?.(e.target.value)}
+            onKeyDown={handleInvDateKeyDown}
             style={{
               padding: '3px 6px',
               borderRadius: '6px',
@@ -251,8 +211,37 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           </div>
         )}
 
-        {/* System Entry Date */}
-        {entryDate && (
+        {/* Entry Date (Editable when onEntryDateChange provided, otherwise static badge) */}
+        {onEntryDateChange ? (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+            <label
+              htmlFor="fast-voucher-entry-date"
+              style={{ display: 'flex', alignItems: 'center', gap: '3px', fontSize: '0.75rem', fontWeight: 700, color: '#334155', whiteSpace: 'nowrap' }}
+            >
+              <Calendar size={13} style={{ color: '#64748b' }} />
+              <span>Entry Date</span>
+            </label>
+            <input
+              ref={entryDateInputRef}
+              id="fast-voucher-entry-date"
+              data-testid="fast-voucher-entry-date-input"
+              type="date"
+              aria-label="Entry Date"
+              value={entryDate || ''}
+              onChange={(e) => onEntryDateChange(e.target.value)}
+              onKeyDown={handleEntryDateKeyDown}
+              style={{
+                padding: '3px 6px',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                outline: 'none',
+                backgroundColor: '#ffffff',
+              }}
+            />
+          </div>
+        ) : entryDate ? (
           <div
             style={{
               fontSize: '0.72rem',
@@ -268,7 +257,7 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
           >
             Entry: {entryDate}
           </div>
-        )}
+        ) : null}
 
         {/* Inward Stock on Save Toggle */}
         {onAutoConfirmChange && (
