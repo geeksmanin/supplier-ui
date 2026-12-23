@@ -1,6 +1,5 @@
 import React from 'react';
 import { StaffTicketItem } from '../hooks/useStaffTicketing';
-import { SubscriptionResourceSummary } from '../../types/customerSupport';
 
 export interface TicketCallerInfo {
   id?: string;
@@ -18,16 +17,6 @@ export interface TicketBusinessInfo {
   tradeName?: string;
   gstin?: string;
   branchCode?: string;
-  parentOrgId?: string;
-  parentOrgName?: string;
-}
-
-export interface TicketSubscriptionInfo {
-  name?: string;
-  license?: string;
-  status?: string;
-  validUntil?: string;
-  resources?: SubscriptionResourceSummary[];
 }
 
 export interface TicketDetailDrawerProps {
@@ -36,7 +25,6 @@ export interface TicketDetailDrawerProps {
   ticket: StaffTicketItem | null;
   callerInfo?: TicketCallerInfo;
   businessInfo?: TicketBusinessInfo;
-  subscriptionInfo?: TicketSubscriptionInfo;
   onStatusChange?: (newStatus: string) => Promise<boolean | void> | void;
   onPriorityChange?: (newPriority: string) => Promise<boolean | void> | void;
   onLevelChange?: (newLevel: string) => Promise<boolean | void> | void;
@@ -54,7 +42,6 @@ export interface TicketDetailDrawerViewState {
   activeLevel: string;
   currentStatus: string;
   currentPriority: string;
-  currentVisitRequired: boolean;
   handleStatusClick: (status: string) => void;
   handlePriorityClick: (priority: string) => void;
   handleLevelClick: (level: string) => void;
@@ -72,14 +59,8 @@ export interface TicketDetailDrawerViewState {
   callerDesignation: string;
   callerDept: string;
   orgName: string;
-  parentOrgName: string;
   orgGstin: string;
   branchCode: string;
-  subscriptionName: string;
-  subscriptionLicense: string;
-  subscriptionStatus: string;
-  subscriptionValidUntil?: string;
-  subscriptionResources?: SubscriptionResourceSummary[];
   callerInitials: string;
 }
 

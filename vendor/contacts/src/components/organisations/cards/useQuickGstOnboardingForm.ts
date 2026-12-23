@@ -6,12 +6,10 @@ import {
   useFormDefaults,
 } from '@geeksman/core-ui';
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
-import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
 import { QuickGstOnboardingCardProps } from './types';
 import { AdditionalAddressItem, LinkedContactItem, OrganisationDocItem } from '../common';
 import { BankAccountItem } from '../../common/BankAccountSection';
 import { fetchOfficialGstCaptcha, fetchOfficialGstTaxpayerDetails } from '../services/gstService';
-import { extractApiErrorMessage } from '../../../utils/apiError';
 import {
   CONSTITUTION_OPTIONS,
   OnboardingStep,
@@ -44,8 +42,6 @@ export function useQuickGstOnboardingForm({
   const [saveError, setSaveError] = useState<string | null>(null);
   const { showToast } = useToast();
   const { fetchPicklist } = usePicklistMaster();
-  const { fetchCustomerEligibleParents, searchCustomerByExactPhone } = useCustomerBusinessApi();
-  const isCustomerScope = profileApi?.scope === 'customer';
   const { defaults: formDefaults, loaded: defaultsLoaded } = useFormDefaults('contacts_organisation_form');
 
   const resolveInitialTaxType = (): TaxOnboardingType => {
@@ -60,10 +56,7 @@ export function useQuickGstOnboardingForm({
   const [groupOptions, setGroupOptions] = useState<SelectOption[]>([]);
   const [categoryOptions, setCategoryOptions] = useState<SelectOption[]>([]);
   const [constitutionOptions, setConstitutionOptions] = useState<SelectOption[]>(CONSTITUTION_OPTIONS);
-  const [parentCompanyOptions, setParentCompanyOptions] = useState<SelectOption[]>([
-    { value: 'Primary', label: 'Primary (Self / Independent Entity)' },
-  ]);
-  const [parentOrganisationsList, setParentOrganisationsList] = useState<Array<{ id: string; name: string }>>([]);
+  const [parentCompanyOptions, setParentCompanyOptions] = useState<SelectOption[]>([]);
   const [industryOptions, setIndustryOptions] = useState<SelectOption[]>([]);
   const [organisationCategoryOptions, setOrganisationCategoryOptions] = useState<SelectOption[]>([]);
   const [typeOptions, setTypeOptions] = useState<SelectOption[]>([]);
@@ -82,11 +75,7 @@ export function useQuickGstOnboardingForm({
   const [organisationGroupId, setOrganisationGroupId] = useState(initialData?.organisation_group_id || '');
   const [businessCategoryId, setBusinessCategoryId] = useState(initialData?.business_category_id || '');
   const [businessCategories, setBusinessCategories] = useState<string[]>(initialData?.business_categories || []);
-  const [parentCompany, setParentCompany] = useState(
-    isCustomerScope
-      ? initialData?.parent_organisation_id || 'Primary'
-      : initialData?.parent_company || initialData?.parent_organisation_name || 'Primary'
-  );
+  const [parentCompany, setParentCompany] = useState(initialData?.parent_company || 'Primary');
   const [industry, setIndustry] = useState(initialData?.industry || '');
   const [organisationCategories, setOrganisationCategories] = useState<string[]>(
     initialData?.organisation_categories || []
@@ -159,40 +148,21 @@ export function useQuickGstOnboardingForm({
     load('document-types', setDocumentTypeOptions, true);
     load('constitution-types', setConstitutionOptions, true, true);
 
-    if (isCustomerScope) {
-      fetchCustomerEligibleParents(isEdit ? initialData?.id : undefined)
-        .then((list: any[]) => {
-          if (!mounted) return;
-          const safeList = Array.isArray(list) ? list : [];
-          setParentOrganisationsList(safeList.map((item: any) => ({ id: item.id, name: item.name })));
-          setParentCompanyOptions([
-            { value: 'Primary', label: 'Primary (Self / Independent Entity)' },
-            ...safeList.map((item: any) => ({ value: item.id, label: item.name })),
-          ]);
-        })
-        .catch(() => {
-          if (!mounted) return;
-          setParentOrganisationsList([]);
-          setParentCompanyOptions([{ value: 'Primary', label: 'Primary (Self / Independent Entity)' }]);
-        });
-    } else {
-      fetchPicklist('organisations', { limit: 100 })
-        .then((res: any) => {
-          if (!mounted) return;
-          const list = Array.isArray(res) ? res : res?.data || [];
-          setParentOrganisationsList(list.map((item: any) => ({ id: item.id, name: item.name })));
-          setParentCompanyOptions([
-            { value: 'Primary', label: 'Primary (Self / Independent Entity)' },
-            ...list.map((item: any) => ({ value: item.name || item.id, label: item.name })),
-          ]);
-        })
-        .catch(() => {});
-    }
+    fetchPicklist('organisations', { limit: 100 })
+      .then((res: any) => {
+        if (!mounted) return;
+        const list = Array.isArray(res) ? res : res?.data || [];
+        setParentCompanyOptions([
+          { value: 'Primary', label: 'Primary (Self / Independent Entity)' },
+          ...list.map((item: any) => ({ value: item.name || item.id, label: item.name })),
+        ]);
+      })
+      .catch(() => {});
 
     return () => {
       mounted = false;
     };
-  }, [fetchPicklist, fetchCustomerEligibleParents, isCustomerScope, isEdit, initialData?.id]);
+  }, [fetchPicklist]);
 
   useEffect(() => {
     if (defaultsLoaded && formDefaults) {
@@ -352,20 +322,9 @@ export function useQuickGstOnboardingForm({
       return;
     }
 
-    const resolvedParentOrganisationId =
-      !parentCompany || parentCompany === 'Primary'
-        ? isEdit
-          ? ''
-          : undefined
-        : isCustomerScope
-        ? parentCompany
-        : parentOrganisationsList.find((o) => o.name === parentCompany || o.id === parentCompany)?.id || undefined;
-
     const payload = buildBusinessProfilePayload({
       cleanName, taxType, logo, code, autoGenerateCode, constitution, organisationGroupId,
-      businessCategoryId, businessCategories, parentCompany,
-      parentOrganisationId: resolvedParentOrganisationId,
-      industry, organisationCategories,
+      businessCategoryId, businessCategories, parentCompany, industry, organisationCategories,
       orgType, status, gstin, pan, placeOfSupply, addressLine1, addressLine2, city, district,
       state, pincode, additionalAddresses, contactName, contactPhone, contactEmail,
       linkedContacts, bankAccounts, documentAttachments,
@@ -376,7 +335,7 @@ export function useQuickGstOnboardingForm({
     try {
       if (isEdit && initialData?.id) {
         const updatedOrg = await profileApi.updateProfile(initialData.id, payload);
-        void handleClearDraft().catch(() => undefined);
+        await handleClearDraft();
         showToast('Business profile updated successfully!', 'success');
         if (onSuccess) onSuccess(initialData.id);
         return updatedOrg;
@@ -385,7 +344,7 @@ export function useQuickGstOnboardingForm({
       const normalizedPayload = normalizeCreateBusinessProfilePayload(payload);
       const res = await profileApi.createProfile(normalizedPayload);
       if (res) {
-        void handleClearDraft().catch(() => undefined);
+        await handleClearDraft();
         showToast('Business successfully onboarded!', 'success');
         if (onProfileCreated) onProfileCreated(res);
         if (onSuccess) onSuccess(res.id);
@@ -393,10 +352,10 @@ export function useQuickGstOnboardingForm({
       }
       return undefined;
     } catch (err: any) {
-      const msg = extractApiErrorMessage(
-        err,
-        isEdit ? 'Failed to update business profile' : 'Failed to create business profile'
-      );
+      const msg =
+        err?.response?.data?.message ||
+        err?.message ||
+        (isEdit ? 'Failed to update business profile' : 'Failed to create business profile');
       setSaveError(msg);
       showToast(msg, 'error');
       return undefined;
@@ -425,7 +384,6 @@ export function useQuickGstOnboardingForm({
     captchaBase64, captchaInput, setCaptchaInput, loadingCaptcha, verifyingGst,
     gstVerified, gstError, loadCaptcha, handleGstinChange, handleVerifyGstInline,
     hasDraft, draftTime, handleRestoreDraft, handleDismissDraft, handleSubmit,
-    searchCustomerByExactPhone,
   };
 }
 

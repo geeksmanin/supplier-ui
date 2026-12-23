@@ -71,8 +71,8 @@ export const styles = {
     alignItems: 'center',
     gap: '0.5rem',
     backgroundColor: '#F0F2F5',
-    borderRadius: '9999px',
-    padding: '0.45rem 0.9rem',
+    borderRadius: '8px',
+    padding: '0.4rem 0.75rem',
     flex: 1,
     margin: 0
   },
@@ -165,9 +165,9 @@ export const styles = {
     padding: '2px 4px'
   },
   selectAllBox: {
-    width: '16px',
-    height: '16px',
-    borderRadius: '50%',
+    width: '14px',
+    height: '14px',
+    borderRadius: '3px',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center'
@@ -188,12 +188,9 @@ export const styles = {
   staffPickerItem: {
     display: 'flex',
     alignItems: 'center',
-    padding: '0.7rem 0.65rem',
-    borderRadius: '10px',
-    marginBottom: '2px',
+    padding: '0.75rem 0',
     borderBottom: '1px solid #F1F5F9',
-    cursor: 'pointer',
-    transition: 'background-color 0.15s ease'
+    cursor: 'pointer'
   },
   memberAvatar: {
     width: '40px',

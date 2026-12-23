@@ -1,4 +1,5 @@
-import { AgentConfig } from '@geeksman/core-ui';
+import React from 'react';
+import { AgentConfig, CustomerCareIcon } from '@geeksman/core-ui';
 import { StaffTicketAgentView } from './StaffTicketAgentView';
 import { StaffTicketInboxTab } from './StaffTicketInboxTab';
 import { fetchTicketThreadMetrics } from '../hooks/useTicketThreads';
@@ -12,8 +13,8 @@ export const staffTicketingAgentConfig: AgentConfig = {
   description: 'Manage incoming customer issues, triage tickets, reassign specialists, and resolve inquiries.',
   isVerified: true,
   isPinned: true,
-  avatarBg: '#FFFFFF',
-  avatarIcon: 'customer-care',
+  avatarBg: 'transparent',
+  avatarIcon: React.createElement(CustomerCareIcon, { size: 36 }),
   searchPlaceholder: 'Search tickets, customers, or queues...',
   applications: ['samwad', 'staff'],
   tags: ['samwad', 'staff', 'support', 'helpdesk', 'ticketing'],

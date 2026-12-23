@@ -130,12 +130,19 @@ const msixDir = path.join(__dirname, 'src-tauri', 'msix');
 fs.mkdirSync(msixDir, { recursive: true });
 fs.writeFileSync(path.join(msixDir, 'AppxManifest.xml'), appxManifest);
 
+const appbundleOrigins = [
+  'appbundle://*',
+  'http://appbundle.localhost/*',
+  'https://appbundle.localhost/*',
+];
+const remoteUrls = Array.from(new Set([...appbundleOrigins, ...(cfg.allowedDomains || [])]));
+
 const capabilities = {
   $schema: '../gen/schemas/desktop-schema.json',
   identifier: 'default',
   description: 'Default capabilities for Geeksman Desktop Shell',
   windows: ['main'],
-  ...(cfg.allowedDomains?.length ? { remote: { urls: cfg.allowedDomains } } : {}),
+  remote: { urls: remoteUrls },
   permissions: [
     'core:default',
     'dialog:default',

@@ -41,8 +41,6 @@ export { useLiveMessages } from './hooks/useLiveMessages';
 export { useStaffComments } from './hooks/useStaffComments';
 export type { PostTicketCommentPayload } from './hooks/useStaffComments';
 export { useAudio, useVoiceRecorder, useAudioPlayer, formatAudioTimer, formatRecordingTimer } from './hooks/useAudio';
-export { useWhatsAppComposeDraft } from './hooks/useWhatsAppComposeDraft';
-export type { ComposeDraftPayload } from './hooks/useWhatsAppComposeDraft';
 export type {
   UseAudioOptions,
   UseAudioReturn,
@@ -91,8 +89,8 @@ export { WhatsAppAttachmentMenu } from './components/whatsapp/WhatsAppAttachment
 export type { WhatsAppAttachmentMenuProps } from './components/whatsapp/WhatsAppAttachmentMenu';
 export { WhatsAppVoiceRecordingBar, WhatsAppAudioPlayer, WhatsAppMicButton } from './components/whatsapp/WhatsAppVoiceRecorder';
 export type { WhatsAppVoiceRecordingBarProps, WhatsAppAudioPlayerProps, WhatsAppMicButtonProps } from './components/whatsapp/WhatsAppVoiceRecorder';
-export { WhatsAppImageLightbox } from '@geeksman/core-ui';
-export type { WhatsAppImageLightboxProps } from '@geeksman/core-ui';
+export { WhatsAppImageLightbox } from './components/whatsapp/WhatsAppImageLightbox';
+export type { WhatsAppImageLightboxProps } from './components/whatsapp/WhatsAppImageLightbox';
 export { WhatsAppOrderCard, WhatsAppOrderCardMobile, WhatsAppOrderCardDesktop } from './components/whatsapp/WhatsAppOrderCard';
 export type { WhatsAppOrderCardProps, OrderLineItem } from './components/whatsapp/WhatsAppOrderCard.types';
 export { WhatsAppDirectory, WhatsAppDirectoryMobile, WhatsAppDirectoryDesktop } from './components/whatsapp/WhatsAppDirectory';

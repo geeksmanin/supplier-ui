@@ -7,8 +7,7 @@ import {
   Headphones,
   Table as TableIcon,
   Mic,
-  MapPin,
-  ScanLine
+  MapPin
 } from 'lucide-react';
 
 export interface AttachmentOption {
@@ -43,12 +42,6 @@ export const WhatsAppAttachmentMenu: React.FC<WhatsAppAttachmentMenuProps> = ({
       label: 'Camera',
       icon: <Camera size={24} color="#ffffff" />,
       bgColor: '#D3396D'
-    },
-    {
-      id: 'scan_document',
-      label: 'Scan Doc',
-      icon: <ScanLine size={24} color="#ffffff" />,
-      bgColor: '#0284c7'
     },
     {
       id: 'gallery',

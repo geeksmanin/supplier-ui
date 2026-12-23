@@ -6,23 +6,6 @@ const salesClient = createApiClient({
   runtimeConfigKey: 'salesApiBaseUrl',
 });
 
-const hrClient = createApiClient({
-  suffix: '/hr',
-  runtimeConfigKey: 'hrApiBaseUrl',
-});
-
-export async function fetchHRTeamsList(limit = 1000): Promise<any[]> {
-  const res = await hrClient.get('/teams', { params: { limit } });
-  const list = res.data?.data || res.data || [];
-  return Array.isArray(list) ? list : [];
-}
-
-export async function fetchHRStaffList(): Promise<any[]> {
-  const res = await hrClient.get('/staff');
-  const list = res.data?.data || res.data || [];
-  return Array.isArray(list) ? list : [];
-}
-
 export interface SubscriptionQueryParams {
   search?: string;
   status?: string;

@@ -2,7 +2,6 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiClient, fetchLocationsList } from '@geeksman/core-ui';
 import { fetchCatalogueVariants, fetchCatalogueVariantById } from '@geeksman/catalogue';
 import { subscribeStockUpdate } from '../utils/inventorySSEClient';
-import { openInventoryDB } from '../utils/inventoryDB';
 import { parsePackingString, postStockMovementApi } from './useStockAssistant';
 import { fetchStockSummary, fetchStocksList, fetchLiveStockLedgers } from './useInventoryStock';
 
@@ -355,11 +354,7 @@ export function useInventoryAgent() {
 
           const image = (Array.isArray(v.image_paths) && v.image_paths.length > 0)
             ? v.image_paths[0]
-            : (Array.isArray(v.media_paths) && v.media_paths.length > 0
-                ? v.media_paths[0]
-                : (Array.isArray(v.product?.image_paths) && v.product.image_paths.length > 0
-                    ? v.product.image_paths[0]
-                    : v.image_path || v.product_image_path || v.image_url || v.thumbnail || undefined));
+            : (Array.isArray(v.media_paths) && v.media_paths.length > 0 ? v.media_paths[0] : v.image_path || undefined);
 
           const salePrice = v.sale_price !== undefined ? Number(v.sale_price) : undefined;
           const mrp = v.mrp !== undefined ? Number(v.mrp) : undefined;
@@ -920,7 +915,6 @@ export function useInventoryAgent() {
 
   // Initial load
   useEffect(() => {
-    openInventoryDB().catch(() => {});
     loadLocations();
     loadProducts('', selectedLocation);
   }, [loadLocations, loadProducts, selectedLocation]);
