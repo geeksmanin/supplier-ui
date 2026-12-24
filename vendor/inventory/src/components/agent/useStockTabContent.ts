@@ -14,7 +14,6 @@ export interface StockTabContentViewProps extends StockTabContentProps {
   loadingProducts: boolean;
   loadingMore: boolean;
   productsError: string | null;
-  isOnline: boolean;
   loadMoreProducts: () => void;
   totalResults: number;
   hasMore: boolean;
@@ -213,7 +212,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
   const handleSearchChange = useCallback((val: string) => {
     setSearchTerm(val);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => { inv.loadProducts(val, inv.selectedLocation, 1, false); }, 150);
+    debounceTimerRef.current = setTimeout(() => { inv.loadProducts(val, inv.selectedLocation, 1, false); }, 300);
   }, [inv.loadProducts, inv.selectedLocation]);
 
   const handleExecuteMovement = useCallback(async (payload: StockMovementPayload) => {
@@ -408,7 +407,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
 
   return {
     ...props,
-    products: inv.products, loadingProducts: inv.loadingProducts, loadingMore: inv.loadingMore, productsError: inv.productsError, isOnline: inv.isOnline,
+    products: inv.products, loadingProducts: inv.loadingProducts, loadingMore: inv.loadingMore, productsError: inv.productsError,
     loadMoreProducts: inv.loadMoreProducts, totalResults: inv.totalResults, hasMore: inv.hasMore, locations: inv.locations,
     loadLocations: inv.loadLocations, selectedLocation: inv.selectedLocation, selectedProduct: inv.selectedProduct,
     drilldownOpen: inv.drilldownOpen, closeProductDrilldown: inv.closeProductDrilldown, activeDrilldownTab: inv.activeDrilldownTab,
@@ -447,7 +446,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
     handleOpenProductDrilldown,
     handleRefresh: async () => {
       await clearLiveInventoryCache();
-      inv.loadProducts(searchTerm, inv.selectedLocation, 1, false, true);
+      inv.loadProducts(searchTerm, inv.selectedLocation, 1, false);
       if (onRefreshMessages) await onRefreshMessages();
       (window as any).__messagesRefreshed = true;
     },

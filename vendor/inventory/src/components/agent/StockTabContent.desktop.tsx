@@ -11,7 +11,7 @@ import './StockAgent.css';
 export type { StockTabContentViewProps };
 
 export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
-  products, loadingProducts, loadingMore, productsError, isOnline, loadMoreProducts, totalResults, hasMore,
+  products, loadingProducts, loadingMore, productsError, loadMoreProducts, totalResults, hasMore,
   locations, loadLocations, selectedProduct, closeProductDrilldown, loadingLedger, searchCatalogueStocks, fetchStockBreakdown,
   searchTerm, isSearchFocused, setIsSearchFocused, handleSearchChange, recordingMovement, assistantProcessing,
   agentSettings, chatInput, setChatInput, chatPhotos, setChatPhotos, brokenImages, markImageBroken,
@@ -72,7 +72,6 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
           loadingProducts={loadingProducts}
           loadingMore={loadingMore}
           productsError={productsError}
-          isOnline={isOnline}
           searchTerm={searchTerm}
           totalResults={totalResults}
           hasMore={hasMore}
@@ -82,14 +81,13 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
           onSelectPinned={closeProductDrilldown}
           onOpenProductDetails={handleOpenProductDetails}
           onLoadMore={loadMoreProducts}
-          onRetry={handleRefresh}
         />
       </div>
 
       <div style={tabStyles.rightCol}>
         {selectedProduct ? (
           <AgentChatStream
-            header={({ isSearchOpen, toggleSearch }) => (
+            header={
               <div style={{ height: 60, backgroundColor: '#F0F2F5', padding: '10px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #E9EDEF', zIndex: 10, flexShrink: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div onClick={() => setDetailsDrawerOpen(true)} role="button" tabIndex={0} title="Click to view Product Details" className="stock-header-product-trigger" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', borderRadius: 10, padding: '4px 8px', transition: 'background-color 0.15s ease' }}>
@@ -107,27 +105,6 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <button
-                    type="button"
-                    data-testid="agent-stock-chat-search-btn"
-                    onClick={toggleSearch}
-                    title="Search messages in this item stream"
-                    aria-label="Search messages"
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      width: 34,
-                      height: 34,
-                      backgroundColor: isSearchOpen ? '#E8FAF4' : '#FFFFFF',
-                      color: isSearchOpen ? '#008069' : '#54656F',
-                      border: `1px solid ${isSearchOpen ? '#008069' : '#D1D7DB'}`,
-                      borderRadius: 8,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Search size={15} />
-                  </button>
                   <button type="button" onClick={closeProductDrilldown} title="Back to Common Feed" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '7px 12px', backgroundColor: '#FFFFFF', color: '#54656F', border: '1px solid #D1D7DB', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                     <span>Back to Feed</span>
                   </button>
@@ -137,7 +114,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps> = ({
                   </button>
                 </div>
               </div>
-            )}
+            }
             messages={productMessages}
             emptyState={
               <div style={{ textAlign: 'center', padding: '60px 16px', color: '#667781', margin: 'auto 0' }}>

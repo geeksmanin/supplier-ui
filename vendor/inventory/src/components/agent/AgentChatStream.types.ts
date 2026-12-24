@@ -40,13 +40,8 @@ export interface AgentChatMessage {
   recorded_by?: string;
 }
 
-export interface AgentChatHeaderSearchControls {
-  isSearchOpen: boolean;
-  toggleSearch: () => void;
-}
-
 export interface AgentChatStreamProps {
-  header: React.ReactNode | ((controls: AgentChatHeaderSearchControls) => React.ReactNode);
+  header: React.ReactNode;
   messages: AgentChatMessage[];
   emptyState?: React.ReactNode;
   isLoading?: boolean;

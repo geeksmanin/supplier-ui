@@ -3,7 +3,6 @@ import { getCurrentUser } from '@geeksman/core-ui';
 import { useVariantUnitCache } from '../../hooks/useVariantUnitCache';
 import { getCachedSelfAvatar } from '../../utils/stockVoucherHelpers';
 import { AgentChatStreamProps } from './AgentChatStream.types';
-import { useAgentChatSearch, UseAgentChatSearchResult } from './useAgentChatSearch';
 
 export interface AgentChatStreamViewProps extends AgentChatStreamProps {
   streamContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -20,9 +19,6 @@ export interface AgentChatStreamViewProps extends AgentChatStreamProps {
   variantUnitCache: Map<string, string>;
   currentUserName: string;
   cachedUserAvatar: string | null;
-  chatSearch: UseAgentChatSearchResult;
-  renderedHeader: React.ReactNode;
-  hasInlineSearchHeader: boolean;
 }
 
 export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStreamViewProps {
@@ -176,21 +172,6 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
 
   const { variantUnitCache } = useVariantUnitCache(messages, productsList);
 
-  const chatSearch = useAgentChatSearch({
-    streamKey: currentProductKey,
-    messages,
-    streamContainerRef,
-  });
-
-  const hasInlineSearchHeader = typeof props.header === 'function';
-  const renderedHeader: React.ReactNode =
-    typeof props.header === 'function'
-      ? props.header({
-          isSearchOpen: chatSearch.isSearchOpen,
-          toggleSearch: chatSearch.toggleSearch,
-        })
-      : props.header;
-
   const handleScroll = useCallback(() => {
     if (!streamContainerRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = streamContainerRef.current;
@@ -225,8 +206,5 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
     variantUnitCache,
     currentUserName,
     cachedUserAvatar,
-    chatSearch,
-    renderedHeader,
-    hasInlineSearchHeader,
   };
 }

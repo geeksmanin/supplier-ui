@@ -28,6 +28,7 @@ export default defineConfig(({ mode }) => {
         '@geeksman/contacts': resolvePkg(isDev, './vendor/contacts/src', '../contacts-ui/src'),
         '@geeksman/inventory': resolvePkg(isDev, './vendor/inventory/src', '../inventory-ui/src'),
         '@geeksman/tenant': resolvePkg(isDev, './vendor/tenant/src', '../tenant-ui/packages/tenant/src/index.ts'),
+        '@geeksman/pricing': resolvePkg(isDev, './vendor/pricing/src', '../pricing-ui/src'),
         '@geeksman/purchase': resolvePkg(isDev, './vendor/purchase/src', '../purchase-ui/src'),
       },
     },

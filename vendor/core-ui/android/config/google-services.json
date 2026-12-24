@@ -61,6 +61,44 @@
           "other_platform_oauth_client": []
         }
       }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:622021880057:android:2916898cc2056872f79a28",
+        "android_client_info": {
+          "package_name": "com.geeksmanos.samvad"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDljwvFJvkf_56aWoEwCMUNEQme6wMgME"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:622021880057:android:a3392c1a168f6373f79a28",
+        "android_client_info": {
+          "package_name": "com.geeksmanos.synchx.customer"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDDljwvFJvkf_56aWoEwCMUNEQme6wMgME"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
     }
   ],
   "configuration_version": "1"

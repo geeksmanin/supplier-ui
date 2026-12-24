@@ -26,8 +26,6 @@ interface AgentChatMessageItemProps {
   currentUserName: string;
   cachedUserAvatar: string | null;
   streamProps: AgentChatStreamProps;
-  isSearchMatch?: boolean;
-  isActiveSearchMatch?: boolean;
 }
 
 export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
@@ -42,8 +40,6 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
   currentUserName,
   cachedUserAvatar,
   streamProps,
-  isSearchMatch = false,
-  isActiveSearchMatch = false,
 }) => {
   const {
     selectedProduct,
@@ -250,17 +246,22 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
       : 'min(380px, 72%)';
   const locText = isTransfer && destLocationName ? `${locationName || 'Source'} ➔ ${destLocationName}` : locationName || destLocationName;
 
-  const matchOutline = isActiveSearchMatch ? '2px solid #F59E0B' : isSearchMatch ? '1px solid #FCD34D' : undefined;
   if (shouldRenderCompact) {
     return (
       <React.Fragment key={cardId}>
         {dateDividerEl}
-        <div
-          data-agent-msg-id={cardId}
-          style={{ display: 'flex', flexDirection: 'column', alignItems: bubbleAlign, borderRadius: 12, outline: matchOutline, backgroundColor: isActiveSearchMatch ? 'rgba(254, 243, 199, 0.45)' : undefined }}
-        >
-          <AgentChatCompactCard cardId={cardId} parsed={parsed} isMobile={isMobile} bubbleBg={bubbleBg} bubbleAlign={bubbleAlign} maxWidth={maxWidth} borderStyle={borderStyle} locText={locText} onExpand={toggleCardExpanded} onRetry={handleRetryMovement} />
-        </div>
+        <AgentChatCompactCard
+          cardId={cardId}
+          parsed={parsed}
+          isMobile={isMobile}
+          bubbleBg={bubbleBg}
+          bubbleAlign={bubbleAlign}
+          maxWidth={maxWidth}
+          borderStyle={borderStyle}
+          locText={locText}
+          onExpand={toggleCardExpanded}
+          onRetry={handleRetryMovement}
+        />
       </React.Fragment>
     );
   }
@@ -269,9 +270,8 @@ export const AgentChatMessageItem: React.FC<AgentChatMessageItemProps> = ({
     <React.Fragment key={cardId}>
       {dateDividerEl}
       <div
-        data-agent-msg-id={cardId}
         className={`stock-chat-bubble ${isVoucher ? 'stock-voucher-card' : ''} ${isRecent ? 'transaction-new-highlight' : ''}`}
-        style={{ backgroundColor: bubbleBg, alignSelf: bubbleAlign, padding: isMobile ? '10px 14px' : '12px 18px', borderRadius: isTransfer ? (isMobile ? 10 : 12) : fromSelf ? '12px 2px 12px 12px' : '2px 12px 12px 12px', width: 'fit-content', maxWidth, boxShadow: '0 1px 0.5px rgba(11,20,26,0.13)', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 6 : 8, overflow: 'hidden', boxSizing: 'border-box', outline: isActiveSearchMatch ? '2px solid #F59E0B' : isSearchMatch ? '1px solid #FCD34D' : undefined, ...borderStyle }}
+        style={{ backgroundColor: bubbleBg, alignSelf: bubbleAlign, padding: isMobile ? '10px 14px' : '12px 18px', borderRadius: isTransfer ? (isMobile ? 10 : 12) : fromSelf ? '12px 2px 12px 12px' : '2px 12px 12px 12px', width: 'fit-content', maxWidth, boxShadow: '0 1px 0.5px rgba(11,20,26,0.13)', flexShrink: 0, display: 'flex', flexDirection: 'column', gap: isMobile ? 6 : 8, overflow: 'hidden', boxSizing: 'border-box', ...borderStyle }}
       >
         <div style={streamStyles.senderHeaderRow}>
           <div style={{ ...streamStyles.senderAvatarWrap, backgroundColor: fromSelf ? '#008069' : '#0284C7' }}>
