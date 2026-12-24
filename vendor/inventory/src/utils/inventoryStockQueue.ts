@@ -313,22 +313,6 @@ async function flushStockQueue(): Promise<void> {
         }
       }
 
-      if (!hasWarehouse) {
-        const zeroOrMissing = itemsForLoc.filter((it) => !stockMap[it.variant_id] || stockMap[it.variant_id] === 0);
-        if (zeroOrMissing.length > 0 && zeroOrMissing.length <= 15) {
-          await Promise.all(
-            zeroOrMissing.map(async (it) => {
-              try {
-                const bd = await fetchStockBreakdown(it.variant_id);
-                if (bd && Number(bd.total_stock) > 0) {
-                  stockMap[it.variant_id] = Number(bd.total_stock);
-                }
-              } catch {}
-            })
-          );
-        }
-      }
-
       for (const item of itemsForLoc) {
         const liveStock = stockMap[item.variant_id] !== undefined ? stockMap[item.variant_id] : 0;
         const cacheKey = `${item.location_id}:${item.variant_id}`;

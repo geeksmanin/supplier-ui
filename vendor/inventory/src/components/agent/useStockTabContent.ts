@@ -214,7 +214,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
   const handleSearchChange = useCallback((val: string) => {
     setSearchTerm(val);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => { inv.loadProducts(val, inv.selectedLocation, 1, false); }, 150);
+    debounceTimerRef.current = setTimeout(() => { inv.loadProducts(val, inv.selectedLocation, 1, false); }, 250);
   }, [inv.loadProducts, inv.selectedLocation]);
 
   const handleExecuteMovement = useCallback(async (payload: StockMovementPayload) => {

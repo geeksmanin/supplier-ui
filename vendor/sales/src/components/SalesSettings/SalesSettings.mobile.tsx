@@ -294,6 +294,19 @@ export const SalesSettingsMobile: React.FC<SalesSettingsProps> = ({
             style={mobileStyles.textarea}
           />
           <span style={mobileStyles.fieldHint}>Automatically printed on POS receipts and invoices (seller details are picked from the Branch).</span>
+
+          <div style={{ marginTop: '0.85rem', paddingTop: '0.85rem', borderTop: '1px solid #e2e8f0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 500, color: '#0f172a', fontSize: '0.875rem' }}>
+              <input
+                type="checkbox"
+                checked={Boolean(formData.voucher_search_products_first)}
+                onChange={(e) => updateField('voucher_search_products_first', e.target.checked)}
+                style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
+              />
+              Show Products before Variants in Voucher Search
+            </label>
+            <span style={mobileStyles.fieldHint}>Parent products appear at the top of search results in Sales vouchers.</span>
+          </div>
         </div>
 
         {/* Section 5: Series-Wise Numbering */}

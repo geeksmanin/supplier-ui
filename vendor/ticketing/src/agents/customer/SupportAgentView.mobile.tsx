@@ -37,6 +37,8 @@ export const SupportAgentViewMobile: React.FC<SupportAgentMobileViewProps> = ({
     loadingTicketMessages,
     sendTicketReply,
     resolveTicket,
+    portalPolicy,
+    organisations,
     orders,
     subscriptions,
     invoices,
@@ -83,6 +85,8 @@ export const SupportAgentViewMobile: React.FC<SupportAgentMobileViewProps> = ({
           onOpenOpCard={openOpCard}
           onSubmitTicket={createTicket}
           isSubmittingTicket={isSubmittingTicket}
+          organisations={organisations}
+          portalPolicy={portalPolicy}
           orders={orders}
           subscriptions={subscriptions}
           invoices={invoices}

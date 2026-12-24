@@ -15,6 +15,24 @@ export interface HSNRecord {
 const hsnCache = new Map<string, HSNRecord | null>();
 
 /**
+ * Invalidates cached HSN reference records (single code or entire cache).
+ * Should be called whenever a tenant custom HSN override is created, updated, or deleted.
+ */
+export function invalidateHSNReferenceCache(code?: string): void {
+  if (code) {
+    hsnCache.delete(String(code).trim());
+  } else {
+    hsnCache.clear();
+  }
+}
+
+export const createCatalogueHsnMaster = (payload: {
+  code: string;
+  description?: string;
+  tax_rules: { tax_type: string; rate: number }[];
+}) => apiClient.post('/catalogue/hsn-masters', payload);
+
+/**
  * Looks up HSN master record by code (e.g. 1349, 3923, 8471).
  * Uses GET /catalogue/hsn-reference/:code.
  */

@@ -1,8 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AgentAvatar, ImageUpload, Select } from '@geeksman/core-ui';
-import type { PortalAgentOption, TenantPortalRecord } from '../../types/portal';
+import type { NotificationCapabilities, PortalAgentOption, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { getPortalDisplayName } from './PortalLogoAvatar';
+import { PortalAuthSettingsSection } from './PortalAuthSettingsSection';
 
 const CUSTOMER_TAB_OPTIONS = [
   { value: 'chat', label: 'Agent Chat First' },
@@ -29,6 +30,11 @@ const TICKET_REFERENCE_TYPE_OPTIONS = [
   { value: 'invoice', label: 'Sales Invoice' },
   { value: 'enquiry', label: 'Sales Enquiry' },
   { value: 'general', label: 'General (No Document)' },
+];
+
+const TICKET_CATEGORY_MODE_OPTIONS = [
+  { value: 'all', label: 'All Categories (Default)' },
+  { value: 'subscription_only', label: 'Subscription Only' },
 ];
 
 const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
@@ -73,8 +79,15 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
     selects: [
       { key: 'default_agent_tab', label: 'Default Customer Agent Tab', defaultValue: 'chat', options: CUSTOMER_TAB_OPTIONS },
       { key: 'default_ticket_reference_type', label: 'Help Desk Default Reference Type', defaultValue: 'subscription', options: TICKET_REFERENCE_TYPE_OPTIONS },
+      { key: 'ticket_category_mode', label: 'Support Ticket Category Mode', defaultValue: 'all', options: TICKET_CATEGORY_MODE_OPTIONS },
     ],
-    toggles: [{ key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true }],
+    toggles: [
+      { key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true },
+      { key: 'hide_query_type_fields', label: 'Hide Query Type & Subtype Fields', defaultValue: false },
+      { key: 'auto_select_single_org_sub', label: 'Auto-Select Single Organisation & Subscription', defaultValue: false },
+      { key: 'show_caller_info', label: 'Show Contact & Caller Information', defaultValue: true },
+      { key: 'use_priority_and_call_type_labels', label: 'Use Priority & Call Type Labels', defaultValue: false },
+    ],
   },
   'agent-catalog': {
     toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
@@ -88,7 +101,7 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
   },
 };
 
-const AGENT_SCOPED_SETTING_KEYS = new Set(
+export const AGENT_SCOPED_SETTING_KEYS = new Set(
   Object.values(AGENT_SETTINGS_MAP).flatMap((spec) => [
     ...(spec.toggles || []).map((t) => t.key),
     ...(spec.selects || []).map((s) => s.key),
@@ -102,7 +115,7 @@ function formatSettingLabel(key: string): string {
     .join(' ');
 }
 
-function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
+export function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
   const fromBackend = Array.isArray(portal.available_agents) ? portal.available_agents : [];
   const canonical = CANONICAL_PORTAL_AGENTS[portal.portal_code] || [];
   if (canonical.length === 0) return fromBackend;
@@ -130,6 +143,9 @@ function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
 export interface PortalSettingsSectionsProps {
   selectedPortal: TenantPortalRecord;
   formData: PortalFormState;
+  authCapabilities?: NotificationCapabilities | null;
+  saving?: boolean;
+  onSave?: () => void | Promise<void>;
   idPrefix?: string;
   showAppNameInput?: boolean;
   onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;
@@ -137,7 +153,7 @@ export interface PortalSettingsSectionsProps {
   onToggleVisibleAgent: (agentId: string) => void;
 }
 
-const renderAgentSpecificSettings = (
+export const renderAgentSpecificSettings = (
   agent: PortalAgentOption,
   settings: Record<string, any>,
   onSettingChange: (key: string, value: any) => void
@@ -160,11 +176,13 @@ const renderAgentSpecificSettings = (
           {spec.selects.map((sel) => (
             <div key={sel.key} className="ptl-field">
               <label className="ptl-label">{sel.label}</label>
-              <Select
-                value={String(settings?.[sel.key] || sel.defaultValue)}
-                onChange={(val) => onSettingChange(sel.key, val)}
-                options={sel.options}
-              />
+              <div data-testid={`agent-select-${sel.key}`}>
+                <Select
+                  value={String(settings?.[sel.key] || sel.defaultValue)}
+                  onChange={(val) => onSettingChange(sel.key, val)}
+                  options={sel.options}
+                />
+              </div>
             </div>
           ))}
         </div>
@@ -178,6 +196,7 @@ const renderAgentSpecificSettings = (
             <label key={tog.key} className="ptl-checkbox-item">
               <input
                 type="checkbox"
+                data-testid={`agent-toggle-${tog.key}`}
                 checked={settings?.[tog.key] !== undefined ? Boolean(settings[tog.key]) : tog.defaultValue}
                 onChange={(e) => onSettingChange(tog.key, e.target.checked)}
               />
@@ -193,12 +212,18 @@ const renderAgentSpecificSettings = (
 export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
   selectedPortal,
   formData,
+  authCapabilities,
+  saving = false,
+  onSave,
   idPrefix = 'ptl-page',
   showAppNameInput = true,
   onFieldChange,
   onSettingChange,
   onToggleVisibleAgent,
 }) => {
+  const [editingCommon, setEditingCommon] = useState(false);
+  const [editingAgents, setEditingAgents] = useState(false);
+  const canEditPerCard = Boolean(onSave);
   const settings = formData.settings || {};
   const commonBooleanEntries = Object.entries(settings).filter(
     ([key, val]) => typeof val === 'boolean' && !AGENT_SCOPED_SETTING_KEYS.has(key)
@@ -213,11 +238,49 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
           <div>
             <h3 className="ptl-card-title">Common Portal Settings</h3>
             <p className="ptl-card-sub">
-              Portal-wide branding, theme colors, registration, and shared global options.
+              Branding, theme color, logo, and registration options.
             </p>
           </div>
+          {canEditPerCard && (
+            <div className="ptl-card-actions">
+              {!editingCommon ? (
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                  data-testid="edit-common-card-btn"
+                  onClick={() => setEditingCommon(true)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                    disabled={saving}
+                    onClick={() => setEditingCommon(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-primary ptl-btn-sm"
+                    data-testid="save-common-card-btn"
+                    disabled={saving}
+                    onClick={async () => {
+                      await Promise.resolve(onSave?.());
+                      setEditingCommon(false);
+                    }}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
+        <fieldset className="ptl-card-fieldset" disabled={canEditPerCard && !editingCommon}>
         <div className="ptl-field-grid">
           {showAppNameInput && (
             <div className="ptl-field">
@@ -261,7 +324,7 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
         </div>
 
         {commonBooleanEntries.length > 0 && (
-          <div className="ptl-checkbox-grid" style={{ marginTop: '1.25rem' }}>
+          <div className="ptl-checkbox-grid" style={{ marginTop: '0.75rem' }}>
             {commonBooleanEntries.map(([key, val]) => (
               <label key={key} className="ptl-checkbox-item">
                 <input
@@ -274,11 +337,21 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
             ))}
           </div>
         )}
+        </fieldset>
       </div>
+
+      {/* Authentication & OTP Settings */}
+      <PortalAuthSettingsSection
+        settings={formData.settings}
+        authCapabilities={authCapabilities}
+        saving={saving}
+        onSave={onSave}
+        onSettingChange={onSettingChange}
+      />
 
       {/* Agent-Wise Settings Cards */}
       {availableAgents.length > 0 && (
-        <div className="ptl-card" data-testid="portal-agent-wise-settings">
+        <div className="ptl-card ptl-card-full" data-testid="portal-agent-wise-settings">
           <div className="ptl-card-head">
             <div>
               <h3 className="ptl-card-title">Agent-Wise Settings</h3>
@@ -288,6 +361,7 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
             </div>
           </div>
 
+          <fieldset className="ptl-card-fieldset" disabled={canEditPerCard && !editingAgents}>
           <div className="ptl-agent-list">
             {availableAgents.map((agent) => {
               const isVisible = formData.visible_agents.includes(agent.id);
@@ -333,6 +407,45 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
               );
             })}
           </div>
+          </fieldset>
+
+          {canEditPerCard && (
+            <div className="ptl-card-footer">
+              {!editingAgents ? (
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-secondary"
+                  data-testid="edit-agents-card-btn"
+                  onClick={() => setEditingAgents(true)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-secondary"
+                    disabled={saving}
+                    onClick={() => setEditingAgents(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-primary"
+                    data-testid="save-agents-card-btn"
+                    disabled={saving}
+                    onClick={async () => {
+                      await Promise.resolve(onSave?.());
+                      setEditingAgents(false);
+                    }}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </>

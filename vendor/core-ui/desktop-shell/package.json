@@ -1,0 +1,23 @@
+{
+  "name": "@geeksman/desktop-shell",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable parameterized Tauri v2 desktop shell for Geeksman apps (Samwad, ERP, POS, etc.)",
+  "scripts": {
+    "configure": "node configure.mjs",
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "dependencies": {
+    "@tauri-apps/api": "^2.2.0",
+    "@tauri-apps/plugin-dialog": "^2.2.0",
+    "@tauri-apps/plugin-fs": "^2.2.0",
+    "@tauri-apps/plugin-notification": "^2.2.0",
+    "@tauri-apps/plugin-shell": "^2.2.0",
+    "@tauri-apps/plugin-sql": "^2.2.0"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.2.0"
+  }
+}
