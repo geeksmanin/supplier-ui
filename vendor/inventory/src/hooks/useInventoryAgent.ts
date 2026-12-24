@@ -2,9 +2,10 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiClient, fetchLocationsList } from '@geeksman/core-ui';
 import { fetchCatalogueVariants, fetchCatalogueVariantById } from '@geeksman/catalogue';
 import { subscribeStockUpdate } from '../utils/inventorySSEClient';
+import { initInventoryStockQueue, dispatchInventoryStockRequest } from '../utils/inventoryStockQueue';
 import { openInventoryDB } from '../utils/inventoryDB';
 import { parsePackingString, postStockMovementApi } from './useStockAssistant';
-import { fetchStockSummary, fetchStocksList, fetchLiveStockLedgers } from './useInventoryStock';
+import { fetchLiveStockLedgers } from './useInventoryStock';
 
 const requestInventoryApi = <T = any>(
   method: 'get' | 'put',
@@ -228,7 +229,6 @@ export function useInventoryAgent() {
   const stockMapCacheRef = useRef<
     Record<string, { stockMap: Record<string, number>; grandStockUnits: number; fetchedAt: number }>
   >({});
-  const stockFetchInFlightRef = useRef<Record<string, Promise<void> | undefined>>({});
   const productsErrorRef = useRef<string | null>(null);
   productsErrorRef.current = productsError;
 
@@ -278,86 +278,7 @@ export function useInventoryAgent() {
   const [totalStockUnits, setTotalStockUnits] = useState<number>(0);
   const [totalStockValue, setTotalStockValue] = useState<number>(0);
 
-  const refreshStockSummaryInBackground = useCallback((locationId: string, forceRefresh = false) => {
-    const locKey = locationId || '__all__';
-    const cached = stockMapCacheRef.current[locKey];
-    const STOCK_CACHE_TTL_MS = 60_000;
-    if (!forceRefresh && cached && Date.now() - cached.fetchedAt < STOCK_CACHE_TTL_MS) {
-      return;
-    }
-    if (stockFetchInFlightRef.current[locKey]) {
-      return;
-    }
-
-    const stockParams: Record<string, any> = { category: 'LOCATIONS' };
-    if (locationId) {
-      stockParams.account_code = locationId.startsWith('LOC-') ? locationId : 'LOC-' + locationId;
-    }
-
-    const task = Promise.all([
-      fetchStockSummary(stockParams).catch(() => null),
-      fetchStocksList({ limit: 1000 }).catch(() => null),
-    ])
-      .then(([stockRes, fallbackStockRes]) => {
-        if (!isMountedRef.current) return;
-        const stockMap: Record<string, number> = {};
-        let grandStockUnits = 0;
-
-        const summaries: any[] = Array.isArray(stockRes?.data?.data) ? stockRes.data.data : [];
-        for (const s of summaries) {
-          const vId = String(s.variant_id || s.item_id || '');
-          if (vId) {
-            const net = Number(s.net_balance || 0);
-            stockMap[vId] = (stockMap[vId] || 0) + net;
-            if (net > 0) grandStockUnits += net;
-          }
-        }
-
-        const legacyStocks: any[] = Array.isArray(fallbackStockRes?.data?.data) ? fallbackStockRes.data.data : [];
-        for (const ls of legacyStocks) {
-          const vId = String(ls.variant_id || ls.inventory_item_id || '');
-          if (vId && stockMap[vId] === undefined) {
-            const avail = Number(ls.available_quantity || ls.current_stock || 0);
-            stockMap[vId] = avail;
-            if (avail > 0) grandStockUnits += avail;
-          }
-        }
-
-        stockMapCacheRef.current[locKey] = {
-          stockMap,
-          grandStockUnits,
-          fetchedAt: Date.now(),
-        };
-
-        if (currentLocationRef.current !== locationId) return;
-
-        setProducts((prev) =>
-          prev.map((item) => {
-            const vId = String(item.variant_id || item.id || '');
-            const stock = Math.max(0, Number(stockMap[vId] ?? 0));
-            const status: StockStatus = stock > 10 ? 'IN_STOCK' : stock > 0 ? 'LOW_STOCK' : 'OUT_OF_STOCK';
-            const unitRate = item.sale_price ?? item.mrp ?? 0;
-            return {
-              ...item,
-              available_quantity: stock,
-              on_hand_quantity: stock,
-              status,
-              total_value: stock * unitRate,
-            };
-          })
-        );
-        if (grandStockUnits > 0) {
-          setTotalStockUnits(grandStockUnits);
-        }
-      })
-      .finally(() => {
-        delete stockFetchInFlightRef.current[locKey];
-      });
-
-    stockFetchInFlightRef.current[locKey] = task;
-  }, []);
-
-  // Fetch Products & Live Stock (Paints catalogue search results immediately; fetches stock summary in parallel without blocking)
+  // Fetch Products & Live Stock (Paints catalogue search results immediately; dispatches micro-batched SQLite/backend stock requests per painted variant)
   const loadProducts = useCallback(async (searchQuery = '', locationId = '', pageNumber = 1, append = false, forceRefresh = false) => {
     currentSearchRef.current = searchQuery;
     currentLocationRef.current = locationId;
@@ -394,9 +315,6 @@ export function useInventoryAgent() {
       }
 
       const locKey = locationId || '__all__';
-      // Kick off stock summary fetch in parallel without blocking search results painting
-      refreshStockSummaryInBackground(locationId, forceRefresh);
-
       const catData = await fetchCatalogueVariants(catalogParams);
 
       if (reqSeq !== loadSeqRef.current || controller.signal.aborted) {
@@ -525,6 +443,17 @@ export function useInventoryAgent() {
           setPage(curPage);
           setTotalResults(total);
           setHasMore(curPage * perPage < total);
+
+          // Queue async SQLite/micro-batched stock resolution for each painted variant
+          for (const item of rankedFormatted) {
+            if (item.variant_id) {
+              dispatchInventoryStockRequest({
+                variant_id: item.variant_id,
+                location_id: locationId || undefined,
+                forceBackend: forceRefresh,
+              });
+            }
+          }
         }
       } else {
         if (isMountedRef.current) {
@@ -1022,6 +951,7 @@ export function useInventoryAgent() {
 
   // Initial load & online/offline listeners
   useEffect(() => {
+    initInventoryStockQueue();
     openInventoryDB().catch(() => {});
     loadLocations();
     loadProducts('', selectedLocation);
@@ -1051,9 +981,56 @@ export function useInventoryAgent() {
   const debounceTimersRef = useRef<Record<string, any>>({});
 
   useEffect(() => {
+    const applyStockToState = (vId: string, availQty: number, totalQty: number) => {
+      const status: StockStatus = availQty > 10 ? 'IN_STOCK' : availQty > 0 ? 'LOW_STOCK' : 'OUT_OF_STOCK';
+      const locKey = currentLocationRef.current || '__all__';
+      if (!stockMapCacheRef.current[locKey]) {
+        stockMapCacheRef.current[locKey] = { stockMap: {}, grandStockUnits: 0, fetchedAt: Date.now() };
+      }
+      stockMapCacheRef.current[locKey].stockMap[vId] = availQty;
+
+      setProducts((prev) =>
+        prev.map((item) => {
+          if (String(item.variant_id) === vId || String(item.id) === vId) {
+            const unitRate = item.sale_price ?? item.mrp ?? 0;
+            return {
+              ...item,
+              available_quantity: availQty,
+              on_hand_quantity: totalQty,
+              status,
+              total_value: availQty * unitRate,
+            };
+          }
+          return item;
+        })
+      );
+      setSelectedProduct((prev) => {
+        if (prev && (String(prev.variant_id) === vId || String(prev.id) === vId)) {
+          return {
+            ...prev,
+            available_quantity: availQty,
+            on_hand_quantity: totalQty,
+            status,
+          };
+        }
+        return prev;
+      });
+    };
+
     const unsub = subscribeStockUpdate((delta) => {
       if (!delta || !delta.variant_id) return;
       const vId = String(delta.variant_id);
+
+      // Batched SQLite / backend queue responses already carry authoritative quantities
+      if (delta.source === 'backend') {
+        const activeLoc = currentLocationRef.current || 'default';
+        const deltaLoc = delta.location_id || 'default';
+        if (deltaLoc === activeLoc || activeLoc === 'default') {
+          const availQty = Math.max(0, Number(delta.passed_quantity ?? 0));
+          applyStockToState(vId, availQty, availQty);
+        }
+        return;
+      }
 
       if (debounceTimersRef.current[vId]) {
         clearTimeout(debounceTimersRef.current[vId]);
@@ -1065,31 +1042,7 @@ export function useInventoryAgent() {
         if (breakdown) {
           const availQty = breakdown.storage ?? 0;
           const totalQty = breakdown.total_stock ?? availQty;
-          const status = availQty > 10 ? 'IN_STOCK' : availQty > 0 ? 'LOW_STOCK' : 'OUT_OF_STOCK';
-          setProducts((prev) =>
-            prev.map((item) => {
-              if (String(item.variant_id) === vId || String(item.id) === vId) {
-                return {
-                  ...item,
-                  available_quantity: availQty,
-                  on_hand_quantity: totalQty,
-                  status,
-                };
-              }
-              return item;
-            })
-          );
-          setSelectedProduct((prev) => {
-            if (prev && (String(prev.variant_id) === vId || String(prev.id) === vId)) {
-              return {
-                ...prev,
-                available_quantity: availQty,
-                on_hand_quantity: totalQty,
-                status,
-              };
-            }
-            return prev;
-          });
+          applyStockToState(vId, availQty, totalQty);
         }
       }, 150);
     });
