@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { UniversalLoginProps, UserPersonaRole } from './UniversalLogin.types';
 import { WorkspacePill } from './WorkspacePill';
-import { AuthModeSwitcher, LoginOTPPanel, LoginOTPStateProps } from './LoginOTPPanel';
 import { LoginVersionFooter } from './LoginVersionFooter';
 import { Button } from '../Button';
 
@@ -21,7 +20,6 @@ export interface UniversalLoginMobileProps extends UniversalLoginProps {
   onOpenWorkspaceModal?: () => void;
   onWorkspaceChange?: (newCode: string, metadata?: any) => void;
   onSubmit: (e: React.FormEvent) => void;
-  otpProps?: LoginOTPStateProps;
 }
 
 export const UniversalLoginMobile: React.FC<UniversalLoginMobileProps> = ({
@@ -40,7 +38,6 @@ export const UniversalLoginMobile: React.FC<UniversalLoginMobileProps> = ({
   onOpenWorkspaceModal,
   onWorkspaceChange,
   onSubmit,
-  otpProps,
   role = 'staff',
   appName,
   title,
@@ -181,19 +178,6 @@ export const UniversalLoginMobile: React.FC<UniversalLoginMobileProps> = ({
           </div>
         )}
 
-        {otpProps && (
-          <AuthModeSwitcher
-            allowPasswordLogin={otpProps.allowPasswordLogin}
-            allowOTPLogin={otpProps.allowOTPLogin}
-            authMode={otpProps.authMode}
-            setAuthMode={otpProps.setAuthMode}
-            themeColor={themeColor}
-          />
-        )}
-
-        {otpProps?.allowOTPLogin && otpProps.authMode === 'otp' ? (
-          <LoginOTPPanel {...otpProps} />
-        ) : (
         <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
           <div>
             <label style={styles.label}>Email Address / Username</label>
@@ -257,7 +241,6 @@ export const UniversalLoginMobile: React.FC<UniversalLoginMobileProps> = ({
             {loading ? 'Authenticating...' : `Sign In`}
           </Button>
         </form>
-        )}
 
         {onOpenWorkspaceModal && (
           <div style={{ marginTop: '1.25rem', textAlign: 'center' }}>

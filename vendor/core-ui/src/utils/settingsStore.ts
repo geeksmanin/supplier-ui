@@ -1,52 +1,75 @@
 /**
- * SQLite Key-Value Store for System & Warehouse Settings Persistence on Boot
+ * IndexedDB Key-Value Store for System & Warehouse Settings Persistence on Boot
  */
 import { apiClient } from '../api/client';
-import { kvGet, kvSet, migrateLegacyKvIndexedDB } from './kvStore';
 
-const LEGACY_DB_NAME = 'GeeksmanErpSettings';
-const LEGACY_STORE_NAME = 'system_settings';
-const KV_NAMESPACE = 'system_settings';
+const SETTINGS_DB_NAME = 'GeeksmanErpSettings';
+const SETTINGS_DB_VERSION = 1;
+const SETTINGS_STORE_NAME = 'system_settings';
 
-export async function migrateSettingsFromIDB(): Promise<void> {
-  await migrateLegacyKvIndexedDB('tenant', KV_NAMESPACE, LEGACY_DB_NAME, LEGACY_STORE_NAME);
-}
-
-async function ensureMigrated(): Promise<void> {
-  await migrateSettingsFromIDB();
+function openSettingsDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.indexedDB) {
+      reject(new Error('IndexedDB not supported in this environment'));
+      return;
+    }
+    const req = window.indexedDB.open(SETTINGS_DB_NAME, SETTINGS_DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(SETTINGS_STORE_NAME)) {
+        db.createObjectStore(SETTINGS_STORE_NAME);
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 
 /**
- * Save settings to SQLite (TenantDB / AppDB)
+ * Save settings to IndexedDB
  */
 export async function saveStoredSettings<T = any>(settingKey: string, data: T): Promise<void> {
   try {
-    await ensureMigrated();
-    await kvSet('tenant', KV_NAMESPACE, settingKey, {
-      data,
-      updatedAt: new Date().toISOString(),
+    const db = await openSettingsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(SETTINGS_STORE_NAME, 'readwrite');
+      const store = tx.objectStore(SETTINGS_STORE_NAME);
+      const req = store.put({ data, updatedAt: new Date().toISOString() }, settingKey);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
     });
   } catch (err) {
-    console.warn('[SQLite] Failed to save settings:', err);
+    console.warn('[IndexedDB] Failed to save settings:', err);
   }
 }
 
 /**
- * Retrieve cached settings from SQLite
+ * Retrieve cached settings from IndexedDB
  */
 export async function getStoredSettings<T = any>(settingKey: string): Promise<T | null> {
   try {
-    await ensureMigrated();
-    const record = await kvGet<{ data: T; updatedAt: string }>('tenant', KV_NAMESPACE, settingKey);
-    return record?.data ?? null;
+    const db = await openSettingsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(SETTINGS_STORE_NAME, 'readonly');
+      const store = tx.objectStore(SETTINGS_STORE_NAME);
+      const req = store.get(settingKey);
+      req.onsuccess = () => {
+        if (req.result && req.result.data) {
+          resolve(req.result.data as T);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => reject(req.error);
+    });
   } catch (err) {
-    console.warn('[SQLite] Failed to read settings:', err);
+    console.warn('[IndexedDB] Failed to read settings:', err);
     return null;
   }
 }
 
 /**
- * Fetch and sync Warehouse Settings on boot with SQLite cache fallback
+ * Fetch and sync Warehouse Settings on boot with IndexedDB cache fallback
  */
 export async function fetchAndCacheWarehouseSettings(): Promise<any> {
   try {
@@ -55,7 +78,7 @@ export async function fetchAndCacheWarehouseSettings(): Promise<any> {
     await saveStoredSettings('warehouse_settings', settings);
     return settings;
   } catch (err) {
-    console.warn('[WarehouseSettings] Failed to fetch live settings, using SQLite fallback:', err);
+    console.warn('[WarehouseSettings] Failed to fetch live settings, using IndexedDB fallback:', err);
     const cached = await getStoredSettings('warehouse_settings');
     return cached || { inbound_workflow_mode: 'SIMPLE' };
   }

@@ -1,4 +1,3 @@
-import { registerCoreMigrations } from '../migrations';
 import {
   addOutboxItem,
   getPendingOutboxItems,
@@ -6,8 +5,6 @@ import {
   removeOutboxItem,
 } from '../eventstream/db';
 import type { OutboxItem } from '../eventstream/types';
-
-registerCoreMigrations();
 
 export interface TypedOutboxEntry<TPayload extends Record<string, any> = Record<string, any>> extends OutboxItem {
   outbox_type: string;

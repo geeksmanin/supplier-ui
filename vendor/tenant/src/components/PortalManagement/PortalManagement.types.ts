@@ -1,4 +1,4 @@
-import type { NotificationCapabilities, PortalLandingMode, TenantPortalRecord } from '../../types/portal';
+import type { PortalLandingMode, TenantPortalRecord } from '../../types/portal';
 
 export interface PortalFormState {
   display_name: string;
@@ -28,7 +28,6 @@ export interface RegisterPortalFormState {
 export interface PortalManagementViewProps {
   portals: TenantPortalRecord[];
   selectedPortal: TenantPortalRecord | null;
-  authCapabilities?: NotificationCapabilities | null;
   formData: PortalFormState;
   registerForm: RegisterPortalFormState;
   loading: boolean;
