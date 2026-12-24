@@ -13,7 +13,6 @@ import {
   broadcastEvent,
   getAppConfig,
   registerNotificationConsumer,
-  resolveMediaUrl,
   subscribeBroadcast,
   useNotificationConsumer,
   useRefreshOnVisible,
@@ -97,21 +96,12 @@ const getActiveTenantCode = (overrideTenantCode?: string): string => {
   return getAppConfig().tenantCode || getAppConfig().defaultTenant || 'platform';
 };
 
-export const normalizePortalDisplayName = (rawName?: string): string => {
-  const trimmed = String(rawName || '').trim();
-  if (!trimmed) return '';
-  if (/^synchx\s+customer(\s+portal)?$/i.test(trimmed)) {
-    return 'SynchX';
-  }
-  return trimmed;
-};
-
 const applyPortalLiveBranding = (
   portalCode: string,
   portal?: Partial<PortalSummaryConfig> | null
 ) => {
   if (typeof window === 'undefined' || !portal) return;
-  const appName = normalizePortalDisplayName(portal.app_name || portal.display_name);
+  const appName = portal.app_name || portal.display_name;
   if (appName && portalCode) {
     if (document.title !== appName) {
       document.title = appName;
@@ -121,18 +111,13 @@ const applyPortalLiveBranding = (
   if (portal.logo_url) {
     localStorage.setItem('branding_logo', portal.logo_url);
   }
-  const rawFavicon = portal.favicon_url || portal.logo_url || '';
-  const resolvedFavicon = rawFavicon ? resolveMediaUrl(rawFavicon) : '';
-  if (resolvedFavicon) {
-    let faviconLink: HTMLLinkElement | null =
+  if (portal.favicon_url) {
+    const faviconLink: any =
       document.querySelector('link[rel="icon"]') ||
       document.querySelector('link[rel="shortcut icon"]');
-    if (!faviconLink) {
-      faviconLink = document.createElement('link');
-      faviconLink.rel = 'icon';
-      document.head.appendChild(faviconLink);
+    if (faviconLink) {
+      faviconLink.href = portal.favicon_url;
     }
-    faviconLink.href = resolvedFavicon;
   }
   if (portal.theme_color) {
     localStorage.setItem('tenant_theme_color', portal.theme_color);
@@ -142,7 +127,7 @@ const applyPortalLiveBranding = (
       detail: {
         appName: appName || localStorage.getItem('branding_name') || '',
         logoUrl: portal.logo_url || localStorage.getItem('branding_logo') || '',
-        faviconUrl: resolvedFavicon || '/favicon.png',
+        faviconUrl: portal.favicon_url || '/favicon.png',
       },
     })
   );
@@ -317,10 +302,6 @@ export const PortalSettingsProvider: React.FC<PortalSettingsProviderProps> = ({
         if (detail.tenant_code && detail.tenant_code !== currentTc) return;
         setPortals(detail.portals);
         setLastSyncedAt(new Date().toISOString());
-        if (portalCode) {
-          const p = detail.portals[String(portalCode).toLowerCase()];
-          if (p) applyPortalLiveBranding(String(portalCode).toLowerCase(), p);
-        }
       }
     };
 
@@ -517,9 +498,7 @@ export function useCustomerPortalSettings() {
       settings.enable_ticket_chat !== undefined
         ? Boolean(settings.enable_ticket_chat)
         : false,
-    appName:
-      normalizePortalDisplayName(base.portal?.app_name || base.portal?.display_name) ||
-      'Customer Portal',
+    appName: base.portal?.app_name || base.portal?.display_name || 'Customer Portal',
     logoUrl: base.portal?.logo_url || '',
     faviconUrl: base.portal?.favicon_url || '/favicon.png',
     themeColor: base.portal?.theme_color || '',

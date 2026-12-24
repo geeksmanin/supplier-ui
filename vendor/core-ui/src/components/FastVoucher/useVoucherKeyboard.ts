@@ -59,11 +59,8 @@ export const useVoucherKeyboard = ({
 }: UseVoucherKeyboardProps) => {
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. If any blocking modal is open, do not intercept voucher shortcuts
-      if (
-        isModalOpen ||
-        (typeof document !== 'undefined' && document.querySelector('[role="dialog"][aria-modal="true"]'))
-      ) {
+      // 1. If any blocking modal is open, only intercept Esc
+      if (isModalOpen) {
         return;
       }
 

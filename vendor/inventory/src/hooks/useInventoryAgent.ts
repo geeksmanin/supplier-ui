@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiClient, fetchLocationsList } from '@geeksman/core-ui';
 import { fetchCatalogueVariants, fetchCatalogueVariantById } from '@geeksman/catalogue';
 import { subscribeStockUpdate } from '../utils/inventorySSEClient';
+import { openInventoryDB } from '../utils/inventoryDB';
 import { parsePackingString, postStockMovementApi } from './useStockAssistant';
 import { fetchStockSummary, fetchStocksList, fetchLiveStockLedgers } from './useInventoryStock';
 
@@ -208,21 +209,34 @@ export function useInventoryAgent() {
 
   const [ledgerEntries, setLedgerEntries] = useState<AgentLedgerEntry[]>([]);
   const [loadingLedger, setLoadingLedger] = useState<boolean>(false);
+  const [ledgerError, setLedgerError] = useState<string | null>(null);
 
   const [batches, setBatches] = useState<AgentBatchItem[]>([]);
   const [loadingBatches, setLoadingBatches] = useState<boolean>(false);
+  const [batchesError, setBatchesError] = useState<string | null>(null);
+
+  const [isOnline, setIsOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
 
   const isMountedRef = useRef(true);
   const currentSearchRef = useRef<string>('');
   const currentLocationRef = useRef<string>('');
   const locationsRef = useRef<AgentLocation[]>([]);
   const loadSeqRef = useRef<number>(0);
+  const loadAbortRef = useRef<AbortController | null>(null);
+  const stockMapCacheRef = useRef<
+    Record<string, { stockMap: Record<string, number>; grandStockUnits: number; fetchedAt: number }>
+  >({});
+  const productsErrorRef = useRef<string | null>(null);
+  productsErrorRef.current = productsError;
 
   useEffect(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
       loadSeqRef.current += 1;
+      loadAbortRef.current?.abort();
     };
   }, []);
 
@@ -263,11 +277,14 @@ export function useInventoryAgent() {
   const [totalStockUnits, setTotalStockUnits] = useState<number>(0);
   const [totalStockValue, setTotalStockValue] = useState<number>(0);
 
-  // Fetch Products & Live Stock (Calls standard Catalogue Variants API & Inventory Stock Ledgers Summary)
-  const loadProducts = useCallback(async (searchQuery = '', locationId = '', pageNumber = 1, append = false) => {
+  // Fetch Products & Live Stock (Calls standard Catalogue Variants API & caches Inventory Stock Summary per location)
+  const loadProducts = useCallback(async (searchQuery = '', locationId = '', pageNumber = 1, append = false, forceRefresh = false) => {
     currentSearchRef.current = searchQuery;
     currentLocationRef.current = locationId;
 
+    loadAbortRef.current?.abort();
+    const controller = new AbortController();
+    loadAbortRef.current = controller;
     const reqSeq = ++loadSeqRef.current;
 
     if (append) {
@@ -275,6 +292,16 @@ export function useInventoryAgent() {
     } else {
       setLoadingProducts(true);
       setProductsError(null);
+    }
+
+    if (typeof navigator !== 'undefined' && !navigator.onLine) {
+      if (isMountedRef.current && reqSeq === loadSeqRef.current) {
+        setIsOnline(false);
+        setProductsError('Waiting for network connection...');
+        setLoadingProducts(false);
+        setLoadingMore(false);
+      }
+      return;
     }
 
     try {
@@ -286,6 +313,15 @@ export function useInventoryAgent() {
         catalogParams.search = searchQuery.trim();
       }
 
+      const locKey = locationId || '__all__';
+      const cachedStock = stockMapCacheRef.current[locKey];
+      const STOCK_CACHE_TTL_MS = 60_000;
+      const isSearching = searchQuery.trim().length > 0;
+      const canReuseStockCache =
+        !forceRefresh &&
+        Boolean(cachedStock) &&
+        (isSearching || append || Date.now() - cachedStock.fetchedAt < STOCK_CACHE_TTL_MS);
+
       const stockParams: Record<string, any> = {
         category: 'LOCATIONS',
       };
@@ -293,14 +329,14 @@ export function useInventoryAgent() {
         stockParams.account_code = locationId.startsWith('LOC-') ? locationId : 'LOC-' + locationId;
       }
 
-      // Fetch catalogue variants and stock balances concurrently
+      // On search/pagination when stock summary is cached, only query /catalogue/variants for fast response
       const [catData, stockRes, fallbackStockRes] = await Promise.all([
         fetchCatalogueVariants(catalogParams),
-        fetchStockSummary(stockParams),
-        fetchStocksList({ limit: 1000 }),
+        canReuseStockCache ? Promise.resolve(null) : fetchStockSummary(stockParams).catch(() => null),
+        canReuseStockCache ? Promise.resolve(null) : fetchStocksList({ limit: 1000 }).catch(() => null),
       ]);
 
-      if (reqSeq !== loadSeqRef.current) {
+      if (reqSeq !== loadSeqRef.current || controller.signal.aborted) {
         return;
       }
 
@@ -312,33 +348,44 @@ export function useInventoryAgent() {
         const perPage = Number(pagination.per_page || 50);
         const total = Number(pagination.total_results || variantsList.length);
 
-        // Build stock lookup map from double-entry stock summary
-        const stockMap: Record<string, number> = {};
-        const summaries: any[] = Array.isArray(stockRes?.data?.data) ? stockRes.data.data : [];
+        let stockMap: Record<string, number>;
         let grandStockUnits = 0;
 
-        for (const s of summaries) {
-          const vId = String(s.variant_id || s.item_id || '');
-          if (vId) {
-            const net = Number(s.net_balance || 0);
-            stockMap[vId] = (stockMap[vId] || 0) + net;
-            if (net > 0) {
-              grandStockUnits += net;
+        if (canReuseStockCache && cachedStock) {
+          stockMap = cachedStock.stockMap;
+          grandStockUnits = cachedStock.grandStockUnits;
+        } else {
+          stockMap = {};
+          const summaries: any[] = Array.isArray(stockRes?.data?.data) ? stockRes.data.data : [];
+          for (const s of summaries) {
+            const vId = String(s.variant_id || s.item_id || '');
+            if (vId) {
+              const net = Number(s.net_balance || 0);
+              stockMap[vId] = (stockMap[vId] || 0) + net;
+              if (net > 0) {
+                grandStockUnits += net;
+              }
             }
           }
-        }
 
-        // Merge legacy/direct stocks if any exist and not already mapped
-        const legacyStocks: any[] = Array.isArray(fallbackStockRes?.data?.data) ? fallbackStockRes.data.data : [];
-        for (const ls of legacyStocks) {
-          const vId = String(ls.variant_id || ls.inventory_item_id || '');
-          if (vId && stockMap[vId] === undefined) {
-            const avail = Number(ls.available_quantity || ls.current_stock || 0);
-            stockMap[vId] = avail;
-            if (avail > 0) {
-              grandStockUnits += avail;
+          // Merge legacy/direct stocks if any exist and not already mapped
+          const legacyStocks: any[] = Array.isArray(fallbackStockRes?.data?.data) ? fallbackStockRes.data.data : [];
+          for (const ls of legacyStocks) {
+            const vId = String(ls.variant_id || ls.inventory_item_id || '');
+            if (vId && stockMap[vId] === undefined) {
+              const avail = Number(ls.available_quantity || ls.current_stock || 0);
+              stockMap[vId] = avail;
+              if (avail > 0) {
+                grandStockUnits += avail;
+              }
             }
           }
+
+          stockMapCacheRef.current[locKey] = {
+            stockMap,
+            grandStockUnits,
+            fetchedAt: Date.now(),
+          };
         }
 
         const formatted: AgentProductItem[] = variantsList.map((v: any) => {
@@ -354,7 +401,11 @@ export function useInventoryAgent() {
 
           const image = (Array.isArray(v.image_paths) && v.image_paths.length > 0)
             ? v.image_paths[0]
-            : (Array.isArray(v.media_paths) && v.media_paths.length > 0 ? v.media_paths[0] : v.image_path || undefined);
+            : (Array.isArray(v.media_paths) && v.media_paths.length > 0
+                ? v.media_paths[0]
+                : (Array.isArray(v.product?.image_paths) && v.product.image_paths.length > 0
+                    ? v.product.image_paths[0]
+                    : v.image_path || v.product_image_path || v.image_url || v.thumbnail || undefined));
 
           const salePrice = v.sale_price !== undefined ? Number(v.sale_price) : undefined;
           const mrp = v.mrp !== undefined ? Number(v.mrp) : undefined;
@@ -450,24 +501,41 @@ export function useInventoryAgent() {
         }
       } else {
         if (isMountedRef.current) {
-          if (!append) {
-            setProducts([]);
-            setTotalStockUnits(0);
-            setTotalStockValue(0);
-            setTotalResults(0);
-            setHasMore(false);
-          }
+          const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+          setProductsError(
+            offline
+              ? 'Waiting for network connection...'
+              : 'Network error — unable to reach server. Please check your connection.'
+          );
         }
       }
     } catch (err: any) {
-      if (reqSeq !== loadSeqRef.current) {
+      if (
+        reqSeq !== loadSeqRef.current ||
+        controller.signal.aborted ||
+        err?.name === 'CanceledError' ||
+        err?.name === 'AbortError' ||
+        err?.code === 'ERR_CANCELED'
+      ) {
         return;
       }
       if (isMountedRef.current) {
-        setProductsError(err?.message || 'Failed to load catalogue stock');
+        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+        const isNetErr =
+          offline ||
+          !err?.response ||
+          err?.code === 'ERR_NETWORK' ||
+          /network|failed to fetch|timeout|econnrefused/i.test(String(err?.message || ''));
+        setProductsError(
+          offline
+            ? 'Waiting for network connection...'
+            : isNetErr
+              ? 'Network error — unable to reach server. Please check your connection.'
+              : err?.response?.data?.message || err?.message || 'Failed to load catalogue stock'
+        );
       }
     } finally {
-      if (isMountedRef.current && reqSeq === loadSeqRef.current) {
+      if (isMountedRef.current && reqSeq === loadSeqRef.current && !controller.signal.aborted) {
         setLoadingProducts(false);
         setLoadingMore(false);
       }
@@ -484,6 +552,7 @@ export function useInventoryAgent() {
   const loadLedgerEntries = useCallback(async (variantId: string | number, batchCode = '', locationId = '') => {
     if (!variantId) return;
     setLoadingLedger(true);
+    setLedgerError(null);
     try {
       const params: Record<string, any> = {
         variant_id: String(variantId),
@@ -497,8 +566,7 @@ export function useInventoryAgent() {
         params.account_code = locationId;
       }
 
-      const res = await fetchLiveStockLedgers(params)
-        .catch(() => ({ data: { data: [] } }));
+      const res = await fetchLiveStockLedgers(params);
 
       const raw = res?.data?.data || res?.data || [];
       const list: any[] = Array.isArray(raw) ? raw : [];
@@ -572,9 +640,15 @@ export function useInventoryAgent() {
       if (isMountedRef.current) {
         setLedgerEntries(formatted);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to fetch ledger entries for item', err);
       if (isMountedRef.current) {
+        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+        setLedgerError(
+          offline
+            ? 'Waiting for network connection...'
+            : 'Network error — could not load ledger history.'
+        );
         setLedgerEntries([]);
       }
     } finally {
@@ -727,9 +801,9 @@ export function useInventoryAgent() {
   const loadBatches = useCallback(async (variantId: string | number) => {
     if (!variantId) return;
     setLoadingBatches(true);
+    setBatchesError(null);
     try {
-      const res = await requestInventoryApi('get', ['inventory', 'batches'], { params: { entity_id: String(variantId), limit: 100 } })
-        .catch(() => ({ data: { data: [] } }));
+      const res = await requestInventoryApi('get', ['inventory', 'batches'], { params: { entity_id: String(variantId), limit: 100 } });
 
       const raw = res?.data?.data || res?.data || [];
       const list: any[] = Array.isArray(raw) ? raw : [];
@@ -755,9 +829,15 @@ export function useInventoryAgent() {
       if (isMountedRef.current) {
         setBatches(formatted);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.warn('Failed to load batches for item', err);
       if (isMountedRef.current) {
+        const offline = typeof navigator !== 'undefined' && !navigator.onLine;
+        setBatchesError(
+          offline
+            ? 'Waiting for network connection...'
+            : 'Network error — could not load batches.'
+        );
         setBatches([]);
       }
     } finally {
@@ -913,11 +993,32 @@ export function useInventoryAgent() {
     []
   );
 
-  // Initial load
+  // Initial load & online/offline listeners
   useEffect(() => {
+    openInventoryDB().catch(() => {});
     loadLocations();
     loadProducts('', selectedLocation);
   }, [loadLocations, loadProducts, selectedLocation]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOnline = () => {
+      setIsOnline(true);
+      if (productsErrorRef.current) {
+        loadProducts(currentSearchRef.current, currentLocationRef.current, 1, false, true);
+      }
+    };
+    const handleOffline = () => {
+      setIsOnline(false);
+      setProductsError((prev) => prev || 'Waiting for network connection...');
+    };
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [loadProducts]);
 
   // Real-time live stock reactive sync: debounced authoritative breakdown re-fetch on SSE signals
   const debounceTimersRef = useRef<Record<string, any>>({});
@@ -979,6 +1080,7 @@ export function useInventoryAgent() {
     loadingProducts,
     loadingMore,
     productsError,
+    isOnline,
     loadProducts,
     loadMoreProducts,
     page,
@@ -1001,8 +1103,10 @@ export function useInventoryAgent() {
     filterByBatch,
     ledgerEntries,
     loadingLedger,
+    ledgerError,
     batches,
     loadingBatches,
+    batchesError,
     recordStockMovement,
     searchCatalogueStocks,
     fetchStockBreakdown,

@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { useMediaQuery, useAppConfig } from '@geeksman/core-ui';
+import { useMediaQuery } from '@geeksman/core-ui';
 import { useTenantAuth } from '../../hooks/useTenantAuth';
-import { applyDynamicBranding, isEmbedMode, useTenantBranding } from '../../branding';
 import { LoginDesktop } from './Login.desktop';
 import { LoginMobile } from './Login.mobile';
 
@@ -10,9 +9,6 @@ export { LoginMobile } from './Login.mobile';
 
 export const Login: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 900px)');
-  const { lockTenant } = useAppConfig();
-  const embedMode = isEmbedMode();
-  const { logoUrl: brandingLogo, appName: brandingName, themeColor } = useTenantBranding('Geeksman OS', '/logo.png', '#2563eb');
   const {
     activeWorkspace,
     setActiveWorkspace,
@@ -37,7 +33,6 @@ export const Login: React.FC = () => {
     } else {
       await resolveTenant(code);
     }
-    await applyDynamicBranding('staff');
     setError(null);
   };
 
@@ -60,10 +55,6 @@ export const Login: React.FC = () => {
     }
   };
 
-  const accentColor = themeColor || '#2563eb';
-  const cachedLogo = typeof window !== 'undefined' ? localStorage.getItem('tenant_logo_url') || undefined : undefined;
-  const globalTenantLogo = typeof window !== 'undefined' ? (window as any).currentTenantConfig?.logo_url : undefined;
-
   const commonProps = {
     email,
     setEmail,
@@ -75,12 +66,7 @@ export const Login: React.FC = () => {
     error,
     activeWorkspace,
     workspaceName,
-    workspaceLogo: resolvedTenantMeta?.logo_url || brandingLogo || cachedLogo || globalTenantLogo,
-    brandingName,
-    themeColor,
-    accentColor,
-    lockWorkspace: Boolean(lockTenant),
-    embedMode,
+    workspaceLogo: resolvedTenantMeta?.logo_url || (typeof window !== 'undefined' ? localStorage.getItem('tenant_logo_url') || undefined : undefined),
     onWorkspaceChange: handleSelectWorkspace,
     onSubmit: handleSubmit,
   };

@@ -8,8 +8,6 @@ export const AppInstallBannerDesktop: React.FC<AppInstallBannerProps> = ({
   appIcon,
   hasNativeApk = false,
   apkDownloadUrl = '/downloads/app.apk',
-  nativeDownloadUrls,
-  appProtocolUrl = 'geeksman://open',
   desktopInstallVariant = 'floating-top-right',
   dismissStorageKey,
   snoozeHours = 24,
@@ -24,9 +22,6 @@ export const AppInstallBannerDesktop: React.FC<AppInstallBannerProps> = ({
   const {
     isStandalone,
     isDismissed,
-    platform,
-    isNativeAppInstalled,
-    openNativeApp,
     installPwa,
     downloadApk,
     dismiss,
@@ -260,107 +255,33 @@ export const AppInstallBannerDesktop: React.FC<AppInstallBannerProps> = ({
       )}
 
       <div style={{ display: 'flex', gap: '0.5rem' }}>
-        {isNativeAppInstalled ? (
-          <>
-            <button
-              type="button"
-              onClick={() => {
-                openNativeApp(appProtocolUrl);
-                handleClose();
-              }}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                padding: '0.5rem 0.85rem',
-                borderRadius: '10px',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
-              }}
-            >
-              <span>Open Native App</span>
-            </button>
-            <button
-              type="button"
-              onClick={handleClose}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                padding: '0.5rem 0.85rem',
-                borderRadius: '10px',
-                backgroundColor: '#f8fafc',
-                color: '#334155',
-                border: '1px solid #cbd5e1',
-                fontWeight: 600,
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-              }}
-            >
-              <span>Keep Using Browser</span>
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              onClick={handleInstallPwaClick}
-              style={{
-                flex: 1,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.4rem',
-                padding: '0.5rem 0.85rem',
-                borderRadius: '10px',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: 700,
-                fontSize: '0.8rem',
-                cursor: 'pointer',
-                boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-              </svg>
-              <span>Install App</span>
-            </button>
-            {platform !== 'ios' && platform !== 'unknown' && nativeDownloadUrls?.[platform] && (
-              <a
-                href={nativeDownloadUrls[platform]}
-                download
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '0.35rem',
-                  padding: '0.5rem 0.85rem',
-                  borderRadius: '10px',
-                  backgroundColor: '#f8fafc',
-                  color: '#334155',
-                  border: '1px solid #cbd5e1',
-                  fontWeight: 600,
-                  fontSize: '0.8rem',
-                  textDecoration: 'none',
-                  cursor: 'pointer',
-                }}
-              >
-                <span>Download ({platform === 'macos' ? 'macOS' : platform === 'windows' ? 'Windows' : platform === 'linux' ? 'Linux' : 'APK'})</span>
-              </a>
-            )}
-          </>
-        )}
+        <button
+          type="button"
+          onClick={handleInstallPwaClick}
+          style={{
+            flex: 1,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            padding: '0.5rem 0.85rem',
+            borderRadius: '10px',
+            backgroundColor: '#2563eb',
+            color: '#ffffff',
+            border: 'none',
+            fontWeight: 700,
+            fontSize: '0.8rem',
+            cursor: 'pointer',
+            boxShadow: '0 4px 12px rgba(37, 99, 235, 0.25)',
+          }}
+        >
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <span>Install App</span>
+        </button>
 
         {hasNativeApk && (
           <button

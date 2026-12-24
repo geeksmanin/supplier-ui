@@ -1,8 +1,0 @@
-{
-  "productName": "Geeksman Desktop",
-  "version": "1.0.0",
-  "identifier": "com.geeksman.desktop",
-  "tenant": "",
-  "lockTenant": false,
-  "apiBaseUrl": ""
-}

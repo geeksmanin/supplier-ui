@@ -1,6 +1,5 @@
 import React, { useEffect, useRef } from 'react';
 import { GEEKSMAN_LOGO_POINTS, GEEKSMAN_LOGO_ASPECT } from './logoPoints';
-import { POS_LOGO_POINTS, POS_LOGO_ASPECT } from './posLogoPoints';
 
 export interface GalaxyLoaderProps {
   fullscreen?: boolean;
@@ -10,7 +9,6 @@ export interface GalaxyLoaderProps {
   statusList?: string[];
   logoUrl?: string;
   theme?: 'light' | 'dark' | 'cosmic' | 'green';
-  logoVariant?: 'geeksman' | 'pos';
   backgroundColor?: string;
   minHeight?: string | number;
   style?: React.CSSProperties;
@@ -38,7 +36,6 @@ interface Particle {
 export const GalaxyLoader: React.FC<GalaxyLoaderProps> = ({
   fullscreen = true,
   theme = 'light',
-  logoVariant = 'geeksman',
   backgroundColor,
   minHeight,
   style,
@@ -91,40 +88,12 @@ export const GalaxyLoader: React.FC<GalaxyLoaderProps> = ({
 
     let particles: Particle[] = [];
 
-    const activePoints: Array<[number, number, number?]> =
-      logoVariant === 'pos' ? POS_LOGO_POINTS : GEEKSMAN_LOGO_POINTS;
-    const activeAspect = logoVariant === 'pos' ? POS_LOGO_ASPECT : GEEKSMAN_LOGO_ASPECT;
-
-    const greenShades = isLight
-      ? ['#16a34a', '#10b981', '#22c55e', '#059669']
-      : ['#4ade80', '#34d399', '#22c55e', '#86efac'];
-
-    const receiptShades = isLight
-      ? ['#93c5fd', '#60a5fa', '#94a3b8']
-      : ['#e2e8f0', '#93c5fd', '#cbd5e1'];
-
-    const darkBlueShades = isLight
-      ? ['#1d4ed8', '#1e40af', '#1e3a8a']
-      : ['#3b82f6', '#2563eb', '#1d4ed8'];
-
-    const darkGreenShades = isLight
-      ? ['#15803d', '#059669', '#166534']
-      : ['#22c55e', '#10b981', '#16a34a'];
-
-    const getPalette = (colorGroup?: number) => {
-      if (colorGroup === 1) return greenShades;
-      if (colorGroup === 2) return receiptShades;
-      if (colorGroup === 3) return darkBlueShades;
-      if (colorGroup === 4) return darkGreenShades;
-      return blueShades;
-    };
-
     const getLogoDimensions = () => {
       const cx = width / 2;
       const cy = height / 2;
-      const maxWByHeight = (height * 0.72) / activeAspect;
+      const maxWByHeight = (height * 0.72) / GEEKSMAN_LOGO_ASPECT;
       const logoW = Math.min(width * 0.75, Math.min(500, maxWByHeight));
-      const logoH = logoW * activeAspect;
+      const logoH = logoW * GEEKSMAN_LOGO_ASPECT;
       return { cx, cy, logoW, logoH };
     };
 
@@ -134,14 +103,13 @@ export const GalaxyLoader: React.FC<GalaxyLoaderProps> = ({
       const dotRadius = Math.max(1.2, Math.min(1.45, width / 700));
 
       // 1. Create shape particles - INITIALLY FULLY FORMED AT LOGO POSITION!
-      activePoints.forEach(([nx, ny, colorGroup]) => {
+      GEEKSMAN_LOGO_POINTS.forEach(([nx, ny]) => {
         const tx = cx + nx * logoW;
         const ty = cy + ny * logoH;
         const sx = Math.random() * width;
         const sy = Math.random() * height;
 
-        const palette = getPalette(colorGroup);
-        const color = palette[Math.floor(Math.random() * palette.length)];
+        const color = blueShades[Math.floor(Math.random() * blueShades.length)];
         const baseAlpha = 0.8 + Math.random() * 0.2;
 
         particles.push({
@@ -198,8 +166,8 @@ export const GalaxyLoader: React.FC<GalaxyLoaderProps> = ({
       const { cx, cy, logoW, logoH } = getLogoDimensions();
       let shapeIdx = 0;
       particles.forEach((p) => {
-        if (p.isShape && shapeIdx < activePoints.length) {
-          const [nx, ny] = activePoints[shapeIdx++];
+        if (p.isShape && shapeIdx < GEEKSMAN_LOGO_POINTS.length) {
+          const [nx, ny] = GEEKSMAN_LOGO_POINTS[shapeIdx++];
           p.targetX = cx + nx * logoW;
           p.targetY = cy + ny * logoH;
         }

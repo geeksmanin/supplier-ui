@@ -3,7 +3,7 @@ import {
   ConfirmModal,
   Select,
 } from '@geeksman/core-ui';
-import type { NotificationCapabilities, PortalLandingMode, TenantPortalRecord } from '../../types/portal';
+import type { PortalLandingMode, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { PortalSettingsSections } from './PortalSettingsSections';
 import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
@@ -17,7 +17,6 @@ const LANDING_MODE_OPTIONS = [
 export interface PortalEditorWindowProps {
   selectedPortal: TenantPortalRecord;
   formData: PortalFormState;
-  authCapabilities?: NotificationCapabilities | null;
   saving: boolean;
   isResetConfirmOpen: boolean;
   onClose: () => void;
@@ -33,7 +32,6 @@ export interface PortalEditorWindowProps {
 export const PortalEditorWindow: React.FC<PortalEditorWindowProps> = ({
   selectedPortal,
   formData,
-  authCapabilities = null,
   saving,
   isResetConfirmOpen,
   onClose,
@@ -244,7 +242,6 @@ export const PortalEditorWindow: React.FC<PortalEditorWindowProps> = ({
           <PortalSettingsSections
             selectedPortal={selectedPortal}
             formData={formData}
-            authCapabilities={authCapabilities}
             idPrefix="ptl-window"
             showAppNameInput={false}
             onFieldChange={onFieldChange}
