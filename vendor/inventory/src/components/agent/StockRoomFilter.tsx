@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Filter, Check, ChevronDown } from 'lucide-react';
+import { Filter, Check } from 'lucide-react';
 import type { AgentLocation } from '../../hooks/useInventoryAgent';
 
 interface StockRoomFilterProps {
@@ -49,28 +49,39 @@ export const StockRoomFilter: React.FC<StockRoomFilterProps> = ({
         data-testid="stock-room-filter"
         onClick={() => setOpen((prev) => !prev)}
         title={`Filter by Room: ${displayLabel}`}
+        aria-label={`Filter by Room: ${displayLabel}`}
         aria-haspopup="listbox"
         aria-expanded={open}
         style={{
+          position: 'relative',
           display: 'flex',
           alignItems: 'center',
-          gap: 5,
-          height: 34,
-          padding: compact ? '0 8px' : '0 10px',
+          justifyContent: 'center',
+          width: compact ? 32 : 34,
+          height: compact ? 32 : 34,
+          padding: 0,
           borderRadius: 8,
           border: selectedLocation ? '1px solid #008069' : '1px solid #E2E8F0',
           backgroundColor: selectedLocation ? '#E7F8F3' : '#FFFFFF',
           color: selectedLocation ? '#008069' : '#54656f',
-          fontSize: 12.5,
-          fontWeight: 500,
           cursor: 'pointer',
-          maxWidth: compact ? 115 : 160,
-          whiteSpace: 'nowrap',
+          flexShrink: 0,
         }}
       >
-        <Filter size={13} style={{ flexShrink: 0 }} />
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{displayLabel}</span>
-        <ChevronDown size={13} style={{ flexShrink: 0, opacity: 0.7 }} />
+        <Filter size={15} />
+        {selectedLocation && (
+          <span
+            style={{
+              position: 'absolute',
+              top: 4,
+              right: 4,
+              width: 6,
+              height: 6,
+              borderRadius: '50%',
+              backgroundColor: '#008069',
+            }}
+          />
+        )}
       </button>
 
       {open && (
