@@ -26,6 +26,7 @@ export interface CustomerTicketSummary {
   description: string;
   status: CustomerTicketStatus;
   priority: CustomerTicketPriority;
+  visit_required?: boolean;
   reference_type?: 'order' | 'subscription' | 'invoice' | 'product' | 'none';
   reference_id?: string;
   reference_name?: string;
@@ -80,8 +81,26 @@ export interface QueryTypeItem {
   subqueries?: SubqueryTypeItem[];
 }
 
+export type TicketCategoryMode = 'all' | 'subscription_only';
+
+export interface CustomerPortalTicketingPolicy {
+  ticket_category_mode: TicketCategoryMode;
+  hide_query_type_fields: boolean;
+  auto_select_single_org_sub: boolean;
+  show_caller_info?: boolean;
+  use_priority_and_call_type_labels?: boolean;
+}
+
+export interface CustomerReferenceOrganisation {
+  id: string;
+  name: string;
+  code?: string;
+}
+
 export interface CreateCustomerTicketInput {
   client_msg_id?: string;
+  owner_id?: string;
+  organisation_name?: string;
   category: CustomerTicketCategory;
   reference_type?: 'order' | 'subscription' | 'invoice' | 'product' | 'none';
   reference_id?: string;
@@ -90,6 +109,7 @@ export interface CreateCustomerTicketInput {
   subject: string;
   description: string;
   urgency: CustomerTicketPriority;
+  visit_required?: boolean;
   photos?: string[];
   callback_contact?: string;
   caller_name?: string;
@@ -116,6 +136,19 @@ export interface CustomerReferenceOrder {
   }>;
 }
 
+export interface SubscriptionResourceSummary {
+  id?: string | number;
+  resource_type?: string;
+  resource_code?: string;
+  display_name?: string;
+  included_quantity?: number;
+  purchased_quantity?: number;
+  active_quantity?: number;
+  used_quantity?: number;
+  available_quantity?: number;
+  addon_renewal_rate?: number;
+}
+
 export interface CustomerReferenceSubscription {
   id: string;
   name: string;
@@ -123,6 +156,11 @@ export interface CustomerReferenceSubscription {
   status: string;
   valid_until?: string;
   license_key?: string;
+  remarks?: string;
+  owner_id?: string;
+  organisation_name?: string;
+  organisation_code?: string;
+  resources?: SubscriptionResourceSummary[];
 }
 
 export interface CustomerReferenceInvoice {

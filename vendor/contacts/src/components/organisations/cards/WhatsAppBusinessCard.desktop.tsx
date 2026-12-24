@@ -11,6 +11,7 @@ import {
   Star,
   FileText,
   Edit3,
+  Users,
 } from 'lucide-react';
 import { WhatsAppBusinessCardProps } from './WhatsAppBusinessCard.types';
 import './ProfileAgentCards.css';
@@ -104,6 +105,33 @@ export const WhatsAppBusinessCardDesktop: React.FC<WhatsAppBusinessCardProps> = 
             >
               <Edit3 size={13} color="#2563EB" />
               <span>Edit</span>
+            </button>
+          )}
+
+          {onManageContacts && (
+            <button
+              type="button"
+              id="btn-manage-team"
+              onClick={onManageContacts}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                padding: '4px 10px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-card)',
+                color: 'var(--text-primary)',
+                fontSize: '12px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                boxShadow: '0 1px 2px rgba(0, 0, 0, 0.05)',
+                transition: 'all 0.15s ease',
+              }}
+              title="Manage Team & Primary Owner"
+            >
+              <Users size={13} color="#059669" />
+              <span>Team</span>
             </button>
           )}
 

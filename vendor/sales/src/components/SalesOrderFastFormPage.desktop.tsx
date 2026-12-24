@@ -191,7 +191,6 @@ export const SalesOrderFastFormPageDesktop: React.FC<SalesOrderFastFormPageDeskt
             onChange={(val) => form.setSalesPersonId(String(val || ''))}
             options={form.salesPersonOptions}
             placeholder="Salesperson"
-            searchable
           />
         )}
         autoConfirm={form.isInvoice ? form.autoConfirm : undefined}

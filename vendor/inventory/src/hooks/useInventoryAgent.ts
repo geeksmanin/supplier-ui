@@ -444,11 +444,12 @@ export function useInventoryAgent() {
           setTotalResults(total);
           setHasMore(curPage * perPage < total);
 
-          // Queue async SQLite/micro-batched stock resolution for each painted variant
+          // Queue async SQLite/micro-batched stock resolution only for uncached variants (or all on forceRefresh)
           for (const item of rankedFormatted) {
-            if (item.variant_id) {
+            const vId = String(item.variant_id || '');
+            if (vId && (forceRefresh || stockMap[vId] === undefined)) {
               dispatchInventoryStockRequest({
-                variant_id: item.variant_id,
+                variant_id: vId,
                 location_id: locationId || undefined,
                 forceBackend: forceRefresh,
               });

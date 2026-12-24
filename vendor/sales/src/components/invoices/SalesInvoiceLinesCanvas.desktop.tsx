@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Input, Select, SeriesSelectorPill, UseDocumentSeriesResult } from '@geeksman/core-ui';
+import { Button, Column, DataTable, DecimalInput, Input, Select, SeriesSelectorPill, UseDocumentSeriesResult } from '@geeksman/core-ui';
 import { Plus, Trash2, Edit2, Package, Receipt } from 'lucide-react';
 import { SalesInvoiceFormData, SalesInvoiceLineItem } from '../SalesInvoiceFormPage.types';
 
@@ -250,22 +250,30 @@ export const SalesInvoiceLinesCanvasDesktop: React.FC<SalesInvoiceLinesCanvasDes
           </span>
         </div>
 
-        <div style={{ overflowX: 'auto', border: '1px solid #e2e8f0', borderRadius: '8px' }}>
-          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.76rem' }}>
-            <thead>
-              <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', textAlign: 'left' }}>
-                <th style={{ padding: '0.45rem 0.5rem', width: '36px', textAlign: 'center' }}>#</th>
-                <th style={{ padding: '0.45rem 0.5rem', minWidth: '220px' }}>Product / Variant *</th>
-                <th style={{ padding: '0.45rem 0.5rem', width: '100px' }}>HSN / SAC</th>
-                <th style={{ padding: '0.45rem 0.5rem', width: '80px' }}>Qty *</th>
-                <th style={{ padding: '0.45rem 0.5rem', width: '110px' }}>Unit Price (₹)</th>
-                <th style={{ padding: '0.45rem 0.5rem', width: '90px' }}>Tax (₹)</th>
-                <th style={{ padding: '0.45rem 0.5rem', width: '110px', textAlign: 'right' }}>Line Total (₹)</th>
-                <th style={{ padding: '0.45rem 0.5rem', width: '60px', textAlign: 'center' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {formData.lines.map((line, idx) => {
+        <DataTable
+          hideSearch
+          data={formData.lines}
+          onRowClick={(row) => {
+            const idx = formData.lines.indexOf(row);
+            if (idx >= 0 && !isView && handleOpenEditModal) {
+              handleOpenEditModal(idx);
+            }
+          }}
+          columns={[
+            {
+              key: 'index',
+              label: '#',
+              width: '36px',
+              align: 'center',
+              render: (_val, _line, idx) => (
+                <span style={{ fontWeight: 600, color: '#64748b' }}>{idx + 1}</span>
+              ),
+            },
+            {
+              key: 'product_name_snapshot',
+              label: 'Product / Variant *',
+              width: '220px',
+              render: (_val, line, idx) => {
                 const selectedVariant = variants.find(
                   (v) =>
                     String(v.id) === String(line.variant_id) ||
@@ -279,97 +287,160 @@ export const SalesInvoiceLinesCanvasDesktop: React.FC<SalesInvoiceLinesCanvasDes
                       selectedVariant?.name ||
                       (line.sku ? `Item (${line.sku})` : line.variant_id ? `Variant #${line.variant_id}` : '');
                 const skuCode = line.sku || selectedVariant?.sku || selectedVariant?.sku_code || '';
-
-                return (
-                  <tr key={line.id || line.variant_id || `inv_line_${idx}`} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                    <td style={{ padding: '0.4rem 0.5rem', textAlign: 'center', fontWeight: 600, color: '#64748b' }}>
-                      {idx + 1}
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem' }}>
-                      {pName ? (
-                        <div>
-                          <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.78rem' }}>{pName}</div>
-                          {skuCode && <div style={{ fontSize: '0.68rem', color: '#64748b' }}>SKU: {skuCode}</div>}
-                        </div>
-                      ) : (
-                        <Select
-                          options={getVariantOptions(line.variant_id)}
-                          value={line.variant_id || ''}
-                          disabled={isView}
-                          onChange={(val, opt: any) => handleLineChange(idx, 'variant_id', String(val), opt?.meta)}
-                          placeholder="Select product or variant..."
-                        />
-                      )}
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem' }}>
-                      <Input
-                        containerStyle={{ marginBottom: 0 }}
-                        value={line.hsn_code_snapshot || ''}
-                        disabled={isView}
-                        onChange={(e) => handleLineChange(idx, 'hsn_code_snapshot', e.target.value)}
-                        placeholder="HSN"
-                      />
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem' }}>
-                      <Input
-                        containerStyle={{ marginBottom: 0 }}
-                        type="number"
-                        min="1"
-                        value={line.quantity}
-                        disabled={isView}
-                        onChange={(e) => handleLineChange(idx, 'quantity', Math.max(1, Number(e.target.value) || 1))}
-                      />
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem' }}>
-                      <Input
-                        containerStyle={{ marginBottom: 0 }}
-                        type="number"
-                        min="0"
-                        step="0.01"
-                        value={line.unit_price}
-                        disabled={isView}
-                        onChange={(e) => handleLineChange(idx, 'unit_price', Math.max(0, Number(e.target.value) || 0))}
-                      />
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem', fontSize: '0.74rem', color: '#475569' }}>
-                      <div style={{ fontWeight: 600 }}>₹{Number(line.tax_amount || 0).toFixed(2)}</div>
-                      <div style={{ fontSize: '0.66rem', color: '#94a3b8' }}>({line.tax_percent || 0}%)</div>
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem', textAlign: 'right', fontWeight: 700, color: '#0f172a' }}>
-                      ₹{Number(line.line_total || 0).toFixed(2)}
-                    </td>
-                    <td style={{ padding: '0.4rem 0.5rem', textAlign: 'center' }}>
-                      {!isView && (
-                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
-                          {handleOpenEditModal && (
-                            <button
-                              type="button"
-                              onClick={() => handleOpenEditModal(idx)}
-                              title="Edit Item Details"
-                              style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', padding: '2px' }}
-                            >
-                              <Edit2 size={13} />
-                            </button>
-                          )}
-                          {formData.lines.length > 1 && (
-                            <button
-                              type="button"
-                              onClick={() => handleRemoveLine(idx)}
-                              title="Remove Line Item"
-                              style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '2px' }}
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          )}
-                        </div>
-                      )}
-                    </td>
-                  </tr>
+                return pName ? (
+                  <div>
+                    <div style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.78rem' }}>{pName}</div>
+                    {skuCode && <div style={{ fontSize: '0.68rem', color: '#64748b' }}>SKU: {skuCode}</div>}
+                  </div>
+                ) : (
+                  <Select
+                    options={getVariantOptions(line.variant_id)}
+                    value={line.variant_id || ''}
+                    disabled={isView}
+                    onChange={(val, opt: any) => handleLineChange(idx, 'variant_id', String(val), opt?.meta)}
+                    placeholder="Select product or variant..."
+                  />
                 );
-              })}
-            </tbody>
-          </table>
-        </div>
+              },
+            },
+            {
+              key: 'hsn_code_snapshot',
+              label: 'HSN / SAC',
+              width: '100px',
+              render: (_val, line, idx) => (
+                <Input
+                  containerStyle={{ marginBottom: 0 }}
+                  value={line.hsn_code_snapshot || ''}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'hsn_code_snapshot', e.target.value)}
+                  placeholder="HSN"
+                />
+              ),
+            },
+            {
+              key: 'quantity',
+              label: 'Qty *',
+              width: '80px',
+              render: (_val, line, idx) => (
+                <Input
+                  containerStyle={{ marginBottom: 0 }}
+                  type="number"
+                  min="1"
+                  value={line.quantity}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'quantity', Math.max(1, Number(e.target.value) || 1))}
+                />
+              ),
+            },
+            {
+              key: 'free_qty',
+              label: 'Free Qty',
+              width: '80px',
+              render: (_val, line, idx) => <DecimalInput aria-label="Free Qty" min={0} placeholder="0" value={line.free_qty ?? 0} disabled={isView} onClick={(e) => e.stopPropagation()} onValueChange={(val) => handleLineChange(idx, 'free_qty', val)} />,
+            },
+            {
+              key: 'mrp',
+              label: 'MRP (₹)',
+              width: '95px',
+              render: (_val, line, idx) => (
+                <Input
+                  containerStyle={{ marginBottom: 0 }}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={line.mrp ?? 0}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'mrp', Math.max(0, Number(e.target.value) || 0))}
+                />
+              ),
+            },
+            {
+              key: 'unit_price',
+              label: 'Unit Price (₹)',
+              width: '110px',
+              render: (_val, line, idx) => (
+                <Input
+                  containerStyle={{ marginBottom: 0 }}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={line.unit_price}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'unit_price', Math.max(0, Number(e.target.value) || 0))}
+                />
+              ),
+            },
+            {
+              key: 'discount_amount',
+              label: 'Disc (₹)',
+              width: '95px',
+              render: (_val, line, idx) => (
+                <Input
+                  containerStyle={{ marginBottom: 0 }}
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={line.discount_amount ?? 0}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'discount_amount', Math.max(0, Number(e.target.value) || 0))}
+                />
+              ),
+            },
+            {
+              key: 'tax_amount',
+              label: 'Tax (₹)',
+              width: '90px',
+              render: (_val, line) => (
+                <div style={{ fontSize: '0.74rem', color: '#475569' }}>
+                  <div style={{ fontWeight: 600 }}>₹{Number(line.tax_amount || 0).toFixed(2)}</div>
+                  <div style={{ fontSize: '0.66rem', color: '#94a3b8' }}>({line.tax_percent || 0}%)</div>
+                </div>
+              ),
+            },
+            {
+              key: 'line_total',
+              label: 'Line Total (₹)',
+              width: '110px',
+              align: 'right',
+              render: (_val, line) => (
+                <span style={{ fontWeight: 700, color: '#0f172a' }}>
+                  ₹{Number(line.line_total || 0).toFixed(2)}
+                </span>
+              ),
+            },
+            {
+              key: 'actions',
+              label: 'Actions',
+              width: '60px',
+              align: 'center',
+              render: (_val, _line, idx) =>
+                !isView ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.25rem' }}>
+                    {handleOpenEditModal && (
+                      <button
+                        type="button"
+                        onClick={() => handleOpenEditModal(idx)}
+                        title="Edit Item Details"
+                        style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', padding: '2px' }}
+                      >
+                        <Edit2 size={13} />
+                      </button>
+                    )}
+                    {formData.lines.length > 1 && (
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveLine(idx)}
+                        title="Remove Line Item"
+                        style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', padding: '2px' }}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    )}
+                  </div>
+                ) : null,
+            },
+          ] as Column<SalesInvoiceLineItem>[]}
+        />
       </div>
     </div>
   );

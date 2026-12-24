@@ -202,6 +202,10 @@ export const styles: Record<string, React.CSSProperties> = {
   messageContent: {
     display: 'inline',
     whiteSpace: 'pre-wrap',
+    userSelect: 'text',
+    WebkitUserSelect: 'text',
+    WebkitTouchCallout: 'default',
+    cursor: 'text',
   },
   metaRow: {
     display: 'inline-flex',
@@ -221,6 +225,10 @@ export const styles: Record<string, React.CSSProperties> = {
     top: '50%',
     transform: 'translateY(-50%)',
     display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'nowrap',
+    width: 'max-content',
+    whiteSpace: 'nowrap',
     gap: '4px',
     backgroundColor: '#FFFFFF',
     borderRadius: '16px',

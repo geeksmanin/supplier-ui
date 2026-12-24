@@ -25,6 +25,7 @@ export const NON_TENANT_SUBDOMAINS = new Set([
   'samwad',
   'samvad',
   'erp',
+  'pos',
   'app',
   'portal',
   'api',
@@ -36,6 +37,23 @@ export const NON_TENANT_SUBDOMAINS = new Set([
   'cdn',
   'static',
 ]);
+
+const extractWorkspaceQueryParam = (search: string, hash: string): string | null => {
+  const searchParams = new URLSearchParams(search);
+  let queryWs = searchParams.get('workspace') || searchParams.get('tenant') || searchParams.get('tenant_code');
+
+  if (!queryWs && hash.includes('?')) {
+    const hashQuery = hash.split('?')[1];
+    const hashParams = new URLSearchParams(hashQuery);
+    queryWs = hashParams.get('workspace') || hashParams.get('tenant') || hashParams.get('tenant_code');
+  }
+
+  if (queryWs) {
+    const clean = queryWs.trim().toLowerCase();
+    if (clean) return clean;
+  }
+  return null;
+};
 
 /**
  * Explicitly extracts a tenant/workspace code candidate from a given URL or the active browser location.
@@ -69,19 +87,9 @@ export const resolveTenantFromUrl = (targetUrl?: string): string | null => {
     }
 
     // 1. Check URL query parameters (?workspace=xxx, ?tenant=xxx, ?tenant_code=xxx)
-    const searchParams = new URLSearchParams(search);
-    let queryWs = searchParams.get('workspace') || searchParams.get('tenant') || searchParams.get('tenant_code');
-
-    // Also check hash query (e.g. /#/login?workspace=synchx)
-    if (!queryWs && hash.includes('?')) {
-      const hashQuery = hash.split('?')[1];
-      const hashParams = new URLSearchParams(hashQuery);
-      queryWs = hashParams.get('workspace') || hashParams.get('tenant') || hashParams.get('tenant_code');
-    }
-
+    const queryWs = extractWorkspaceQueryParam(search, hash);
     if (queryWs) {
-      const clean = queryWs.trim().toLowerCase();
-      if (clean) return clean;
+      return queryWs;
     }
 
     // 2. Platform root subdomain extraction (e.g. synchx.geeksman.co.in -> synchx)
@@ -89,8 +97,14 @@ export const resolveTenantFromUrl = (targetUrl?: string): string | null => {
     if (hostname && hostname !== 'localhost' && hostname !== '127.0.0.1' && !hostname.endsWith('.localhost') && !isIp) {
       if (hostname.includes('geeksman.') || hostname.includes('anyrdp.')) {
         const parts = hostname.split('.');
-        if (parts.length > 2 && !NON_TENANT_SUBDOMAINS.has(parts[0].toLowerCase())) {
-          return parts[0].toLowerCase();
+        const firstLabel = parts[0].toLowerCase();
+        if (parts.length > 2) {
+          if (firstLabel === 'business') {
+            return 'business';
+          }
+          if (!NON_TENANT_SUBDOMAINS.has(firstLabel)) {
+            return firstLabel;
+          }
         }
       }
     }
@@ -226,12 +240,27 @@ export const resolveActiveTenantCode = (
 ): string => {
   if (typeof window === 'undefined') return defaultTenant;
 
-  // 1 & 2: Check URL query and subdomain
-  if (resolveFromUrl) {
-    const urlTenant = resolveTenantFromUrl();
-    if (urlTenant) {
+  // 1 & 2: Check URL query (always) and subdomain (when resolveFromUrl is enabled)
+  const urlTenant = resolveFromUrl
+    ? resolveTenantFromUrl()
+    : (typeof window !== 'undefined' ? extractWorkspaceQueryParam(window.location.search, window.location.hash) : null);
+  if (urlTenant) {
       if (isBusinessWorkspace(urlTenant)) {
-        // If URL explicitly introduces "business", clear any stale tenant in persistent storage
+        // Preserve authenticated tenant from active JWT on page refresh under business.* hosts
+        try {
+          const token = localStorage.getItem('token') || localStorage.getItem('auth_token');
+          if (token && token.includes('.')) {
+            const payloadBase64 = token.split('.')[1];
+            if (payloadBase64) {
+              const decoded = JSON.parse(decodeURIComponent(escape(atob(payloadBase64.replace(/-/g, '+').replace(/_/g, '/')))));
+              const tokenTenant = decoded.tenant_alias || decoded.tenant_code || decoded.tenant || decoded.workspace_code || decoded.workspace;
+              if (tokenTenant && !isBusinessWorkspace(tokenTenant)) {
+                return tokenTenant.trim().toLowerCase();
+              }
+            }
+          }
+        } catch (e) {}
+        // Otherwise, clear any stale tenant in persistent storage so workspace selection is enforced
         try {
           localStorage.removeItem('tenant_code');
           localStorage.removeItem('tenant_name');
@@ -241,7 +270,6 @@ export const resolveActiveTenantCode = (
       localStorage.setItem('tenant_code', urlTenant);
       localStorage.setItem('last_used_workspace', urlTenant);
       return urlTenant;
-    }
   }
 
   // 3. Saved localStorage tenant (must not be "business")
@@ -287,7 +315,13 @@ export const initializeConfig = <T = Record<string, any>>(config: AppConfig<T>):
     const defaultTenant = config.defaultTenant || 'platform';
     const resolveFromUrl = config.resolveTenantFromUrl ?? true;
 
-    if (!config.tenantCode) {
+    if (config.lockTenant && defaultTenant && !isBusinessWorkspace(defaultTenant) && defaultTenant !== 'platform') {
+      config.tenantCode = defaultTenant.trim().toLowerCase();
+      try {
+        localStorage.setItem('tenant_code', config.tenantCode);
+        localStorage.setItem('workspace_code', config.tenantCode);
+      } catch (e) {}
+    } else if (!config.tenantCode) {
       config.tenantCode = resolveActiveTenantCode(defaultTenant, resolveFromUrl);
     }
     if (!config.tenantName && localStorage.getItem('tenant_name')) {
@@ -526,5 +560,32 @@ export const resolveAppConfig = <T = Record<string, any>>(
  */
 export const initAppConfig = <T = Record<string, any>>(configs: EnvironmentConfigs<T>): AppConfig<T> => {
   const resolved = resolveAppConfig<T>(configs.local, configs.staging, configs.prod, configs.testing);
+  const desktopCfg =
+    typeof window !== 'undefined' ? (window as any).__GEEKSMAN_DESKTOP_CONFIG__ : undefined;
+  const desktopTenant =
+    desktopCfg && typeof desktopCfg.tenant === 'string'
+      ? desktopCfg.tenant.trim().toLowerCase()
+      : '';
+  const envForceTenant =
+    typeof import.meta !== 'undefined' && (import.meta as any).env?.VITE_FORCE_TENANT
+      ? String((import.meta as any).env.VITE_FORCE_TENANT).trim().toLowerCase()
+      : '';
+
+  const forcedTenant = desktopTenant || envForceTenant;
+  const shouldLockTenant = Boolean(desktopCfg?.lockTenant) || Boolean(envForceTenant);
+
+  if (forcedTenant && !isBusinessWorkspace(forcedTenant) && forcedTenant !== 'platform') {
+    resolved.defaultTenant = forcedTenant;
+    resolved.lockTenant = shouldLockTenant;
+    if (shouldLockTenant) {
+      resolved.resolveTenantFromUrl = false;
+    }
+  }
+  if (desktopCfg && typeof desktopCfg.apiBaseUrl === 'string' && desktopCfg.apiBaseUrl.trim()) {
+    const cleanApi = desktopCfg.apiBaseUrl.trim().replace(/\/+$/, '');
+    resolved.apiBaseUrl = cleanApi;
+    resolved.ticketingApiBaseUrl = `${cleanApi}/ticketing`;
+    resolved.commentsApiBaseUrl = `${cleanApi}/comments`;
+  }
   return initializeConfig<T>(resolved);
 };

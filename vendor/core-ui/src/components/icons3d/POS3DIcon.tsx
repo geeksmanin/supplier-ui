@@ -125,7 +125,22 @@ export const CounterClassic3DIcon: React.FC<Icon3DProps> = ({
   );
 };
 
-export const POS3DIcon = CounterClassic3DIcon;
+export const POS3DIcon: React.FC<Icon3DProps> = ({
+  width = '100%',
+  height = '100%',
+  size,
+  style,
+}) => {
+  const finalW = size ? `${size}px` : typeof width === 'number' ? `${width}px` : width;
+  const finalH = size ? `${size}px` : typeof height === 'number' ? `${height}px` : height;
+  return (
+    <img
+      src="/pos-logo.png"
+      alt="POS"
+      style={{ width: finalW, height: finalH, objectFit: 'contain', display: 'block', ...style }}
+    />
+  );
+};
 
 /**
  * 2. Express Checkout Counter (Vibrant Amber/Orange with Speed Lightning & Fast Scanner)
