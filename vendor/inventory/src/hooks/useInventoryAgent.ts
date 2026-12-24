@@ -228,6 +228,7 @@ export function useInventoryAgent() {
   const stockMapCacheRef = useRef<
     Record<string, { stockMap: Record<string, number>; grandStockUnits: number; fetchedAt: number }>
   >({});
+  const stockFetchInFlightRef = useRef<Record<string, Promise<void> | undefined>>({});
   const productsErrorRef = useRef<string | null>(null);
   productsErrorRef.current = productsError;
 
@@ -277,7 +278,86 @@ export function useInventoryAgent() {
   const [totalStockUnits, setTotalStockUnits] = useState<number>(0);
   const [totalStockValue, setTotalStockValue] = useState<number>(0);
 
-  // Fetch Products & Live Stock (Calls standard Catalogue Variants API & caches Inventory Stock Summary per location)
+  const refreshStockSummaryInBackground = useCallback((locationId: string, forceRefresh = false) => {
+    const locKey = locationId || '__all__';
+    const cached = stockMapCacheRef.current[locKey];
+    const STOCK_CACHE_TTL_MS = 60_000;
+    if (!forceRefresh && cached && Date.now() - cached.fetchedAt < STOCK_CACHE_TTL_MS) {
+      return;
+    }
+    if (stockFetchInFlightRef.current[locKey]) {
+      return;
+    }
+
+    const stockParams: Record<string, any> = { category: 'LOCATIONS' };
+    if (locationId) {
+      stockParams.account_code = locationId.startsWith('LOC-') ? locationId : 'LOC-' + locationId;
+    }
+
+    const task = Promise.all([
+      fetchStockSummary(stockParams).catch(() => null),
+      fetchStocksList({ limit: 1000 }).catch(() => null),
+    ])
+      .then(([stockRes, fallbackStockRes]) => {
+        if (!isMountedRef.current) return;
+        const stockMap: Record<string, number> = {};
+        let grandStockUnits = 0;
+
+        const summaries: any[] = Array.isArray(stockRes?.data?.data) ? stockRes.data.data : [];
+        for (const s of summaries) {
+          const vId = String(s.variant_id || s.item_id || '');
+          if (vId) {
+            const net = Number(s.net_balance || 0);
+            stockMap[vId] = (stockMap[vId] || 0) + net;
+            if (net > 0) grandStockUnits += net;
+          }
+        }
+
+        const legacyStocks: any[] = Array.isArray(fallbackStockRes?.data?.data) ? fallbackStockRes.data.data : [];
+        for (const ls of legacyStocks) {
+          const vId = String(ls.variant_id || ls.inventory_item_id || '');
+          if (vId && stockMap[vId] === undefined) {
+            const avail = Number(ls.available_quantity || ls.current_stock || 0);
+            stockMap[vId] = avail;
+            if (avail > 0) grandStockUnits += avail;
+          }
+        }
+
+        stockMapCacheRef.current[locKey] = {
+          stockMap,
+          grandStockUnits,
+          fetchedAt: Date.now(),
+        };
+
+        if (currentLocationRef.current !== locationId) return;
+
+        setProducts((prev) =>
+          prev.map((item) => {
+            const vId = String(item.variant_id || item.id || '');
+            const stock = Math.max(0, Number(stockMap[vId] ?? 0));
+            const status: StockStatus = stock > 10 ? 'IN_STOCK' : stock > 0 ? 'LOW_STOCK' : 'OUT_OF_STOCK';
+            const unitRate = item.sale_price ?? item.mrp ?? 0;
+            return {
+              ...item,
+              available_quantity: stock,
+              on_hand_quantity: stock,
+              status,
+              total_value: stock * unitRate,
+            };
+          })
+        );
+        if (grandStockUnits > 0) {
+          setTotalStockUnits(grandStockUnits);
+        }
+      })
+      .finally(() => {
+        delete stockFetchInFlightRef.current[locKey];
+      });
+
+    stockFetchInFlightRef.current[locKey] = task;
+  }, []);
+
+  // Fetch Products & Live Stock (Paints catalogue search results immediately; fetches stock summary in parallel without blocking)
   const loadProducts = useCallback(async (searchQuery = '', locationId = '', pageNumber = 1, append = false, forceRefresh = false) => {
     currentSearchRef.current = searchQuery;
     currentLocationRef.current = locationId;
@@ -314,27 +394,10 @@ export function useInventoryAgent() {
       }
 
       const locKey = locationId || '__all__';
-      const cachedStock = stockMapCacheRef.current[locKey];
-      const STOCK_CACHE_TTL_MS = 60_000;
-      const isSearching = searchQuery.trim().length > 0;
-      const canReuseStockCache =
-        !forceRefresh &&
-        Boolean(cachedStock) &&
-        (isSearching || append || Date.now() - cachedStock.fetchedAt < STOCK_CACHE_TTL_MS);
+      // Kick off stock summary fetch in parallel without blocking search results painting
+      refreshStockSummaryInBackground(locationId, forceRefresh);
 
-      const stockParams: Record<string, any> = {
-        category: 'LOCATIONS',
-      };
-      if (locationId) {
-        stockParams.account_code = locationId.startsWith('LOC-') ? locationId : 'LOC-' + locationId;
-      }
-
-      // On search/pagination when stock summary is cached, only query /catalogue/variants for fast response
-      const [catData, stockRes, fallbackStockRes] = await Promise.all([
-        fetchCatalogueVariants(catalogParams),
-        canReuseStockCache ? Promise.resolve(null) : fetchStockSummary(stockParams).catch(() => null),
-        canReuseStockCache ? Promise.resolve(null) : fetchStocksList({ limit: 1000 }).catch(() => null),
-      ]);
+      const catData = await fetchCatalogueVariants(catalogParams);
 
       if (reqSeq !== loadSeqRef.current || controller.signal.aborted) {
         return;
@@ -348,45 +411,9 @@ export function useInventoryAgent() {
         const perPage = Number(pagination.per_page || 50);
         const total = Number(pagination.total_results || variantsList.length);
 
-        let stockMap: Record<string, number>;
-        let grandStockUnits = 0;
-
-        if (canReuseStockCache && cachedStock) {
-          stockMap = cachedStock.stockMap;
-          grandStockUnits = cachedStock.grandStockUnits;
-        } else {
-          stockMap = {};
-          const summaries: any[] = Array.isArray(stockRes?.data?.data) ? stockRes.data.data : [];
-          for (const s of summaries) {
-            const vId = String(s.variant_id || s.item_id || '');
-            if (vId) {
-              const net = Number(s.net_balance || 0);
-              stockMap[vId] = (stockMap[vId] || 0) + net;
-              if (net > 0) {
-                grandStockUnits += net;
-              }
-            }
-          }
-
-          // Merge legacy/direct stocks if any exist and not already mapped
-          const legacyStocks: any[] = Array.isArray(fallbackStockRes?.data?.data) ? fallbackStockRes.data.data : [];
-          for (const ls of legacyStocks) {
-            const vId = String(ls.variant_id || ls.inventory_item_id || '');
-            if (vId && stockMap[vId] === undefined) {
-              const avail = Number(ls.available_quantity || ls.current_stock || 0);
-              stockMap[vId] = avail;
-              if (avail > 0) {
-                grandStockUnits += avail;
-              }
-            }
-          }
-
-          stockMapCacheRef.current[locKey] = {
-            stockMap,
-            grandStockUnits,
-            fetchedAt: Date.now(),
-          };
-        }
+        const cachedStock = stockMapCacheRef.current[locKey];
+        const stockMap: Record<string, number> = cachedStock ? cachedStock.stockMap : {};
+        const grandStockUnits = cachedStock ? cachedStock.grandStockUnits : 0;
 
         const formatted: AgentProductItem[] = variantsList.map((v: any) => {
           const vId = String(v.id || v.variant_id || '');
