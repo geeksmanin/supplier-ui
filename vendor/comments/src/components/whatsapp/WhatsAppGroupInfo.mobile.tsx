@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { TeamMembersPreview } from './TeamMembersPreview';
 import {
   ArrowLeft,
   MoreVertical,
@@ -484,11 +483,6 @@ export const WhatsAppGroupInfoMobile: React.FC<WhatsAppGroupInfoProps> = ({
                       <span style={styles.memberName}>
                         {isCurrentUser ? `${member.name} (You)` : member.name}
                       </span>
-                      {member.principalType === 'team' && (
-                        <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px', backgroundColor: '#DCFCE7', color: '#166534', marginLeft: '6px' }}>
-                          TEAM
-                        </span>
-                      )}
                       {member.isAdmin && (
                         <span style={styles.adminBadge}>Group Admin</span>
                       )}
@@ -497,9 +491,6 @@ export const WhatsAppGroupInfoMobile: React.FC<WhatsAppGroupInfoProps> = ({
                     <div style={styles.memberRoleSubtitle}>
                       {member.isAdmin ? 'Group Admin' : (member.role || 'Member')}
                     </div>
-                    {member.principalType === 'team' && member.memberNames && member.memberNames.length > 0 && (
-                      <TeamMembersPreview names={member.memberNames} previewCount={4} />
-                    )}
                   </div>
 
                   {onRemoveMember && !isCurrentUser && (

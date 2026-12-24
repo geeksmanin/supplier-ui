@@ -12,17 +12,13 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
   selectedAttrs,
   effectiveName,
   skuCode,
-  barcode,
   mrp,
   salePrice,
-  purchasePrice,
   onAttrChange,
   onNameChange,
   onSkuChange,
-  onBarcodeChange,
   onMrpChange,
   onSalePriceChange,
-  onPurchasePriceChange,
   onSubmit,
   onClose,
 }) => {
@@ -134,25 +130,14 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>SKU Code</label>
               <Input data-testid="quick-variant-sku-input" value={skuCode} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSkuChange(e.target.value)} placeholder="Optional SKU" />
             </div>
             <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Barcode</label>
-              <Input data-testid="quick-variant-barcode-input" value={barcode} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onBarcodeChange(e.target.value)} placeholder="Optional Barcode" />
-            </div>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '10px' }}>
-            <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>MRP</label>
               <Input data-testid="quick-variant-mrp-input" type="number" min="0" step="0.01" value={mrp} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onMrpChange(e.target.value)} placeholder="0.00" />
-            </div>
-            <div>
-              <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Purchase Rate</label>
-              <Input data-testid="quick-variant-purchase-price-input" type="number" min="0" step="0.01" value={purchasePrice} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onPurchasePriceChange(e.target.value)} placeholder="0.00" />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Sale Price</label>

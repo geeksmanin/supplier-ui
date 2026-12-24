@@ -27,7 +27,6 @@ import { Subscriptions } from './components/Subscriptions';
 import { SubscriptionForm } from './components/SubscriptionForm';
 import { SubscriptionViewPage } from './components/SubscriptionViewPage';
 import { SalesSettings } from './components/SalesSettings';
-import { SalespersonPerformancePage } from './components/SalespersonPerformancePage';
 import { fetchSalesOrdersList } from './hooks/useSalesOrders';
 import { fetchSalesInvoicesList } from './hooks/useSalesInvoices';
 import { fetchSalesChallansList } from './hooks/useSalesChallans';
@@ -444,12 +443,6 @@ export function registerSalesOrderModule() {
     isProtected: true
   });
 
-  UIRegistry.registerRoute({
-    path: '/salesperson-performance',
-    element: React.createElement(SalespersonPerformancePage),
-    isProtected: true
-  });
-
   // 2. Register main navigation menu item for Sales
   UIRegistry.registerNavItem({
     id: 'sales-main',
@@ -518,16 +511,6 @@ export function registerSalesOrderModule() {
     label: 'Settings',
     path: '/sales-settings',
     icon: React.createElement(Settings3DIcon),
-    section: 'extended',
-    bgGradient: 'transparent',
-    parentId: 'sales-main'
-  });
-
-  UIRegistry.registerNavItem({
-    id: 'sales-salesperson-performance-nav',
-    label: 'Salesperson Performance',
-    path: '/salesperson-performance',
-    icon: React.createElement(Sales3DIcon),
     section: 'extended',
     bgGradient: 'transparent',
     parentId: 'sales-main'

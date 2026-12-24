@@ -14,7 +14,6 @@ export interface SalesSettingsFormData {
   enquiry_prefix: string;
   container_holding_account: string;
   terms_and_conditions?: string;
-  voucher_search_products_first?: boolean;
 }
 
 export interface SalesSettingsProps {

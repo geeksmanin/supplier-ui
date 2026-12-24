@@ -197,7 +197,7 @@ export const TicketChatHeaderDesktop: React.FC<TicketChatHeaderDesktopProps> = (
               textOverflow: 'ellipsis',
             }}
           >
-            {catMeta.label}
+            #{ticket.ticket_number || ticket.id.slice(0, 8).toUpperCase()} • {catMeta.label}
             {ticket.reference_name && ` • Ref: ${ticket.reference_name}`} • Click for info ℹ️
           </span>
         </div>

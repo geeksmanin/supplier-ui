@@ -35,8 +35,6 @@ export const SupportAgentViewDesktop: React.FC<SupportAgentDesktopViewProps> = (
     loadingTicketMessages,
     sendTicketReply,
     resolveTicket,
-    portalPolicy,
-    organisations,
     orders,
     subscriptions,
     invoices,
@@ -97,8 +95,6 @@ export const SupportAgentViewDesktop: React.FC<SupportAgentDesktopViewProps> = (
             onOpenOpCard={openOpCard}
             onSubmitTicket={createTicket}
             isSubmittingTicket={isSubmittingTicket}
-            organisations={organisations}
-            portalPolicy={portalPolicy}
             orders={orders}
             subscriptions={subscriptions}
             invoices={invoices}

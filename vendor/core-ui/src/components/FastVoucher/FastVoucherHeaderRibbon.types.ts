@@ -53,6 +53,4 @@ export interface FastVoucherHeaderRibbonProps {
   headerExtraActions?: React.ReactNode;
   renderSalesPersonSelect?: () => React.ReactNode;
   onDiscard?: () => void;
-  enableSequentialKeyboardFlow?: boolean;
-  isEdit?: boolean;
 }

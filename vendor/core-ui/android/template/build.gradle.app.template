@@ -16,26 +16,11 @@ android {
     }
     signingConfigs {
         release {
-            def ksFile = null
-            if (project.hasProperty('RELEASE_STORE_FILE') && RELEASE_STORE_FILE && file(RELEASE_STORE_FILE).exists()) {
-                ksFile = file(RELEASE_STORE_FILE)
-            } else if (System.getenv("ANDROID_KEYSTORE_PATH") && file(System.getenv("ANDROID_KEYSTORE_PATH")).exists()) {
-                ksFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
-            } else if (file("geeksman-release.keystore").exists()) {
-                ksFile = file("geeksman-release.keystore")
-            } else if (file("../../../../keystores/geeksman-release.keystore").exists()) {
-                ksFile = file("../../../../keystores/geeksman-release.keystore")
-            }
-            if (ksFile != null) {
-                def ksPass = (project.hasProperty('RELEASE_STORE_PASSWORD') && RELEASE_STORE_PASSWORD) ? RELEASE_STORE_PASSWORD : (System.getenv("ANDROID_KEYSTORE_PASSWORD") ?: "geeksman_release_2026")
-                def ksAlias = (project.hasProperty('RELEASE_KEY_ALIAS') && RELEASE_KEY_ALIAS) ? RELEASE_KEY_ALIAS : (System.getenv("ANDROID_KEY_ALIAS") ?: "geeksman")
-                def ksKeyPass = (project.hasProperty('RELEASE_KEY_PASSWORD') && RELEASE_KEY_PASSWORD) ? RELEASE_KEY_PASSWORD : (System.getenv("ANDROID_KEY_PASSWORD") ?: "geeksman_release_2026")
-                storeFile ksFile
-                storePassword ksPass
-                keyAlias ksAlias
-                keyPassword ksKeyPass
-                v1SigningEnabled true
-                v2SigningEnabled true
+            if (project.hasProperty('RELEASE_STORE_FILE') && file(RELEASE_STORE_FILE).exists()) {
+                storeFile file(RELEASE_STORE_FILE)
+                storePassword RELEASE_STORE_PASSWORD
+                keyAlias RELEASE_KEY_ALIAS
+                keyPassword RELEASE_KEY_PASSWORD
             }
         }
     }
@@ -43,7 +28,7 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
-            if (signingConfigs.release.storeFile != null) {
+            if (project.hasProperty('RELEASE_STORE_FILE') && file(RELEASE_STORE_FILE).exists()) {
                 signingConfig signingConfigs.release
             }
         }

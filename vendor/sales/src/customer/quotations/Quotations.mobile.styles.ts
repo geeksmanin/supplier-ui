@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, Omit<React.CSSProperties, 'pathLength' | 'pathOffset' | 'pathSpacing'>> = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: '1rem',
     paddingBottom: '100px',

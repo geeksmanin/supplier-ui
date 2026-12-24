@@ -7,6 +7,7 @@ import { AgentStockHeaderMenu } from './AgentStockHeaderMenu';
 import { AgentChatStream } from './AgentChatStream';
 import { StockTabProductList } from './StockTabProductList';
 import { StockTabModals } from './StockTabModals';
+import { StockRoomFilter } from './StockRoomFilter';
 import { tabStyles } from './StockTabContent.styles';
 import type { StockTabContentViewProps } from './useStockTabContent';
 import './StockAgent.css';
@@ -15,8 +16,8 @@ export type { StockTabContentViewProps };
 
 export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
   onOpenLedgerInChat, onPostMovementToChat,
-  products, loadingProducts, loadingMore, productsError, loadMoreProducts, totalResults, hasMore,
-  locations, loadLocations, selectedProduct, drilldownOpen, closeProductDrilldown, activeDrilldownTab,
+  products, loadingProducts, loadingMore, productsError, isOnline, loadMoreProducts, totalResults, hasMore,
+  locations, loadLocations, selectedLocation, setSelectedLocation, selectedProduct, drilldownOpen, closeProductDrilldown, activeDrilldownTab,
   switchDrilldownTab, selectedBatchCode, filterByBatch, ledgerEntries, loadingLedger, batches, loadingBatches,
   searchCatalogueStocks, fetchStockBreakdown, searchTerm, isSearchFocused, setIsSearchFocused, handleSearchChange,
   agentSettings, chatInput, setChatInput, chatPhotos, setChatPhotos, brokenImages, markImageBroken,
@@ -69,6 +70,12 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
           </button>
         </div>
 
+        <StockRoomFilter
+          locations={locations}
+          selectedLocation={selectedLocation}
+          onSelectLocation={setSelectedLocation}
+          compact
+        />
         <button className="stock-back-btn" onClick={handleRefresh} title="Refresh Stock" type="button">
           <RefreshCw size={16} color="#54656f" />
         </button>
@@ -80,6 +87,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
         loadingProducts={loadingProducts}
         loadingMore={loadingMore}
         productsError={productsError}
+        isOnline={isOnline}
         searchTerm={searchTerm}
         totalResults={totalResults}
         hasMore={hasMore}
@@ -89,6 +97,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
         onSelectPinned={() => setCommonFeedOpen(true)}
         onOpenProductDetails={handleOpenProductDetails}
         onLoadMore={loadMoreProducts}
+        onRetry={handleRefresh}
       />
 
       <div style={{ padding: '8px 12px calc(8px + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px))) 12px', backgroundColor: '#FFFFFF', borderTop: '1px solid #E2E8F0', display: 'flex', gap: 8, zIndex: 20, flexShrink: 0, boxSizing: 'border-box', boxShadow: '0 -2px 10px rgba(0, 0, 0, 0.04)' }}>
@@ -136,7 +145,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
       {commonFeedOpen && (
         <div className="stock-drilldown-slide" style={tabStyles.fullScreenSlide}>
           <AgentChatStream
-            header={
+            header={({ isSearchOpen, toggleSearch }) => (
               <div style={tabStyles.commonChatHeader}>
                 <div style={tabStyles.flexRowGap10}>
                   <button type="button" onClick={handleCommonFeedBack} aria-label="Back" title="Back to Product List" style={tabStyles.chatHeaderIconBtn}>
@@ -152,7 +161,28 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
                     <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.85)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>Stock Operations &amp; Common Activity Chat</div>
                   </div>
                 </div>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 2 }}>
+                  <button
+                    type="button"
+                    data-testid="agent-stock-chat-search-btn"
+                    onClick={toggleSearch}
+                    title="Search messages"
+                    aria-label="Search messages"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 36,
+                      height: 36,
+                      borderRadius: 8,
+                      border: 'none',
+                      backgroundColor: isSearchOpen ? 'rgba(255, 255, 255, 0.22)' : 'transparent',
+                      color: '#FFFFFF',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Search size={19} />
+                  </button>
                   <button type="button" onClick={() => setHeaderMenuOpen(!headerMenuOpen)} title="Actions" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: 36, height: 36, borderRadius: 8, border: 'none', backgroundColor: 'transparent', color: '#FFFFFF', cursor: 'pointer' }}>
                     <MoreVertical size={20} />
                   </button>
@@ -165,7 +195,7 @@ export const StockTabContentMobile: React.FC<StockTabContentViewProps> = ({
                   />
                 </div>
               </div>
-            }
+            )}
             messages={commonMessages}
             isLoading={isLoading}
             loadingText="Loading live warehouse activity stream..."

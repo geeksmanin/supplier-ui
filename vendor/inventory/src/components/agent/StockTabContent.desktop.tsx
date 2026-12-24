@@ -1,35 +1,11 @@
 import React from 'react';
 import { Search, Package, RefreshCw, X, Settings, BarChart2 } from 'lucide-react';
-import { resolveMediaUrl, useCachedMediaUrl } from '@geeksman/core-ui';
-
-const EmptyStateProductThumb: React.FC<{ imagePath: string; alt: string; onError: () => void }> = ({
-  imagePath,
-  alt,
-  onError,
-}) => {
-  const src = useCachedMediaUrl(imagePath);
-  return (
-    <img
-      src={src}
-      alt={alt}
-      onError={onError}
-      style={{
-        width: 88,
-        height: 88,
-        borderRadius: 16,
-        objectFit: 'contain',
-        border: '1.5px solid #E2E8F0',
-        boxShadow: '0 8px 20px -6px rgba(0, 0, 0, 0.12)',
-        margin: '0 auto 14px',
-        backgroundColor: '#FFFFFF',
-        display: 'block',
-      }}
-    />
-  );
-};
+import { resolveMediaUrl } from '@geeksman/core-ui';
+import { CachedMediaImage } from './CachedMediaImage';
 import { AgentChatStream } from './AgentChatStream';
 import { StockTabProductList } from './StockTabProductList';
 import { StockTabModals } from './StockTabModals';
+import { StockRoomFilter } from './StockRoomFilter';
 import { tabStyles } from './StockTabContent.styles';
 import type { StockTabContentViewProps } from './useStockTabContent';
 import './StockAgent.css';
@@ -38,8 +14,8 @@ export type { StockTabContentViewProps };
 
 export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftHeader?: React.ReactNode }> = ({
   leftHeader,
-  products, loadingProducts, loadingMore, productsError, loadMoreProducts, totalResults, hasMore,
-  locations, loadLocations, selectedProduct, closeProductDrilldown, loadingLedger, searchCatalogueStocks, fetchStockBreakdown,
+  products, loadingProducts, loadingMore, productsError, isOnline, loadMoreProducts, totalResults, hasMore,
+  locations, loadLocations, selectedLocation, setSelectedLocation, selectedProduct, closeProductDrilldown, loadingLedger, searchCatalogueStocks, fetchStockBreakdown,
   searchTerm, isSearchFocused, setIsSearchFocused, handleSearchChange, recordingMovement, assistantProcessing,
   agentSettings, chatInput, setChatInput, chatPhotos, setChatPhotos, brokenImages, markImageBroken,
   selectedZoomPhoto, zoomPhotoGallery, zoomPhotoInitialIndex, handleOpenPhotoZoom, setZoomPhotoIndex, closeZoomPhoto,
@@ -80,6 +56,11 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftH
               </button>
             )}
           </div>
+          <StockRoomFilter
+            locations={locations}
+            selectedLocation={selectedLocation}
+            onSelectLocation={setSelectedLocation}
+          />
           <button className="stock-back-btn" onClick={handleOpenInChatSettings} title="Agent Stock Settings (In-Chat)" type="button" style={{ cursor: 'pointer' }}>
             <Settings size={15} color="#54656f" />
           </button>
@@ -100,6 +81,7 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftH
           loadingProducts={loadingProducts}
           loadingMore={loadingMore}
           productsError={productsError}
+          isOnline={isOnline}
           searchTerm={searchTerm}
           totalResults={totalResults}
           hasMore={hasMore}
@@ -109,13 +91,14 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftH
           onSelectPinned={closeProductDrilldown}
           onOpenProductDetails={handleOpenProductDetails}
           onLoadMore={loadMoreProducts}
+          onRetry={handleRefresh}
         />
       </div>
 
       <div style={tabStyles.rightCol}>
         {selectedProduct ? (
           <AgentChatStream
-            header={
+            header={({ isSearchOpen, toggleSearch }) => (
               <div style={{ height: 60, backgroundColor: '#F0F2F5', padding: '10px 20px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #E9EDEF', zIndex: 10, flexShrink: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                   <div onClick={() => setDetailsDrawerOpen(true)} role="button" tabIndex={0} title="Click to view Product Details" className="stock-header-product-trigger" style={{ display: 'flex', alignItems: 'center', gap: 10, cursor: 'pointer', userSelect: 'none', borderRadius: 10, padding: '4px 8px', transition: 'background-color 0.15s ease' }}>
@@ -133,6 +116,27 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftH
                   </div>
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <button
+                    type="button"
+                    data-testid="agent-stock-chat-search-btn"
+                    onClick={toggleSearch}
+                    title="Search messages in this item stream"
+                    aria-label="Search messages"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      width: 34,
+                      height: 34,
+                      backgroundColor: isSearchOpen ? '#E8FAF4' : '#FFFFFF',
+                      color: isSearchOpen ? '#008069' : '#54656F',
+                      border: `1px solid ${isSearchOpen ? '#008069' : '#D1D7DB'}`,
+                      borderRadius: 8,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <Search size={15} />
+                  </button>
                   <button type="button" onClick={closeProductDrilldown} title="Back to Common Feed" style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '7px 12px', backgroundColor: '#FFFFFF', color: '#54656F', border: '1px solid #D1D7DB', borderRadius: 8, fontSize: 12, fontWeight: 600, cursor: 'pointer' }}>
                     <span>Back to Feed</span>
                   </button>
@@ -142,15 +146,16 @@ export const StockTabContentDesktop: React.FC<StockTabContentViewProps & { leftH
                   </button>
                 </div>
               </div>
-            }
+            )}
             messages={productMessages}
             emptyState={
               <div style={{ textAlign: 'center', padding: '60px 16px', color: '#667781', margin: 'auto 0' }}>
                 {selectedProduct.image_path && !brokenImages[String(selectedProduct.id)] ? (
-                  <EmptyStateProductThumb
-                    imagePath={selectedProduct.image_path}
+                  <CachedMediaImage
+                    mediaPath={selectedProduct.image_path}
                     alt={selectedProduct.variant_name}
                     onError={() => markImageBroken(String(selectedProduct.id))}
+                    style={{ width: 88, height: 88, borderRadius: 16, objectFit: 'contain', border: '1.5px solid #E2E8F0', boxShadow: '0 8px 20px -6px rgba(0, 0, 0, 0.12)', margin: '0 auto 14px', backgroundColor: '#FFFFFF', display: 'block' }}
                   />
                 ) : (
                   <Package size={36} style={{ margin: '0 auto 12px', color: '#8696A0' }} />

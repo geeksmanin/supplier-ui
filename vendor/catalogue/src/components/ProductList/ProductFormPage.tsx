@@ -3,7 +3,6 @@ import { QuickMasterModal } from '@geeksman/core-ui';
 import { useProductFormPage } from '../../hooks/useProductFormPage';
 import { ProductFormPageDesktop } from './ProductFormPage.desktop';
 import { ProductFormPageMobile } from './ProductFormPage.mobile';
-import { CustomHSNModal } from './CustomHSNModal';
 
 export type {
   ResourceRuleConfig,
@@ -25,22 +24,12 @@ export const ProductFormPage: React.FC = () => {
     setHsnList,
     setFormData,
     showToast,
-    handleCreateCustomHsn,
   } = useProductFormPage();
 
   return (
     <>
       {isDesktop ? <ProductFormPageDesktop {...props} /> : <ProductFormPageMobile {...props} />}
-      {masterCreateConfig.isOpen && masterCreateConfig.type === 'hsn-masters' && (
-        <CustomHSNModal
-          key={masterCreateConfig.name || 'new-hsn'}
-          isOpen={masterCreateConfig.isOpen}
-          initialCode={masterCreateConfig.name || ''}
-          onClose={() => setMasterCreateConfig((prev: any) => ({ ...prev, isOpen: false }))}
-          onSubmit={handleCreateCustomHsn}
-        />
-      )}
-      {masterCreateConfig.isOpen && masterCreateConfig.type !== 'hsn-masters' && (
+      {masterCreateConfig.isOpen && (
         <QuickMasterModal
           isOpen={masterCreateConfig.isOpen}
           onClose={() => setMasterCreateConfig((prev: any) => ({ ...prev, isOpen: false }))}

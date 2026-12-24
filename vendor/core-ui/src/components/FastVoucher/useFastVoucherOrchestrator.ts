@@ -17,7 +17,6 @@ import { apiClient } from '../../api/client';
 import { resolveVoucherTrackingModes } from './voucherTrackingPolicy';
 import { resolveCatalogPackagings } from './fastVoucherUnitUtils';
 import { resolveItemTaxInclusive } from './voucherTaxEngine';
-import { getQuickModalRenderer } from '../QuickModalRegistry';
 
 // Helper to sanitize product variant attributes so nested GORM models / objects are flattened to strings,
 // preventing React child render crashes and localeCompare crashes in matrix modals.
@@ -427,20 +426,9 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     // Router context not available
   }
 
-  const [isQuickProductModalOpen, setIsQuickProductModalOpen] = useState(false);
-  const [quickProductSeedName, setQuickProductSeedName] = useState('');
-
   const handleNavigateToCreateProduct = useCallback((query?: string) => {
     if (catalogConfig?.onNavigateToCreateProduct) {
       catalogConfig.onNavigateToCreateProduct(query || searchQuery);
-      return;
-    }
-
-    const quickQuery = (query !== undefined ? query : searchQuery).trim();
-    if (getQuickModalRenderer('product')) {
-      setQuickProductSeedName(quickQuery);
-      setIsSearchOpen(false);
-      setIsQuickProductModalOpen(true);
       return;
     }
 
@@ -503,7 +491,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     tableRef,
     isStepperOpen,
     isDrawerOpen,
-    isModalOpen: isPartyDropdownOpen || isParkedModalOpen || isInternalMatrixOpen || isQuickProductModalOpen || unsavedGuard.isConfirmOpen,
+    isModalOpen: isPartyDropdownOpen || isParkedModalOpen || isInternalMatrixOpen || unsavedGuard.isConfirmOpen,
     isSearchOpen,
     itemsCount: items.length,
     focusedRowIndex,
@@ -578,17 +566,7 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
 
     const pName = rawProduct.product?.name || rawProduct.product_name || rawProduct.name || 'Product';
     const sku = rawProduct.sku_code || rawProduct.sku || '';
-    const isSalesVoucherType =
-      voucherType.toUpperCase().includes('SALES') || voucherType.toUpperCase() === 'POS';
-    const purchasePriceCandidate = Number(
-      rawProduct.purchase_price ??
-      rawProduct.purchasePrice ??
-      rawProduct.unit_cost ??
-      rawProduct.product?.custom_fields?.purchase_price ??
-      0
-    );
     const price = Number(
-      (!isSalesVoucherType && purchasePriceCandidate > 0 ? purchasePriceCandidate : 0) ||
       rawProduct.sale_price || rawProduct.salePrice || rawProduct.price || rawProduct.selling_price || rawProduct.unit_cost || rawProduct.mrp || 0
     );
     const hsnCode = String(rawProduct.hsn || rawProduct.hsn_code || rawProduct.product?.hsn || rawProduct.product?.hsn_code || '');
@@ -967,9 +945,6 @@ export function useFastVoucherOrchestrator(props: FastVoucherEntryLayoutProps) {
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,
-    isQuickProductModalOpen,
-    setIsQuickProductModalOpen,
-    quickProductSeedName,
     resolvedBatchMode,
     resolvedSerialMode,
   };

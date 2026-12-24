@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Camera, Send, Plus, Minus, ChevronDown, ArrowLeftRight, BarChart2, MessageSquare, Smile, LayoutGrid, Type, Paperclip, Mic } from 'lucide-react';
+import { Camera, Send, Plus, Minus, ChevronDown, ArrowLeftRight, BarChart2, MessageSquare, Smile, LayoutGrid, Type, Paperclip, Mic, Search } from 'lucide-react';
 import { AgentChatMessageItem } from './AgentChatMessageItem';
+import { AgentChatSearchBar } from './AgentChatSearchBar';
 import { streamStyles } from './AgentChatStream.styles';
 import type { AgentChatStreamViewProps } from './useAgentChatStream';
 
@@ -43,13 +44,58 @@ export const AgentChatStreamMobile: React.FC<AgentChatStreamViewProps> = (props)
     variantUnitCache,
     currentUserName,
     cachedUserAvatar,
+    chatSearch,
+    renderedHeader,
+    hasInlineSearchHeader,
   } = props;
 
   const [mobileBottomMode, setMobileBottomMode] = useState<'actions' | 'chat'>('actions');
 
   return (
     <div style={{ flex: 1, display: 'flex', flexDirection: 'column', height: '100%', width: '100%', backgroundColor: '#EFEAE2', position: 'relative', minWidth: 0, maxWidth: '100%', overflowX: 'hidden' }}>
-      {header}
+      {renderedHeader}
+
+      {chatSearch.isSearchOpen && (
+        <AgentChatSearchBar
+          variant="mobile"
+          searchQuery={chatSearch.searchQuery}
+          matchCount={chatSearch.matches.length}
+          activeMatchIndex={chatSearch.activeMatchIndex}
+          onChangeQuery={chatSearch.setSearchQuery}
+          onNext={chatSearch.goNext}
+          onPrev={chatSearch.goPrev}
+          onClose={chatSearch.closeSearch}
+        />
+      )}
+
+      {!hasInlineSearchHeader && !chatSearch.isSearchOpen && (
+        <button
+          type="button"
+          data-testid="agent-stock-chat-search-btn"
+          onClick={chatSearch.openSearch}
+          title="Search messages"
+          aria-label="Search messages"
+          style={{
+            position: 'absolute',
+            top: renderedHeader ? 64 : 10,
+            right: 12,
+            zIndex: 15,
+            width: 34,
+            height: 34,
+            borderRadius: '50%',
+            border: '1px solid #CBD5E1',
+            backgroundColor: 'rgba(255, 255, 255, 0.94)',
+            color: '#008069',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            boxShadow: '0 2px 6px rgba(15, 23, 42, 0.12)',
+          }}
+        >
+          <Search size={16} />
+        </button>
+      )}
 
       <div ref={streamContainerRef} onScroll={handleScroll} className="stock-messages-stream" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: 10, minWidth: 0, maxWidth: '100%', boxSizing: 'border-box' }}>
         {isLoading ? (
@@ -94,6 +140,8 @@ export const AgentChatStreamMobile: React.FC<AgentChatStreamViewProps> = (props)
                 currentUserName={currentUserName}
                 cachedUserAvatar={cachedUserAvatar}
                 streamProps={props}
+                isSearchMatch={chatSearch.matchIdSet.has(String(msg.id))}
+                isActiveSearchMatch={chatSearch.activeMatchId === String(msg.id)}
               />
             ))}
           </>

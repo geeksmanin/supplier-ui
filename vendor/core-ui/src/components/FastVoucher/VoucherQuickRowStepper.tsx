@@ -24,7 +24,6 @@ interface VoucherQuickRowStepperProps {
   onFetchVariantPricing?: (variantId: string) => Promise<any>;
   taxInclusive?: boolean;
   onOpenStockDrilldown?: (item: Partial<VoucherLineItem> & { available_quantity?: number }) => void;
-  placement?: 'dropdown' | 'modal';
 }
 
 export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
@@ -42,7 +41,6 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
   onFetchVariantPricing,
   taxInclusive = false,
   onOpenStockDrilldown,
-  placement = 'dropdown',
 }) => {
   const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
 
@@ -127,31 +125,20 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     }
   };
 
-  const cardNode = (
+  return (
     <div
       onKeyDown={handleKeyDown}
-      onClick={(e) => e.stopPropagation()}
       style={{
-        ...(placement === 'modal'
-          ? {
-              position: 'relative',
-              width: '100%',
-              maxWidth: '960px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-            }
-          : {
-              position: 'absolute',
-              top: '100%',
-              left: 0,
-              right: 0,
-              marginTop: '6px',
-              zIndex: 50,
-            }),
+        position: 'absolute',
+        top: '100%',
+        left: 0,
+        right: 0,
+        marginTop: '6px',
         backgroundColor: 'var(--color-bg-primary, #ffffff)',
         border: '1px solid var(--color-primary, #3b82f6)',
         borderRadius: '12px',
         boxShadow: '0 12px 30px rgba(37, 99, 235, 0.15), 0 4px 12px rgba(0, 0, 0, 0.08)',
+        zIndex: 50,
         padding: '1rem 1.25rem',
         animation: 'fadeInSlide 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
       }}
@@ -398,28 +385,4 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
       />
     </div>
   );
-
-  if (placement === 'modal') {
-    return (
-      <div
-        role="dialog"
-        aria-modal="true"
-        onClick={onCancel}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          zIndex: 1050,
-          backgroundColor: 'rgba(15, 23, 42, 0.45)',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '1rem',
-        }}
-      >
-        {cardNode}
-      </div>
-    );
-  }
-
-  return cardNode;
 };

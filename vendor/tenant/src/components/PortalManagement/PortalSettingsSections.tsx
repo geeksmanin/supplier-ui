@@ -31,11 +31,6 @@ const TICKET_REFERENCE_TYPE_OPTIONS = [
   { value: 'general', label: 'General (No Document)' },
 ];
 
-const TICKET_CATEGORY_MODE_OPTIONS = [
-  { value: 'all', label: 'All Categories (Default)' },
-  { value: 'subscription_only', label: 'Subscription Only' },
-];
-
 const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
   customer: [
     { id: 'agent-ticket', slug: 'ticket', name: 'Support Agent (Create Ticket)', route: '/agent/ticket', description: 'Raise support tickets and chat with help desk' },
@@ -78,15 +73,8 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
     selects: [
       { key: 'default_agent_tab', label: 'Default Customer Agent Tab', defaultValue: 'chat', options: CUSTOMER_TAB_OPTIONS },
       { key: 'default_ticket_reference_type', label: 'Help Desk Default Reference Type', defaultValue: 'subscription', options: TICKET_REFERENCE_TYPE_OPTIONS },
-      { key: 'ticket_category_mode', label: 'Support Ticket Category Mode', defaultValue: 'all', options: TICKET_CATEGORY_MODE_OPTIONS },
     ],
-    toggles: [
-      { key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true },
-      { key: 'hide_query_type_fields', label: 'Hide Query Type & Subtype Fields', defaultValue: false },
-      { key: 'auto_select_single_org_sub', label: 'Auto-Select Single Organisation & Subscription', defaultValue: false },
-      { key: 'show_caller_info', label: 'Show Contact & Caller Information', defaultValue: true },
-      { key: 'use_priority_and_call_type_labels', label: 'Use Priority & Call Type Labels', defaultValue: false },
-    ],
+    toggles: [{ key: 'enable_support_tickets', label: 'Enable Support Tickets', defaultValue: true }],
   },
   'agent-catalog': {
     toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
@@ -100,7 +88,7 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
   },
 };
 
-export const AGENT_SCOPED_SETTING_KEYS = new Set(
+const AGENT_SCOPED_SETTING_KEYS = new Set(
   Object.values(AGENT_SETTINGS_MAP).flatMap((spec) => [
     ...(spec.toggles || []).map((t) => t.key),
     ...(spec.selects || []).map((s) => s.key),
@@ -114,7 +102,7 @@ function formatSettingLabel(key: string): string {
     .join(' ');
 }
 
-export function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
+function mergeAvailableAgents(portal: TenantPortalRecord): PortalAgentOption[] {
   const fromBackend = Array.isArray(portal.available_agents) ? portal.available_agents : [];
   const canonical = CANONICAL_PORTAL_AGENTS[portal.portal_code] || [];
   if (canonical.length === 0) return fromBackend;
@@ -149,7 +137,7 @@ export interface PortalSettingsSectionsProps {
   onToggleVisibleAgent: (agentId: string) => void;
 }
 
-export const renderAgentSpecificSettings = (
+const renderAgentSpecificSettings = (
   agent: PortalAgentOption,
   settings: Record<string, any>,
   onSettingChange: (key: string, value: any) => void
@@ -172,13 +160,11 @@ export const renderAgentSpecificSettings = (
           {spec.selects.map((sel) => (
             <div key={sel.key} className="ptl-field">
               <label className="ptl-label">{sel.label}</label>
-              <div data-testid={`agent-select-${sel.key}`}>
-                <Select
-                  value={String(settings?.[sel.key] || sel.defaultValue)}
-                  onChange={(val) => onSettingChange(sel.key, val)}
-                  options={sel.options}
-                />
-              </div>
+              <Select
+                value={String(settings?.[sel.key] || sel.defaultValue)}
+                onChange={(val) => onSettingChange(sel.key, val)}
+                options={sel.options}
+              />
             </div>
           ))}
         </div>
@@ -192,7 +178,6 @@ export const renderAgentSpecificSettings = (
             <label key={tog.key} className="ptl-checkbox-item">
               <input
                 type="checkbox"
-                data-testid={`agent-toggle-${tog.key}`}
                 checked={settings?.[tog.key] !== undefined ? Boolean(settings[tog.key]) : tog.defaultValue}
                 onChange={(e) => onSettingChange(tog.key, e.target.checked)}
               />

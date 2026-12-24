@@ -1,7 +1,8 @@
 import React, { useRef, useState } from 'react';
+import { apiClient } from '../api/client';
 import { Button } from './Button';
-import { resolveMediaUrl, uploadMediaFile } from '../utils/media';
-import { ImageCompressionOptions } from '../utils/imageCompressor';
+import { resolveMediaUrl } from '../utils/media';
+import { compressImageFile, ImageCompressionOptions } from '../utils/imageCompressor';
 import { ImageEditorModal } from './ImageEditor/ImageEditorModal';
 
 interface ImageUploadProps {
@@ -39,7 +40,31 @@ export const ImageUpload: React.FC<ImageUploadProps> = ({
   const getMediaUrl = (path: string) => resolveMediaUrl(path);
 
   const uploadFile = async (file: File) => {
-    return uploadMediaFile(file, folder, { compression });
+    let fileToUpload = file;
+    const shouldCompress = compression !== false && file.type.startsWith('image/') && file.type !== 'image/svg+xml';
+    if (shouldCompress) {
+      try {
+        const compOpts: ImageCompressionOptions =
+          typeof compression === 'object'
+            ? compression
+            : { maxSizeKB: 100, format: 'image/webp' };
+        fileToUpload = await compressImageFile(file, compOpts);
+      } catch (compErr) {
+        console.warn('[ImageUpload] Image compression failed, falling back to original:', compErr);
+      }
+    }
+
+    const formData = new FormData();
+    formData.append('file', fileToUpload);
+    formData.append('bucket', folder);
+
+    const res = await apiClient.post('/media/upload', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+    const d = res.data?.data || res.data;
+    const url = d?.upload_id || d?.uploadId || d?.media_url || d?.url;
+    if (!url) throw new Error('Upload did not return a valid URL or ID');
+    return String(url);
   };
 
   const handleFiles = async (files: FileList | null) => {

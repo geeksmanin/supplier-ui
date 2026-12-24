@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles: Record<string, Omit<React.CSSProperties, 'pathLength' | 'pathOffset' | 'pathSpacing'>> = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     height: 'calc(100vh - 64px)',
     display: 'flex',

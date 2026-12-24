@@ -92,9 +92,6 @@ export function htmlToWhatsAppMarkdown(root: Node | string): string {
     const tag = el.tagName.toLowerCase();
 
     if (tag === 'br') {
-      if (el.getAttribute('data-wa-sentinel') === 'true') {
-        return '';
-      }
       return '\n';
     }
 

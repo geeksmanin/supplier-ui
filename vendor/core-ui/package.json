@@ -6,13 +6,11 @@
   "exports": {
     ".": "./src/index.ts",
     "./styles.css": "./src/styles.css",
-    "./local-db": "./src/local-db/index.ts",
     "./e2e": "./e2e/index.ts",
     "./e2e/*": "./e2e/*.ts"
   },
   "dependencies": {
     "@geeksman/notification": "file:../notification-ui/packages/notification",
-    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "@types/qrcode": "^1.5.6",
     "@wailsio/runtime": "^3.0.0-alpha.97",
     "axios": "^1.7.0",
@@ -28,10 +26,5 @@
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
     "typescript": "^5.0.0"
-  },
-  "capacitor": {
-    "android": {
-      "src": "android/plugin"
-    }
   }
 }

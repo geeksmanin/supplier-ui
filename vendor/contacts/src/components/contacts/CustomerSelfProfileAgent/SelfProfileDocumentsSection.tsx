@@ -10,7 +10,6 @@ interface SelfProfileDocumentsSectionProps extends CustomerSelfProfileTabViewPro
 
 export const SelfProfileDocumentsSection: React.FC<SelfProfileDocumentsSectionProps> = ({
   variant,
-  isEditing,
   formData,
   documentTypeOptions,
   documentDraft,
@@ -39,7 +38,6 @@ export const SelfProfileDocumentsSection: React.FC<SelfProfileDocumentsSectionPr
         )}
       </div>
 
-      {isEditing && (
       <div className="self-profile-subpanel">
         <div
           className={isMobile ? '' : 'self-profile-grid'}
@@ -136,11 +134,10 @@ export const SelfProfileDocumentsSection: React.FC<SelfProfileDocumentsSectionPr
           </button>
         </div>
       </div>
-      )}
 
       {formData.documents.length === 0 ? (
         <div className="self-profile-empty">No documents attached yet.</div>
-      ) : (
+      ) : isMobile ? (
         <div className="self-address-list">
           {formData.documents.map((doc) => {
             const fileHref = doc.file_url
@@ -155,13 +152,7 @@ export const SelfProfileDocumentsSection: React.FC<SelfProfileDocumentsSectionPr
                     <span className="self-address-type-badge">{doc.document_type}</span>
                     <strong>{doc.name}</strong>
                   </div>
-                  {(doc.number || doc.notes) && (
-                    <div className="self-address-text">
-                      {[doc.number ? `Ref: ${doc.number}` : '', doc.notes]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </div>
-                  )}
+                  {doc.number && <div className="self-address-text">Ref: {doc.number}</div>}
                   {fileHref && (
                     <a
                       href={fileHref}
@@ -170,27 +161,83 @@ export const SelfProfileDocumentsSection: React.FC<SelfProfileDocumentsSectionPr
                       className="self-profile-link"
                       style={{ marginTop: '4px', fontSize: '12px' }}
                     >
-                      <span>View File</span>
+                      <span>View Attached File</span>
                       <ExternalLink size={12} />
                     </a>
                   )}
                 </div>
-                {isEditing && (
-                  <button
-                    type="button"
-                    className="self-profile-btn self-profile-btn-danger"
-                    style={
-                      isMobile ? { minHeight: '38px', padding: '0 12px' } : { padding: '6px 10px' }
-                    }
-                    onClick={() => setDeleteDocumentKey(doc.clientKey)}
-                    aria-label="Remove document"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="self-profile-btn self-profile-btn-danger"
+                  style={{ minHeight: '38px', padding: '0 12px' }}
+                  onClick={() => setDeleteDocumentKey(doc.clientKey)}
+                  aria-label="Remove document"
+                >
+                  <Trash2 size={14} />
+                </button>
               </div>
             );
           })}
+        </div>
+      ) : (
+        <div className="self-profile-table-wrap">
+          <table className="self-profile-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Document Name</th>
+                <th>Number</th>
+                <th>File</th>
+                <th>Notes</th>
+                <th style={{ textAlign: 'right' }}>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {formData.documents.map((doc) => {
+                const fileHref = doc.file_url
+                  ? resolveMediaUrl(doc.file_url)
+                  : doc.file_id
+                    ? resolveMediaUrl(doc.file_id)
+                    : '';
+                return (
+                  <tr key={doc.clientKey}>
+                    <td>
+                      <span className="self-address-type-badge">{doc.document_type}</span>
+                    </td>
+                    <td>{doc.name}</td>
+                    <td>{doc.number || '—'}</td>
+                    <td>
+                      {fileHref ? (
+                        <a
+                          href={fileHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="self-profile-link"
+                        >
+                          <span>View File</span>
+                          <ExternalLink size={12} />
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                    <td>{doc.notes || '—'}</td>
+                    <td style={{ textAlign: 'right' }}>
+                      <button
+                        type="button"
+                        className="self-profile-btn self-profile-btn-danger"
+                        style={{ padding: '6px 10px' }}
+                        onClick={() => setDeleteDocumentKey(doc.clientKey)}
+                        aria-label="Remove document"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
     </section>

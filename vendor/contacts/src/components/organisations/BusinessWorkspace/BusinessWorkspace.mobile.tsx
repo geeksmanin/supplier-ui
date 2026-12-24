@@ -60,7 +60,6 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
     return (
       <div className="business-workspace-container" style={{ overflowY: 'hidden' }}>
         <BusinessProfileStream
-          key={activeBusiness.id}
           business={activeBusiness}
           isPrimary={activeBusiness.is_primary}
           canManage={canManageActiveBusiness}
@@ -68,6 +67,7 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
           onBusinessUpdated={handleRefresh}
           onEdit={() => setViewMode('update')}
           onSetPrimary={handleSetPrimary}
+          hideChatActions={true}
         />
       </div>
     );

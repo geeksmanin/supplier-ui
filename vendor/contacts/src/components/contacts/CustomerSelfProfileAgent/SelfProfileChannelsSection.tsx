@@ -9,7 +9,6 @@ interface SelfProfileChannelsSectionProps extends CustomerSelfProfileTabViewProp
 
 export const SelfProfileChannelsSection: React.FC<SelfProfileChannelsSectionProps> = ({
   variant,
-  isEditing,
   formData,
   handleAddPhone,
   handlePhoneChange,
@@ -33,32 +32,19 @@ export const SelfProfileChannelsSection: React.FC<SelfProfileChannelsSectionProp
                 <Phone size={15} />
                 <span>Phone Numbers ({formData.phones.length})</span>
               </h3>
-              {isEditing && (
-                <button
-                  type="button"
-                  className="self-profile-btn self-profile-btn-secondary"
-                  style={{ padding: '6px 12px', fontSize: '12px' }}
-                  onClick={handleAddPhone}
-                >
-                  <Plus size={14} />
-                  <span>Add Phone</span>
-                </button>
-              )}
+              <button
+                type="button"
+                className="self-profile-btn self-profile-btn-secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={handleAddPhone}
+              >
+                <Plus size={14} />
+                <span>Add Phone</span>
+              </button>
             </div>
 
             {formData.phones.length === 0 ? (
               <div className="self-profile-section-sub">No additional phone numbers added.</div>
-            ) : !isEditing ? (
-              <div className="self-address-list">
-                {formData.phones.map((p) => (
-                  <div key={p.clientKey} className="self-address-item">
-                    <div className="self-address-badges" style={{ marginBottom: 0 }}>
-                      <strong>{p.phone || '—'}</strong>
-                      {p.is_primary && <span className="self-address-default-badge">Primary</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
             ) : (
               formData.phones.map((p) => (
                 <div key={p.clientKey} className="self-profile-inline-row">
@@ -98,32 +84,19 @@ export const SelfProfileChannelsSection: React.FC<SelfProfileChannelsSectionProp
                 <Mail size={15} />
                 <span>E-Mail IDs ({formData.emails.length})</span>
               </h3>
-              {isEditing && (
-                <button
-                  type="button"
-                  className="self-profile-btn self-profile-btn-secondary"
-                  style={{ padding: '6px 12px', fontSize: '12px' }}
-                  onClick={handleAddEmail}
-                >
-                  <Plus size={14} />
-                  <span>Add Email</span>
-                </button>
-              )}
+              <button
+                type="button"
+                className="self-profile-btn self-profile-btn-secondary"
+                style={{ padding: '6px 12px', fontSize: '12px' }}
+                onClick={handleAddEmail}
+              >
+                <Plus size={14} />
+                <span>Add Email</span>
+              </button>
             </div>
 
             {formData.emails.length === 0 ? (
               <div className="self-profile-section-sub">No additional email addresses added.</div>
-            ) : !isEditing ? (
-              <div className="self-address-list">
-                {formData.emails.map((em) => (
-                  <div key={em.clientKey} className="self-address-item">
-                    <div className="self-address-badges" style={{ marginBottom: 0 }}>
-                      <strong>{em.email || '—'}</strong>
-                      {em.is_primary && <span className="self-address-default-badge">Primary</span>}
-                    </div>
-                  </div>
-                ))}
-              </div>
             ) : (
               formData.emails.map((em) => (
                 <div key={em.clientKey} className="self-profile-inline-row">
@@ -174,7 +147,7 @@ export const SelfProfileChannelsSection: React.FC<SelfProfileChannelsSectionProp
           <div className="self-profile-empty">
             You are not currently linked to any company or organisation.
           </div>
-        ) : (
+        ) : isMobile ? (
           <div className="self-address-list">
             {formData.linked_organisations.map((orgMap) => (
               <div key={orgMap.id || orgMap.organisation_id} className="self-address-item">
@@ -196,6 +169,43 @@ export const SelfProfileChannelsSection: React.FC<SelfProfileChannelsSectionProp
                 </div>
               </div>
             ))}
+          </div>
+        ) : (
+          <div className="self-profile-table-wrap">
+            <table className="self-profile-table">
+              <thead>
+                <tr>
+                  <th>Company / Organisation</th>
+                  <th>Code</th>
+                  <th>Designation</th>
+                  <th>Department</th>
+                  <th>Authority</th>
+                </tr>
+              </thead>
+              <tbody>
+                {formData.linked_organisations.map((orgMap) => (
+                  <tr key={orgMap.id || orgMap.organisation_id}>
+                    <td>
+                      <strong>{orgMap.organisation?.name || orgMap.organisation_id}</strong>
+                    </td>
+                    <td>{orgMap.organisation?.code || '—'}</td>
+                    <td>{orgMap.designation || '—'}</td>
+                    <td>{orgMap.department || '—'}</td>
+                    <td>
+                      <div className="self-address-badges" style={{ marginBottom: 0 }}>
+                        {orgMap.is_primary && (
+                          <span className="self-address-default-badge">Primary Contact</span>
+                        )}
+                        {orgMap.is_poc && (
+                          <span className="self-profile-pill self-profile-pill-blue">POC</span>
+                        )}
+                        {!orgMap.is_primary && !orgMap.is_poc && <span>Member</span>}
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
       </section>

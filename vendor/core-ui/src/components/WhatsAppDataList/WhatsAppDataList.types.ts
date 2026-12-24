@@ -2,8 +2,8 @@ import React from 'react';
 
 export interface WhatsAppListItemData {
   id: string;
-  title: React.ReactNode;
-  subtitle?: React.ReactNode;
+  title: string;
+  subtitle?: string;
   timestamp?: string;
   avatarText?: string;
   avatarIcon?: React.ReactNode;

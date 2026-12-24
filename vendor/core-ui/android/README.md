@@ -40,11 +40,6 @@ Instead of bundling static JavaScript and CSS assets into the APK, this tool bui
 ./convert.sh --app ajit-staff --release
 ```
 
-### 4. White-Labelled Tenant AAB via External Config
-```bash
-node scripts/convert.mjs --config ../../erp-customer-ui/tenants/synchx.json --release --aab-only
-```
-
 ---
 
 ## 📁 Directory Structure
