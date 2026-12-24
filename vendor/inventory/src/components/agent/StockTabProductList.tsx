@@ -1,5 +1,5 @@
 import React from 'react';
-import { Package, AlertCircle, Zap } from 'lucide-react';
+import { Package, AlertCircle, Zap, WifiOff, RefreshCw } from 'lucide-react';
 import { resolveMediaUrl, VerifiedBlueTick } from '@geeksman/core-ui';
 import type { AgentProductItem } from '../../hooks/useInventoryAgent';
 import { tabStyles } from './StockTabContent.styles';
@@ -10,6 +10,7 @@ interface StockTabProductListProps {
   loadingProducts: boolean;
   loadingMore: boolean;
   productsError: string | null;
+  isOnline?: boolean;
   searchTerm: string;
   totalResults: number;
   hasMore: boolean;
@@ -19,6 +20,7 @@ interface StockTabProductListProps {
   onSelectPinned: () => void;
   onOpenProductDetails: (item: AgentProductItem) => void;
   onLoadMore: () => void;
+  onRetry?: () => void;
 }
 
 export const StockTabProductList: React.FC<StockTabProductListProps> = ({
@@ -27,6 +29,7 @@ export const StockTabProductList: React.FC<StockTabProductListProps> = ({
   loadingProducts,
   loadingMore,
   productsError,
+  isOnline = true,
   searchTerm,
   totalResults,
   hasMore,
@@ -36,9 +39,11 @@ export const StockTabProductList: React.FC<StockTabProductListProps> = ({
   onSelectPinned,
   onOpenProductDetails,
   onLoadMore,
+  onRetry,
 }) => {
   const isDesktop = variant === 'desktop';
   const skeletonCount = isDesktop ? 6 : 8;
+  const effectiveError = productsError || (!isOnline ? 'Waiting for network connection...' : null);
 
   return (
     <div className="stock-items-scroll" style={isDesktop ? tabStyles.flex1Scroll : undefined}>
@@ -99,10 +104,48 @@ export const StockTabProductList: React.FC<StockTabProductListProps> = ({
             </div>
           ))}
         </div>
-      ) : productsError ? (
-        <div style={{ textAlign: 'center', padding: '32px 16px', color: '#c62828', fontSize: 13 }}>
-          <AlertCircle size={24} style={tabStyles.iconCenterMargin} />
-          <div>{productsError}</div>
+      ) : effectiveError && products.length === 0 ? (
+        <div
+          data-testid="stock-network-error"
+          style={{
+            textAlign: 'center',
+            padding: '32px 16px',
+            color: !isOnline ? '#B45309' : '#C62828',
+            fontSize: 13,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 10,
+          }}
+        >
+          {!isOnline ? (
+            <WifiOff size={28} color="#D97706" />
+          ) : (
+            <AlertCircle size={28} color="#DC2626" />
+          )}
+          <div style={{ fontWeight: 600 }}>{effectiveError}</div>
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 6,
+                padding: '6px 14px',
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#0F172A',
+                fontSize: 12,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <RefreshCw size={13} />
+              <span>Retry</span>
+            </button>
+          )}
         </div>
       ) : products.length === 0 ? (
         <div style={tabStyles.emptyBox}>
@@ -115,6 +158,47 @@ export const StockTabProductList: React.FC<StockTabProductListProps> = ({
         </div>
       ) : (
         <>
+          {effectiveError && (
+            <div
+              data-testid="stock-network-error"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 8,
+                padding: '8px 14px',
+                backgroundColor: !isOnline ? '#FFFBEB' : '#FEF2F2',
+                borderBottom: `1px solid ${!isOnline ? '#FDE68A' : '#FECACA'}`,
+                color: !isOnline ? '#92400E' : '#991B1B',
+                fontSize: 12,
+                fontWeight: 600,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, minWidth: 0 }}>
+                {!isOnline ? <WifiOff size={14} /> : <AlertCircle size={14} />}
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  {effectiveError}
+                </span>
+              </div>
+              {onRetry && (
+                <button
+                  type="button"
+                  onClick={onRetry}
+                  style={{
+                    border: 'none',
+                    backgroundColor: 'transparent',
+                    color: '#008069',
+                    fontSize: 12,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    flexShrink: 0,
+                  }}
+                >
+                  Retry
+                </button>
+              )}
+            </div>
+          )}
           {products.map((item) => {
             const isSelected = selectedProduct?.variant_id === item.variant_id;
             const hasValidImg = Boolean(item.image_path && !brokenImages[String(item.id)]);
