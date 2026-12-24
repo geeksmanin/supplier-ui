@@ -1,16 +1,21 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { Select } from '@geeksman/core-ui';
 import type { NotificationCapabilities, PortalAuthConfig } from '../../types/portal';
 
 interface PortalAuthSettingsSectionProps {
   settings: Record<string, any>;
   authCapabilities?: NotificationCapabilities | null;
+  saving?: boolean;
+  onSave?: () => void | Promise<void>;
   onSettingChange: (key: string, value: any) => void;
 }
 
 const DEFAULT_AUTH_CONFIG: PortalAuthConfig = {
   allow_password_login: true,
   allow_otp_login: false,
+  allow_signup: false,
+  require_profile_completion: true,
+  prompt_password_setup_after_otp: false,
   otp_channels: [],
   otp_primary_channel: '',
   otp_sms_template_id: '',
@@ -18,11 +23,25 @@ const DEFAULT_AUTH_CONFIG: PortalAuthConfig = {
   otp_expiry_seconds: 600,
 };
 
+const cardTileStyle: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  gap: '8px',
+  padding: '10px',
+  borderRadius: '10px',
+  border: '1px solid var(--color-border)',
+  backgroundColor: 'var(--color-surface)',
+};
+
 export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps> = ({
   settings,
   authCapabilities,
+  saving = false,
+  onSave,
   onSettingChange,
 }) => {
+  const [isEditing, setIsEditing] = useState(false);
+  const canEditPerCard = Boolean(onSave);
   const authConfig: PortalAuthConfig = {
     ...DEFAULT_AUTH_CONFIG,
     ...(settings?.auth_config || {}),
@@ -56,21 +75,59 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
         <div>
           <h3 className="ptl-card-title">Authentication &amp; OTP</h3>
           <p className="ptl-card-sub">
-            Configure Password and OTP login methods for this portal using your detected WhatsApp &amp; SMS integrations.
+            Password and OTP login channels for this portal.
           </p>
         </div>
-        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-          <span className="ptl-agent-route-pill">
-            WhatsApp: {waAvailable ? 'Connected' : 'Not Configured'}
-          </span>
-          <span className="ptl-agent-route-pill">
-            SMS: {smsAvailable ? 'Connected' : 'Not Configured'}
-          </span>
-        </div>
+        {canEditPerCard && (
+          <div className="ptl-card-actions">
+            {!isEditing ? (
+              <button
+                type="button"
+                className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                data-testid="edit-auth-card-btn"
+                onClick={() => setIsEditing(true)}
+              >
+                Edit
+              </button>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                  disabled={saving}
+                  onClick={() => setIsEditing(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-primary ptl-btn-sm"
+                  data-testid="save-auth-card-btn"
+                  disabled={saving}
+                  onClick={async () => {
+                    await Promise.resolve(onSave?.());
+                    setIsEditing(false);
+                  }}
+                >
+                  {saving ? 'Saving...' : 'Save'}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
-      <div className="ptl-checkbox-grid" style={{ marginBottom: '1rem' }}>
-        <label className="ptl-checkbox-item">
+      <fieldset className="ptl-card-fieldset" disabled={canEditPerCard && !isEditing}>
+      {/* Login Method Toggle Cards */}
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(160px, 1fr))',
+          gap: '8px',
+          marginBottom: authConfig.allow_otp_login ? '0.65rem' : 0,
+        }}
+      >
+        <label className="ptl-checkbox-item" style={{ margin: 0 }}>
           <input
             id="portal-auth-allow-password"
             type="checkbox"
@@ -79,7 +136,7 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
           />
           <span>Allow Password Login</span>
         </label>
-        <label className="ptl-checkbox-item">
+        <label className="ptl-checkbox-item" style={{ margin: 0 }}>
           <input
             id="portal-auth-allow-otp"
             type="checkbox"
@@ -88,93 +145,150 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
           />
           <span>Allow Phone OTP Login</span>
         </label>
+        <label className="ptl-checkbox-item" style={{ margin: 0 }}>
+          <input
+            id="portal-auth-allow-signup"
+            type="checkbox"
+            checked={Boolean(authConfig.allow_signup)}
+            onChange={(e) => updateAuthConfig({ allow_signup: e.target.checked })}
+          />
+          <span>Allow Customer Sign Up</span>
+        </label>
+        <label className="ptl-checkbox-item" style={{ margin: 0 }}>
+          <input
+            id="portal-auth-require-profile"
+            type="checkbox"
+            checked={authConfig.require_profile_completion !== false}
+            onChange={(e) => updateAuthConfig({ require_profile_completion: e.target.checked })}
+          />
+          <span>Require Profile Completion</span>
+        </label>
+        <label className="ptl-checkbox-item" style={{ margin: 0 }}>
+          <input
+            id="portal-auth-prompt-password-otp"
+            type="checkbox"
+            checked={Boolean(authConfig.prompt_password_setup_after_otp)}
+            onChange={(e) => updateAuthConfig({ prompt_password_setup_after_otp: e.target.checked })}
+          />
+          <span>Prompt Password Setup After OTP</span>
+        </label>
       </div>
 
       {authConfig.allow_otp_login && (
-        <div className="ptl-form-grid">
-          <div className="ptl-field">
-            <label className="ptl-label">Enabled OTP Channels</label>
-            <div style={{ display: 'flex', gap: '14px', paddingTop: '6px' }}>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
-                <input
-                  id="portal-auth-ch-whatsapp"
-                  type="checkbox"
-                  disabled={!waAvailable && !enabledChannels.includes('whatsapp')}
-                  checked={enabledChannels.includes('whatsapp')}
-                  onChange={(e) => toggleChannel('whatsapp', e.target.checked)}
-                />
-                Meta WhatsApp
-              </label>
-              <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '0.85rem' }}>
-                <input
-                  id="portal-auth-ch-sms"
-                  type="checkbox"
-                  disabled={!smsAvailable && !enabledChannels.includes('sms')}
-                  checked={enabledChannels.includes('sms')}
-                  onChange={(e) => toggleChannel('sms', e.target.checked)}
-                />
-                SMS Gateway
-              </label>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          {/* Integration Channel Cards */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))',
+              gap: '8px',
+            }}
+          >
+            {/* SMS Gateway Card */}
+            <div style={cardTileStyle} data-testid="portal-auth-card-sms">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+                  <input
+                    id="portal-auth-ch-sms"
+                    type="checkbox"
+                    disabled={!smsAvailable && !enabledChannels.includes('sms')}
+                    checked={enabledChannels.includes('sms')}
+                    onChange={(e) => toggleChannel('sms', e.target.checked)}
+                  />
+                  SMS Gateway
+                </label>
+                <span className="ptl-agent-route-pill">
+                  {smsAvailable ? 'Connected' : 'Not Configured'}
+                </span>
+              </div>
+              {enabledChannels.includes('sms') && (
+                <div className="ptl-field" style={{ margin: 0 }}>
+                  <label className="ptl-label">SMS DLT Template</label>
+                  <Select
+                    value={authConfig.otp_sms_template_id || ''}
+                    onChange={(val) => updateAuthConfig({ otp_sms_template_id: String(val) })}
+                    options={(authCapabilities?.sms_templates || []).map((t) => ({
+                      value: t.id,
+                      label: `${t.name} (${t.dlt_template_id})`,
+                    }))}
+                    placeholder="Select SMS Template"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Meta WhatsApp Card */}
+            <div style={cardTileStyle} data-testid="portal-auth-card-whatsapp">
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+                  <input
+                    id="portal-auth-ch-whatsapp"
+                    type="checkbox"
+                    disabled={!waAvailable && !enabledChannels.includes('whatsapp')}
+                    checked={enabledChannels.includes('whatsapp')}
+                    onChange={(e) => toggleChannel('whatsapp', e.target.checked)}
+                  />
+                  Meta WhatsApp
+                </label>
+                <span className="ptl-agent-route-pill">
+                  {waAvailable ? 'Connected' : 'Not Configured'}
+                </span>
+              </div>
+              {enabledChannels.includes('whatsapp') && (
+                <div className="ptl-field" style={{ margin: 0 }}>
+                  <label className="ptl-label">Meta WhatsApp OTP Template</label>
+                  <Select
+                    value={authConfig.otp_whatsapp_template_name || ''}
+                    onChange={(val) => updateAuthConfig({ otp_whatsapp_template_name: String(val) })}
+                    options={(authCapabilities?.whatsapp_templates || []).map((t) => ({
+                      value: t.name,
+                      label: `${t.name} (${t.language})`,
+                    }))}
+                    placeholder="Select WhatsApp Template"
+                  />
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="ptl-field">
-            <label className="ptl-label">Default Primary Channel</label>
-            <Select
-              value={authConfig.otp_primary_channel || ''}
-              onChange={(val) => updateAuthConfig({ otp_primary_channel: String(val) as 'whatsapp' | 'sms' })}
-              options={enabledChannels.map((c) => ({
-                value: c,
-                label: c === 'whatsapp' ? 'Meta WhatsApp' : 'SMS Gateway',
-              }))}
-              placeholder="Select Primary Channel"
-            />
-          </div>
-
-          {enabledChannels.includes('sms') && (
-            <div className="ptl-field">
-              <label className="ptl-label">SMS DLT Template</label>
+          {/* Primary Channel & Expiry Card */}
+          <div
+            style={{
+              ...cardTileStyle,
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: '8px',
+            }}
+          >
+            <div className="ptl-field" style={{ margin: 0 }}>
+              <label className="ptl-label">Default Primary Channel</label>
               <Select
-                value={authConfig.otp_sms_template_id || ''}
-                onChange={(val) => updateAuthConfig({ otp_sms_template_id: String(val) })}
-                options={(authCapabilities?.sms_templates || []).map((t) => ({
-                  value: t.id,
-                  label: `${t.name} (${t.dlt_template_id})`,
+                value={authConfig.otp_primary_channel || ''}
+                onChange={(val) => updateAuthConfig({ otp_primary_channel: String(val) as 'whatsapp' | 'sms' })}
+                options={enabledChannels.map((c) => ({
+                  value: c,
+                  label: c === 'whatsapp' ? 'Meta WhatsApp' : 'SMS Gateway',
                 }))}
-                placeholder="Select SMS Template"
+                placeholder="Select Primary Channel"
               />
             </div>
-          )}
 
-          {enabledChannels.includes('whatsapp') && (
-            <div className="ptl-field">
-              <label className="ptl-label">Meta WhatsApp OTP Template</label>
-              <Select
-                value={authConfig.otp_whatsapp_template_name || ''}
-                onChange={(val) => updateAuthConfig({ otp_whatsapp_template_name: String(val) })}
-                options={(authCapabilities?.whatsapp_templates || []).map((t) => ({
-                  value: t.name,
-                  label: `${t.name} (${t.language})`,
-                }))}
-                placeholder="Select WhatsApp Template"
+            <div className="ptl-field" style={{ margin: 0 }}>
+              <label className="ptl-label">OTP Expiry (Seconds)</label>
+              <input
+                id="portal-auth-otp-expiry"
+                className="ptl-input"
+                type="number"
+                min={60}
+                max={1800}
+                value={authConfig.otp_expiry_seconds || 600}
+                onChange={(e) => updateAuthConfig({ otp_expiry_seconds: Number(e.target.value) || 600 })}
               />
             </div>
-          )}
-
-          <div className="ptl-field">
-            <label className="ptl-label">OTP Expiry (Seconds)</label>
-            <input
-              id="portal-auth-otp-expiry"
-              className="ptl-input"
-              type="number"
-              min={60}
-              max={1800}
-              value={authConfig.otp_expiry_seconds || 600}
-              onChange={(e) => updateAuthConfig({ otp_expiry_seconds: Number(e.target.value) || 600 })}
-            />
           </div>
         </div>
       )}
+      </fieldset>
     </div>
   );
 };

@@ -378,6 +378,23 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
     }
 
     if (capBundle || tauriInvoke) {
+      if (
+        typeof navigator !== 'undefined' &&
+        'serviceWorker' in navigator &&
+        (tauriInvoke || window.location.hostname.toLowerCase().endsWith('.localhost'))
+      ) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister().catch(() => false))))
+          .catch(() => {});
+        if ('caches' in window) {
+          window.caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k).catch(() => false))))
+            .catch(() => {});
+        }
+      }
+
       let removeCapListener: (() => void) | null = null;
       let unlistenTauri: (() => void) | null = null;
 

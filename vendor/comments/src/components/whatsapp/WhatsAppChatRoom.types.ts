@@ -42,6 +42,7 @@ export interface WhatsAppChatRoomProps {
   onDeleteChatForMe?: () => Promise<void> | void;
   onClearChat?: () => Promise<void> | void;
   onDeleteMessage?: (messageId: string) => Promise<void> | void;
+  onForwardMessage?: (msg: WhatsAppMessageProps) => void;
   onToggleDiscardMessage?: (messageId: string, isDiscarded: boolean) => Promise<void> | void;
   onRetryMessage?: (messageId: string) => Promise<void> | void;
   // Order & Ticket Specific Props
@@ -76,6 +77,9 @@ export interface WhatsAppChatRoomProps {
   enableDocumentViewer?: boolean;
   // Focus Management
   autoFocus?: boolean;
+  // In-Chat Search (optional external SQLite/backend FTS + visibility loader)
+  onSearchMessages?: (query: string) => Promise<WhatsAppMessageProps[]>;
+  onEnsureMessageVisible?: (message: WhatsAppMessageProps) => Promise<boolean> | boolean;
 }
 
 export interface WhatsAppChatMenuAction {

@@ -501,10 +501,12 @@ export function useCustomerPortalSettings() {
       settings.enable_support_tickets !== undefined
         ? Boolean(settings.enable_support_tickets)
         : true,
-    allowSelfRegistration:
-      settings.allow_self_registration !== undefined
-        ? Boolean(settings.allow_self_registration)
+    allowSelfRegistration: Boolean((settings as any)?.auth_config?.allow_signup),
+    requireProfileCompletion:
+      (settings as any)?.auth_config?.require_profile_completion !== undefined
+        ? Boolean((settings as any).auth_config.require_profile_completion)
         : true,
+    promptPasswordSetupAfterOTP: Boolean((settings as any)?.auth_config?.prompt_password_setup_after_otp),
     defaultAgentTab: String(settings.default_agent_tab || 'chat'),
     defaultTicketReferenceType: (settings.default_ticket_reference_type as
       | 'order'

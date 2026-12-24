@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { AgentAvatar, ImageUpload, Select } from '@geeksman/core-ui';
 import type { NotificationCapabilities, PortalAgentOption, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
@@ -144,6 +144,8 @@ export interface PortalSettingsSectionsProps {
   selectedPortal: TenantPortalRecord;
   formData: PortalFormState;
   authCapabilities?: NotificationCapabilities | null;
+  saving?: boolean;
+  onSave?: () => void | Promise<void>;
   idPrefix?: string;
   showAppNameInput?: boolean;
   onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;
@@ -211,12 +213,17 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
   selectedPortal,
   formData,
   authCapabilities,
+  saving = false,
+  onSave,
   idPrefix = 'ptl-page',
   showAppNameInput = true,
   onFieldChange,
   onSettingChange,
   onToggleVisibleAgent,
 }) => {
+  const [editingCommon, setEditingCommon] = useState(false);
+  const [editingAgents, setEditingAgents] = useState(false);
+  const canEditPerCard = Boolean(onSave);
   const settings = formData.settings || {};
   const commonBooleanEntries = Object.entries(settings).filter(
     ([key, val]) => typeof val === 'boolean' && !AGENT_SCOPED_SETTING_KEYS.has(key)
@@ -231,11 +238,49 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
           <div>
             <h3 className="ptl-card-title">Common Portal Settings</h3>
             <p className="ptl-card-sub">
-              Portal-wide branding, theme colors, registration, and shared global options.
+              Branding, theme color, logo, and registration options.
             </p>
           </div>
+          {canEditPerCard && (
+            <div className="ptl-card-actions">
+              {!editingCommon ? (
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                  data-testid="edit-common-card-btn"
+                  onClick={() => setEditingCommon(true)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                    disabled={saving}
+                    onClick={() => setEditingCommon(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-primary ptl-btn-sm"
+                    data-testid="save-common-card-btn"
+                    disabled={saving}
+                    onClick={async () => {
+                      await Promise.resolve(onSave?.());
+                      setEditingCommon(false);
+                    }}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
 
+        <fieldset className="ptl-card-fieldset" disabled={canEditPerCard && !editingCommon}>
         <div className="ptl-field-grid">
           {showAppNameInput && (
             <div className="ptl-field">
@@ -279,7 +324,7 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
         </div>
 
         {commonBooleanEntries.length > 0 && (
-          <div className="ptl-checkbox-grid" style={{ marginTop: '1.25rem' }}>
+          <div className="ptl-checkbox-grid" style={{ marginTop: '0.75rem' }}>
             {commonBooleanEntries.map(([key, val]) => (
               <label key={key} className="ptl-checkbox-item">
                 <input
@@ -292,18 +337,21 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
             ))}
           </div>
         )}
+        </fieldset>
       </div>
 
       {/* Authentication & OTP Settings */}
       <PortalAuthSettingsSection
         settings={formData.settings}
         authCapabilities={authCapabilities}
+        saving={saving}
+        onSave={onSave}
         onSettingChange={onSettingChange}
       />
 
       {/* Agent-Wise Settings Cards */}
       {availableAgents.length > 0 && (
-        <div className="ptl-card" data-testid="portal-agent-wise-settings">
+        <div className="ptl-card ptl-card-full" data-testid="portal-agent-wise-settings">
           <div className="ptl-card-head">
             <div>
               <h3 className="ptl-card-title">Agent-Wise Settings</h3>
@@ -313,6 +361,7 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
             </div>
           </div>
 
+          <fieldset className="ptl-card-fieldset" disabled={canEditPerCard && !editingAgents}>
           <div className="ptl-agent-list">
             {availableAgents.map((agent) => {
               const isVisible = formData.visible_agents.includes(agent.id);
@@ -358,6 +407,45 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
               );
             })}
           </div>
+          </fieldset>
+
+          {canEditPerCard && (
+            <div className="ptl-card-footer">
+              {!editingAgents ? (
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-secondary"
+                  data-testid="edit-agents-card-btn"
+                  onClick={() => setEditingAgents(true)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-secondary"
+                    disabled={saving}
+                    onClick={() => setEditingAgents(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-primary"
+                    data-testid="save-agents-card-btn"
+                    disabled={saving}
+                    onClick={async () => {
+                      await Promise.resolve(onSave?.());
+                      setEditingAgents(false);
+                    }}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </>
+              )}
+            </div>
+          )}
         </div>
       )}
     </>

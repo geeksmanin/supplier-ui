@@ -11,6 +11,7 @@ import {
   Star,
   FileText,
   Edit3,
+  Users,
 } from 'lucide-react';
 import { WhatsAppBusinessCardProps } from './WhatsAppBusinessCard.types';
 import './ProfileAgentCards.css';
@@ -23,6 +24,7 @@ export const WhatsAppBusinessCardMobile: React.FC<WhatsAppBusinessCardProps> = (
   bankAccount,
   isPrimary,
   onEdit,
+  onManageContacts,
   onCopyNotify,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -93,6 +95,31 @@ export const WhatsAppBusinessCardMobile: React.FC<WhatsAppBusinessCardProps> = (
             >
               <Edit3 size={12} color="#2563EB" />
               <span>Edit</span>
+            </button>
+          )}
+
+          {onManageContacts && (
+            <button
+              type="button"
+              id="mobile-btn-manage-team"
+              onClick={onManageContacts}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '4px 8px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color)',
+                backgroundColor: 'var(--bg-card)',
+                color: 'var(--text-primary)',
+                fontSize: '11px',
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+              title="Manage Team & Primary Owner"
+            >
+              <Users size={12} color="#059669" />
+              <span>Team</span>
             </button>
           )}
 

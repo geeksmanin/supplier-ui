@@ -203,6 +203,7 @@ export function generateThermalReceiptHtml(options: PrintReceiptOptions): string
     const hsn = line.hsn_code_snapshot || '';
     const mrp = Number((line as any).mrp || selectedVariant?.mrp || line.unit_price || 0);
     const qty = Number(line.quantity || 1);
+    const freeQty = Number(line.free_qty || 0);
     const lineTotal = Number(line.line_total || (qty * line.unit_price));
 
     totalQty += qty;
@@ -220,12 +221,13 @@ export function generateThermalReceiptHtml(options: PrintReceiptOptions): string
       <tr>
         <td class="item-desc bold">${displayName}</td>
         <td class="text-center">${qty}</td>
+        <td class="text-center">${freeQty}</td>
         <td class="text-right">${formatAmount(mrp)}</td>
         <td class="text-right">${formatAmount(line.unit_price)}</td>
         <td class="text-right bold">${formatAmount(lineTotal)}</td>
       </tr>
-      ${metaParts.length > 0 ? `<tr><td colspan="5" class="item-subtext">${metaParts.join(' | ')}</td></tr>` : ''}
-      ${serialOrBatch ? `<tr><td colspan="5" class="item-subtext bold">${serialOrBatch}</td></tr>` : ''}
+      ${metaParts.length > 0 ? `<tr><td colspan="6" class="item-subtext">${metaParts.join(' | ')}</td></tr>` : ''}
+      ${serialOrBatch ? `<tr><td colspan="6" class="item-subtext bold">${serialOrBatch}</td></tr>` : ''}
     `;
   }).join('');
 
@@ -398,9 +400,10 @@ export function generateThermalReceiptHtml(options: PrintReceiptOptions): string
   <table class="items-table">
     <thead>
       <tr>
-        <th class="text-left" style="width: 40%;">Particulars</th>
-        <th class="text-center" style="width: 10%;">Qty</th>
-        <th class="text-right" style="width: 16%;">MRP</th>
+        <th class="text-left" style="width: 34%;">Particulars</th>
+        <th class="text-center" style="width: 9%;">Qty</th>
+        <th class="text-center" style="width: 9%;">Free</th>
+        <th class="text-right" style="width: 15%;">MRP</th>
         <th class="text-right" style="width: 16%;">Rate</th>
         <th class="text-right" style="width: 18%;">Amount</th>
       </tr>
@@ -496,6 +499,7 @@ export function generateA5InvoiceHtml(options: PrintReceiptOptions): string {
     const hsn = line.hsn_code_snapshot || '';
     const mrp = Number((line as any).mrp || selectedVariant?.mrp || line.unit_price || 0);
     const qty = Number(line.quantity || 1);
+    const freeQty = Number(line.free_qty || 0);
     const lineTotal = Number(line.line_total || (qty * line.unit_price));
     totalQty += qty;
     totalMrpGross += (mrp * qty);
@@ -508,6 +512,7 @@ export function generateA5InvoiceHtml(options: PrintReceiptOptions): string {
           ${hsn ? `<div style="font-size: 8.5px; color: #555;">HSN: ${hsn}</div>` : ''}
         </td>
         <td style="text-align: center;">${qty}</td>
+        <td style="text-align: center;">${Number(line.free_qty || 0)}</td>
         <td style="text-align: right;">₹${formatAmount(mrp)}</td>
         <td style="text-align: right;">₹${formatAmount(line.unit_price)}</td>
         <td style="text-align: right;">${line.tax_percent ? `${line.tax_percent}%` : '0%'}</td>
@@ -647,9 +652,10 @@ export function generateA5InvoiceHtml(options: PrintReceiptOptions): string {
     <thead>
       <tr>
         <th style="width: 5%; text-align: center;">#</th>
-        <th style="width: 40%;">Description of Goods</th>
+        <th style="width: 34%;">Description of Goods</th>
         <th style="width: 8%; text-align: center;">Qty</th>
-        <th style="width: 12%; text-align: right;">MRP</th>
+        <th style="width: 8%; text-align: center;">Free</th>
+        <th style="width: 11%; text-align: right;">MRP</th>
         <th style="width: 12%; text-align: right;">Rate</th>
         <th style="width: 8%; text-align: right;">Tax %</th>
         <th style="width: 15%; text-align: right;">Amount</th>
@@ -749,6 +755,7 @@ export function generateA4InvoiceHtml(options: PrintReceiptOptions): string {
     const hsn = line.hsn_code_snapshot || '';
     const mrp = Number((line as any).mrp || selectedVariant?.mrp || line.unit_price || 0);
     const qty = Number(line.quantity || 1);
+    const freeQty = Number(line.free_qty || 0);
     const lineTotal = Number(line.line_total || (qty * line.unit_price));
     totalQty += qty;
     totalMrpGross += (mrp * qty);
@@ -763,6 +770,7 @@ export function generateA4InvoiceHtml(options: PrintReceiptOptions): string {
           </div>
         </td>
         <td style="text-align: center;">${qty}</td>
+        <td style="text-align: center;">${Number(line.free_qty || 0)}</td>
         <td style="text-align: right;">₹${formatAmount(mrp)}</td>
         <td style="text-align: right;">₹${formatAmount(line.unit_price)}</td>
         <td style="text-align: right;">${line.tax_percent ? `${line.tax_percent}%` : '0%'}</td>
@@ -898,9 +906,10 @@ export function generateA4InvoiceHtml(options: PrintReceiptOptions): string {
     <thead>
       <tr>
         <th style="width: 5%; text-align: center;">#</th>
-        <th style="width: 42%;">Item Description</th>
+        <th style="width: 36%;">Item Description</th>
         <th style="width: 8%; text-align: center;">Qty</th>
-        <th style="width: 11%; text-align: right;">MRP</th>
+        <th style="width: 8%; text-align: center;">Free</th>
+        <th style="width: 10%; text-align: right;">MRP</th>
         <th style="width: 11%; text-align: right;">Rate</th>
         <th style="width: 8%; text-align: right;">Tax %</th>
         <th style="width: 15%; text-align: right;">Total</th>

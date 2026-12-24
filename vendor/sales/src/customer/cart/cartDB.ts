@@ -1,7 +1,16 @@
 /**
- * IndexedDB Cart Engine with In-Memory Reactive Cache and Multi-Tab Broadcasting
- * Managed by @geeksman/sales
+ * SQLite Cart Engine (UserDB / AppDB) with In-Memory Reactive Cache and Multi-Tab Broadcasting
+ * Migrates legacy IndexedDB (`GeeksmanCustomerCart`) on first init and deletes
+ * the legacy IndexedDB only after SQLite migration succeeds.
  */
+import {
+  LocalDB,
+  LocalDBFactory,
+  deleteLegacyIndexedDB,
+  readLegacyIndexedDBStores,
+  resolveCurrentUserDB,
+} from '@geeksman/core-ui/local-db';
+import { registerSalesMigrations } from '../../migrations';
 
 export interface CustomerCartItem {
   id: string; // Primary key (variant_id or product_id)
@@ -9,6 +18,8 @@ export interface CustomerCartItem {
   variant_id?: string;
   name: string;
   sku?: string;
+  hsn_code?: string;
+  tax_rate?: number;
   price: number;
   uom?: string;
   image_url?: string;
@@ -16,10 +27,15 @@ export interface CustomerCartItem {
   updated_at?: string;
 }
 
-const DB_NAME = 'GeeksmanCustomerCart';
-const DB_VERSION = 1;
-const STORE_NAME = 'cart_items';
+const LEGACY_DB_NAME = 'GeeksmanCustomerCart';
+const LEGACY_STORE_NAME = 'cart_items';
 const STORAGE_FALLBACK_KEY = 'customer_order_cart';
+
+registerSalesMigrations();
+
+function getCartDB(): LocalDB {
+  return resolveCurrentUserDB() ?? LocalDBFactory.getAppDB();
+}
 
 // Multi-tab broadcast channel — initialized lazily to avoid TDZ in bundler
 let broadcastChannel: BroadcastChannel | null = null;
@@ -48,11 +64,9 @@ function ensureBroadcastChannel(): void {
   }
 }
 
-// In-Memory synchronous cache for sub-millisecond 0ms UI reactivity
 let memoryCache: CustomerCartItem[] = [];
 let isInitialized = false;
 
-// Subscribers for in-memory reactive updates
 type CartSubscriber = (items: CustomerCartItem[]) => void;
 const subscribers = new Set<CartSubscriber>();
 
@@ -89,10 +103,8 @@ function syncLocalStorageFallback(items: CustomerCartItem[]): void {
   }
 }
 
-// Lazy init — called before first cart operation or on module entry in browser
 function _lazyInit(): void {
   if (typeof window === 'undefined') return;
-  // Seed memory cache from localStorage so first render is instant
   if (memoryCache.length === 0) {
     memoryCache = readLocalStorageFallback();
   }
@@ -126,63 +138,85 @@ function notifySubscribers(items: CustomerCartItem[], emitEvent = true): void {
   }
 }
 
-// BroadcastChannel listener is now registered inside ensureBroadcastChannel() above
-
-function openCartDB(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    if (typeof window === 'undefined' || !window.indexedDB) {
-      reject(new Error('IndexedDB not supported'));
-      return;
-    }
-    const req = window.indexedDB.open(DB_NAME, DB_VERSION);
-    req.onupgradeneeded = () => {
-      const db = req.result;
-      if (!db.objectStoreNames.contains(STORE_NAME)) {
-        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
+function rowToCartItem(r: any): CustomerCartItem {
+  return {
+    id: String(r.id),
+    product_id: String(r.product_id),
+    variant_id: r.variant_id ? String(r.variant_id) : undefined,
+    name: r.name || 'Product',
+    sku: r.sku || '',
+    price: Number(r.price) || 0,
+    uom: r.uom || 'PCS',
+    image_url: r.image_url || '',
+    quantity: Math.max(1, Number(r.quantity) || 1),
+    updated_at: r.updated_at || undefined,
+  };
 }
 
 /**
- * Loads all items from IndexedDB. If DB is empty but localStorage has legacy items,
- * migrates them automatically into IndexedDB.
+ * Loads all items from SQLite. Migrates legacy `GeeksmanCustomerCart` IndexedDB
+ * (and `localStorage` if SQLite is empty) on first init, deleting legacy IDB only after
+ * SQLite commit succeeds.
  */
 export async function initCartDB(): Promise<CustomerCartItem[]> {
-  _lazyInit(); // Ensure localStorage seed & BroadcastChannel are ready before async open
+  _lazyInit();
   if (isInitialized) return memoryCache;
   try {
-    const db = await openCartDB();
-    const items = await new Promise<CustomerCartItem[]>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readonly');
-      const store = tx.objectStore(STORE_NAME);
-      const req = store.getAll();
-      req.onsuccess = () => resolve(req.result || []);
-      req.onerror = () => reject(req.error);
-    });
+    const db = getCartDB();
+
+    // 1. Migrate legacy IndexedDB if present
+    const legacy = await readLegacyIndexedDBStores(LEGACY_DB_NAME, [LEGACY_STORE_NAME]);
+    const legacyItems = (legacy?.[LEGACY_STORE_NAME] ?? [])
+      .map((e) => e.value as CustomerCartItem)
+      .filter((it) => Boolean(it?.id));
+
+    if (legacyItems.length > 0) {
+      await db.transaction(async (tx) => {
+        for (const it of legacyItems) {
+          await tx.execute(
+            `INSERT OR IGNORE INTO customer_cart_items
+              (id, product_id, variant_id, name, sku, price, uom, image_url, quantity, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              String(it.id),
+              String(it.product_id || it.id),
+              String(it.variant_id || ''),
+              it.name || 'Product',
+              it.sku || '',
+              Number(it.price) || 0,
+              it.uom || 'PCS',
+              it.image_url || '',
+              Math.max(1, Number(it.quantity) || 1),
+              it.updated_at || new Date().toISOString(),
+            ]
+          );
+        }
+      });
+    }
+    if (legacy !== null) {
+      await deleteLegacyIndexedDB(LEGACY_DB_NAME);
+    }
+
+    // 2. Load authoritative items from SQLite
+    const rows = await db.query<any>(`SELECT * FROM customer_cart_items`);
+    const items = rows.map(rowToCartItem);
 
     if (items.length > 0) {
       memoryCache = items;
       notifySubscribers(items, false);
     } else if (memoryCache.length > 0) {
-      // Migrate legacy localStorage items into IndexedDB
       await setAllCartItemsDB(memoryCache);
     }
     isInitialized = true;
     return memoryCache;
   } catch (err) {
-    console.warn('IndexedDB cart init failed, relying on localStorage fallback:', err);
+    console.warn('SQLite cart init failed, relying on localStorage fallback:', err);
     isInitialized = true;
     return memoryCache;
   }
 }
 
-// Auto-run lazy init + async IndexedDB warm-up after all module bindings are settled
 if (typeof window !== 'undefined') {
-  // Use setTimeout(0) to guarantee all module-level `const`/`let` bindings are
-  // initialized before we run side effects — prevents TDZ crashes in bundled output.
   setTimeout(() => {
     _lazyInit();
     initCartDB().catch(() => {});
@@ -192,34 +226,39 @@ if (typeof window !== 'undefined') {
 export async function setAllCartItemsDB(items: CustomerCartItem[]): Promise<void> {
   notifySubscribers(items, true);
   try {
-    const db = await openCartDB();
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction(STORE_NAME, 'readwrite');
-      const store = tx.objectStore(STORE_NAME);
-      store.clear();
+    const db = getCartDB();
+    await db.transaction(async (tx) => {
+      await tx.execute(`DELETE FROM customer_cart_items`);
       for (const it of items) {
-        store.put(it);
+        await tx.execute(
+          `INSERT OR REPLACE INTO customer_cart_items
+            (id, product_id, variant_id, name, sku, price, uom, image_url, quantity, updated_at)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            String(it.id),
+            String(it.product_id || it.id),
+            String(it.variant_id || ''),
+            it.name || 'Product',
+            it.sku || '',
+            Number(it.price) || 0,
+            it.uom || 'PCS',
+            it.image_url || '',
+            Math.max(1, Number(it.quantity) || 1),
+            it.updated_at || new Date().toISOString(),
+          ]
+        );
       }
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
     });
   } catch (err) {
-    console.warn('Failed to write all items to IndexedDB cart:', err);
+    console.warn('Failed to write all items to SQLite cart:', err);
   }
 }
 
-/**
- * Returns current items synchronously from memory cache (0ms latency).
- * Ensures lazy init has run so localStorage seed is available immediately.
- */
 export function getCartItemsSync(): CustomerCartItem[] {
   _lazyInit();
   return memoryCache;
 }
 
-/**
- * Adds an item to the cart or increments its quantity.
- */
 export async function addToCartDB(
   item: Omit<CustomerCartItem, 'quantity'>,
   qty = 1
@@ -260,9 +299,6 @@ export async function addToCartDB(
   return current;
 }
 
-/**
- * Sets the exact quantity for an item. If qty <= 0, removes the item.
- */
 export async function updateCartQtyDB(
   idOrProductId: string,
   qty: number
@@ -291,23 +327,14 @@ export async function updateCartQtyDB(
   return current;
 }
 
-/**
- * Removes an item from the cart.
- */
 export async function removeFromCartDB(idOrProductId: string): Promise<CustomerCartItem[]> {
   return updateCartQtyDB(idOrProductId, 0);
 }
 
-/**
- * Clears the entire cart.
- */
 export async function clearCartDB(): Promise<void> {
   await setAllCartItemsDB([]);
 }
 
-/**
- * Subscribes to live cart state changes.
- */
 export function subscribeToCart(cb: CartSubscriber): () => void {
   subscribers.add(cb);
   return () => {

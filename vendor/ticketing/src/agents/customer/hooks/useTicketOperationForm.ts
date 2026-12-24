@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useFormDraft, useToast, uploadMediaFile, getCurrentUser } from '@geeksman/core-ui';
 import {
   CustomerTicketCategory,
@@ -7,31 +7,25 @@ import {
   AffectedItem,
 } from '../../../types/customerSupport';
 import { UseTicketOperationFormProps } from '../components/TicketOperationCard.types';
+import { formatSubscriptionReferenceName } from '../../../utils/subscriptionLabel';
+import { readStoredCustomerPortalSettings } from '../utils/portalPolicy';
 
 function resolveConfiguredReferenceType(
   explicit?: 'order' | 'subscription' | 'invoice' | 'product' | 'none'
 ): 'order' | 'subscription' | 'invoice' | 'product' | 'none' {
   if (explicit) return explicit;
-  if (typeof window === 'undefined') return 'subscription';
-  try {
-    const user = getCurrentUser() as any;
-    const tc = user?.tenantCode || localStorage.getItem('tenant_code') || 'platform';
-    const raw = localStorage.getItem(`portal_configs_${tc}`);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      const val = String(parsed?.customer?.settings?.default_ticket_reference_type || '').toLowerCase();
-      if (val === 'order' || val === 'subscription' || val === 'invoice') return val;
-      if (val === 'enquiry') return 'product';
-      if (val === 'general') return 'none';
-    }
-  } catch {
-    // ignore storage errors
-  }
+  const settings = readStoredCustomerPortalSettings();
+  const val = String(settings?.default_ticket_reference_type || '').toLowerCase();
+  if (val === 'order' || val === 'subscription' || val === 'invoice') return val;
+  if (val === 'enquiry') return 'product';
+  if (val === 'general') return 'none';
   return 'subscription';
 }
 
 export function useTicketOperationForm({
   prefill,
+  organisations = [],
+  portalPolicy,
   orders = [],
   subscriptions = [],
   invoices = [],
@@ -42,18 +36,29 @@ export function useTicketOperationForm({
   const { showToast } = useToast();
   const currentUser = getCurrentUser();
 
+  const isSubscriptionOnly = portalPolicy?.ticket_category_mode === 'subscription_only';
+  const hideQueryTypes = Boolean(portalPolicy?.hide_query_type_fields);
+  const showCallerInfo = portalPolicy?.show_caller_info !== false;
+  const usePriorityAndCallTypeLabels = Boolean(portalPolicy?.use_priority_and_call_type_labels);
+  const autoSelectSingle = Boolean(portalPolicy?.auto_select_single_org_sub);
+  const showOrgPicker =
+    organisations.length > 1 || (organisations.length === 1 && !autoSelectSingle && isSubscriptionOnly);
+  const prevSubOnlyRef = useRef<boolean>(isSubscriptionOnly);
+
   const [category, setCategory] = useState<CustomerTicketCategory>(
-    prefill?.category || 'ORDER_ISSUE'
+    isSubscriptionOnly ? 'SUBSCRIPTION' : prefill?.category || 'ORDER_ISSUE'
   );
   const [referenceType, setReferenceType] = useState<'order' | 'subscription' | 'invoice' | 'product' | 'none'>(
-    resolveConfiguredReferenceType(prefill?.reference_type)
+    isSubscriptionOnly ? 'subscription' : resolveConfiguredReferenceType(prefill?.reference_type)
   );
+  const [selectedOrgId, setSelectedOrgId] = useState<string>(prefill?.owner_id || '');
   const [referenceId, setReferenceId] = useState<string>(prefill?.reference_id || '');
   const [referenceName, setReferenceName] = useState<string>(prefill?.reference_name || '');
   const [affectedItems, setAffectedItems] = useState<AffectedItem[]>(prefill?.affected_items || []);
   const [subject, setSubject] = useState<string>(prefill?.subject || '');
   const [description, setDescription] = useState<string>(prefill?.description || '');
   const [urgency, setUrgency] = useState<CustomerTicketPriority>(prefill?.urgency || 'NORMAL');
+  const [visitRequired, setVisitRequired] = useState<boolean>(Boolean(prefill?.visit_required));
   const [photos, setPhotos] = useState<string[]>(prefill?.photos || []);
   const [callbackContact, setCallbackContact] = useState<string>(prefill?.callback_contact || '');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
@@ -101,11 +106,11 @@ export function useTicketOperationForm({
       setQueryTypeId(newId);
       setSubqueryTypeId('');
       const qt = queryTypes.find((q) => q.id === newId);
-      if (qt && (!subject || subject.startsWith('Inquiry'))) {
-        setSubject(`${qt.name} Inquiry`);
+      if (qt) {
+        setSubject((prev) => (!prev || prev.startsWith('Inquiry') ? `${qt.name} Inquiry` : prev));
       }
     },
-    [queryTypes, subject]
+    [queryTypes]
   );
 
   const handleSubqueryTypeChange = useCallback(
@@ -113,11 +118,13 @@ export function useTicketOperationForm({
       setSubqueryTypeId(newSubId);
       const sq = selectedQueryType?.subqueries?.find((s) => s.id === newSubId);
       if (sq) {
-        if (sq.title_template && (!subject || subject.startsWith('Inquiry'))) {
-          setSubject(sq.title_template);
+        if (sq.title_template) {
+          const tpl = sq.title_template;
+          setSubject((prev) => (!prev || prev.startsWith('Inquiry') ? tpl : prev));
         }
-        if (sq.description_template && !description) {
-          setDescription(sq.description_template);
+        if (sq.description_template) {
+          const descTpl = sq.description_template;
+          setDescription((prev) => (!prev ? descTpl : prev));
         }
         if (sq.default_priority) {
           const p = sq.default_priority.toUpperCase();
@@ -127,34 +134,95 @@ export function useTicketOperationForm({
         }
       }
     },
-    [selectedQueryType, subject, description]
+    [selectedQueryType]
   );
 
-  // Auto-sync reference type when category changes
-  const handleCategoryChange = useCallback((newCat: CustomerTicketCategory) => {
-    setCategory(newCat);
-    if (newCat === 'ORDER_ISSUE') {
-      setReferenceType('order');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Issue with Order');
+  // Auto-sync reference type when category changes (uses functional subject update so callback stays stable)
+  const handleCategoryChange = useCallback(
+    (newCat: CustomerTicketCategory) => {
+      const resolvedCat = isSubscriptionOnly ? 'SUBSCRIPTION' : newCat;
+      setCategory(resolvedCat);
+      const shouldReplaceDefault = (prev: string) =>
+        !prev || prev.startsWith('Inquiry') || prev.startsWith('Issue') || prev.startsWith('Subscription') || prev.startsWith('Product') || prev.startsWith('Technical');
+
+      if (resolvedCat === 'ORDER_ISSUE') {
+        setReferenceType('order');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Issue with Order' : prev));
+      } else if (resolvedCat === 'SUBSCRIPTION') {
+        setReferenceType('subscription');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Subscription & License Key Inquiry' : prev));
+      } else if (resolvedCat === 'PRODUCT_ENQUIRY') {
+        setReferenceType('product');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Product Specification & Availability' : prev));
+      } else {
+        setReferenceType('none');
+        setSubject((prev) => (shouldReplaceDefault(prev) ? 'Technical Support Request' : prev));
       }
-    } else if (newCat === 'SUBSCRIPTION') {
-      setReferenceType('subscription');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Subscription & License Key Inquiry');
-      }
-    } else if (newCat === 'PRODUCT_ENQUIRY') {
-      setReferenceType('product');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Product Specification & Availability');
-      }
-    } else {
-      setReferenceType('none');
-      if (!subject || subject.startsWith('Inquiry') || subject.startsWith('Issue')) {
-        setSubject('Technical Support Request');
+    },
+    [isSubscriptionOnly]
+  );
+
+  const handleOrgChange = useCallback((orgId: string) => {
+    setSelectedOrgId(orgId);
+    setReferenceId('');
+    setReferenceName('');
+  }, []);
+
+  // Enforce subscription_only policy without fighting user edits to subject
+  useEffect(() => {
+    if (isSubscriptionOnly) {
+      if (category !== 'SUBSCRIPTION') setCategory('SUBSCRIPTION');
+      if (referenceType !== 'subscription') setReferenceType('subscription');
+      if (!prevSubOnlyRef.current) {
+        setSubject((prev) => (!prev ? 'Subscription & License Key Inquiry' : prev));
       }
     }
-  }, [subject]);
+    prevSubOnlyRef.current = isSubscriptionOnly;
+  }, [isSubscriptionOnly, category, referenceType]);
+
+  // Auto-select single organisation when configured
+  useEffect(() => {
+    if (autoSelectSingle && organisations.length === 1 && !selectedOrgId) {
+      setSelectedOrgId(organisations[0].id);
+    }
+  }, [autoSelectSingle, organisations, selectedOrgId]);
+
+  const needsOrganisationSelection = showOrgPicker && !selectedOrgId;
+
+  const filteredSubscriptions = useMemo(() => {
+    if (needsOrganisationSelection) {
+      return [];
+    }
+    const hasOwnerMetadata = subscriptions.some((s) => Boolean(s.owner_id));
+    if (selectedOrgId && hasOwnerMetadata) {
+      const primaryOrgId = organisations[0]?.id;
+      return subscriptions.filter((s) =>
+        s.owner_id ? s.owner_id === selectedOrgId : selectedOrgId === primaryOrgId
+      );
+    }
+    return subscriptions;
+  }, [needsOrganisationSelection, selectedOrgId, subscriptions, organisations]);
+
+  // Auto-select single subscription under chosen/single organisation when configured
+  useEffect(() => {
+    if (
+      category === 'SUBSCRIPTION' &&
+      autoSelectSingle &&
+      !needsOrganisationSelection &&
+      filteredSubscriptions.length === 1 &&
+      !referenceId
+    ) {
+      const onlySub = filteredSubscriptions[0];
+      const displayName = formatSubscriptionReferenceName(onlySub);
+      setReferenceId(onlySub.id);
+      setReferenceName(displayName);
+      setSubject((prev) =>
+        !prev || prev === 'Subscription & License Key Inquiry' || prev.startsWith('Inquiry')
+          ? `Inquiry for ${displayName}`
+          : prev
+      );
+    }
+  }, [category, autoSelectSingle, needsOrganisationSelection, filteredSubscriptions, referenceId]);
 
   // Handle affected item toggle (for orders)
   const handleToggleAffectedItem = useCallback((item: AffectedItem) => {
@@ -170,6 +238,7 @@ export function useTicketOperationForm({
   // Update form if prefill changes
   useEffect(() => {
     if (prefill) {
+      if (prefill.owner_id) setSelectedOrgId(prefill.owner_id);
       if (prefill.category) handleCategoryChange(prefill.category);
       if (prefill.reference_type) setReferenceType(prefill.reference_type);
       if (prefill.reference_id) setReferenceId(prefill.reference_id);
@@ -178,6 +247,7 @@ export function useTicketOperationForm({
       if (prefill.subject) setSubject(prefill.subject);
       if (prefill.description) setDescription(prefill.description);
       if (prefill.urgency) setUrgency(prefill.urgency);
+      if (typeof prefill.visit_required === 'boolean') setVisitRequired(prefill.visit_required);
       if (prefill.photos) setPhotos(prefill.photos);
       if (prefill.callback_contact) setCallbackContact(prefill.callback_contact);
       if (prefill.caller_name) setCallerName(prefill.caller_name);
@@ -192,6 +262,7 @@ export function useTicketOperationForm({
   // IndexedDB Draft Auto-Save (AGENTS.md Rule 1)
   const draftPayload = {
     category,
+    selectedOrgId,
     referenceType,
     referenceId,
     referenceName,
@@ -199,6 +270,7 @@ export function useTicketOperationForm({
     subject,
     description,
     urgency,
+    visitRequired,
     photos,
     callbackContact,
     callerName,
@@ -209,18 +281,30 @@ export function useTicketOperationForm({
     subqueryTypeId,
   };
 
-  const { handleClearDraft } = useFormDraft({
+  const {
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
+    handleClearDraft,
+  } = useFormDraft({
     formKey: 'customer-support-ticket-draft',
     formData: draftPayload,
     isEdit: false,
     onRestore: (draft: any) => {
       if (draft.subject) setSubject(draft.subject);
       if (draft.description) setDescription(draft.description);
-      if (draft.category) setCategory(draft.category);
-      if (draft.referenceType) setReferenceType(draft.referenceType);
-      if (draft.referenceId) setReferenceId(draft.referenceId);
-      if (draft.referenceName) setReferenceName(draft.referenceName);
+      if (draft.category && !isSubscriptionOnly) setCategory(draft.category);
+      const canRestoreOrg =
+        Boolean(draft.selectedOrgId) &&
+        (organisations.length === 0 || organisations.some((o) => o.id === draft.selectedOrgId));
+      if (canRestoreOrg) setSelectedOrgId(draft.selectedOrgId);
+      if (draft.referenceType && !isSubscriptionOnly) setReferenceType(draft.referenceType);
+      const canRestoreRef = !isSubscriptionOnly || draft.referenceType === 'subscription';
+      if (canRestoreRef && draft.referenceId) setReferenceId(draft.referenceId);
+      if (canRestoreRef && draft.referenceName) setReferenceName(draft.referenceName);
       if (draft.urgency) setUrgency(draft.urgency);
+      if (typeof draft.visitRequired === 'boolean') setVisitRequired(draft.visitRequired);
       if (draft.photos) setPhotos(draft.photos);
       if (draft.callbackContact) setCallbackContact(draft.callbackContact);
       if (draft.callerName) setCallerName(draft.callerName);
@@ -265,10 +349,25 @@ export function useTicketOperationForm({
       showToast('Please select the related order', 'error');
       return;
     }
+    if (category === 'SUBSCRIPTION' && showOrgPicker && !selectedOrgId) {
+      showToast('Please select an organisation first', 'error');
+      return;
+    }
+    if (referenceType === 'subscription' && filteredSubscriptions.length > 0 && !referenceId) {
+      showToast('Please select the related subscription / license', 'error');
+      return;
+    }
+
+    const matchedSub = filteredSubscriptions.find((s) => s.id === referenceId);
+    const resolvedOwnerId = selectedOrgId || matchedSub?.owner_id || undefined;
+    const matchedOrg = organisations.find((o) => o.id === resolvedOwnerId);
+    const resolvedOrgName = matchedOrg?.name || matchedSub?.organisation_name || undefined;
 
     setIsSubmitting(true);
     try {
       const input: CreateCustomerTicketInput = {
+        owner_id: resolvedOwnerId,
+        organisation_name: resolvedOrgName,
         category,
         reference_type: referenceType,
         reference_id: referenceId || undefined,
@@ -277,6 +376,7 @@ export function useTicketOperationForm({
         subject: subject.trim(),
         description: description.trim(),
         urgency,
+        visit_required: visitRequired,
         photos: photos.length > 0 ? photos : undefined,
         callback_contact: callbackContact.trim() || callerPhone.trim() || undefined,
         caller_name: callerName.trim() || undefined,
@@ -287,7 +387,10 @@ export function useTicketOperationForm({
         subquery_type_id: subqueryTypeId || undefined,
       };
 
-      await onSubmit(input);
+      const created = await onSubmit(input);
+      if (created === null || created === false) {
+        return;
+      }
       handleClearDraft();
       onClose();
     } catch (err: any) {
@@ -303,9 +406,14 @@ export function useTicketOperationForm({
     referenceId,
     orders.length,
     category,
+    selectedOrgId,
+    showOrgPicker,
+    organisations,
+    filteredSubscriptions,
     referenceName,
     affectedItems,
     urgency,
+    visitRequired,
     photos,
     callbackContact,
     callerName,
@@ -337,6 +445,8 @@ export function useTicketOperationForm({
     setDescription,
     urgency,
     setUrgency,
+    visitRequired,
+    setVisitRequired,
     photos,
     handlePhotoUpload,
     handleRemovePhoto,
@@ -356,6 +466,19 @@ export function useTicketOperationForm({
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    selectedOrgId,
+    handleOrgChange,
+    filteredSubscriptions,
+    isSubscriptionOnly,
+    hideQueryTypes,
+    showCallerInfo,
+    usePriorityAndCallTypeLabels,
+    showOrgPicker,
+    needsOrganisationSelection,
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
     isSubmitting,
     handleSubmit,
   };

@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { uploadMediaFile, useToast, getCurrentUser, getActiveTenant, registerNotificationConsumer } from '@geeksman/core-ui';
 import { useInventoryAgent, AgentProductItem, StockMovementPayload, AgentStockSettings, AgentLocation, AgentLedgerEntry, AgentBatchItem } from '../../hooks/useInventoryAgent';
 import { useStockAssistant } from '../../hooks/useStockAssistant';
-import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryIndexedDB';
+import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryDB';
 import { subscribeConnectionStatus, isInventorySSEConnected } from '../../utils/inventorySSEClient';
 import { enqueueStockMovement, removeStockOutboxItem, markStockMovementFailed } from '../../utils/inventoryOutbox';
 import { useStockTabOutbox } from '../../hooks/useStockTabOutbox';
@@ -20,6 +20,7 @@ export interface StockTabContentViewProps extends StockTabContentProps {
   locations: AgentLocation[];
   loadLocations: () => Promise<any>;
   selectedLocation: string;
+  setSelectedLocation: (loc: string) => void;
   selectedProduct: AgentProductItem | null;
   drilldownOpen: boolean;
   closeProductDrilldown: () => void;
@@ -409,7 +410,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
     ...props,
     products: inv.products, loadingProducts: inv.loadingProducts, loadingMore: inv.loadingMore, productsError: inv.productsError,
     loadMoreProducts: inv.loadMoreProducts, totalResults: inv.totalResults, hasMore: inv.hasMore, locations: inv.locations,
-    loadLocations: inv.loadLocations, selectedLocation: inv.selectedLocation, selectedProduct: inv.selectedProduct,
+    loadLocations: inv.loadLocations, selectedLocation: inv.selectedLocation, setSelectedLocation: inv.setSelectedLocation, selectedProduct: inv.selectedProduct,
     drilldownOpen: inv.drilldownOpen, closeProductDrilldown: inv.closeProductDrilldown, activeDrilldownTab: inv.activeDrilldownTab,
     switchDrilldownTab: inv.switchDrilldownTab, selectedBatchCode: inv.selectedBatchCode, filterByBatch: inv.filterByBatch,
     ledgerEntries: inv.ledgerEntries, loadingLedger: inv.loadingLedger, batches: inv.batches, loadingBatches: inv.loadingBatches,

@@ -65,6 +65,9 @@ export interface UpdatePortalPayload {
 export interface PortalAuthConfig {
   allow_password_login: boolean;
   allow_otp_login: boolean;
+  allow_signup?: boolean;
+  require_profile_completion?: boolean;
+  prompt_password_setup_after_otp?: boolean;
   otp_channels: string[];
   otp_primary_channel: 'whatsapp' | 'sms' | '';
   otp_sms_template_id: string;

@@ -41,6 +41,7 @@ export const StaffProfileAgentMobile: React.FC<StaffProfileAgentViewProps> = ({
         onBack={() => onSetMode('directory')}
         onBusinessUpdated={onBusinessUpdated}
         onEdit={() => onSetMode('edit')}
+        scope="staff"
       />
     );
   }
