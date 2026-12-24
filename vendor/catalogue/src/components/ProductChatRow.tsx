@@ -168,43 +168,6 @@ export const ProductChatRow: React.FC<ProductChatRowProps> = ({
                 style={chatRowStyles.actionsWrapper}
                 onClick={(e) => e.stopPropagation()}
               >
-                {onQtyChange && onSetQty && (
-                  <div style={chatRowStyles.stepper}>
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onQtyChange(-1);
-                      }}
-                      style={chatRowStyles.stepperBtn}
-                      title="Decrease"
-                    >
-                      <Minus size={11} />
-                    </button>
-                    <input
-                      type="number"
-                      min={1}
-                      value={quantity}
-                      onChange={(e) => {
-                        e.stopPropagation();
-                        onSetQty(Math.max(1, parseInt(e.target.value) || 1));
-                      }}
-                      style={chatRowStyles.stepperInput}
-                    />
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onQtyChange(1);
-                      }}
-                      style={chatRowStyles.stepperBtn}
-                      title="Increase"
-                    >
-                      <Plus size={11} />
-                    </button>
-                  </div>
-                )}
-
                 <button
                   type="button"
                   disabled={!inStock}

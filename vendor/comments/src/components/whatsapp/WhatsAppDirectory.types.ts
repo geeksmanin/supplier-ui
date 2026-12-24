@@ -11,6 +11,8 @@ export interface StaffMember {
   avatarBg?: string;
   status: 'online' | 'offline' | 'busy';
   statusText?: string;
+  principalType?: 'user' | 'team';
+  memberNames?: string[];
 }
 
 export interface WhatsAppDirectoryProps {

@@ -8,8 +8,7 @@ import {
   Plus,
   MoreVertical,
 } from 'lucide-react';
-import { AgentAvatar, VerifiedBlueTick } from '@geeksman/core-ui';
-import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
+import { AgentAvatar, HelpDeskIcon, VerifiedBlueTick } from '@geeksman/core-ui';
 
 export interface CommonChatHeaderDesktopProps {
   onBack?: () => void;
@@ -96,7 +95,7 @@ export const CommonChatHeaderDesktop: React.FC<CommonChatHeaderDesktopProps> = (
 
         <AgentAvatar
           size={42}
-          icon={<ModernTicketIcon size={30} />}
+          icon={<HelpDeskIcon size={32} />}
           bg="#FFFFFF"
           isVerified={true}
           style={{ marginRight: '14px', flexShrink: 0 }}
@@ -122,7 +121,7 @@ export const CommonChatHeaderDesktop: React.FC<CommonChatHeaderDesktopProps> = (
                 textOverflow: 'ellipsis',
               }}
             >
-              Support Assistant • Live Activity Stream
+              Support Assistant
             </span>
             <VerifiedBlueTick size={16} />
             <span

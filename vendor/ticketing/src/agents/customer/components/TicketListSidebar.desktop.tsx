@@ -122,7 +122,7 @@ export const TicketListSidebarDesktop: React.FC<TicketListSidebarProps> = ({
           type="text"
           value={searchQuery}
           onChange={(e) => onSearchChange(e.target.value)}
-          placeholder="Search tickets, subject, #TCK..."
+          placeholder="Search tickets or subject..."
           style={{
             width: '100%',
             padding: '7px 12px 7px 32px',
@@ -142,13 +142,7 @@ export const TicketListSidebarDesktop: React.FC<TicketListSidebarProps> = ({
         />
       </div>
 
-      {/* 3. Pinned Common Assistant Row (Below search bar, mimicking sideways behaviour) */}
-      <CommonAssistantRow
-        isActive={activeView === 'COMMON_CHAT'}
-        onSelect={onSelectCommonChat}
-      />
-
-      {/* 4. Status Filter Tabs */}
+      {/* 3. Status Filter Tabs */}
       <div
         style={{
           display: 'flex',
@@ -185,8 +179,14 @@ export const TicketListSidebarDesktop: React.FC<TicketListSidebarProps> = ({
         })}
       </div>
 
-      {/* 5. Scrollable Ticket Feed List */}
+      {/* 4. Scrollable Ticket Feed List (with pinned Help Desk Assistant at top) */}
       <div style={{ flex: 1, overflowY: 'auto' }}>
+        <div style={{ position: 'sticky', top: 0, zIndex: 2 }}>
+          <CommonAssistantRow
+            isActive={activeView === 'COMMON_CHAT'}
+            onSelect={onSelectCommonChat}
+          />
+        </div>
         {loading && tickets.length === 0 ? (
           <div style={{ padding: '24px 16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             {[1, 2, 3].map((n) => (

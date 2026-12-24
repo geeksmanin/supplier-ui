@@ -10,6 +10,7 @@ interface SelfProfileAddressesSectionProps extends CustomerSelfProfileTabViewPro
 
 export const SelfProfileAddressesSection: React.FC<SelfProfileAddressesSectionProps> = ({
   variant,
+  isEditing,
   formData,
   addressTypeOptions,
   stateOptions,
@@ -37,7 +38,7 @@ export const SelfProfileAddressesSection: React.FC<SelfProfileAddressesSectionPr
           <MapPin size={16} />
           <span>Addresses ({formData.addresses.length})</span>
         </h3>
-        {editingAddressKey && (
+        {isEditing && editingAddressKey && (
           <button
             type="button"
             className="self-profile-btn self-profile-btn-secondary"
@@ -49,6 +50,7 @@ export const SelfProfileAddressesSection: React.FC<SelfProfileAddressesSectionPr
         )}
       </div>
 
+      {isEditing && (
       <div className="self-profile-subpanel">
         <div
           className={isMobile ? '' : 'self-profile-grid'}
@@ -226,12 +228,15 @@ export const SelfProfileAddressesSection: React.FC<SelfProfileAddressesSectionPr
           </button>
         </div>
       </div>
+      )}
 
       {formData.addresses.length === 0 ? (
         <div className="self-profile-empty">
-          No saved addresses yet. Add one above and click Save Profile.
+          {isEditing
+            ? 'No saved addresses yet. Add one above and click Save Profile.'
+            : 'No saved addresses yet.'}
         </div>
-      ) : isMobile ? (
+      ) : (
         <div className="self-address-list">
           {formData.addresses.map((addr) => (
             <div key={addr.clientKey} className="self-address-item">
@@ -254,84 +259,31 @@ export const SelfProfileAddressesSection: React.FC<SelfProfileAddressesSectionPr
                     .join(', ')}
                 </div>
               </div>
-              <div className="self-profile-actions" style={{ width: '100%' }}>
-                <button
-                  type="button"
-                  className="self-profile-btn self-profile-btn-secondary"
-                  style={{ flex: 1, minHeight: '40px' }}
-                  onClick={() => handleEditAddress(addr)}
-                >
-                  <Edit3 size={14} />
-                  <span>Edit</span>
-                </button>
-                <button
-                  type="button"
-                  className="self-profile-btn self-profile-btn-danger"
-                  style={{ flex: 1, minHeight: '40px' }}
-                  onClick={() => setDeleteAddressKey(addr.clientKey || null)}
-                >
-                  <Trash2 size={14} />
-                  <span>Remove</span>
-                </button>
-              </div>
+              {isEditing && (
+                <div className="self-profile-actions" style={isMobile ? { width: '100%' } : undefined}>
+                  <button
+                    type="button"
+                    className="self-profile-btn self-profile-btn-secondary"
+                    style={isMobile ? { flex: 1, minHeight: '40px' } : { padding: '6px 10px' }}
+                    onClick={() => handleEditAddress(addr)}
+                  >
+                    <Edit3 size={14} />
+                    <span>Edit</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="self-profile-btn self-profile-btn-danger"
+                    style={isMobile ? { flex: 1, minHeight: '40px' } : { padding: '6px 10px' }}
+                    onClick={() => setDeleteAddressKey(addr.clientKey || null)}
+                    aria-label="Remove address"
+                  >
+                    <Trash2 size={14} />
+                    {isMobile && <span>Remove</span>}
+                  </button>
+                </div>
+              )}
             </div>
           ))}
-        </div>
-      ) : (
-        <div className="self-profile-table-wrap">
-          <table className="self-profile-table">
-            <thead>
-              <tr>
-                <th>Type</th>
-                <th>Label</th>
-                <th>Street / Area</th>
-                <th>City / District</th>
-                <th>State</th>
-                <th>Pincode</th>
-                <th style={{ textAlign: 'right' }}>Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {formData.addresses.map((addr) => (
-                <tr key={addr.clientKey}>
-                  <td>
-                    <div className="self-address-badges" style={{ marginBottom: 0 }}>
-                      <span className="self-address-type-badge">{addr.type}</span>
-                      {addr.is_default && (
-                        <span className="self-address-default-badge">Default</span>
-                      )}
-                    </div>
-                  </td>
-                  <td>{addr.label || '—'}</td>
-                  <td>{[addr.address_line1, addr.address_line2].filter(Boolean).join(', ') || '—'}</td>
-                  <td>{[addr.city, addr.district].filter(Boolean).join(', ') || '—'}</td>
-                  <td>{addr.state || '—'}</td>
-                  <td>{addr.postal_code || '—'}</td>
-                  <td style={{ textAlign: 'right', whiteSpace: 'nowrap' }}>
-                    <div className="self-profile-actions">
-                      <button
-                        type="button"
-                        className="self-profile-btn self-profile-btn-secondary"
-                        style={{ padding: '6px 10px' }}
-                        onClick={() => handleEditAddress(addr)}
-                      >
-                        <Edit3 size={13} />
-                        <span>Edit</span>
-                      </button>
-                      <button
-                        type="button"
-                        className="self-profile-btn self-profile-btn-danger"
-                        style={{ padding: '6px 10px' }}
-                        onClick={() => setDeleteAddressKey(addr.clientKey || null)}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
         </div>
       )}
     </section>
