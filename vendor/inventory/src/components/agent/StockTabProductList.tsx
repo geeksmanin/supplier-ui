@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Package, AlertCircle, Pin, WifiOff, RefreshCw } from 'lucide-react';
 import { useCachedMediaUrl, VerifiedBlueTick } from '@geeksman/core-ui';
 import { AgentStockAvatar } from './AgentStockAvatar';
@@ -97,22 +97,39 @@ export const StockTabProductList: React.FC<StockTabProductListProps> = ({
   const isDesktop = variant === 'desktop';
   const skeletonCount = isDesktop ? 6 : 8;
   const effectiveError = productsError || (!isOnline ? 'Waiting for network connection...' : null);
+  const pinnedTouchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  const activatePinned = () => {
+    if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+      document.activeElement.blur();
+    }
+    onSelectPinned();
+  };
 
   return (
     <div className="stock-items-scroll" style={isDesktop ? tabStyles.flex1Scroll : undefined}>
       <div
         className="stock-item-row stock-pinned-row"
         onMouseDown={(e) => e.preventDefault()}
-        onClick={() => {
-          if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
-            document.activeElement.blur();
-          }
-          onSelectPinned();
+        onTouchStart={(e) => {
+          const t = e.touches[0];
+          pinnedTouchStartRef.current = t ? { x: t.clientX, y: t.clientY } : null;
         }}
+        onTouchEnd={(e) => {
+          const start = pinnedTouchStartRef.current;
+          pinnedTouchStartRef.current = null;
+          const t = e.changedTouches[0];
+          if (start && t && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 12) {
+            return;
+          }
+          e.preventDefault();
+          activatePinned();
+        }}
+        onClick={activatePinned}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
-            onSelectPinned();
+            activatePinned();
           }
         }}
         role="button"
