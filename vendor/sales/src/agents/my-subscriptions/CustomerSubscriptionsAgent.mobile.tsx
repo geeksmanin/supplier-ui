@@ -25,6 +25,8 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
   onRefresh,
   onRenew,
   onOpenBuyModal,
+  showBuyLicense = true,
+  showRenewPlan = true,
 }) => {
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
 
@@ -234,14 +236,16 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
                   ) : (
                     <div className="customer-sub-org-empty-row">
                       <span>No active plans</span>
-                      <button
-                        type="button"
-                        className="customer-sub-btn-buy"
-                        onClick={() => handleBuyLicense(group.orgId !== 'unassigned' ? group.orgId : undefined)}
-                      >
-                        <Plus size={12} />
-                        <span>Buy License</span>
-                      </button>
+                      {showBuyLicense && (
+                        <button
+                          type="button"
+                          className="customer-sub-btn-buy"
+                          onClick={() => handleBuyLicense(group.orgId !== 'unassigned' ? group.orgId : undefined)}
+                        >
+                          <Plus size={12} />
+                          <span>Buy License</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -266,7 +270,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
             )}
           </div>
 
-          {onRenew && activeSubscription && isSubscriptionRenewalVisible(activeSubscription) && (
+          {showRenewPlan && onRenew && activeSubscription && isSubscriptionRenewalVisible(activeSubscription) && (
             <div className="customer-sub-mobile-footer-renew">
               <button
                 type="button"

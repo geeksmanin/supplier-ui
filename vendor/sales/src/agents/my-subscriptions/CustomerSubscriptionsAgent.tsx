@@ -25,17 +25,19 @@ export const CustomerSubscriptionsAgent: React.FC<CustomerSubscriptionsAgentProp
     buyCustomerSubscription,
   } = useCustomerSubscriptionsAgent(props);
 
+  const showBuyLicense = viewProps.showBuyLicense !== false;
+  const showRenewPlan = viewProps.showRenewPlan !== false;
   const renewCardContainerRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isRenewOpen) {
+    if (showRenewPlan && isRenewOpen) {
       requestAnimationFrame(() => {
         renewCardContainerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
       });
     }
-  }, [isRenewOpen, selectedSubForRenew?.id]);
+  }, [showRenewPlan, isRenewOpen, selectedSubForRenew?.id]);
 
-  const renewCardNode = (
+  const renewCardNode = showRenewPlan ? (
     <div ref={renewCardContainerRef}>
       <SubscriptionRenewModal
         key={selectedSubForRenew?.id || 'renew-card'}
@@ -47,7 +49,7 @@ export const CustomerSubscriptionsAgent: React.FC<CustomerSubscriptionsAgentProp
         onRenewSubscription={renewCustomerSubscription}
       />
     </div>
-  );
+  ) : null;
 
   return (
     <>
@@ -56,15 +58,17 @@ export const CustomerSubscriptionsAgent: React.FC<CustomerSubscriptionsAgentProp
       ) : (
         <CustomerSubscriptionsAgentMobile {...viewProps} renewCardNode={renewCardNode} />
       )}
-      <SubscriptionBuyModal
-        key={buyOrgId || 'buy-modal'}
-        isOpen={isBuyOpen}
-        onClose={() => setIsBuyOpen(false)}
-        organisations={sortedOrganisations}
-        initialOrgId={buyOrgId}
-        onSuccess={fetchSubs}
-        onBuySubscription={buyCustomerSubscription}
-      />
+      {showBuyLicense && (
+        <SubscriptionBuyModal
+          key={buyOrgId || 'buy-modal'}
+          isOpen={isBuyOpen}
+          onClose={() => setIsBuyOpen(false)}
+          organisations={sortedOrganisations}
+          initialOrgId={buyOrgId}
+          onSuccess={fetchSubs}
+          onBuySubscription={buyCustomerSubscription}
+        />
+      )}
     </>
   );
 };

@@ -21,8 +21,10 @@ export interface CustomerSubscriptionsAgentViewProps extends CustomerSubscriptio
   onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => void;
   onFilterClick: (status: string) => void;
   onRefresh: () => void;
-  onRenew: (sub: SubscriptionItem) => void;
+  onRenew?: (sub: SubscriptionItem) => void;
   onOpenBuyModal?: (orgId?: string) => void;
+  showBuyLicense?: boolean;
+  showRenewPlan?: boolean;
   renewCardNode?: React.ReactNode;
 }
 

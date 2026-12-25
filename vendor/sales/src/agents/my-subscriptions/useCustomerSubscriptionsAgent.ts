@@ -5,6 +5,10 @@ import { useSubscriptionManagement, SubscriptionItem } from '../../hooks/useSubs
 import { useCustomerSubscriptionRenew } from '../../hooks/useCustomerSubscriptionRenew';
 import { useCustomerSubscriptionBuy } from '../../hooks/useCustomerSubscriptionBuy';
 import {
+  readMySubscriptionsPolicy,
+  MySubscriptionsPortalPolicy,
+} from '../../utils/subscriptionPortalPolicy';
+import {
   CustomerSubscriptionsAgentProps,
   CustomerSubscriptionsAgentViewProps,
   resolveParam,
@@ -29,6 +33,31 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
   const [isBuyOpen, setIsBuyOpen] = useState(false);
   const [selectedSubForRenew, setSelectedSubForRenew] = useState<SubscriptionItem | null>(null);
   const [buyOrgId, setBuyOrgId] = useState<string | undefined>();
+  const [subscriptionPolicy, setSubscriptionPolicy] = useState<MySubscriptionsPortalPolicy>(() =>
+    readMySubscriptionsPolicy()
+  );
+
+  useEffect(() => {
+    const syncPolicy = () => setSubscriptionPolicy(readMySubscriptionsPolicy());
+    syncPolicy();
+    window.addEventListener('tenant_portal_config_updated', syncPolicy);
+    window.addEventListener('app_login_event', syncPolicy);
+    window.addEventListener('storage', syncPolicy);
+    return () => {
+      window.removeEventListener('tenant_portal_config_updated', syncPolicy);
+      window.removeEventListener('app_login_event', syncPolicy);
+      window.removeEventListener('storage', syncPolicy);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!subscriptionPolicy.show_buy_license) {
+      setIsBuyOpen(false);
+    }
+    if (!subscriptionPolicy.show_renew_plan) {
+      setIsRenewOpen(false);
+    }
+  }, [subscriptionPolicy.show_buy_license, subscriptionPolicy.show_renew_plan]);
 
   const sortedOrganisations = useMemo(
     () => sortOrganisations(organisations || []),
@@ -130,6 +159,8 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
     setSelectedSubId(valid ? selectedSubId : filteredSubscriptions[0]?.id || null);
   }, [filteredSubscriptions, selectedSubId]);
 
+  const { show_buy_license: showBuyLicense, show_renew_plan: showRenewPlan } = subscriptionPolicy;
+
   const viewProps: CustomerSubscriptionsAgentViewProps = {
     ...props,
     subscriptions: filteredSubscriptions,
@@ -143,14 +174,20 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
     onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value),
     onFilterClick: setStatusFilter,
     onRefresh: fetchSubs,
-    onRenew: (sub: SubscriptionItem) => {
-      setSelectedSubForRenew(sub);
-      setIsRenewOpen(true);
-    },
-    onOpenBuyModal: (orgId?: string) => {
-      setBuyOrgId(orgId);
-      setIsBuyOpen(true);
-    },
+    showBuyLicense,
+    showRenewPlan,
+    onRenew: showRenewPlan
+      ? (sub: SubscriptionItem) => {
+          setSelectedSubForRenew(sub);
+          setIsRenewOpen(true);
+        }
+      : undefined,
+    onOpenBuyModal: showBuyLicense
+      ? (orgId?: string) => {
+          setBuyOrgId(orgId);
+          setIsBuyOpen(true);
+        }
+      : undefined,
   };
 
   return {
