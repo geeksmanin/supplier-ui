@@ -69,6 +69,11 @@ export async function deleteSubscriptionRecord(id: string | number) {
   return res.data;
 }
 
+export async function runSubscriptionExpiryCheck() {
+  const res = await salesClient.post('/subscriptions/run-expiry-check');
+  return res.data;
+}
+
 export function extractSubscriptionsArray(body: any): any[] {
   const raw = body?.data ?? body ?? [];
   if (Array.isArray(raw)) return raw;
