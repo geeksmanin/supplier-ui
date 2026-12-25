@@ -29,7 +29,7 @@ export const tabStyles = {
   stockPinnedBadge: { width: 24, height: 24, borderRadius: '50%', backgroundColor: '#e7f7ed', color: '#008069', border: '1px solid #b7ebc6', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 } as React.CSSProperties,
   ellipsis14Bold: { fontSize: 13.5, fontWeight: 600, color: '#111b21', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.3 } as React.CSSProperties,
   ellipsis11Muted: { fontSize: 11.5, color: '#64748b', marginTop: 2, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' } as React.CSSProperties,
-  stockPinnedRowMobile: { backgroundColor: '#f0fdf4', cursor: 'pointer', padding: '9px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 2 } as React.CSSProperties,
+  stockPinnedRowMobile: { backgroundColor: '#f0fdf4', cursor: 'pointer', padding: '9px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', borderBottom: '1px solid #e2e8f0', position: 'sticky', top: 0, zIndex: 2, touchAction: 'manipulation' } as React.CSSProperties,
   title15: { fontSize: 15, fontWeight: 700, color: 'var(--text-primary, #111B21)' } as React.CSSProperties,
   sub12: { fontSize: 12, color: 'var(--text-secondary, #667781)' } as React.CSSProperties,
   fullScreenSlide: { display: 'flex', flexDirection: 'column', height: '100dvh', width: '100vw', position: 'fixed', top: 0, left: 0, zIndex: 9999 } as React.CSSProperties,
