@@ -166,25 +166,18 @@ export function useSubscriptionsPage() {
   useEffect(() => {
     const fetchMetadata = async () => {
       try {
-        const [teamsList, hrStaff, contactStaffRes] = await Promise.all([
+        const [teamsList, hrStaff] = await Promise.all([
           fetchHRTeamsList(1000).catch(() => []),
           fetchHRStaffList().catch(() => []),
-          fetchContacts('/contacts/contacts', { role: 'EMPLOYEE', limit: 1000 }).catch(() => ({ data: [] })),
         ]);
-        const contactStaff = Array.isArray(contactStaffRes?.data) ? contactStaffRes.data : [];
-        const staffMap = new Map();
-        hrStaff.forEach((s: any) => staffMap.set(String(s.id), s));
-        contactStaff.forEach((s: any) => {
-          if (!staffMap.has(String(s.id))) staffMap.set(String(s.id), s);
-        });
         setTeams(teamsList);
-        setStaffList(Array.from(staffMap.values()));
+        setStaffList(hrStaff);
       } catch (err) {
         console.error('Failed to load teams/staff metadata for subscription mapping:', err);
       }
     };
     fetchMetadata();
-  }, [fetchContacts]);
+  }, []);
 
   const fetchSubscriptions = useCallback(async () => {
     setLoading(true);
