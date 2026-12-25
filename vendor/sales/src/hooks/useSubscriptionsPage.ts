@@ -5,11 +5,11 @@ import { useOrganisations, useContacts } from '@geeksman/contacts';
 import {
   fetchSubscriptionsList,
   deleteSubscriptionRecord,
+  cancelSubscriptionRecord,
   runSubscriptionExpiryCheck,
   fetchHRTeamsList,
   fetchHRStaffList,
 } from './useSubscription';
-import { useSubscriptionManagement } from './useSubscriptionManagement';
 import { Subscription, SubscriptionAssignmentStatus, SubscriptionsProps } from '../components/Subscriptions';
 
 /** State, URL-synchronized filters, and handlers for Subscription List Desktop and Mobile views. */
@@ -22,7 +22,6 @@ export function useSubscriptionsPage() {
 
   const { organisations } = useOrganisations({ autoFetch: true, limit: 1000 });
   const { fetchContacts } = useContacts();
-  const { cancelSubscription } = useSubscriptionManagement();
 
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [total, setTotal] = useState(0);
@@ -279,11 +278,13 @@ export function useSubscriptionsPage() {
   const handleConfirmCancel = async () => {
     if (!subToCancel) return;
     try {
-      await cancelSubscription(subToCancel.id, '');
+      await cancelSubscriptionRecord(subToCancel.id);
+      showToast('Subscription cancelled successfully', 'success');
       setSubToCancel(null);
       fetchSubscriptions();
     } catch (err) {
       console.error('Failed to cancel subscription:', err);
+      showToast('Failed to cancel subscription', 'error');
     }
   };
 

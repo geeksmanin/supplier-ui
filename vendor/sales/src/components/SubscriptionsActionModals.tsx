@@ -32,7 +32,7 @@ export const SubscriptionsActionModals: React.FC<SubscriptionsActionModalsProps>
     <ConfirmModal
       isOpen={!!subToCancel}
       title="Cancel Subscription License"
-      message={`Are you sure you want to cancel subscription "${subToCancel?.subscription_name}" (License: ${subToCancel?.license_number})?`}
+      message={`Are you sure you want to cancel subscription "${subToCancel?.subscription_name}" (License: ${subToCancel?.license_number})? All associated add-on sub-licenses will also be cancelled.`}
       confirmText="Confirm Cancel"
       variant="danger"
       onConfirm={handleConfirmCancel}
@@ -41,7 +41,7 @@ export const SubscriptionsActionModals: React.FC<SubscriptionsActionModalsProps>
     <ConfirmModal
       isOpen={!!subToDelete}
       title="Delete Subscription"
-      message={`Are you sure you want to delete subscription "${subToDelete?.subscription_name}" (License: ${subToDelete?.license_number})?`}
+      message={`Are you sure you want to delete subscription "${subToDelete?.subscription_name}" (License: ${subToDelete?.license_number})? This action will soft-delete the subscription and remove it from all searches and listings.`}
       confirmText="Confirm Delete"
       variant="danger"
       onConfirm={handleConfirmDelete}

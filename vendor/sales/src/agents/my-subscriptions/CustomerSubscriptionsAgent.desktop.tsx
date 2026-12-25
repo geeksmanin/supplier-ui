@@ -23,6 +23,8 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
   onRefresh,
   onRenew,
   onOpenBuyModal,
+  showBuyLicense = true,
+  showRenewPlan = true,
   renewCardNode,
 }) => {
   const activeSubscription = useMemo(() => {
@@ -201,14 +203,16 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
                   ) : (
                     <div className="customer-sub-org-empty-row">
                       <span>No active plans</span>
-                      <button
-                        type="button"
-                        className="customer-sub-btn-buy"
-                        onClick={() => handleBuyLicense(group.orgId !== 'unassigned' ? group.orgId : undefined)}
-                      >
-                        <Plus size={12} />
-                        <span>Buy License</span>
-                      </button>
+                      {showBuyLicense && (
+                        <button
+                          type="button"
+                          className="customer-sub-btn-buy"
+                          onClick={() => handleBuyLicense(group.orgId !== 'unassigned' ? group.orgId : undefined)}
+                        >
+                          <Plus size={12} />
+                          <span>Buy License</span>
+                        </button>
+                      )}
                     </div>
                   )}
                 </div>
@@ -236,7 +240,9 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
                 </div>
                 <h3 className="customer-sub-empty-title">No Subscription Selected</h3>
                 <p className="customer-sub-empty-sub">
-                  Select a subscription plan from the left panel to review license validity, active seats, and renewal options.
+                  {showRenewPlan
+                    ? 'Select a subscription plan from the left panel to review license validity, active seats, and renewal options.'
+                    : 'Select a subscription plan from the left panel to review license validity and active seats.'}
                 </p>
               </div>
             )}
