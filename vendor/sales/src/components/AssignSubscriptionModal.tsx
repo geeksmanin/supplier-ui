@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { apiClient, useToast, Button, Select } from '@geeksman/core-ui';
 import { UserCheck, Users, User, X, AlertCircle, RefreshCw } from 'lucide-react';
+import { mergeAndDedupeStaff } from '../hooks/useSubscription';
 
 export interface AssignSubscriptionModalProps {
   isOpen: boolean;
@@ -43,12 +44,7 @@ export const AssignSubscriptionModal: React.FC<AssignSubscriptionModalProps> = (
       ]);
       const hrStaff = hrRes.data?.data || hrRes.data || [];
       const contactStaff = contactRes.data?.data || contactRes.data || [];
-      const map = new Map();
-      (Array.isArray(hrStaff) ? hrStaff : []).forEach((s: any) => map.set(String(s.id), s));
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-        if (!map.has(String(s.id))) map.set(String(s.id), s);
-      });
-      const combined = Array.from(map.values());
+      const combined = mergeAndDedupeStaff(hrStaff, contactStaff);
       setLocalStaffList(combined);
       if (notify) showToast(`Refreshed ${combined.length} Staff members`, 'success');
     } catch (err: any) {

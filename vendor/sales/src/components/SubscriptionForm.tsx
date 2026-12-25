@@ -6,6 +6,7 @@ import { SubscriptionFormMobile } from './SubscriptionForm.mobile';
 import { SelectedResourceConfig } from './PlanEditionSelector';
 import { RenewSubscriptionModal } from './RenewSubscriptionModal';
 import { formatSubscriptionPlanOption } from '../utils/subscriptionPlan';
+import { mergeAndDedupeStaff } from '../hooks/useSubscription';
 
 
 export interface SubscriptionAddonItem {
@@ -447,12 +448,7 @@ export const SubscriptionForm: React.FC = () => {
       ]);
       const hrStaff = hrRes.data?.data || hrRes.data || [];
       const contactStaff = contactRes.data?.data || contactRes.data || [];
-      const map = new Map();
-      (Array.isArray(hrStaff) ? hrStaff : []).forEach((s: any) => map.set(String(s.id), s));
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-        if (!map.has(String(s.id))) map.set(String(s.id), s);
-      });
-      const combined = Array.from(map.values());
+      const combined = mergeAndDedupeStaff(hrStaff, contactStaff);
       setStaffList(combined);
       if (notify) showToast(`Refreshed ${combined.length} Staff members`, 'success');
     } catch (err: any) {
@@ -471,12 +467,7 @@ export const SubscriptionForm: React.FC = () => {
       ]);
       const contactStaff = contactRes.data?.data || contactRes.data || [];
       const hrStaff = hrRes.data?.data || hrRes.data || [];
-      const map = new Map();
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => map.set(String(s.id), s));
-      (Array.isArray(hrStaff) ? hrStaff : []).forEach((s: any) => {
-        if (!map.has(String(s.id))) map.set(String(s.id), s);
-      });
-      const combined = Array.from(map.values());
+      const combined = mergeAndDedupeStaff(contactStaff, hrStaff);
       setStaffContacts(combined);
       if (notify) showToast(`Refreshed ${combined.length} Sales Person contacts`, 'success');
     } catch (err: any) {
@@ -503,12 +494,7 @@ export const SubscriptionForm: React.FC = () => {
 
         const hrStaff = hrStaffRes.data?.data || hrStaffRes.data || [];
         const contactStaff = staffRes.data?.data || staffRes.data || [];
-        const combinedMap = new Map();
-        (Array.isArray(hrStaff) ? hrStaff : []).forEach((s: any) => combinedMap.set(String(s.id), s));
-        (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-          if (!combinedMap.has(String(s.id))) combinedMap.set(String(s.id), s);
-        });
-        const combinedStaff = Array.from(combinedMap.values());
+        const combinedStaff = mergeAndDedupeStaff(hrStaff, contactStaff);
         setStaffList(combinedStaff);
         setStaffContacts(contactStaff.length > 0 ? contactStaff : combinedStaff);
         setTeams(teamsRes.data?.data || teamsRes.data || []);

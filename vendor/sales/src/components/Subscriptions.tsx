@@ -6,6 +6,7 @@ import { SubscriptionsMobile } from './Subscriptions.mobile';
 import { RenewSubscriptionModal } from './RenewSubscriptionModal';
 import { AssignSubscriptionModal } from './AssignSubscriptionModal';
 import { SubscriptionViewModal } from './SubscriptionViewModal';
+import { mergeAndDedupeStaff } from '../hooks/useSubscription';
 
 export interface Subscription {
   id: string;
@@ -223,15 +224,9 @@ export const Subscriptions: React.FC = () => {
         const contactStaff = staffRes.status === 'fulfilled' ? (staffRes.value.data?.data || staffRes.value.data || []) : [];
         const hrStaff = hrStaffRes.status === 'fulfilled' ? (hrStaffRes.value.data?.data || hrStaffRes.value.data || []) : [];
         
-        const map = new Map();
-        (Array.isArray(hrStaff) ? hrStaff : []).forEach((s: any) => map.set(String(s.id), s));
-        (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-          if (!map.has(String(s.id))) map.set(String(s.id), s);
-        });
-
         setOrganisations(Array.isArray(orgsList) ? orgsList : []);
         setTeams(Array.isArray(teamsList) ? teamsList : []);
-        setStaffList(Array.from(map.values()));
+        setStaffList(mergeAndDedupeStaff(hrStaff, contactStaff));
       } catch (err) {
         console.error('Failed to load contacts/teams for subscription mapping:', err);
       }

@@ -83,6 +83,12 @@ export interface VoucherCatalogConfig {
   allowProductCreation?: boolean;
   onNavigateToCreateProduct?: (searchQuery: string) => void;
   resolveProductById?: (id: string) => Promise<any>;
+  productsFirst?: boolean;
+  hideZeroStock?: boolean;
+  batchLookupEndpoint?: string;
+  autoAddOnScan?: boolean;
+  onCheckDuplicateBarcode?: (code: string, excludeVariantId?: string) => Promise<{ exists: boolean; conflictOwnerId?: string }>;
+  onFetchVariantPricing?: (variantId: string) => Promise<any>;
 }
 
 export interface VoucherPricingConfig {
@@ -101,6 +107,7 @@ export interface VoucherLineItem {
   product_name: string;
   image_url?: string;
   quantity: number;
+  free_qty?: number;
   packaging_name: string;
   packaging_size: number;
   packagings?: VoucherPackagingOption[];
@@ -112,6 +119,11 @@ export interface VoucherLineItem {
   is_serial_tracking_enabled?: boolean;
   is_expiry_enabled?: boolean;
   mrp?: number;
+  sales_price?: number;
+  sale_discount?: number;
+  barcode?: string;
+  last_edited_field?: 'sale_price' | 'sale_discount';
+  allow_sale_price_above_mrp?: boolean;
   unit_price: number;
   tax_percent: number;
   tax_amount: number;
@@ -122,6 +134,7 @@ export interface VoucherLineItem {
   line_total: number;
   tax_inclusive?: boolean;
   remarks?: string;
+  sales_person_id?: string;
   metadata?: Record<string, any>;
 }
 
@@ -153,6 +166,9 @@ export interface FastVoucherEntryLayoutProps {
   onVoucherNumberChange?: (number: string) => void;
   voucherNumberLabel?: string;
   voucherNumberPlaceholder?: string;
+  showExpectedInvoiceAmount?: boolean;
+  expectedInvoiceAmount?: string;
+  onExpectedInvoiceAmountChange?: (amount: string) => void;
   seriesList?: any[];
   selectedSeriesCode?: string;
   onSeriesChange?: (series: any) => void;
@@ -162,6 +178,7 @@ export interface FastVoucherEntryLayoutProps {
   dueDate?: string;
   onDueDateChange?: (date: string) => void;
   entryDate?: string;
+  onEntryDateChange?: (date: string) => void;
   autoConfirm?: boolean;
   onAutoConfirmChange?: (val: boolean) => void;
   autoConfirmLabel?: string;
@@ -217,6 +234,7 @@ export interface FastVoucherEntryLayoutProps {
   onAddItems?: (items: VoucherLineItem[]) => void;
   headerExtraActions?: React.ReactNode;
   renderSalesPersonSelect?: () => React.ReactNode;
+  renderLineSalesPersonSelect?: (item: VoucherLineItem, index: number) => React.ReactNode;
 
   // Bill Parking (F6 / F7)
   enableBillParking?: boolean;

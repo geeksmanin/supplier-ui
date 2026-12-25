@@ -7,6 +7,7 @@ import { SubscriptionViewPageDesktop } from './SubscriptionViewPage.desktop';
 import { SubscriptionViewPageMobile } from './SubscriptionViewPage.mobile';
 import { RenewSubscriptionModal } from './RenewSubscriptionModal';
 import { AssignSubscriptionModal } from './AssignSubscriptionModal';
+import { mergeAndDedupeStaff } from '../hooks/useSubscription';
 
 export const SubscriptionViewPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -80,16 +81,7 @@ export const SubscriptionViewPage: React.FC = () => {
 
       const hrStaff = hrStaffRes.data?.data || hrStaffRes.data || [];
       const contactStaff = contactStaffRes.data?.data || contactStaffRes.data || [];
-      const staffMap = new Map();
-      hrStaff.forEach((s: any) => {
-        if (s.id) staffMap.set(String(s.id), s);
-      });
-      contactStaff.forEach((c: any) => {
-        if (c.id && !staffMap.has(String(c.id))) {
-          staffMap.set(String(c.id), c);
-        }
-      });
-      setStaffList(Array.from(staffMap.values()));
+      setStaffList(mergeAndDedupeStaff(hrStaff, contactStaff));
     } catch (err) {
       console.error('Failed to fetch metadata:', err);
     }

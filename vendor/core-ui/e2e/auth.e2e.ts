@@ -6,7 +6,9 @@ export type UIAppTarget =
   | 'erp-customer-ui'
   | 'samwad-ui'
   | 'supplier-ui'
-  | 'pos-ui';
+  | 'supplier-marketplace-ui'
+  | 'pos-ui'
+  | 'devpulse-ui';
 
 export type ActorRole = 'admin' | 'staff' | 'restricted_staff' | 'customer' | 'supplier';
 
@@ -20,9 +22,11 @@ export const UI_APP_PROFILES: Record<UIAppTarget, UIAppProfile> = {
   'erp-ui': { app: 'erp-ui', defaultPort: 3000, landingHash: '/#/dashboard' },
   'erp-customer-ui': { app: 'erp-customer-ui', defaultPort: 3001, landingHash: '/#/home' },
   'erp-staff-ui': { app: 'erp-staff-ui', defaultPort: 3002, landingHash: '/#/home' },
-  'supplier-ui': { app: 'supplier-ui', defaultPort: 3002, landingHash: '/#/home' },
+  'supplier-ui': { app: 'supplier-ui', defaultPort: 3003, landingHash: '/#/home' },
   'samwad-ui': { app: 'samwad-ui', defaultPort: 3004, landingHash: '/#/' },
+  'supplier-marketplace-ui': { app: 'supplier-marketplace-ui', defaultPort: 3005, landingHash: '/#/home' },
   'pos-ui': { app: 'pos-ui', defaultPort: 3008, landingHash: '/#/' },
+  'devpulse-ui': { app: 'devpulse-ui', defaultPort: 5185, landingHash: '/#/dashboard' },
 };
 
 export interface TestActor {

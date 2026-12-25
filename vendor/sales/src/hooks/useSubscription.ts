@@ -6,6 +6,70 @@ const salesClient = createApiClient({
   runtimeConfigKey: 'salesApiBaseUrl',
 });
 
+function normalizeStaffPhone(raw: unknown): string {
+  const digits = String(raw || '').replace(/\D/g, '');
+  if (digits.length >= 10) return digits.slice(-10);
+  return digits.length >= 7 ? digits : '';
+}
+
+function normalizeStaffName(s: any): string {
+  const raw =
+    s?.display_name ||
+    `${s?.first_name || ''} ${s?.last_name || ''}`.trim() ||
+    s?.name ||
+    '';
+  return String(raw).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+/**
+ * Merges HR staff (keyed by tenant user ID) and employee contacts (keyed by contact ID)
+ * without duplicating the same person across different ID spaces.
+ */
+export function mergeAndDedupeStaff(primaryList: any[], secondaryList: any[] = []): any[] {
+  const result: any[] = [];
+  const seenIds = new Set<string>();
+  const seenEmails = new Set<string>();
+  const seenPhones = new Set<string>();
+  const seenByName = new Map<string, Array<{ email: string; phone: string }>>();
+
+  const addIfUnique = (item: any) => {
+    if (!item || typeof item !== 'object') return;
+    const id = String(item.id || item.contact_id || '').trim();
+    const email = String(item.email || '').trim().toLowerCase();
+    const phone = normalizeStaffPhone(item.phone || item.mobile);
+    const name = normalizeStaffName(item);
+
+    if (id && seenIds.has(id)) return;
+    if (email && seenEmails.has(email)) return;
+    if (phone && seenPhones.has(phone)) return;
+
+    if (name && seenByName.has(name)) {
+      const existingEntries = seenByName.get(name)!;
+      const matchesExistingByName = existingEntries.some((existing) => {
+        const emailConflict = Boolean(email && existing.email && email !== existing.email);
+        const phoneConflict = Boolean(phone && existing.phone && phone !== existing.phone);
+        return !emailConflict && !phoneConflict;
+      });
+      if (matchesExistingByName) return;
+    }
+
+    result.push(item);
+    if (id) seenIds.add(id);
+    if (email) seenEmails.add(email);
+    if (phone) seenPhones.add(phone);
+    if (name) {
+      const entries = seenByName.get(name) || [];
+      entries.push({ email, phone });
+      seenByName.set(name, entries);
+    }
+  };
+
+  (Array.isArray(primaryList) ? primaryList : []).forEach(addIfUnique);
+  (Array.isArray(secondaryList) ? secondaryList : []).forEach(addIfUnique);
+
+  return result;
+}
+
 export interface SubscriptionQueryParams {
   search?: string;
   status?: string;
