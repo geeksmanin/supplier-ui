@@ -276,49 +276,32 @@ async function flushStockQueue(): Promise<void> {
     const now = Date.now();
     const recordsToPersist: LiveInventoryRecord[] = [];
 
-    const VARIANT_CHUNK_SIZE = 50;
-
     for (const [locKey, itemsForLoc] of byLocation.entries()) {
       const hasWarehouse = Boolean(locKey && locKey !== 'default');
       const uniqueVariantIds = Array.from(new Set(itemsForLoc.map((i) => i.variant_id).filter(Boolean)));
+      const summaryParams: Record<string, any> = { category: 'LOCATIONS' };
       const listParams: Record<string, any> = { limit: 1000 };
+      if (uniqueVariantIds.length > 0) {
+        summaryParams.variant_ids = uniqueVariantIds.join(',');
+      }
       if (hasWarehouse) {
+        summaryParams.location_id = locKey;
+        summaryParams.include_child_locations = 'true';
         listParams.location_id = locKey;
       }
 
-      const idChunks: string[][] = [];
-      for (let i = 0; i < uniqueVariantIds.length; i += VARIANT_CHUNK_SIZE) {
-        idChunks.push(uniqueVariantIds.slice(i, i + VARIANT_CHUNK_SIZE));
-      }
-      if (idChunks.length === 0) {
-        idChunks.push([]);
-      }
-
-      const [summaryResults, resStocks] = await Promise.all([
-        Promise.all(
-          idChunks.map((chunk) => {
-            const summaryParams: Record<string, any> = { category: 'LOCATIONS' };
-            if (chunk.length > 0) {
-              summaryParams.variant_ids = chunk.join(',');
-            }
-            if (hasWarehouse) {
-              summaryParams.location_id = locKey;
-              summaryParams.include_child_locations = 'true';
-            }
-            return fetchStockSummary(summaryParams);
-          })
-        ),
+      const [resSummary, resStocks] = await Promise.all([
+        fetchStockSummary(summaryParams),
         fetchStocksList(listParams),
       ]);
 
+      const summaries = Array.isArray(resSummary?.data?.data) ? resSummary.data.data : [];
       const stockMap: Record<string, number> = {};
-      for (const resSummary of summaryResults) {
-        const summaries = Array.isArray(resSummary?.data?.data) ? resSummary.data.data : [];
-        for (const s of summaries) {
-          const vId = String(s.variant_id || s.item_id || '');
-          if (vId) {
-            stockMap[vId] = (stockMap[vId] || 0) + Number(s.net_balance || 0);
-          }
+
+      for (const s of summaries) {
+        const vId = String(s.variant_id || s.item_id || '');
+        if (vId) {
+          stockMap[vId] = (stockMap[vId] || 0) + Number(s.net_balance || 0);
         }
       }
 

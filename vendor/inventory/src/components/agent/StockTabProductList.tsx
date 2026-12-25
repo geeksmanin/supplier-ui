@@ -102,7 +102,19 @@ export const StockTabProductList: React.FC<StockTabProductListProps> = ({
     <div className="stock-items-scroll" style={isDesktop ? tabStyles.flex1Scroll : undefined}>
       <div
         className="stock-item-row stock-pinned-row"
-        onClick={onSelectPinned}
+        onMouseDown={(e) => e.preventDefault()}
+        onClick={() => {
+          if (typeof document !== 'undefined' && document.activeElement instanceof HTMLElement) {
+            document.activeElement.blur();
+          }
+          onSelectPinned();
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onSelectPinned();
+          }
+        }}
         role="button"
         tabIndex={0}
         style={
