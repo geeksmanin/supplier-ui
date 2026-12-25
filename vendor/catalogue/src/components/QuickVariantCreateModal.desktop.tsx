@@ -12,17 +12,18 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
   selectedAttrs,
   effectiveName,
   skuCode,
-  barcode,
   mrp,
+  purchaseRate,
   salePrice,
-  purchasePrice,
+  barcode,
+  errorMsg,
   onAttrChange,
   onNameChange,
   onSkuChange,
-  onBarcodeChange,
   onMrpChange,
+  onPurchaseRateChange,
   onSalePriceChange,
-  onPurchasePriceChange,
+  onBarcodeChange,
   onSubmit,
   onClose,
 }) => {
@@ -49,7 +50,7 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
           backgroundColor: '#ffffff',
           borderRadius: '12px',
           width: '100%',
-          maxWidth: '480px',
+          maxWidth: '500px',
           boxShadow: '0 20px 40px rgba(0, 0, 0, 0.2)',
           overflow: 'hidden',
         }}
@@ -87,6 +88,23 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
         </div>
 
         <form onSubmit={onSubmit} style={{ padding: '16px 18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {errorMsg && (
+            <div
+              data-testid="quick-variant-error"
+              style={{
+                padding: '8px 10px',
+                borderRadius: '6px',
+                backgroundColor: '#fef2f2',
+                border: '1px solid #fecaca',
+                color: '#b91c1c',
+                fontSize: '0.78rem',
+                fontWeight: 600,
+              }}
+            >
+              {errorMsg}
+            </div>
+          )}
+
           <div>
             <div style={{ fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '6px', textTransform: 'uppercase' }}>
               Attributes
@@ -127,6 +145,7 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
             </label>
             <Input
               data-testid="quick-variant-name-input"
+              autoFocus
               value={effectiveName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => onNameChange(e.target.value)}
               placeholder="e.g. T-Shirt - Red / L"
@@ -137,7 +156,7 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>SKU Code</label>
-              <Input data-testid="quick-variant-sku-input" value={skuCode} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSkuChange(e.target.value)} placeholder="Optional SKU" />
+              <Input data-testid="quick-variant-sku-input" value={skuCode} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onSkuChange(e.target.value)} placeholder="Auto or manual SKU" />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Barcode</label>
@@ -152,7 +171,7 @@ export const QuickVariantCreateModalDesktop: React.FC<QuickVariantCreateViewProp
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Purchase Rate</label>
-              <Input data-testid="quick-variant-purchase-price-input" type="number" min="0" step="0.01" value={purchasePrice} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onPurchasePriceChange(e.target.value)} placeholder="0.00" />
+              <Input data-testid="quick-variant-purchase-rate-input" type="number" min="0" step="0.01" value={purchaseRate} onChange={(e: React.ChangeEvent<HTMLInputElement>) => onPurchaseRateChange(e.target.value)} placeholder="0.00" />
             </div>
             <div>
               <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>Sale Price</label>

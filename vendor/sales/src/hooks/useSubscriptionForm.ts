@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { useToast, useFormKeyboardShortcuts, useFormDraft } from '@geeksman/core-ui';
-import { useOrganisations, useContacts } from '@geeksman/contacts';
+import { useOrganisations } from '@geeksman/contacts';
 import { fetchCatalogueVariants, fetchCatalogueVariantById, lookupHSNReference } from '@geeksman/catalogue';
 import {
   fetchSubscriptionsList,
@@ -96,7 +96,6 @@ export function useSubscriptionForm(options: UseSubscriptionFormOptions = {}) {
   const isEdit = !!id;
 
   const { organisations: hookOrgs, getOrganisationById } = useOrganisations({ autoFetch: true, limit: 1000 });
-  const { fetchContacts } = useContacts();
 
   const paramCustomerId = searchParams.get('customerId') || '';
   const paramCustomerName = searchParams.get('customerName') || '';
@@ -350,71 +349,43 @@ export function useSubscriptionForm(options: UseSubscriptionFormOptions = {}) {
   const fetchStaffList = useCallback(async (notify = false) => {
     setLoadingStaff(true);
     try {
-      const [hrStaff, contactRes] = await Promise.all([
-        fetchHRStaffList().catch(() => []),
-        fetchContacts('/contacts/contacts', { role: 'EMPLOYEE', limit: 1000 }).catch(() => ({ data: [] })),
-      ]);
-      const contactStaff = contactRes.data || [];
-      const map = new Map();
-      hrStaff.forEach((s: any) => map.set(String(s.id), s));
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-        if (!map.has(String(s.id))) map.set(String(s.id), s);
-      });
-      const combined = Array.from(map.values());
-      setStaffList(combined);
-      if (notify) showToast(`Refreshed ${combined.length} Staff members`, 'success');
+      const hrStaff = await fetchHRStaffList();
+      setStaffList(hrStaff);
+      if (notify) showToast(`Refreshed ${hrStaff.length} Staff members`, 'success');
     } catch (err: any) {
       if (notify) showToast('Failed to refresh Staff: ' + (err?.message || ''), 'error');
     } finally {
       setLoadingStaff(false);
     }
-  }, [fetchContacts, showToast]);
+  }, [showToast]);
 
   const fetchSalesPersonList = useCallback(async (notify = false) => {
     setLoadingSalesPerson(true);
     try {
-      const [contactRes, hrStaff] = await Promise.all([
-        fetchContacts('/contacts/contacts', { role: 'EMPLOYEE', limit: 1000 }).catch(() => ({ data: [] })),
-        fetchHRStaffList().catch(() => []),
-      ]);
-      const contactStaff = contactRes.data || [];
-      const map = new Map();
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => map.set(String(s.id), s));
-      hrStaff.forEach((s: any) => {
-        if (!map.has(String(s.id))) map.set(String(s.id), s);
-      });
-      const combined = Array.from(map.values());
-      setStaffContacts(combined);
-      if (notify) showToast(`Refreshed ${combined.length} Sales Person contacts`, 'success');
+      const hrStaff = await fetchHRStaffList();
+      setStaffContacts(hrStaff);
+      if (notify) showToast(`Refreshed ${hrStaff.length} Sales Person contacts`, 'success');
     } catch (err: any) {
       if (notify) showToast('Failed to refresh Sales Person list: ' + (err?.message || ''), 'error');
     } finally {
       setLoadingSalesPerson(false);
     }
-  }, [fetchContacts, showToast]);
+  }, [showToast]);
 
   useEffect(() => {
     const fetchMetadata = async () => {
       try {
-        const [subBody, subVars, addonVars, staffRes, teamsArr, hrStaff] = await Promise.all([
+        const [subBody, subVars, addonVars, teamsArr, hrStaff] = await Promise.all([
           fetchSubscriptionsList({ status: 'ACTIVE', limit: 50 }),
           fetchCatalogueVariants({ product_type: 'subscription', limit: 100 }),
           fetchCatalogueVariants({ product_type: 'addon', limit: 100 }),
-          fetchContacts('/contacts/contacts', { role: 'EMPLOYEE', limit: 1000 }).catch(() => ({ data: [] })),
           fetchHRTeamsList(1000).catch(() => []),
           fetchHRStaffList().catch(() => []),
         ]);
         setParentSubs(extractSubscriptionsArray(subBody));
 
-        const contactStaff = staffRes.data || [];
-        const combinedMap = new Map();
-        hrStaff.forEach((s: any) => combinedMap.set(String(s.id), s));
-        (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-          if (!combinedMap.has(String(s.id))) combinedMap.set(String(s.id), s);
-        });
-        const combinedStaff = Array.from(combinedMap.values());
-        setStaffList(combinedStaff);
-        setStaffContacts(contactStaff.length > 0 ? contactStaff : combinedStaff);
+        setStaffList(hrStaff);
+        setStaffContacts(hrStaff);
         setTeams(teamsArr);
 
         const subVariantList = [
@@ -439,7 +410,7 @@ export function useSubscriptionForm(options: UseSubscriptionFormOptions = {}) {
     };
 
     fetchMetadata();
-  }, [fetchContacts]);
+  }, []);
 
   useEffect(() => {
     if (!isEdit || !id) return;
