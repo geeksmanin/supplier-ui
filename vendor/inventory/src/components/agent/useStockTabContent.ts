@@ -115,6 +115,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
   const [isLive, setIsLive] = useState(isInventorySSEConnected());
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasDrilldownPushedRef = useRef(false);
+  const ignoringNextPopRef = useRef(false);
 
   useStockTabOutbox(setLocalMessages);
 
@@ -149,13 +150,18 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
     } else if (!hasActiveLayer && wasDrilldownPushedRef.current) {
       wasDrilldownPushedRef.current = false;
       if (window.history.state?.agentLayer === 'drilldown') {
-        try { window.history.back(); } catch { }
+        ignoringNextPopRef.current = true;
+        try { window.history.back(); } catch { ignoringNextPopRef.current = false; }
       }
     }
   }, [isCameraModalOpen, editingPhoto, inv.drilldownOpen, commonFeedOpen, selectedZoomPhoto, scannerOpen]);
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
+      if (ignoringNextPopRef.current) {
+        ignoringNextPopRef.current = false;
+        return;
+      }
       // If returning to the drilldown history entry from a child modal (e.g. StockOperationCardMobile),
       // keep the active drilldown/common feed open so the user sees the voucher status card.
       if (event?.state?.agentLayer === 'drilldown') return;
