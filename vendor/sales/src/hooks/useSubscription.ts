@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { createApiClient } from '@geeksman/core-ui';
 
 const salesClient = createApiClient({
@@ -21,6 +21,27 @@ export async function fetchHRStaffList(): Promise<any[]> {
   const res = await hrClient.get('/staff');
   const list = res.data?.data || res.data || [];
   return Array.isArray(list) ? list : [];
+}
+
+/**
+ * Reusable hook for loading and refreshing HR staff (/hr/staff) without direct API calls in components.
+ */
+export function useHRStaffList(initialStaff: any[] = []) {
+  const [staffList, setStaffList] = useState<any[]>(initialStaff);
+  const [loadingStaff, setLoadingStaff] = useState(false);
+
+  const refreshStaff = useCallback(async () => {
+    setLoadingStaff(true);
+    try {
+      const list = await fetchHRStaffList();
+      setStaffList(list);
+      return list;
+    } finally {
+      setLoadingStaff(false);
+    }
+  }, []);
+
+  return { staffList, setStaffList, loadingStaff, refreshStaff };
 }
 
 export interface SubscriptionQueryParams {

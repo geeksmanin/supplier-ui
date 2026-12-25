@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useToast } from '@geeksman/core-ui';
-import { useOrganisations, useContacts } from '@geeksman/contacts';
+import { useOrganisations } from '@geeksman/contacts';
 import {
   fetchSubscriptionById,
   deleteSubscriptionRecord,
@@ -17,7 +17,6 @@ export function useSubscriptionViewPage() {
   const { showToast } = useToast();
 
   const { organisations: hookOrgs } = useOrganisations({ autoFetch: true, limit: 1000 });
-  const { fetchContacts } = useContacts();
   const { cancelSubscription } = useSubscriptionManagement();
 
   const [loading, setLoading] = useState(true);
@@ -77,29 +76,17 @@ export function useSubscriptionViewPage() {
 
   const fetchMetadata = useCallback(async () => {
     try {
-      const [teamList, hrStaff, contactStaffRes] = await Promise.all([
+      const [teamList, hrStaff] = await Promise.all([
         fetchHRTeamsList(1000).catch(() => []),
         fetchHRStaffList().catch(() => []),
-        fetchContacts('/contacts/contacts', { role: 'EMPLOYEE', limit: 1000 }).catch(() => ({ data: [] })),
       ]);
 
       setTeams(teamList);
-
-      const contactStaff = contactStaffRes.data || [];
-      const staffMap = new Map();
-      hrStaff.forEach((s: any) => {
-        if (s.id) staffMap.set(String(s.id), s);
-      });
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((c: any) => {
-        if (c.id && !staffMap.has(String(c.id))) {
-          staffMap.set(String(c.id), c);
-        }
-      });
-      setStaffList(Array.from(staffMap.values()));
+      setStaffList(hrStaff);
     } catch (err) {
       console.error('Failed to fetch metadata:', err);
     }
-  }, [fetchContacts]);
+  }, []);
 
   useEffect(() => {
     fetchSubscription();
