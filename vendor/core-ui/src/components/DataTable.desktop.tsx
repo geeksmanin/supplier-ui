@@ -475,10 +475,16 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   const columnFilters = React.useMemo(() => {
     if (propColumnFilters !== undefined) {
-      return propColumnFilters;
+      const merged = { ...propColumnFilters };
+      for (const [k, v] of Object.entries(defaultStatusFilters)) {
+        if (merged[k] === undefined && !suppressedDefaultFilterKeys[k]) {
+          merged[k] = v;
+        }
+      }
+      return merged;
     }
     return internalColumnFilters;
-  }, [propColumnFilters, internalColumnFilters]);
+  }, [propColumnFilters, internalColumnFilters, defaultStatusFilters, suppressedDefaultFilterKeys]);
 
   const setColumnFilters = propSetColumnFilters !== undefined ? propSetColumnFilters : setInternalColumnFilters;
 

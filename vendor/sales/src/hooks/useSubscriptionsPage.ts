@@ -44,6 +44,9 @@ export function useSubscriptionsPage() {
     }
     if (filterStatus && filters.status === undefined) {
       filters.status = filterStatus;
+    } else if (filters.status === undefined) {
+      // Explicit empty string signals "All Status" without triggering DataTable's undefined default override.
+      filters.status = '';
     }
     return filters;
   }, [searchParams, filterStatus]);
