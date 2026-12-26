@@ -40,6 +40,7 @@ export type DBMutationType =
   | 'CONVERSATION_DELETED'
   | 'MESSAGE_INSERTED'
   | 'MESSAGE_UPDATED'
+  | 'MESSAGE_DELETED'
   | 'UNREAD_UPDATED'
   | 'BULK_SYNC';
 

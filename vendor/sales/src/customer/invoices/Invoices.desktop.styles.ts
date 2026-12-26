@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles = {
+export const styles: Record<string, Omit<React.CSSProperties, 'pathLength' | 'pathOffset' | 'pathSpacing'>> = {
   container: {
     height: 'calc(100vh - 64px)',
     display: 'flex',
@@ -144,4 +144,4 @@ export const styles = {
   summaryAmount: { fontWeight: 900, fontSize: '2rem', color: 'var(--primary)' },
   placeholderContainer: { display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '1.5rem', color: 'var(--text-muted)' },
   placeholderIconBox: { width: '100px', height: '100px', borderRadius: '2.5rem', background: 'var(--bg-card)', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid var(--border)' },
-} satisfies Record<string, React.CSSProperties>;
+};

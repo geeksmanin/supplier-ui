@@ -40,8 +40,13 @@ export interface AgentChatMessage {
   recorded_by?: string;
 }
 
+export interface AgentChatHeaderSearchControls {
+  isSearchOpen: boolean;
+  toggleSearch: () => void;
+}
+
 export interface AgentChatStreamProps {
-  header: React.ReactNode;
+  header: React.ReactNode | ((controls: AgentChatHeaderSearchControls) => React.ReactNode);
   messages: AgentChatMessage[];
   emptyState?: React.ReactNode;
   isLoading?: boolean;
@@ -79,4 +84,5 @@ export interface AgentChatStreamProps {
   onLoadOlderMessages?: () => Promise<void> | void;
   hasOlderMessages?: boolean;
   loadingOlderMessages?: boolean;
+  onRetryMessage?: (msgId: string) => Promise<void> | void;
 }

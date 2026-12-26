@@ -1,16 +1,20 @@
 import React, { useState } from 'react';
-import { Zap, Camera, User } from 'lucide-react';
+import { Zap, Camera } from 'lucide-react';
+import { VisitRequiredField } from './VisitRequiredField';
+import { CustomerCallerDetailsSection } from './CustomerCallerDetailsSection';
 import {
   OperationCardShell,
   PhotoProofBar,
   CameraCaptureModal,
   ImageLightboxModal,
   Select,
+  DraftBanner,
 } from '@geeksman/core-ui';
 import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketOperationCardViewProps } from './TicketOperationCard.types';
 import { CustomerOrderPicker } from './pickers/CustomerOrderPicker';
+import { CustomerOrganisationPicker } from './pickers/CustomerOrganisationPicker';
 import { CustomerSubscriptionPicker } from './pickers/CustomerSubscriptionPicker';
 import {
   OrderIssue3DIcon,
@@ -28,8 +32,8 @@ const categories: Array<{ id: CustomerTicketCategory; label: string; icon: React
 
 export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> = ({
   onClose,
+  organisations,
   orders,
-  subscriptions,
   loadingOrderLines,
   onFetchOrderLines,
   form,
@@ -52,6 +56,8 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     setDescription,
     urgency,
     setUrgency,
+    visitRequired,
+    setVisitRequired,
     photos,
     handlePhotoUpload,
     handleRemovePhoto,
@@ -69,6 +75,19 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
     handleSubqueryTypeChange,
     queryTypeOptions,
     subqueryTypeOptions,
+    selectedOrgId,
+    handleOrgChange,
+    filteredSubscriptions,
+    isSubscriptionOnly,
+    hideQueryTypes,
+    showCallerInfo,
+    usePriorityAndCallTypeLabels,
+    showOrgPicker,
+    needsOrganisationSelection,
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
     handleSubmit,
   } = form;
 
@@ -104,45 +123,53 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
         fullWidth
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
-          {/* 1. Category Segmented Buttons */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-              Inquiry Category <span style={{ color: '#ef4444' }}>*</span>
-            </label>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-              {categories.map((cat) => {
-                const isActive = category === cat.id;
-                return (
-                  <button
-                    key={cat.id}
-                    type="button"
-                    onClick={() => handleCategoryChange(cat.id)}
-                    disabled={submitting}
-                    style={{
-                      padding: '7px 12px',
-                      borderRadius: '8px',
-                      fontSize: '12px',
-                      fontWeight: isActive ? 700 : 500,
-                      backgroundColor: isActive ? '#008069' : '#f1f5f9',
-                      color: isActive ? '#ffffff' : '#334155',
-                      border: isActive ? '1px solid #006D59' : '1px solid #e2e8f0',
-                      cursor: submitting ? 'not-allowed' : 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '6px',
-                      transition: 'all 0.15s ease',
-                    }}
-                  >
-                    <span>{cat.icon}</span>
-                    <span>{cat.label}</span>
-                  </button>
-                );
-              })}
+          <DraftBanner
+            hasDraft={hasDraft}
+            draftTime={draftTime}
+            onRestore={handleRestoreDraft}
+            onDismiss={handleDismissDraft}
+          />
+          {/* 1. Category Segmented Buttons (hidden in subscription_only SynchX mode) */}
+          {!isSubscriptionOnly && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
+                Inquiry Category <span style={{ color: '#ef4444' }}>*</span>
+              </label>
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                {categories.map((cat) => {
+                  const isActive = category === cat.id;
+                  return (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      onClick={() => handleCategoryChange(cat.id)}
+                      disabled={submitting}
+                      style={{
+                        padding: '7px 12px',
+                        borderRadius: '8px',
+                        fontSize: '12px',
+                        fontWeight: isActive ? 700 : 500,
+                        backgroundColor: isActive ? '#008069' : '#f1f5f9',
+                        color: isActive ? '#ffffff' : '#334155',
+                        border: isActive ? '1px solid #006D59' : '1px solid #e2e8f0',
+                        cursor: submitting ? 'not-allowed' : 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '6px',
+                        transition: 'all 0.15s ease',
+                      }}
+                    >
+                      <span>{cat.icon}</span>
+                      <span>{cat.label}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 2. Query Type and Subquery Type Dropdowns */}
-          {queryTypeOptions && queryTypeOptions.length > 0 && (
+          {!hideQueryTypes && queryTypeOptions && queryTypeOptions.length > 0 && (
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                 <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
@@ -193,16 +220,27 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
           )}
 
           {category === 'SUBSCRIPTION' && (
-            <CustomerSubscriptionPicker
-              subscriptions={subscriptions}
-              selectedSubscriptionId={referenceId}
-              onSelectSubscription={(id, name) => {
-                setReferenceId(id);
-                setReferenceName(name);
-                if (name) setSubject(`Inquiry for ${name}`);
-              }}
-              disabled={submitting}
-            />
+            <>
+              {showOrgPicker && (
+                <CustomerOrganisationPicker
+                  organisations={organisations}
+                  selectedOrganisationId={selectedOrgId}
+                  onSelectOrganisation={handleOrgChange}
+                  disabled={submitting}
+                />
+              )}
+              <CustomerSubscriptionPicker
+                subscriptions={filteredSubscriptions}
+                selectedSubscriptionId={referenceId}
+                onSelectSubscription={(id, name) => {
+                  setReferenceId(id);
+                  setReferenceName(name);
+                  if (name) setSubject(`Inquiry for ${name}`);
+                }}
+                disabled={submitting}
+                needsOrganisationSelection={needsOrganisationSelection}
+              />
+            </>
           )}
 
           {/* 4. Subject Input */}
@@ -259,79 +297,26 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
             />
           </div>
 
-          {/* 6. Caller & Contact Details (Auto-filled, editable) */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '8px',
-              padding: '12px',
-              backgroundColor: '#f8fafc',
-              borderRadius: '8px',
-              border: '1px solid #e2e8f0',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <label style={{ fontSize: '12px', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <User size={14} color="#008069" />
-                Contact & Caller Information (Auto-filled)
-              </label>
-              <span style={{ fontSize: '11px', color: '#64748b' }}>Editable</span>
-            </div>
+          {/* 6. Caller & Contact Details (Auto-filled, editable, configurable via Portal Settings) */}
+          {showCallerInfo && (
+            <CustomerCallerDetailsSection
+              callerName={callerName}
+              onCallerNameChange={setCallerName}
+              callerPhone={callerPhone}
+              onCallerPhoneChange={setCallerPhone}
+              callerEmail={callerEmail}
+              onCallerEmailChange={setCallerEmail}
+              callerDesignation={callerDesignation}
+              onCallerDesignationChange={setCallerDesignation}
+              disabled={submitting}
+            />
+          )}
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '8px' }}>
-              <div>
-                <label style={{ fontSize: '11px', color: '#64748b', display: 'block', marginBottom: '2px' }}>Caller Name</label>
-                <input
-                  type="text"
-                  value={callerName}
-                  onChange={(e) => setCallerName(e.target.value)}
-                  placeholder="Your Name"
-                  disabled={submitting}
-                  style={{ width: '100%', padding: '7px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '11px', color: '#64748b', display: 'block', marginBottom: '2px' }}>Contact Phone</label>
-                <input
-                  type="tel"
-                  value={callerPhone}
-                  onChange={(e) => setCallerPhone(e.target.value)}
-                  placeholder="Phone number"
-                  disabled={submitting}
-                  style={{ width: '100%', padding: '7px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '11px', color: '#64748b', display: 'block', marginBottom: '2px' }}>Contact Email</label>
-                <input
-                  type="email"
-                  value={callerEmail}
-                  onChange={(e) => setCallerEmail(e.target.value)}
-                  placeholder="Email address"
-                  disabled={submitting}
-                  style={{ width: '100%', padding: '7px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
-                />
-              </div>
-              <div>
-                <label style={{ fontSize: '11px', color: '#64748b', display: 'block', marginBottom: '2px' }}>Designation</label>
-                <input
-                  type="text"
-                  value={callerDesignation}
-                  onChange={(e) => setCallerDesignation(e.target.value)}
-                  placeholder="e.g. Manager, Customer"
-                  disabled={submitting}
-                  style={{ width: '100%', padding: '7px 10px', fontSize: '12px', borderRadius: '6px', border: '1px solid #cbd5e1', boxSizing: 'border-box' }}
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* 7. Urgency Toggle Row */}
+          {/* 7. Urgency / Priority Toggle Row */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
             <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
               <Zap size={14} color="#f59e0b" />
-              Urgency Level
+              {usePriorityAndCallTypeLabels ? 'Priority' : 'Urgency Level'}
             </label>
             <div style={{ display: 'flex', gap: '8px', maxWidth: '320px' }}>
               <button
@@ -368,10 +353,20 @@ export const TicketOperationCardDesktop: React.FC<TicketOperationCardViewProps> 
                   cursor: 'pointer',
                 }}
               >
-                ⚡ Urgent
+                {usePriorityAndCallTypeLabels ? 'High' : '⚡ Urgent'}
               </button>
             </div>
           </div>
+
+          <VisitRequiredField
+            visitRequired={visitRequired}
+            onChange={setVisitRequired}
+            disabled={submitting}
+            maxWidth="320px"
+            fieldLabel={usePriorityAndCallTypeLabels ? 'Call Type' : 'Visit Required?'}
+            remoteLabel={usePriorityAndCallTypeLabels ? 'Call (Remote)' : 'No (Remote)'}
+            visitLabel={usePriorityAndCallTypeLabels ? '🏠 Visit Required' : '🏠 Yes, Visit Required'}
+          />
 
           {/* 8. Photo Proof Bar */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>

@@ -1,6 +1,7 @@
-import React from 'react';
-import { Search } from 'lucide-react';
+import React, { useState, useMemo } from 'react';
+import { Plus, Search } from 'lucide-react';
 import { VoucherPartyConfig, VoucherPartyOption } from './FastVoucherEntryLayout.types';
+import { getQuickModalRenderer, QuickEntityModalHost } from '../QuickModalRegistry';
 
 export interface FastVoucherHeaderPartySelectProps {
   partyConfig: VoucherPartyConfig;
@@ -37,6 +38,42 @@ export const FastVoucherHeaderPartySelect: React.FC<FastVoucherHeaderPartySelect
   if (partyConfig?.renderPartySelect) {
     return <>{partyConfig.renderPartySelect({ selectedParty, onPartySelect })}</>;
   }
+
+  const [quickOrgOpen, setQuickOrgOpen] = useState(false);
+  const [quickOrgSeedName, setQuickOrgSeedName] = useState('');
+  const hasQuickOrgModal = Boolean(getQuickModalRenderer('organisation'));
+  const partyLabelLower = (partyConfig?.label || '').toLowerCase();
+  const lockedRole =
+    partyLabelLower.includes('supplier') || partyLabelLower.includes('vendor')
+      ? 'supplier'
+      : 'customer';
+  const quickOrgInitialValues = useMemo(
+    () => ({ name: quickOrgSeedName }),
+    [quickOrgSeedName]
+  );
+  const quickOrgLockedContext = useMemo(
+    () => ({ role: lockedRole }),
+    [lockedRole]
+  );
+
+  const handleOpenQuickOrg = () => {
+    setQuickOrgSeedName(partySearchQuery.trim());
+    setIsPartyDropdownOpen(false);
+    setQuickOrgOpen(true);
+  };
+
+  const handleQuickOrgCreated = (created: any) => {
+    if (!created) return;
+    const newOption: VoucherPartyOption = {
+      value: String(created.id || created.ID || ''),
+      label: created.name || created.legal_name || partyConfig.label,
+      gstin: created.tax_number || created.gstin || '',
+      state: created.billing_address?.state || '',
+      phone: created.primary_contact_phone || created.phone || '',
+    };
+    onPartySelect?.(newOption);
+    setTimeout(() => searchInputRef.current?.focus(), 50);
+  };
 
   return (
     <div style={{ position: 'relative', width: '320px', flexShrink: 0 }}>
@@ -171,7 +208,51 @@ export const FastVoucherHeaderPartySelect: React.FC<FastVoucherHeaderPartySelect
               </div>
             )}
           </div>
+
+          {hasQuickOrgModal && (
+            <div style={{ borderTop: '1px solid #e2e8f0', paddingTop: '6px', marginTop: '4px' }}>
+              <button
+                type="button"
+                data-testid="fast-voucher-quick-create-party-btn"
+                onClick={handleOpenQuickOrg}
+                style={{
+                  width: '100%',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  gap: '6px',
+                  padding: '7px 10px',
+                  borderRadius: '6px',
+                  border: '1px dashed #93c5fd',
+                  backgroundColor: '#eff6ff',
+                  color: '#1d4ed8',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                }}
+              >
+                <Plus size={14} />
+                <span>
+                  Create {partyConfig.label}
+                  {partySearchQuery.trim() ? ` "${partySearchQuery.trim()}"` : ''}
+                </span>
+              </button>
+            </div>
+          )}
         </div>
+      )}
+
+      {quickOrgOpen && (
+        <QuickEntityModalHost
+          entityType="organisation"
+          modalKey={`fv-quick-org-${quickOrgSeedName || 'new'}`}
+          isOpen={quickOrgOpen}
+          onClose={() => setQuickOrgOpen(false)}
+          initialValues={quickOrgInitialValues}
+          lockedContext={quickOrgLockedContext}
+          preset="invoice-b2b"
+          onSuccess={handleQuickOrgCreated}
+        />
       )}
     </div>
   );

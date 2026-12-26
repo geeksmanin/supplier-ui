@@ -4,6 +4,7 @@ import { BusinessOverviewCard } from '../../cards/BusinessOverviewCard';
 import { StatutoryLicenseCard } from '../../cards/StatutoryLicenseCard';
 import { AddressListCard } from '../../cards/AddressListCard';
 import { ContactPersonsCard } from '../../cards/ContactPersonsCard';
+import { CustomerTeamContactsCard } from '../customer/CustomerTeamContactsCard';
 import { PartyInvoicesCard } from '../../cards/PartyInvoicesCard';
 import { PartyOrdersCard } from '../../cards/PartyOrdersCard';
 import { PartySubscriptionsCard } from '../../cards/PartySubscriptionsCard';
@@ -19,6 +20,7 @@ export const BusinessProfileSheetModalMobile: React.FC<BusinessProfileSheetModal
   addresses,
   contacts,
   canManage = true,
+  scope = 'customer',
   onClose,
   onBusinessUpdated,
   onSetPrimary,
@@ -122,15 +124,24 @@ export const BusinessProfileSheetModalMobile: React.FC<BusinessProfileSheetModal
           />
         )}
 
-        {activeSheet === 'contacts' && (
-          <ContactPersonsCard
-            organisationId={business.id}
-            persons={contacts}
-            primaryContactId={business.primary_contact_id}
-            canManage={canManage}
-            onPersonSaved={() => onBusinessUpdated?.({})}
-          />
-        )}
+        {activeSheet === 'contacts' &&
+          (scope === 'staff' ? (
+            <ContactPersonsCard
+              organisationId={business.id}
+              persons={contacts}
+              primaryContactId={business.primary_contact_id}
+              canManage={canManage}
+              onPersonSaved={() => onBusinessUpdated?.({})}
+            />
+          ) : (
+            <CustomerTeamContactsCard
+              organisationId={business.id}
+              persons={contacts}
+              primaryContactId={business.primary_contact_id}
+              canManage={canManage}
+              onPersonSaved={() => onBusinessUpdated?.({})}
+            />
+          ))}
 
         {activeSheet === 'invoices' && (
           <PartyInvoicesCard organisationId={business.id} organisationName={business.name} onClose={onClose} />

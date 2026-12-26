@@ -1,5 +1,6 @@
 export interface LinkedContactItem {
   id?: string;
+  contact_id?: string;
   name: string;
   designation: string;
   department?: string;

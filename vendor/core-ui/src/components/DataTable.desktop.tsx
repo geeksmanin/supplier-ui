@@ -106,6 +106,7 @@ interface DataTableProps<T = any> {
   subToolbar?: React.ReactNode;
   seamless?: boolean;
   selectedRowId?: any;
+  disableDefaultStatusFilter?: boolean;
 
   // Row selection (opt-in)
   selectable?: boolean;
@@ -152,6 +153,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   subToolbar,
   seamless = false,
   selectedRowId,
+  disableDefaultStatusFilter = false,
   selectable = false,
   selectedIds: controlledSelectedIds,
   onSelectChange,
@@ -354,6 +356,17 @@ export const DataTable: React.FC<DataTableProps> = ({
   // Focus input on shortcut keydown (e.g. Cmd+/ or Ctrl+/)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      const activeTag = activeEl?.tagName;
+      if (
+        activeTag === 'INPUT' ||
+        activeTag === 'TEXTAREA' ||
+        activeTag === 'SELECT' ||
+        activeEl?.isContentEditable
+      ) {
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === '/') {
         e.preventDefault();
         localSearchInputRef.current?.focus();
@@ -422,8 +435,9 @@ export const DataTable: React.FC<DataTableProps> = ({
     return result;
   }, [columns, effectivePage, effectivePageSize, hideAutoActionColumn, hideSerialNumberColumn, infiniteScroll]);
 
-  // Detect default Active filters for status columns
+  // Detect default Active filters for status columns unless explicitly disabled
   const defaultStatusFilters = React.useMemo(() => {
+    if (disableDefaultStatusFilter) return {};
     const defaults: Record<string, string> = {};
     for (const col of columns) {
       const keyLower = (col.key || '').toLowerCase();
@@ -445,10 +459,11 @@ export const DataTable: React.FC<DataTableProps> = ({
       }
     }
     return defaults;
-  }, [columns]);
+  }, [columns, disableDefaultStatusFilter]);
 
   // Lift or declare state for filters
   const [internalColumnFilters, setInternalColumnFilters] = useState<Record<string, string>>(() => ({ ...defaultStatusFilters }));
+  const [suppressedDefaultFilterKeys, setSuppressedDefaultFilterKeys] = useState<Record<string, boolean>>({});
 
   const defaultStatusSyncRef = useRef(false);
   useEffect(() => {
@@ -462,14 +477,14 @@ export const DataTable: React.FC<DataTableProps> = ({
     if (propColumnFilters !== undefined) {
       const merged = { ...propColumnFilters };
       for (const [k, v] of Object.entries(defaultStatusFilters)) {
-        if (merged[k] === undefined) {
+        if (merged[k] === undefined && !suppressedDefaultFilterKeys[k]) {
           merged[k] = v;
         }
       }
       return merged;
     }
     return internalColumnFilters;
-  }, [propColumnFilters, internalColumnFilters, defaultStatusFilters]);
+  }, [propColumnFilters, internalColumnFilters, defaultStatusFilters, suppressedDefaultFilterKeys]);
 
   const setColumnFilters = propSetColumnFilters !== undefined ? propSetColumnFilters : setInternalColumnFilters;
 
@@ -596,6 +611,12 @@ export const DataTable: React.FC<DataTableProps> = ({
   };
 
   const handleResetAll = () => {
+    setSuppressedDefaultFilterKeys(
+      Object.keys(defaultStatusFilters).reduce<Record<string, boolean>>((acc, key) => {
+        acc[key] = true;
+        return acc;
+      }, {})
+    );
     if (onResetAll) {
       onResetAll();
     } else {
@@ -1177,6 +1198,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   {(!selectQuery || `all ${col.label}`.toLowerCase().includes(selectQuery.toLowerCase())) && (
                                     <div
                                       onClick={() => {
+                                        setSuppressedDefaultFilterKeys(prev => ({ ...prev, [col.key]: true }));
                                         setColumnFilters({ ...columnFilters, [col.key]: '' });
                                         setOpenSelectCol(null);
                                       }}
@@ -1211,6 +1233,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                         <div
                                           key={val}
                                           onClick={() => {
+                                            setSuppressedDefaultFilterKeys(prev => ({ ...prev, [col.key]: false }));
                                             setColumnFilters({ ...columnFilters, [col.key]: val });
                                             setOpenSelectCol(null);
                                           }}

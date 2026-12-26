@@ -6,7 +6,7 @@
  */
 
 import { registerNotificationConsumer } from '@geeksman/core-ui';
-import { upsertLiveStock, LiveInventoryRecord } from './inventoryIndexedDB';
+import { upsertLiveStock, LiveInventoryRecord } from './inventoryDB';
 
 export type StockUpdateListener = (delta: LiveInventoryRecord) => void;
 export type ConnectionStatusListener = (isConnected: boolean) => void;
@@ -51,6 +51,7 @@ function setConnectedStatus(status: boolean) {
 export async function handleStockDelta(payload: any, isFromBroadcast = false): Promise<void> {
   if (!payload || !payload.variant_id) return;
 
+  const isBackendSource = payload.source === 'backend';
   const record: LiveInventoryRecord = {
     tenant_code: payload.tenant_code || '',
     location_id: payload.location_id || '',
@@ -60,14 +61,16 @@ export async function handleStockDelta(payload: any, isFromBroadcast = false): P
     passed_quantity: Number(payload.passed_quantity ?? payload.available_quantity ?? 0),
     failed_quantity: Number(payload.failed_quantity ?? payload.damaged_quantity ?? 0),
     updated_at: payload.timestamp || Date.now(),
-    source: 'sse',
+    source: isBackendSource ? 'backend' : 'sse',
   };
 
-  // 1. Direct dump into local IndexedDB
-  try {
-    await upsertLiveStock(record);
-  } catch (err) {
-    console.warn('[inventoryLiveClient] Failed to dump delta into IndexedDB:', err);
+  // 1. Direct dump into local SQLite (skip if already bulk-persisted by inventoryStockQueue)
+  if (!isBackendSource) {
+    try {
+      await upsertLiveStock(record);
+    } catch (err) {
+      console.warn('[inventoryLiveClient] Failed to dump delta into IndexedDB:', err);
+    }
   }
 
   // 2. Notify local in-memory listeners
