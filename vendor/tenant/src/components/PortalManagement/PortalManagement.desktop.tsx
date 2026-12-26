@@ -17,7 +17,6 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
   registerForm,
   loading,
   saving,
-  authCapabilities,
   searchQuery,
   isPlatformAdmin,
   isRegisterModalOpen,
@@ -183,7 +182,6 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
         <PortalSettingsPage
           selectedPortal={selectedPortal}
           formData={formData}
-          authCapabilities={authCapabilities}
           saving={saving}
           isResetConfirmOpen={isResetConfirmOpen}
           onBack={onCloseEditor}

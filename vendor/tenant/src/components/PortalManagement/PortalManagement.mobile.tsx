@@ -10,11 +10,6 @@ import type { PortalLandingMode } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
 import { RegisterPortalModal } from './RegisterPortalModal';
 import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
-import {
-  AGENT_SCOPED_SETTING_KEYS,
-  mergeAvailableAgents,
-  renderAgentSpecificSettings,
-} from './PortalSettingsSections';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
@@ -238,7 +233,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
           </div>
 
           {Object.entries(formData.settings)
-            .filter(([key, val]) => typeof val === 'boolean' && !AGENT_SCOPED_SETTING_KEYS.has(key))
+            .filter(([, val]) => typeof val === 'boolean')
             .map(([key, val]) => (
               <label key={key} className="ptl-checkbox-item">
                 <input
@@ -249,26 +244,6 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
                 <span>{key.replace(/_/g, ' ')}</span>
               </label>
             ))}
-
-          {selectedPortal && mergeAvailableAgents(selectedPortal).length > 0 && (
-            <div className="ptl-field" data-testid="portal-agent-wise-settings">
-              <label className="ptl-label">Agent-Wise Settings</label>
-              <div className="ptl-agent-list">
-                {mergeAvailableAgents(selectedPortal).map((agent) => (
-                  <div
-                    key={agent.id}
-                    className="ptl-agent-card"
-                    data-testid={`portal-agent-card-${agent.id}`}
-                  >
-                    <div className="ptl-agent-name" style={{ marginBottom: '0.5rem' }}>
-                      {agent.name}
-                    </div>
-                    {renderAgentSpecificSettings(agent, formData.settings || {}, onSettingChange)}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
 
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
             <button
@@ -282,7 +257,6 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
             </button>
             <button
               type="button"
-              data-testid="save-portal-settings-btn"
               className="ptl-btn ptl-btn-primary"
               style={{ flex: 2 }}
               onClick={onSaveAndCloseDrawer}

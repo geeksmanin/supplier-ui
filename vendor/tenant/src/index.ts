@@ -14,7 +14,7 @@ export {
   isPlatformTenant,
   isPlatformAdminUser,
 } from './register';
-export { applyDynamicBranding, useTenantBranding, isEmbedMode } from './branding';
+export { applyDynamicBranding, useTenantBranding } from './branding';
 export type { DynamicBrandingOptions, TenantBranding } from './branding';
 export { useTenantAuth, logoutTenant, logoutStaff } from './hooks/useTenantAuth';
 export type { TenantLoginPayload } from './hooks/useTenantAuth';

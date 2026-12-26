@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { usePurchaseAgent, PurchaseAgentDoc, PurchaseDocType } from './usePurchaseAgent';
 
 export type PurchaseWorkspaceMode = 'feed' | 'create_po' | 'create_invoice';
@@ -143,31 +144,34 @@ export function usePurchaseAgentWorkspace(options: UsePurchaseAgentWorkspaceOpti
     [setSelectedDoc]
   );
 
-  useEffect(() => {
-    if (!isDesktop) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      const activeEl = document.activeElement;
-      const isInput =
-        activeEl &&
-        (activeEl.tagName === 'INPUT' ||
-          activeEl.tagName === 'TEXTAREA' ||
-          activeEl.tagName === 'SELECT' ||
-          activeEl.getAttribute('contenteditable') === 'true');
-      if (isInput) return;
-      if (e.key === 'F2') {
-        e.preventDefault();
-        handleOpenNewPO();
-      } else if (e.key === 'F3' && !pinnedTab) {
-        e.preventDefault();
-        handleOpenNewInvoice();
-      } else if (e.key === 'Escape') {
-        handleBackToDesk();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isDesktop, pinnedTab, handleOpenNewPO, handleOpenNewInvoice, handleBackToDesk]);
+  useShortcutScope('page:purchase-workspace', isDesktop);
+
+  useShortcutAction('purchase.workspace.new_po', handleOpenNewPO, {
+    scope: 'page:purchase-workspace',
+    defaultShortcut: 'f2',
+    label: 'New Purchase Order',
+    category: 'Purchase',
+    allowInInput: true,
+    enabled: isDesktop,
+  });
+
+  useShortcutAction('purchase.workspace.new_invoice', handleOpenNewInvoice, {
+    scope: 'page:purchase-workspace',
+    defaultShortcut: 'f3',
+    label: 'New Purchase Invoice',
+    category: 'Purchase',
+    allowInInput: true,
+    enabled: isDesktop && !pinnedTab,
+  });
+
+  useShortcutAction('purchase.workspace.back', handleBackToDesk, {
+    scope: 'page:purchase-workspace',
+    defaultShortcut: 'escape',
+    label: 'Back to Purchase Desk',
+    category: 'Purchase',
+    allowInInput: true,
+    enabled: isDesktop,
+  });
 
   const documentTimeline = useMemo(() => {
     if (!selectedDoc) return [];

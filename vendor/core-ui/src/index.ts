@@ -64,8 +64,6 @@ export { PlayStoreUpdateBanner } from './native/PlayStoreUpdateBanner';
 export type { PlayStoreUpdateBannerProps } from './native/PlayStoreUpdateBanner';
 export { WebBundleUpdateBanner } from './native/WebBundleUpdateBanner';
 export type { WebBundleUpdateBannerProps } from './native/WebBundleUpdateBanner';
-export { WebAppUpdateBanner } from './components/WebAppUpdateBanner';
-export type { WebAppUpdateBannerProps } from './components/WebAppUpdateBanner';
 export { StorageExplorerPanel } from './components/StorageExplorer/StorageExplorerPanel';
 export { useStorageExplorer } from './components/StorageExplorer/useStorageExplorer';
 export type { DBExplorerEntry, DBQueryResult } from './components/StorageExplorer/useStorageExplorer';
@@ -142,6 +140,25 @@ export { Profile } from './components/Profile';
 export { ProfileMobile } from './components/ProfileMobile';
 export { ImageUpload } from './components/ImageUpload';
 export { useFormKeyboardShortcuts, useListKeyboardShortcuts, DEFAULT_SHORTCUTS, getShortcutBindings, matchShortcut } from './hooks/useKeyboardShortcuts';
+export {
+  shortcutManager,
+  ShortcutProvider,
+  ShortcutsHelpModal,
+  useShortcutScope,
+  useShortcutAction,
+  useRegisteredActions,
+  normalizeShortcut,
+  matchSingleCombo,
+  eventToComboString,
+  isInputElement,
+} from './shortcuts';
+export type {
+  ShortcutProviderProps,
+  ShortcutScope,
+  ActionDefinition,
+  BoundHandlerOptions,
+  ShortcutBindingMap,
+} from './shortcuts';
 export { SpreadsheetGrid } from './components/SpreadsheetGrid';
 export type { SpreadsheetColumn } from './components/SpreadsheetGrid';
 export { CommandPalette } from './components/CommandPalette';

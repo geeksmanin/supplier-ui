@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
-import { getWorkspaceFromUrl, resolveTenantFromUrl, isBusinessWorkspace } from '@geeksman/core-ui';
-import { fetchTenantResolution, normalizePortalDisplayName } from './hooks/usePortalSettings';
+import { getWorkspaceFromUrl } from '@geeksman/core-ui';
+import { fetchTenantResolution } from './hooks/usePortalSettings';
 
 export interface DynamicBrandingOptions {
   target: 'staff' | 'customer';
@@ -11,23 +11,8 @@ export interface TenantBranding {
   appName: string;
   logoUrl: string;
   faviconUrl: string;
-  themeColor: string;
   loading: boolean;
 }
-
-export const isEmbedMode = (): boolean => {
-  if (typeof window === 'undefined') return false;
-  const searchParams = new URLSearchParams(window.location.search);
-  if (searchParams.get('embed') === '1' || searchParams.get('embed') === 'true') {
-    return true;
-  }
-  const hashQuery = window.location.hash.split('?')[1];
-  if (hashQuery) {
-    const hashParams = new URLSearchParams(hashQuery);
-    return hashParams.get('embed') === '1' || hashParams.get('embed') === 'true';
-  }
-  return false;
-};
 
 export const applyDynamicBranding = async (
   targetOrOptions: 'staff' | 'customer' | DynamicBrandingOptions = 'customer'
@@ -64,24 +49,19 @@ export const applyDynamicBranding = async (
   };
 
   const host = window.location.host;
-  const urlTenant = resolveTenantFromUrl();
-  const isBusinessHost = (urlTenant !== null && isBusinessWorkspace(urlTenant)) || host.toLowerCase().startsWith('business.');
-  const isCustomHost = !isBusinessHost && !!host && !host.includes('localhost') && !host.includes('127.0.0.1');
+  const isCustomHost = !!host && !host.includes('localhost') && !host.includes('127.0.0.1');
   const storedTenant = typeof window !== 'undefined'
     ? (localStorage.getItem('tenant_code') || localStorage.getItem('workspace_code') || getWorkspaceFromUrl())
     : getWorkspaceFromUrl();
 
   try {
     let info: any = null;
-    const hasResolvedStoredTenant = !!storedTenant && !isBusinessWorkspace(storedTenant) && storedTenant !== 'platform';
-    if (isCustomHost || hasResolvedStoredTenant) {
-      try {
-        info = await fetchTenantResolution(
-          isCustomHost ? { host } : { code: storedTenant }
-        );
-      } catch {
-        // Ignored if resolution fails, falls back to default assets
-      }
+    try {
+      info = await fetchTenantResolution(
+        isCustomHost ? { host } : (storedTenant && storedTenant !== 'platform' ? { code: storedTenant } : { host })
+      );
+    } catch {
+      // Ignored if resolution fails, falls back to default assets
     }
     if (info) {
       if (info.tenant_code) {
@@ -91,14 +71,11 @@ export const applyDynamicBranding = async (
       if (info.name) {
         localStorage.setItem('tenant_name', info.name);
       }
-      const rawAppName = target === 'staff'
+      const appName = target === 'staff'
         ? (info.staff_app_name || 'Staff Portal')
         : (info.customer_app_name || 'Customer Portal');
-      const appName = normalizePortalDisplayName(rawAppName) || rawAppName;
       const logoUrl = getAbsoluteLogoUrl(target === 'staff' ? info.staff_logo_url : info.customer_logo_url);
-      const rawFavicon = info.favicon_url || (target === 'staff' ? info.staff_logo_url : info.customer_logo_url) || info.logo_url || '';
-      const faviconUrl = rawFavicon ? getAbsoluteLogoUrl(rawFavicon) : '/favicon.png';
-      const themeColor = info.theme_color || '';
+      const faviconUrl = info.favicon_url ? getAbsoluteLogoUrl(info.favicon_url) : '/favicon.png';
 
       document.title = appName;
 
@@ -137,11 +114,10 @@ export const applyDynamicBranding = async (
 
       if (logoUrl) localStorage.setItem('branding_logo', logoUrl);
       if (appName) localStorage.setItem('branding_name', appName);
-      if (themeColor) localStorage.setItem('branding_theme_color', themeColor);
 
       window.dispatchEvent(
         new CustomEvent('tenant_branding_updated', {
-          detail: { appName, logoUrl, faviconUrl, themeColor }
+          detail: { appName, logoUrl, faviconUrl }
         })
       );
     }
@@ -150,20 +126,14 @@ export const applyDynamicBranding = async (
   }
 };
 
-export const useTenantBranding = (
-  fallbackName = 'GEEKSMAN OS',
-  fallbackLogo = '/geeksman_logo.png',
-  fallbackThemeColor = ''
-): TenantBranding => {
+export const useTenantBranding = (fallbackName = 'GEEKSMAN OS', fallbackLogo = '/geeksman_logo.png'): TenantBranding => {
   const [branding, setBranding] = useState<TenantBranding>(() => {
     const logo = (typeof window !== 'undefined' ? localStorage.getItem('branding_logo') : null) || fallbackLogo;
     const name = (typeof window !== 'undefined' ? localStorage.getItem('branding_name') : null) || fallbackName;
-    const themeColor = (typeof window !== 'undefined' ? localStorage.getItem('branding_theme_color') : null) || fallbackThemeColor;
     return {
       appName: name,
       logoUrl: logo,
       faviconUrl: '/favicon.png',
-      themeColor,
       loading: false,
     };
   });
@@ -175,14 +145,13 @@ export const useTenantBranding = (
           appName: e.detail.appName || fallbackName,
           logoUrl: e.detail.logoUrl || fallbackLogo,
           faviconUrl: e.detail.faviconUrl || '/favicon.png',
-          themeColor: e.detail.themeColor || fallbackThemeColor,
           loading: false,
         });
       }
     };
     window.addEventListener('tenant_branding_updated', handler);
     return () => window.removeEventListener('tenant_branding_updated', handler);
-  }, [fallbackName, fallbackLogo, fallbackThemeColor]);
+  }, [fallbackName, fallbackLogo]);
 
   return branding;
 };

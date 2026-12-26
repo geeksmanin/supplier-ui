@@ -1,7 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useToast } from '@geeksman/core-ui';
 import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
-import { extractApiErrorMessage } from '../../../utils/apiError';
 import {
   BusinessOverviewData,
   BusinessProfileApiAdapter,
@@ -37,7 +36,6 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
     saveCustomerOrganisationContact,
     updateCustomerOrganisationContact,
     unmapCustomerOrganisationContact,
-    searchCustomerByExactPhone,
   } = useCustomerOrganisations();
 
   const fetchGstCaptcha = useCallback(async (): Promise<GstCaptchaData | null> => {
@@ -132,7 +130,7 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
         showToast('Business profile created successfully', 'success');
         return createdOrg;
       } catch (err: any) {
-        const msg = extractApiErrorMessage(err, 'Failed to create business profile');
+        const msg = err?.response?.data?.message || err?.message || 'Failed to create business profile';
         setError(msg);
         showToast(msg, 'error');
         throw err;
@@ -154,7 +152,7 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
           : await updateCustomerOrganisation(id, payload);
         return updatedOrg;
       } catch (err: any) {
-        const msg = extractApiErrorMessage(err, 'Failed to update business profile');
+        const msg = err?.response?.data?.message || err?.message || 'Failed to update business profile';
         setError(msg);
         showToast(msg, 'error');
         throw err;
@@ -358,7 +356,6 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
     saveContactPerson,
     updateContactPerson,
     removeContactPerson,
-    searchCustomerByExactPhone,
     fetchBankAccounts,
     saveBankAccount,
   };

@@ -40,23 +40,10 @@ export const SalesInvoiceFormPageMobile: React.FC<SalesInvoiceFormPageProps> = (
   onPaymentRecorded,
   documentSeries,
 }) => {
-  const snapshotCustomerName = useMemo(() => {
-    if (formData.customer_name_snapshot) return formData.customer_name_snapshot;
-    if (formData.customer_snapshot_json) {
-      try {
-        const snap = typeof formData.customer_snapshot_json === 'string'
-          ? JSON.parse(formData.customer_snapshot_json)
-          : formData.customer_snapshot_json;
-        if (snap?.name) return snap.name;
-      } catch {}
-    }
-    return '';
-  }, [formData.customer_name_snapshot, formData.customer_snapshot_json]);
-
   const customerOptions = useMemo(() => {
     const list = [...organisations];
     if (formData.customer_id && !list.some((o) => String(o.id) === String(formData.customer_id))) {
-      list.unshift({ id: formData.customer_id, name: snapshotCustomerName || `Customer #${formData.customer_id}` });
+      list.unshift({ id: formData.customer_id, name: `Customer #${formData.customer_id}` });
     }
     return list.map((org: any) => {
       const code = org.code || org.organisation_code || org.internal_code || org.tax_number || '';
@@ -66,7 +53,7 @@ export const SalesInvoiceFormPageMobile: React.FC<SalesInvoiceFormPageProps> = (
         meta: org,
       };
     });
-  }, [organisations, formData.customer_id, snapshotCustomerName]);
+  }, [organisations, formData.customer_id]);
 
   const orderOptions = [
     { label: '-- None (Direct Invoice) --', value: '' },
@@ -213,27 +200,6 @@ export const SalesInvoiceFormPageMobile: React.FC<SalesInvoiceFormPageProps> = (
 
         <div>
           <label className="si-m-label">Customer Organisation *</label>
-          {!formData.customer_id && snapshotCustomerName && (
-            <div
-              data-testid="pos-customer-name-snapshot"
-              style={{
-                marginBottom: '0.4rem',
-                padding: '0.4rem 0.65rem',
-                backgroundColor: '#eff6ff',
-                border: '1px solid #bfdbfe',
-                borderRadius: '6px',
-                fontSize: '0.8rem',
-                fontWeight: 600,
-                color: '#1e40af',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <span>{snapshotCustomerName}</span>
-              <span style={{ fontSize: '0.68rem', fontWeight: 500, color: '#3b82f6' }}>POS Customer</span>
-            </div>
-          )}
           <Select
             options={customerOptions}
             value={formData.customer_id}

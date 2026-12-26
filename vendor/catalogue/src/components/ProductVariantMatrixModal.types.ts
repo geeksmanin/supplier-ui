@@ -64,9 +64,6 @@ export interface ProductVariantMatrixViewProps extends ProductVariantMatrixModal
     setDragStartIndex: (idx: number | null) => void;
     setDragCurrentIndex: (idx: number | null) => void;
     setDragValue: (val: number) => void;
-    isQuickAddOpen: boolean;
-    setIsQuickAddOpen: (open: boolean) => void;
-    handleVariantCreated: (newVariant: any) => void;
   };
 }
 

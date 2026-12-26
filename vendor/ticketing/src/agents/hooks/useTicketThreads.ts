@@ -1,27 +1,11 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { apiClient, requestSamwadThreads, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
-import { fetchTicketsPage } from './useStaffTicketing';
-import {
-  resolveTicketPriority,
-  resolveTicketCallerPhone,
-  resolveTicketSubscriptionName,
-  resolveTicketOrgName,
-  extractStringField,
-} from '../../utils/ticketMetadata';
 import {
   saveCachedConversations,
   getCachedConversations,
   upsertCachedConversation,
-  deleteCachedConversation,
   subscribeToDB,
 } from '@geeksman/comments';
-import {
-  getCachedTicketThreadsFromSQLite,
-  upsertTicketThreadsToSQLite,
-  deleteTicketThreadFromSQLite,
-  getTicketThreadMetricsFromSQLite,
-  getCachedTasksFromSQLite,
-} from '../../utils/ticketingLocalDB';
 
 export interface TicketThreadItem {
   id: string;
@@ -33,7 +17,6 @@ export interface TicketThreadItem {
   description?: string;
   status: 'open' | 'in_progress' | 'resolved' | 'closed' | string;
   priority: 'low' | 'medium' | 'normal' | 'high' | 'urgent' | string;
-  visit_required?: boolean;
   channel?: string;
   assignee_id?: string;
   assigned_staff_id?: string;
@@ -47,12 +30,6 @@ export interface TicketThreadItem {
   caller_department?: string;
   organisation_id?: string;
   organisation_name?: string;
-  parent_organisation_id?: string;
-  parent_organisation_name?: string;
-  subscription_id?: string;
-  subscription_name?: string;
-  reference_type?: string;
-  reference_id?: string;
   query?: string;
   subquery?: string;
   query_type_id?: string;
@@ -70,7 +47,7 @@ export interface TicketThreadItem {
   [key: string]: any;
 }
 
-export type TicketScopeFilter = 'all' | 'open' | 'unassigned' | 'assigned_to_me' | 'urgent' | 'visit_required' | 'resolved';
+export type TicketScopeFilter = 'all' | 'open' | 'unassigned' | 'assigned_to_me' | 'urgent' | 'resolved';
 
 const DB_NAME = 'samwad_ticket_threads';
 
@@ -127,32 +104,21 @@ export const normalizeTicketThread = (raw: any): TicketThreadItem => {
     title,
     description: (typeof raw.description === 'object' ? raw.description?.String : raw.description) || '',
     status: (raw.status || 'open').toLowerCase(),
-    priority: resolveTicketPriority(raw, 'normal'),
-    visit_required: Boolean(raw.visit_required ?? raw.metadata?.visit_required),
+    priority: (raw.priority || 'normal').toLowerCase(),
     channel: raw.channel || 'in_app',
     assignee_id: raw.assignee_id || assignedStaff,
     assigned_staff_id: assignedStaff,
-    assigned_staff_name:
-      pickNonUuid(raw.assigned_staff_name) ||
-      pickNonUuid(raw.assignee_name) ||
-      pickNonUuid(raw.assigned_to?.name) ||
-      (assignedStaff ? 'Assigned' : 'Unassigned'),
+    assigned_staff_name: pickNonUuid(raw.assigned_staff_name) || pickNonUuid(raw.assignee_name) || (assignedStaff ? 'Assigned Staff' : 'Unassigned'),
     assigned_team_id: assignedTeam,
-    caller_id: extractStringField(raw.caller_id),
+    caller_id: (typeof raw.caller_id === 'object' ? raw.caller_id?.String : raw.caller_id) || '',
     caller_name: callerName,
-    caller_phone: resolveTicketCallerPhone(raw),
-    caller_email: extractStringField(raw.caller_email) || extractStringField(raw.metadata?.caller_email),
-    caller_designation: extractStringField(raw.caller_designation) || extractStringField(raw.metadata?.caller_designation),
-    caller_department: extractStringField(raw.caller_department),
-    organisation_id: extractStringField(raw.organisation_id) || raw.owner_id || '',
-    organisation_name: resolveTicketOrgName(raw),
-    parent_organisation_id: extractStringField(raw.parent_organisation_id) || extractStringField(raw.metadata?.parent_organisation_id),
-    parent_organisation_name: extractStringField(raw.parent_organisation_name) || extractStringField(raw.metadata?.parent_organisation_name),
-    subscription_id: extractStringField(raw.subscription_id) || extractStringField(raw.metadata?.subscription_id),
-    subscription_name: resolveTicketSubscriptionName(raw),
-    reference_type: extractStringField(raw.reference_type) || extractStringField(raw.metadata?.reference_type),
-    reference_id: extractStringField(raw.reference_id) || extractStringField(raw.metadata?.reference_id),
-    query: extractStringField(raw.query) || extractStringField(raw.metadata?.category),
+    caller_phone: (typeof raw.caller_phone === 'object' ? raw.caller_phone?.String : raw.caller_phone) || '',
+    caller_email: (typeof raw.caller_email === 'object' ? raw.caller_email?.String : raw.caller_email) || '',
+    caller_designation: (typeof raw.caller_designation === 'object' ? raw.caller_designation?.String : raw.caller_designation) || '',
+    caller_department: (typeof raw.caller_department === 'object' ? raw.caller_department?.String : raw.caller_department) || '',
+    organisation_id: (typeof raw.organisation_id === 'object' ? raw.organisation_id?.String : raw.organisation_id) || raw.owner_id || '',
+    organisation_name: raw.organisation_name || raw.owner_name || callerName,
+    query: (typeof raw.query === 'object' ? raw.query?.String : raw.query) || '',
     subquery: (typeof raw.subquery === 'object' ? raw.subquery?.String : raw.subquery) || '',
     query_type_id: (typeof raw.query_type_id === 'object' ? raw.query_type_id?.String : raw.query_type_id) || '',
     subquery_type_id: (typeof raw.subquery_type_id === 'object' ? raw.subquery_type_id?.String : raw.subquery_type_id) || '',
@@ -202,24 +168,6 @@ const upsertThreadDedup = (prev: TicketThreadItem[], incoming: TicketThreadItem)
   return sortThreadsByRecent([incoming, ...filtered]);
 };
 
-const syncTicketThreadCache = async (sorted: TicketThreadItem[], total: number): Promise<void> => {
-  try {
-    const pruneStale = total <= sorted.length || sorted.length === 0;
-    await upsertTicketThreadsToSQLite(sorted, pruneStale);
-    const cached = await getCachedConversations(DB_NAME);
-    const keepIds = new Set(sorted.map((item) => item.id));
-    if (pruneStale) {
-      const stale = cached.filter((item) => !keepIds.has(item.id));
-      await Promise.all(stale.map((item) => deleteCachedConversation(item.id, DB_NAME, false)));
-    }
-    if (sorted.length > 0) {
-      await saveCachedConversations(sorted as any, DB_NAME, false);
-    }
-  } catch {
-    // Non-fatal local cache sync failure
-  }
-};
-
 const dedupeThreads = (items: TicketThreadItem[]): TicketThreadItem[] => {
   let acc: TicketThreadItem[] = [];
   for (const item of items) {
@@ -251,29 +199,18 @@ export function useTicketThreads(customStaffId?: string) {
   const inFlightRef = useRef(false);
   const PAGE_LIMIT = 200;
 
-  // 1. Instant Load from Local SQLite (with legacy IndexedDB fallback)
+  // 1. Initial Instant Load from IndexedDB
   useEffect(() => {
     isMountedRef.current = true;
     if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
       navigator.storage.persist().catch(() => { });
     }
-    getCachedTicketThreadsFromSQLite(activeFilter, currentStaffId, search)
-      .then(async (sqliteCached) => {
-        if (!isMountedRef.current) return;
-        if (sqliteCached.length > 0) {
-          const normalized = dedupeThreads(sqliteCached.map(normalizeTicketThread));
+    getCachedConversations(DB_NAME)
+      .then((cached) => {
+        if (isMountedRef.current && cached && cached.length > 0) {
+          const normalized = dedupeThreads(cached.map(normalizeTicketThread));
           setThreads(normalized);
           setTotalCount(normalized.length);
-          return;
-        }
-        const idbCached = await getCachedConversations(DB_NAME).catch(() => []);
-        if (isMountedRef.current && idbCached && idbCached.length > 0) {
-          const normalized = dedupeThreads(idbCached.map(normalizeTicketThread));
-          await upsertTicketThreadsToSQLite(normalized, false);
-          const filtered = await getCachedTicketThreadsFromSQLite(activeFilter, currentStaffId, search);
-          const next = dedupeThreads((filtered.length > 0 ? filtered : normalized).map(normalizeTicketThread));
-          setThreads(next);
-          setTotalCount(next.length);
         }
       })
       .catch((err) => {
@@ -318,70 +255,35 @@ export function useTicketThreads(customStaffId?: string) {
         setLoadingMore(true);
       }
 
-      let networkSettled = false;
-      if (!append) {
-        getCachedTicketThreadsFromSQLite(activeFilter, currentStaffId, search)
-          .then((localMatches) => {
-            if (!networkSettled && isMountedRef.current && (localMatches.length > 0 || activeFilter !== 'all' || search.trim().length > 0)) {
-              const normalizedLocal = dedupeThreads(localMatches.map(normalizeTicketThread));
-              setThreads(normalizedLocal);
-              setTotalCount(normalizedLocal.length);
-            }
-          })
-          .catch(() => { });
-      }
-
       try {
-        let dataList: any[] = [];
-        let total = 0;
+        const params: Record<string, any> = {
+          type: 'ticket',
+          limit: PAGE_LIMIT,
+          offset: (targetPage - 1) * PAGE_LIMIT,
+        };
 
-        if (activeFilter === 'visit_required') {
-          const ticketPage = await fetchTicketsPage(targetPage, PAGE_LIMIT, {
-            visit_required: true,
-            ...(search.trim() ? { title: search.trim() } : {}),
-          });
-          dataList = ticketPage.items;
-          total = ticketPage.totalResults;
-        } else {
-          const params: Record<string, any> = {
-            type: 'ticket',
-            limit: PAGE_LIMIT,
-            offset: (targetPage - 1) * PAGE_LIMIT,
-          };
-
-          if (activeFilter === 'open') {
-            params.status = 'open';
-          } else if (activeFilter === 'assigned_to_me') {
-            params.status = 'open';
-            params.assignee_id = currentStaffId;
-          } else if (activeFilter === 'urgent') {
-            params.priority = 'urgent';
-          } else if (activeFilter === 'resolved') {
-            params.status = 'resolved';
-          }
-
-          if (search.trim()) {
-            params.search = search.trim();
-          }
-
-          const res = await requestSamwadThreads(params);
-          dataList = res.data?.data || res.data?.items || res.data || [];
-          const pagination = res.data?.pagination_data || res.data?.pagination || {};
-          total = Number(pagination.total_results || pagination.total || dataList.length);
+        if (activeFilter === 'open') {
+          params.status = 'open';
+        } else if (activeFilter === 'assigned_to_me') {
+          params.status = 'open';
+          params.assignee_id = currentStaffId;
+        } else if (activeFilter === 'urgent') {
+          params.priority = 'urgent';
+        } else if (activeFilter === 'resolved') {
+          params.status = 'resolved';
         }
 
+        if (search.trim()) {
+          params.search = search.trim();
+        }
+
+        const res = await requestSamwadThreads(params);
+        const dataList: any[] = res.data?.data || res.data?.items || res.data || [];
+        const pagination = res.data?.pagination_data || res.data?.pagination || {};
+        const total = Number(pagination.total_results || pagination.total || dataList.length);
+
         if (isMountedRef.current) {
-          networkSettled = true;
-          const cachedTasks = await getCachedTasksFromSQLite('ALL', '').catch(() => []);
-          const taskPage = cachedTasks.length > 0 ? { items: cachedTasks } : await fetchTicketsPage(1, 100, { ticket_type: 'task' }).catch(() => ({ items: [] }));
-          const taskEntityIds = new Set((taskPage.items || []).map((t: any) => String(t?.id || '')).filter(Boolean));
-          const nonTaskList = dataList.filter((item: any) => {
-            const tt = String(item?.ticket_type || item?.metadata?.ticket_type || item?.entity_type || item?.type || '').toLowerCase();
-            if (tt === 'task') return false;
-            const eid = String((typeof item?.entity_id === 'object' ? item?.entity_id?.String : item?.entity_id) || item?.ticket_id || item?.id || '');
-            return !taskEntityIds.has(eid);
-          });
-          const normalized = nonTaskList.map(normalizeTicketThread);
+          const normalized = dataList.map(normalizeTicketThread);
           setTotalCount(total);
           setPage(targetPage);
 
@@ -396,18 +298,7 @@ export function useTicketThreads(customStaffId?: string) {
           } else {
             const sorted = sortThreadsByRecent(normalized);
             setThreads(sorted);
-            if (activeFilter === 'all' && !search.trim()) {
-              setActiveThread((curr) => {
-                if (!curr) return null;
-                const freshMatch = sorted.find((t) => isSameTicketThread(t, curr));
-                if (freshMatch) return freshMatch;
-                return total <= sorted.length || sorted.length === 0 ? null : curr;
-              });
-              invalidateTicketThreadMetricsCache();
-              syncTicketThreadCache(sorted, total).catch(() => { });
-            } else if (sorted.length > 0) {
-              upsertTicketThreadsToSQLite(sorted, false).catch(() => { });
-            }
+            saveCachedConversations(sorted as any, DB_NAME).catch(() => { });
           }
         }
       } catch (err) {
@@ -445,7 +336,6 @@ export function useTicketThreads(customStaffId?: string) {
       const next = prev.map((t, i) => (i === idx ? updated : t));
       const sorted = sortThreadsByRecent(next);
       upsertCachedConversation(updated as any, DB_NAME).catch(() => { });
-      upsertTicketThreadsToSQLite([updated], false).catch(() => { });
       return sorted;
     });
 
@@ -470,10 +360,6 @@ export function useTicketThreads(customStaffId?: string) {
       }
 
       const entityName = notif.entity_name || meta?.entity_name || meta?.module;
-      const ticketType = String(notif.ticket_type || meta?.ticket_type || '').toLowerCase();
-      const entityType = String(notif.entity_type || meta?.entity_type || '').toLowerCase();
-      if (ticketType === 'task' || entityType === 'task') return;
-
       const isTicketEvent =
         entityName === 'ticket' ||
         entityName === 'samwad' ||
@@ -488,7 +374,6 @@ export function useTicketThreads(customStaffId?: string) {
 
       const newStatus = notif.status || meta?.status || notif.new_status || meta?.new_status;
       const newPriority = notif.priority || meta?.priority;
-      const newVisitRequired = notif.visit_required ?? meta?.visit_required;
       const newAssigneeId = notif.assignee_id || meta?.assignee_id || notif.staff_id;
       const newSnippet = notif.snippet || notif.message || notif.body || meta?.snippet;
 
@@ -503,7 +388,6 @@ export function useTicketThreads(customStaffId?: string) {
         const patch: Partial<TicketThreadItem> = {};
         if (newStatus) patch.status = newStatus.toLowerCase();
         if (newPriority) patch.priority = newPriority.toLowerCase();
-        if (typeof newVisitRequired === 'boolean') patch.visit_required = newVisitRequired;
         if (newAssigneeId) patch.assignee_id = newAssigneeId;
         if (newSnippet) {
           patch.last_message_snippet = newSnippet;
@@ -546,100 +430,21 @@ export function useTicketThreads(customStaffId?: string) {
       handleNotification({ detail: event });
     });
 
-    const isTaskScopedEvent = (detail: any): boolean => {
-      const et = String(detail?.entity_type || '').toLowerCase();
-      const tt = String(detail?.ticket_type || '').toLowerCase();
-      return et === 'task' || tt === 'task';
-    };
-
-    const isTicketScopedEvent = (detail: any): boolean => {
-      if (isTaskScopedEvent(detail)) return false;
-      const et = String(detail?.entity_type || '').toLowerCase();
-      const tt = String(detail?.thread_type || '').toLowerCase();
-      return et === 'ticket' || tt === 'ticket' || Boolean(detail?.ticket_type);
-    };
-
-    const handleThreadCreatedOrUpdated = (e: Event) => {
-      const detail = (e as CustomEvent<any>).detail;
-      if (!detail?.threadId || !isTicketScopedEvent(detail)) return;
-      const existing = threads.find((t) => t.id === detail.threadId || t.entity_id === detail.threadId);
-      if (existing) {
-        const patch: Partial<TicketThreadItem> = {};
-        if (detail.title) patch.title = detail.title;
-        if (detail.description !== undefined) patch.description = detail.description;
-        patchThreadInPlace(existing.id, patch);
-      } else {
-        fetchThreadsFromNetwork(1, false);
-      }
-    };
-
-    const handleThreadDeleted = (e: Event) => {
-      const detail = (e as CustomEvent<any>).detail;
-      if (!detail?.threadId || isTaskScopedEvent(detail)) return;
-      setThreads((prev) => prev.filter((t) => t.id !== detail.threadId && t.entity_id !== detail.threadId));
-      setActiveThread((curr) => (curr && (curr.id === detail.threadId || curr.entity_id === detail.threadId) ? null : curr));
-      deleteCachedConversation(detail.threadId, DB_NAME).catch(() => {});
-      deleteTicketThreadFromSQLite(detail.threadId).catch(() => {});
-    };
-
-    const handleThreadPermissionChanged = (e: Event) => {
-      const detail = (e as CustomEvent<any>).detail;
-      if (!detail?.threadId || !isTicketScopedEvent(detail)) return;
-      fetchThreadsFromNetwork(1, false);
-    };
-
-    const handleTicketMessageEvent = (e: Event) => {
-      const detail = (e as CustomEvent<any>).detail;
-      if (!detail?.threadId || isTaskScopedEvent(detail)) return;
-      const existing = threads.find((t) => t.id === detail.threadId || t.entity_id === detail.threadId);
-      if (!existing) {
-        if (isTicketScopedEvent(detail)) fetchThreadsFromNetwork(1, false);
-        return;
-      }
-      const patch: Partial<TicketThreadItem> = {
-        last_message_at: new Date().toISOString(),
-      };
-      if (e.type === 'samwad_message_deleted') {
-        patch.last_message_snippet = 'Message deleted';
-      } else if (detail.content) {
-        patch.last_message_snippet = String(detail.content);
-      }
-      patchThreadInPlace(existing.id, patch);
-    };
-
     window.addEventListener('chat_refresh_trigger', handleChatRefresh);
-    window.addEventListener('samwad_thread_created', handleThreadCreatedOrUpdated);
-    window.addEventListener('samwad_thread_updated', handleThreadCreatedOrUpdated);
-    window.addEventListener('samwad_thread_deleted', handleThreadDeleted);
-    window.addEventListener('samwad_thread_permission_changed', handleThreadPermissionChanged);
-    window.addEventListener('samwad_message_created', handleTicketMessageEvent);
-    window.addEventListener('samwad_message_updated', handleTicketMessageEvent);
-    window.addEventListener('samwad_message_deleted', handleTicketMessageEvent);
 
     return () => {
       unsubConsumer();
       window.removeEventListener('chat_refresh_trigger', handleChatRefresh);
-      window.removeEventListener('samwad_thread_created', handleThreadCreatedOrUpdated);
-      window.removeEventListener('samwad_thread_updated', handleThreadCreatedOrUpdated);
-      window.removeEventListener('samwad_thread_deleted', handleThreadDeleted);
-      window.removeEventListener('samwad_thread_permission_changed', handleThreadPermissionChanged);
-      window.removeEventListener('samwad_message_created', handleTicketMessageEvent);
-      window.removeEventListener('samwad_message_updated', handleTicketMessageEvent);
-      window.removeEventListener('samwad_message_deleted', handleTicketMessageEvent);
     };
-  }, [threads, patchThreadInPlace, fetchThreadsFromNetwork]);
+  }, [threads, patchThreadInPlace]);
 
   // Filtered threads in-memory for immediate instant search & tab switching
   const filteredThreads = useMemo(() => {
     return threads.filter((t) => {
-      if (String(t.ticket_type || '').toLowerCase() === 'task' || String(t.entity_type || '').toLowerCase() === 'task') {
-        return false;
-      }
       if (activeFilter === 'open' && t.status !== 'open' && t.status !== 'in_progress') return false;
       if (activeFilter === 'unassigned' && (Boolean(t.assigned_staff_id) || Boolean(t.assignee_id) || t.status === 'resolved' || t.status === 'closed')) return false;
       if (activeFilter === 'assigned_to_me' && t.assignee_id !== currentStaffId && t.assigned_staff_id !== currentStaffId) return false;
       if (activeFilter === 'urgent' && t.priority !== 'urgent') return false;
-      if (activeFilter === 'visit_required' && !t.visit_required) return false;
       if (activeFilter === 'resolved' && t.status !== 'resolved' && t.status !== 'closed') return false;
 
       if (search.trim()) {
@@ -686,7 +491,7 @@ interface CachedMetricsEntry {
 
 let metricsCache: CachedMetricsEntry | null = null;
 let inFlightMetricsPromise: Promise<{ totalOpen: number; myOpen: number; unreadCount: number }> | null = null;
-const METRICS_CACHE_TTL_MS = 15 * 1000; // 15-second in-memory cache
+const METRICS_CACHE_TTL_MS = 5 * 60 * 1000; // 5-minute in-memory cache
 
 export function invalidateTicketThreadMetricsCache(): void {
   metricsCache = null;
@@ -695,7 +500,7 @@ export function invalidateTicketThreadMetricsCache(): void {
 export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ totalOpen: number; myOpen: number; unreadCount: number }> {
   const now = Date.now();
 
-  // 1. Fast in-memory cache return (< 15 seconds old)
+  // 1. Fast in-memory cache return (< 5 minutes old)
   if (metricsCache && now - metricsCache.timestamp < METRICS_CACHE_TTL_MS && metricsCache.staffId === staffId) {
     return metricsCache.data;
   }
@@ -705,17 +510,29 @@ export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ tota
     return inFlightMetricsPromise;
   }
 
-  // 3. Authoritative Network Fetch with IndexedDB Offline Fallback
+  // 3. Local IndexedDB Calculation (Instant 0ms with ZERO network requests)
+  try {
+    const cached = await getCachedConversations(DB_NAME);
+    if (cached && cached.length > 0) {
+      const openTickets = cached.filter((t: any) => (t.status || 'open').toLowerCase() === 'open');
+      const myOpen = staffId
+        ? openTickets.filter((t: any) => (t.assignee_id === staffId || t.staff_user_id === staffId || t.assigned_staff_id === staffId)).length
+        : 0;
+      const localResult = { totalOpen: openTickets.length, myOpen, unreadCount: 0 };
+      metricsCache = { staffId, timestamp: now, data: localResult };
+      return localResult;
+    }
+  } catch (err) {
+    // Fall back to debounced network fetch
+  }
+
+  // 4. Fallback Network Fetch with Deduplication
   inFlightMetricsPromise = (async () => {
     try {
       const [resAll, resMine] = await Promise.all([
         requestSamwadThreads({ type: 'ticket', status: 'open', limit: 1 }).catch(() => null),
         staffId ? requestSamwadThreads({ type: 'ticket', status: 'open', assignee_id: staffId, limit: 1 }).catch(() => null) : Promise.resolve(null),
       ]);
-
-      if (!resAll) {
-        throw new Error('Metrics network request unavailable');
-      }
 
       const paginationAll = resAll?.data?.pagination_data || resAll?.data?.pagination || {};
       const totalOpen = Number(paginationAll.total_results || paginationAll.total || (resAll?.data?.data?.length ?? 0));
@@ -727,20 +544,6 @@ export async function fetchTicketThreadMetrics(staffId?: string): Promise<{ tota
       metricsCache = { staffId, timestamp: Date.now(), data: result };
       return result;
     } catch (err) {
-      try {
-        const sqliteMetrics = await getTicketThreadMetricsFromSQLite(staffId);
-        if (sqliteMetrics) return sqliteMetrics;
-        const cached = await getCachedConversations(DB_NAME);
-        if (cached && cached.length > 0) {
-          const openTickets = cached.filter((t: any) => (t.status || 'open').toLowerCase() === 'open');
-          const myOpen = staffId
-            ? openTickets.filter((t: any) => (t.assignee_id === staffId || t.staff_user_id === staffId || t.assigned_staff_id === staffId)).length
-            : 0;
-          return { totalOpen: openTickets.length, myOpen, unreadCount: 0 };
-        }
-      } catch {
-        // Ignore IndexedDB error
-      }
       console.warn('Failed to fetch ticket thread metrics:', err);
       return { totalOpen: 0, myOpen: 0, unreadCount: 0 };
     } finally {
