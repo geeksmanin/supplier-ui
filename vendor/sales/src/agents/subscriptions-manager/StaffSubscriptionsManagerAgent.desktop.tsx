@@ -1,17 +1,16 @@
 import React from 'react';
-import { Search, Plus, ArrowLeft, Loader2 } from 'lucide-react';
+import { Search, Plus, ArrowLeft } from 'lucide-react';
 import { Subscription3DIcon, Contacts3DIcon } from '@geeksman/core-ui';
 import { StaffSubscriptionsManagerAgentViewProps } from './StaffSubscriptionsManagerAgent.types';
-import { EphemeralSubscriptionKpiCard } from './components/EphemeralSubscriptionKpiCard';
 import { SubscriptionOperationCard } from './components/SubscriptionOperationCard';
 import { WhatsAppSubscriptionVoucherCard } from './components/WhatsAppSubscriptionVoucherCard';
+import { SubscriptionDirectorySkeleton } from './components/SubscriptionDirectorySkeleton';
 import './SubscriptionAgent.css';
 
 export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsManagerAgentViewProps> = ({
   subscriptions,
   total,
   loading,
-  kpis,
   selectedSubscription,
   mode,
   searchQuery,
@@ -91,12 +90,6 @@ export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsM
           </button>
         </div>
 
-        {/* Pinned Live KPI Card */}
-        <EphemeralSubscriptionKpiCard
-          kpis={kpis}
-          onNewSubscription={() => onSetMode('create')}
-        />
-
         {/* Search */}
         <div className="sub-agent-search-wrap">
           <div className="sub-agent-search-box">
@@ -127,11 +120,8 @@ export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsM
 
         {/* Directory List Scroll */}
         <div className="sub-agent-list-scroll">
-          {loading && subscriptions.length === 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '160px', gap: '8px' }}>
-              <Loader2 className="animate-spin" size={24} color="#007AFF" />
-              <span style={{ fontSize: '12px', color: '#64748B' }}>Loading subscriptions...</span>
-            </div>
+          {loading ? (
+            <SubscriptionDirectorySkeleton />
           ) : subscriptions.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748B', fontSize: '13px' }}>
               No subscriptions found. Click <strong>+ New</strong> to create one.
