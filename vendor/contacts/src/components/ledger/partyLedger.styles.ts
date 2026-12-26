@@ -1,6 +1,6 @@
 import type React from 'react';
 
-export const partyLedgerStyles: Record<string, React.CSSProperties> = {
+export const partyLedgerStyles = {
   page: { width: '100%', padding: '1rem 1.5rem', boxSizing: 'border-box', display: 'flex', flexDirection: 'column', gap: '1rem' },
   mobilePage: { width: '100%', paddingBottom: '5.5rem', boxSizing: 'border-box' },
   kpiGrid: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.75rem' },
@@ -42,4 +42,4 @@ export const partyLedgerStyles: Record<string, React.CSSProperties> = {
   skeletonBarWide: { height: '14px', width: '48%', borderRadius: '6px', backgroundColor: 'var(--color-border, #e2e8f0)' },
   skeletonBarShort: { height: '14px', width: '20%', borderRadius: '6px', backgroundColor: 'var(--color-border, #e2e8f0)' },
   skeletonBarMid: { height: '11px', width: '32%', borderRadius: '6px', backgroundColor: 'var(--color-border-subtle, #f1f5f9)' },
-};
+} satisfies Record<string, React.CSSProperties>;

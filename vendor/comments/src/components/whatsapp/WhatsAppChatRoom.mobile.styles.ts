@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   roomContainer: {
     display: 'flex',
     flexDirection: 'column',
@@ -251,5 +251,5 @@ export const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     justifyContent: 'center'
   }
-};
+} satisfies Record<string, React.CSSProperties>;
 

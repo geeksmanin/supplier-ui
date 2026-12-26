@@ -146,15 +146,6 @@ export function usePurchaseAgentWorkspace(options: UsePurchaseAgentWorkspaceOpti
   useEffect(() => {
     if (!isDesktop) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      const activeEl = document.activeElement;
-      const isInput =
-        activeEl &&
-        (activeEl.tagName === 'INPUT' ||
-          activeEl.tagName === 'TEXTAREA' ||
-          activeEl.tagName === 'SELECT' ||
-          activeEl.getAttribute('contenteditable') === 'true');
-      if (isInput) return;
       if (e.key === 'F2') {
         e.preventDefault();
         handleOpenNewPO();

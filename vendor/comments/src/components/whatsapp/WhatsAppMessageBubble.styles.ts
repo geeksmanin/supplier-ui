@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   docCard: {
     display: 'flex',
     alignItems: 'center',
@@ -408,4 +408,49 @@ export const styles: Record<string, React.CSSProperties> = {
     textTransform: 'uppercase',
     letterSpacing: '0.03em',
   },
-};
+  voiceCard: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    padding: '6px 10px',
+    borderRadius: '10px',
+    backgroundColor: 'rgba(0, 0, 0, 0.04)',
+    minWidth: '180px',
+  },
+  voicePlayBtn: {
+    width: '32px',
+    height: '32px',
+    borderRadius: '50%',
+    backgroundColor: '#00A884',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  voiceWaveBar1: {
+    width: '3px',
+    height: '10px',
+    borderRadius: '2px',
+    backgroundColor: '#667781',
+  },
+  voiceWaveBar2: {
+    width: '3px',
+    height: '16px',
+    borderRadius: '2px',
+    backgroundColor: '#667781',
+  },
+  voiceWaveBar3: {
+    width: '3px',
+    height: '22px',
+    borderRadius: '2px',
+    backgroundColor: '#00A884',
+  },
+  voiceLabel: {
+    fontSize: '0.72rem',
+    color: '#667781',
+    whiteSpace: 'nowrap',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    maxWidth: '90px',
+  },
+} satisfies Record<string, React.CSSProperties>;

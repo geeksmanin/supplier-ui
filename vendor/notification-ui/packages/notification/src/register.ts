@@ -1,16 +1,17 @@
 import React from 'react';
 import { UIRegistry } from '@geeksman/core-ui';
+import { WhatsAppIntegrationPage } from './components/WhatsAppIntegrationPage';
 import { NotificationObservabilityPage } from './components/NotificationObservabilityPage';
 import { IntegrationsIcon } from './components/IntegrationsIcon';
 import { MetaWhatsAppPage } from './components/metaWhatsapp';
-import { SMSIntegrationPage } from './components/sms';
+
 import { WhatsApp3DIcon } from './components/WhatsApp3DIcon';
 
 export function registerNotificationModule() {
-  // 1. Register Integrations Parent Route (/integrations) defaulting to Official Meta WhatsApp Business
+  // 1. Register Integrations Parent Route (/integrations) so clicking main menu works instantly
   UIRegistry.registerRoute({
     path: '/integrations',
-    element: React.createElement(MetaWhatsAppPage),
+    element: React.createElement(WhatsAppIntegrationPage),
     isProtected: true,
   });
 
@@ -25,14 +26,31 @@ export function registerNotificationModule() {
     sublabel: 'Connected Services',
   });
 
-  // 3. Register Meta WhatsApp Business Cloud API sub-route (/integrations/meta-whatsapp)
+  // 3. Register WhatsApp (Unofficial / QR Connect) sub-route (/integrations/whatsapp)
+  UIRegistry.registerRoute({
+    path: '/integrations/whatsapp',
+    element: React.createElement(WhatsAppIntegrationPage),
+    isProtected: true,
+  });
+
+  // 4. Register WhatsApp (Unofficial / QR Connect) sub-nav item under Integrations parent
+  UIRegistry.registerNavItem({
+    id: 'integrations-whatsapp',
+    label: 'WhatsApp (Unofficial / QR Connect)',
+    path: '/integrations/whatsapp',
+    icon: '💬',
+    section: 'extended',
+    parentId: 'integrations-hub',
+  });
+
+  // 5. Register Meta WhatsApp Business Cloud API sub-route (/integrations/meta-whatsapp)
   UIRegistry.registerRoute({
     path: '/integrations/meta-whatsapp',
     element: React.createElement(MetaWhatsAppPage),
     isProtected: true,
   });
 
-  // 4. Register Meta WhatsApp Business sub-nav item under Integrations parent
+  // 6. Register Meta WhatsApp Business sub-nav item under Integrations parent
   UIRegistry.registerNavItem({
     id: 'integrations-meta-whatsapp',
     label: 'Meta WhatsApp Business',
@@ -42,27 +60,10 @@ export function registerNotificationModule() {
     parentId: 'integrations-hub',
   });
 
-  // 5. Register SMS Gateway sub-route (/integrations/sms)
+  // 7. Legacy route alias for settings menu compatibility (/settings/integrations/whatsapp)
   UIRegistry.registerRoute({
-    path: '/integrations/sms',
-    element: React.createElement(SMSIntegrationPage),
-    isProtected: true,
-  });
-
-  // 6. Register SMS Gateway sub-nav item under Integrations parent
-  UIRegistry.registerNavItem({
-    id: 'integrations-sms',
-    label: 'SMS Gateway',
-    path: '/integrations/sms',
-    icon: '💬',
-    section: 'extended',
-    parentId: 'integrations-hub',
-  });
-
-  // 7. Legacy route alias for settings menu compatibility (/settings/integrations/sms)
-  UIRegistry.registerRoute({
-    path: '/settings/integrations/sms',
-    element: React.createElement(SMSIntegrationPage),
+    path: '/settings/integrations/whatsapp',
+    element: React.createElement(WhatsAppIntegrationPage),
     isProtected: true,
   });
 
@@ -102,15 +103,6 @@ export function registerNotificationModule() {
     action: (navigate: (path: string) => void) => navigate('/integrations/meta-whatsapp'),
   });
 
-  UIRegistry.registerSearchItem({
-    id: 'sms-integrations-search',
-    title: 'SMS Gateway & DLT Templates',
-    description: 'Configure YourBulkSMS HTTP API, Sender ID, DLT templates, and view SMS delivery logs',
-    category: 'Integrations',
-    keywords: ['sms', 'otp', 'dlt', 'yourbulksms', 'synchx', 'text', 'integration'],
-    action: (navigate: (path: string) => void) => navigate('/integrations/sms'),
-  });
-
   // 11. Legacy settings route alias
   UIRegistry.registerRoute({
     path: '/settings/integrations/notifications',
@@ -118,3 +110,4 @@ export function registerNotificationModule() {
     isProtected: true,
   });
 }
+
