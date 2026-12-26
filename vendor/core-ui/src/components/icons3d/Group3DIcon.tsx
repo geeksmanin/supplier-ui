@@ -1,11 +1,14 @@
 import React from 'react';
 import { Icon3DProps } from './Location3DIcon';
 
+/**
+ * Clean modern group avatar icon (3-person silhouette in WhatsApp-inspired teal/slate tones).
+ */
 export const Group3DIcon: React.FC<Icon3DProps> = ({
   width = '100%',
   height = '100%',
   size,
-  style
+  style,
 }) => {
   const w = size ?? width;
   const h = size ?? height;
@@ -13,63 +16,41 @@ export const Group3DIcon: React.FC<Icon3DProps> = ({
     <svg
       width={w}
       height={h}
-      viewBox="0 0 140 150"
+      viewBox="0 0 120 120"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       style={{ display: 'block', maxWidth: '100%', maxHeight: '100%', ...style }}
+      aria-label="Group"
     >
       <defs>
-        <linearGradient id="grpTopGrad" x1="40" y1="20" x2="100" y2="70" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#C084FC" />
-          <stop offset="60%" stopColor="#A855F7" />
-          <stop offset="100%" stopColor="#9333EA" />
+        <linearGradient id="grpBgGrad" x1="15" y1="10" x2="105" y2="110" gradientUnits="userSpaceOnUse">
+          <stop offset="0%" stopColor="#14B8A6" />
+          <stop offset="100%" stopColor="#008069" />
         </linearGradient>
-
-        <linearGradient id="grpLeftGrad" x1="20" y1="50" x2="70" y2="125" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#7E22CE" />
-          <stop offset="100%" stopColor="#581C87" />
-        </linearGradient>
-
-        <linearGradient id="grpRightGrad" x1="70" y1="50" x2="120" y2="125" gradientUnits="userSpaceOnUse">
-          <stop offset="0%" stopColor="#9333EA" />
-          <stop offset="100%" stopColor="#6B21A8" />
-        </linearGradient>
-
-        <radialGradient id="grpGlow" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stopColor="#A855F7" stopOpacity="0.5" />
-          <stop offset="100%" stopColor="#581C87" stopOpacity="0" />
-        </radialGradient>
-
-        <filter id="grpShadow" x="-40%" y="-40%" width="180%" height="180%">
-          <feDropShadow dx="0" dy="8" stdDeviation="6" floodColor="#581C87" floodOpacity="0.4" />
-        </filter>
       </defs>
 
-      {/* Ground Glow */}
-      <ellipse cx="70" cy="132" rx="40" ry="12" fill="url(#grpGlow)" />
+      <circle cx="60" cy="60" r="56" fill="url(#grpBgGrad)" />
 
-      {/* 3D Stack of Groups/Tags */}
-      <g filter="url(#grpShadow)">
-        {/* Rear Node */}
-        <circle cx="45" cy="45" r="16" fill="#7E22CE" />
-        <circle cx="45" cy="45" r="10" fill="#E9D5FF" />
+      {/* Left member */}
+      <circle cx="38" cy="48" r="10.5" fill="rgba(255,255,255,0.78)" />
+      <path
+        d="M19 84 C19 71 27.5 63 38 63 C44 63 49 65.5 52.5 69.5 C46 73 42 78.5 42 84 Z"
+        fill="rgba(255,255,255,0.78)"
+      />
 
-        {/* Rear Node Right */}
-        <circle cx="95" cy="45" r="16" fill="#9333EA" />
-        <circle cx="95" cy="45" r="10" fill="#F3E8FF" />
+      {/* Right member */}
+      <circle cx="82" cy="48" r="10.5" fill="rgba(255,255,255,0.78)" />
+      <path
+        d="M101 84 C101 71 92.5 63 82 63 C76 63 71 65.5 67.5 69.5 C74 73 78 78.5 78 84 Z"
+        fill="rgba(255,255,255,0.78)"
+      />
 
-        {/* Center Main Isometric Box Base */}
-        <path d="M26 70 L70 94 L70 125 L26 101 Z" fill="url(#grpLeftGrad)" />
-        <path d="M70 94 L114 70 L114 101 L70 125 Z" fill="url(#grpRightGrad)" />
-        <path d="M70 38 L114 70 L70 94 L26 70 Z" fill="url(#grpTopGrad)" />
-      </g>
-
-      {/* Specular Rim */}
-      <path d="M70 40 L106 66 L70 88 L34 66 Z" fill="#FFFFFF" opacity="0.35" />
-
-      {/* Front Center Node Orb */}
-      <circle cx="70" cy="66" r="14" fill="#F3E8FF" opacity="0.95" />
-      <circle cx="70" cy="66" r="8" fill="#A855F7" />
+      {/* Center lead member */}
+      <circle cx="60" cy="43" r="13" fill="#FFFFFF" />
+      <path
+        d="M36 88 C36 72 46.5 62 60 62 C73.5 62 84 72 84 88 Z"
+        fill="#FFFFFF"
+      />
     </svg>
   );
 };

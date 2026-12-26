@@ -1,0 +1,166 @@
+/**
+ * pack-dist.cjs
+ *
+ * Packages the built `dist/` directory (excluding `downloads/`) into `dist/downloads/dist.zip`,
+ * removes `.apk` files from `dist/downloads/` (APKs are distributed via Play Store),
+ * and writes bundle metadata (`bundle_url`, `bundle_sha256`, `bundle_size`, `built_at`)
+ * into `dist/downloads/version.json`.
+ */
+
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { execFileSync } = require('child_process');
+
+const ROOT_DIR = process.cwd();
+const distArgIdx = process.argv.indexOf('--dist');
+const distArg = distArgIdx !== -1 && process.argv[distArgIdx + 1] ? process.argv[distArgIdx + 1] : 'dist';
+const DIST_DIR = path.resolve(ROOT_DIR, distArg);
+const DIST_DOWNLOADS = path.join(DIST_DIR, 'downloads');
+const TEMP_ZIP_PATH = path.join(DIST_DOWNLOADS, 'dist.tmp.zip');
+const PRECACHE_MANIFEST_PATH = path.join(DIST_DOWNLOADS, 'precache-manifest.json');
+const DIST_VERSION_JSON = path.join(DIST_DOWNLOADS, 'version.json');
+const PUBLIC_VERSION_JSON = path.join(ROOT_DIR, 'public', 'downloads', 'version.json');
+const PKG_JSON_PATH = path.join(ROOT_DIR, 'package.json');
+
+function listDistFiles(dir, baseDir = dir) {
+  const results = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const full = path.join(dir, entry.name);
+    const rel = path.relative(baseDir, full).replace(/\\/g, '/');
+    if (rel === 'downloads' || rel.startsWith('downloads/')) continue;
+    if (entry.isDirectory()) {
+      results.push(...listDistFiles(full, baseDir));
+    } else if (entry.isFile()) {
+      results.push('/' + rel);
+    }
+  }
+  return results;
+}
+
+function main() {
+  if (!fs.existsSync(DIST_DIR)) {
+    console.error('[pack-dist] dist/ directory not found. Run vite build first.');
+    process.exit(1);
+  }
+
+  fs.mkdirSync(DIST_DOWNLOADS, { recursive: true });
+
+  // 0. Sync shared sw-core.js into dist/ (and public/ if present) so every app shares core-ui's offline SW engine
+  const swCoreSrc = path.join(__dirname, 'sw-core.js');
+  if (fs.existsSync(swCoreSrc)) {
+    fs.copyFileSync(swCoreSrc, path.join(DIST_DIR, 'sw-core.js'));
+    const publicDir = path.join(ROOT_DIR, 'public');
+    if (fs.existsSync(publicDir)) {
+      fs.copyFileSync(swCoreSrc, path.join(publicDir, 'sw-core.js'));
+    }
+  }
+
+  // 1. Remove APK binaries and any old dist*.zip bundles from dist/downloads
+  for (const entry of fs.readdirSync(DIST_DOWNLOADS)) {
+    const lower = entry.toLowerCase();
+    if (lower.endsWith('.apk') || (lower.startsWith('dist') && lower.endsWith('.zip'))) {
+      fs.unlinkSync(path.join(DIST_DOWNLOADS, entry));
+      if (lower.endsWith('.apk')) {
+        console.log(`🗑️  [pack-dist] Excluded ${entry} from dist/downloads/`);
+      }
+    }
+  }
+
+  // 2. Zip everything in dist/ except downloads/
+  try {
+    execFileSync('zip', ['-r', '-q', TEMP_ZIP_PATH, '.', '-x', 'downloads/*'], {
+      cwd: DIST_DIR,
+      stdio: 'inherit',
+    });
+  } catch {
+    // Fallback to Python zipfile if `zip` binary is unavailable
+    execFileSync(
+      'python3',
+      [
+        '-c',
+        `
+import os, zipfile
+dist_dir = ${JSON.stringify(DIST_DIR)}
+out_zip = ${JSON.stringify(TEMP_ZIP_PATH)}
+with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
+    for root, dirs, files in os.walk(dist_dir):
+        rel_root = os.path.relpath(root, dist_dir)
+        if rel_root == 'downloads' or rel_root.startswith('downloads' + os.sep):
+            continue
+        for f in files:
+            full = os.path.join(root, f)
+            arc = os.path.relpath(full, dist_dir)
+            zf.write(full, arc)
+`,
+      ],
+      { stdio: 'inherit' }
+    );
+  }
+
+  const zipBuf = fs.readFileSync(TEMP_ZIP_PATH);
+  const sha256 = crypto.createHash('sha256').update(zipBuf).digest('hex');
+  const shortSha = sha256.slice(0, 12);
+  const bundleFilename = `dist-${shortSha}.zip`;
+  const finalZipPath = path.join(DIST_DOWNLOADS, bundleFilename);
+  fs.renameSync(TEMP_ZIP_PATH, finalZipPath);
+  const sizeBytes = zipBuf.length;
+
+  // 3. Merge bundle metadata into dist/downloads/version.json
+  let versionMeta = {};
+  for (const candidate of [DIST_VERSION_JSON, PUBLIC_VERSION_JSON]) {
+    if (fs.existsSync(candidate)) {
+      try {
+        versionMeta = JSON.parse(fs.readFileSync(candidate, 'utf8'));
+        break;
+      } catch {}
+    }
+  }
+
+  let pkgVersion = '1.0.0';
+  try {
+    pkgVersion = JSON.parse(fs.readFileSync(PKG_JSON_PATH, 'utf8')).version || pkgVersion;
+  } catch {}
+
+  let desktopMeta = {};
+  for (const cfgCandidate of [
+    path.join(ROOT_DIR, 'desktop-shell.config.json'),
+    path.resolve(ROOT_DIR, '../../desktop-shell.config.json'),
+  ]) {
+    if (fs.existsSync(cfgCandidate)) {
+      try {
+        const dCfg = JSON.parse(fs.readFileSync(cfgCandidate, 'utf8'));
+        if (dCfg.version) desktopMeta.desktop_version = String(dCfg.version);
+        if (dCfg.msix?.storeId) desktopMeta.ms_store_id = String(dCfg.msix.storeId);
+        if (dCfg.msix?.storeDeepLink) desktopMeta.ms_store_deep_link = String(dCfg.msix.storeDeepLink);
+        if (dCfg.msix?.webStoreUrl) desktopMeta.ms_store_web_url = String(dCfg.msix.webStoreUrl);
+        break;
+      } catch {}
+    }
+  }
+
+  const updatedMeta = {
+    ...versionMeta,
+    ...desktopMeta,
+    web_version: pkgVersion,
+    bundle_filename: bundleFilename,
+    bundle_url: `/downloads/${bundleFilename}`,
+    manifest_url: '/downloads/precache-manifest.json',
+    bundle_sha256: sha256,
+    bundle_size: sizeBytes,
+    built_at: new Date().toISOString(),
+  };
+
+  const precacheFiles = ['/', ...listDistFiles(DIST_DIR).filter((p) => p !== '/')];
+  fs.writeFileSync(
+    PRECACHE_MANIFEST_PATH,
+    JSON.stringify({ version: pkgVersion, sha256, files: precacheFiles }, null, 2) + '\n',
+    'utf8'
+  );
+  fs.writeFileSync(DIST_VERSION_JSON, JSON.stringify(updatedMeta, null, 2) + '\n', 'utf8');
+  console.log(
+    `📦 [pack-dist] Created dist/downloads/${bundleFilename} (${(sizeBytes / (1024 * 1024)).toFixed(2)} MB, sha256=${shortSha}, ${precacheFiles.length} precache entries)`
+  );
+}
+
+main();
