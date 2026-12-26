@@ -1,10 +1,11 @@
 import React from 'react';
 import { Search, Plus, ArrowLeft } from 'lucide-react';
-import { Subscription3DIcon, Contacts3DIcon } from '@geeksman/core-ui';
+import { Subscription3DIcon } from '@geeksman/core-ui';
 import { StaffSubscriptionsManagerAgentViewProps } from './StaffSubscriptionsManagerAgent.types';
 import { SubscriptionOperationCard } from './components/SubscriptionOperationCard';
 import { WhatsAppSubscriptionVoucherCard } from './components/WhatsAppSubscriptionVoucherCard';
 import { SubscriptionDirectorySkeleton } from './components/SubscriptionDirectorySkeleton';
+import { SubscriptionChatRow } from './components/SubscriptionChatRow';
 import './SubscriptionAgent.css';
 
 export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsManagerAgentViewProps> = ({
@@ -26,6 +27,7 @@ export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsM
   onOpenAssignModal,
   onOpenLogsModal,
   onCancelSubscription,
+  variantPhotoMap = {},
 }) => {
   return (
     <div className="sub-agent-container">
@@ -119,7 +121,7 @@ export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsM
         </div>
 
         {/* Directory List Scroll */}
-        <div className="sub-agent-list-scroll">
+        <div className="sub-agent-list-scroll" style={{ padding: 0 }}>
           {loading ? (
             <SubscriptionDirectorySkeleton />
           ) : subscriptions.length === 0 ? (
@@ -129,49 +131,21 @@ export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsM
           ) : (
             subscriptions.map((sub) => {
               const isSelected = selectedSubscription?.id === sub.id && mode !== 'create';
+              const variantPhotoUrl =
+                (sub as any).variant_image_url ||
+                variantPhotoMap[String(sub.product_variant_id || '')] ||
+                variantPhotoMap[String(sub.product_id || '')];
               return (
-                <div
+                <SubscriptionChatRow
                   key={sub.id}
-                  className={`sub-agent-item-card ${isSelected ? 'selected' : ''}`}
+                  subscription={sub}
+                  isSelected={isSelected}
+                  variantPhotoUrl={variantPhotoUrl}
                   onClick={() => {
                     onSelectSubscription(sub);
                     onSetMode('detail');
                   }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Contacts3DIcon size={14} />
-                      <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                        {sub.customer_name || sub.organisation_name || 'Customer Organization'}
-                      </span>
-                    </div>
-                    <span
-                      className={
-                        sub.status === 'ACTIVE'
-                          ? 'sub-op-badge-active'
-                          : sub.status === 'EXPIRING'
-                          ? 'sub-op-badge-expiring'
-                          : sub.status === 'EXPIRED'
-                          ? 'sub-op-badge-expired'
-                          : 'sub-op-badge-cancelled'
-                      }
-                      style={{ fontSize: '9px', padding: '1px 6px' }}
-                    >
-                      {sub.status}
-                    </span>
-                  </div>
-
-                  <div style={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>
-                    {sub.subscription_name}
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#64748B' }}>
-                    <span style={{ fontFamily: 'monospace' }}>{sub.license_number}</span>
-                    <span style={{ fontWeight: 600, color: '#16A34A' }}>
-                      ₹{Number(sub.unit_price || 0).toLocaleString('en-IN')}/yr
-                    </span>
-                  </div>
-                </div>
+                />
               );
             })
           )}

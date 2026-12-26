@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { useSubscriptionManagement, SubscriptionItem } from '../../hooks/useSubscriptionManagement';
+import { useVariantPhotos } from '../../hooks/useVariantPhotos';
 import { StaffSubscriptionsManagerAgentProps } from './StaffSubscriptionsManagerAgent.types';
 import { StaffSubscriptionsManagerAgentDesktop } from './StaffSubscriptionsManagerAgent.desktop';
 import { StaffSubscriptionsManagerAgentMobile } from './StaffSubscriptionsManagerAgent.mobile';
@@ -12,6 +13,7 @@ export * from './StaffSubscriptionsManagerAgent.types';
 
 export const StaffSubscriptionsManagerAgent: React.FC<StaffSubscriptionsManagerAgentProps> = (props) => {
   const isDesktop = useMediaQuery('(min-width: 900px)');
+  const variantPhotoMap = useVariantPhotos();
   const {
     subscriptions,
     total,
@@ -76,6 +78,7 @@ export const StaffSubscriptionsManagerAgent: React.FC<StaffSubscriptionsManagerA
       await cancelSubscription(sub.id, 'Cancelled via Subscriptions Manager');
       fetchSubscriptions();
     },
+    variantPhotoMap,
   };
 
   return (

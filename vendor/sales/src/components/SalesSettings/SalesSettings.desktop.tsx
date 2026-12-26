@@ -365,6 +365,19 @@ export const SalesSettingsDesktop: React.FC<SalesSettingsProps> = ({
             />
             <span style={styles.hint}>These terms will be automatically printed on all POS receipts and sales invoices (seller/company details are picked directly from the Branch).</span>
           </div>
+
+          <div style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #e2e8f0' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', cursor: 'pointer', fontWeight: 500, color: '#0f172a', fontSize: '0.9rem' }}>
+              <input
+                type="checkbox"
+                checked={Boolean(formData.voucher_search_products_first)}
+                onChange={(e) => updateField('voucher_search_products_first', e.target.checked)}
+                style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
+              />
+              Show Products before Variants in Voucher Search
+            </label>
+            <span style={styles.hint}>When enabled, parent products appear at the top of search results in Sales vouchers instead of at the bottom.</span>
+          </div>
         </div>
 
         {/* Section 5: Document Series Configuration (Sales & POS) */}
