@@ -1,5 +1,6 @@
 import React from 'react';
 import { X, Settings } from 'lucide-react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { AgentStockSettingsDrawerProps } from './AgentStockSettingsDrawer';
 import { useAgentStockSettingsForm } from '../../hooks/useAgentStockSettingsForm';
 import { AgentStockSettingsFormFields } from './AgentStockSettingsFormFields';
@@ -13,26 +14,28 @@ export const AgentStockSettingsDrawerMobile: React.FC<AgentStockSettingsDrawerPr
   onCloseRef.current = onClose;
   const pushedRef = React.useRef(false);
 
+  useShortcutScope('modal:agent-stock-settings', isOpen);
+  useShortcutAction('modal.agent_stock_settings.close', () => onCloseRef.current(), {
+    scope: 'modal:agent-stock-settings',
+    defaultShortcut: 'escape',
+    label: 'Close Stock Settings',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   React.useEffect(() => {
     if (!isOpen) return;
     pushedRef.current = false;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
     const handlePopState = () => {
       pushedRef.current = false;
       onCloseRef.current();
     };
-    window.addEventListener('keydown', handleKeyDown);
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'agent-stock-settings' }, '');
       pushedRef.current = true;
       window.addEventListener('popstate', handlePopState);
     }
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       if (typeof window !== 'undefined') {
         window.removeEventListener('popstate', handlePopState);
         if (pushedRef.current && window.history.state && window.history.state.modal === 'agent-stock-settings') {

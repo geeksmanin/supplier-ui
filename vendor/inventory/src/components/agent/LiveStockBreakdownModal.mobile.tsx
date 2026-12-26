@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import {
   X,
   RefreshCw,
@@ -176,26 +177,28 @@ export const LiveStockBreakdownModalMobile: React.FC<LiveStockBreakdownModalProp
   onCloseRef.current = onClose;
   const pushedRef = useRef(false);
 
+  useShortcutScope('modal:livestock-breakdown', isOpen);
+  useShortcutAction('modal.livestock_breakdown.close', () => onCloseRef.current(), {
+    scope: 'modal:livestock-breakdown',
+    defaultShortcut: 'escape',
+    label: 'Close Stock Breakdown',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     pushedRef.current = false;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
     const handlePopState = () => {
       pushedRef.current = false;
       onCloseRef.current();
     };
-    window.addEventListener('keydown', handleKeyDown);
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'livestock-breakdown-modal' }, '');
       pushedRef.current = true;
       window.addEventListener('popstate', handlePopState);
     }
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       if (typeof window !== 'undefined') {
         window.removeEventListener('popstate', handlePopState);
         if (pushedRef.current && window.history.state && window.history.state.modal === 'livestock-breakdown-modal') {

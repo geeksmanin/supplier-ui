@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { Search, X, Package, Check } from 'lucide-react';
 import { AgentProductItem } from '../../hooks/useInventoryAgent';
 import { subscribeStockUpdate } from '../../utils/inventorySSEClient';
@@ -50,26 +51,28 @@ export const LiveStockProductSelectModalMobile: React.FC<LiveStockProductSelectM
   onCloseRef.current = onClose;
   const pushedRef = useRef(false);
 
+  useShortcutScope('modal:livestock-select', isOpen);
+  useShortcutAction('modal.livestock_select.close', () => onCloseRef.current(), {
+    scope: 'modal:livestock-select',
+    defaultShortcut: 'escape',
+    label: 'Close Product Select',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     pushedRef.current = false;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
     const handlePopState = () => {
       pushedRef.current = false;
       onCloseRef.current();
     };
-    window.addEventListener('keydown', handleKeyDown);
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'livestock-select-modal' }, '');
       pushedRef.current = true;
       window.addEventListener('popstate', handlePopState);
     }
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       if (typeof window !== 'undefined') {
         window.removeEventListener('popstate', handlePopState);
         if (pushedRef.current && window.history.state && window.history.state.modal === 'livestock-select-modal') {

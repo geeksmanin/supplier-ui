@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient, useMediaQuery } from '@geeksman/core-ui';
+import { apiClient, useMediaQuery, useShortcutAction } from '@geeksman/core-ui';
 
 export const Login: React.FC = () => {
   const isMobile = useMediaQuery('(max-width: 768px)');
@@ -33,16 +33,13 @@ export const Login: React.FC = () => {
     }
   };
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
-        e.preventDefault();
-        showVersionInfo();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useShortcutAction('global.version_info.show', showVersionInfo, {
+    scope: 'global',
+    defaultShortcut: 'mod+shift+v',
+    label: 'Show Version Info',
+    category: 'Developer',
+    allowInInput: true,
+  });
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);

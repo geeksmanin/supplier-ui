@@ -12,7 +12,7 @@ import {
   ExternalLink,
   Zap
 } from 'lucide-react';
-import { Button, Input, Select, DraftBanner } from '@geeksman/core-ui';
+import { Button, Input, Select, DraftBanner, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { GRNCreateSubProps } from './GRNCreatePage.types';
 import { EntityAttachmentsField } from './EntityAttachmentsField';
 import { GRN_MEDIA_FOLDER } from '../utils/entityAttachments';
@@ -92,17 +92,21 @@ export const GRNCreatePageDesktop: React.FC<GRNCreateSubProps> = ({
   syncingAttachments,
   onSwitchToFast
 }) => {
-  // Keyboard shortcut: Ctrl+S or Cmd+S
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        if (!saving) handleSave();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [saving, handleSave]);
+  // Keyboard shortcut: Ctrl+S or Cmd+S via ShortcutManager
+  useShortcutScope('form', true);
+  useShortcutAction(
+    'form.save',
+    () => {
+      if (!saving) handleSave();
+    },
+    {
+      scope: 'form',
+      defaultShortcut: 'mod+s',
+      label: 'Save GRN',
+      category: 'Form',
+      allowInInput: true,
+    }
+  );
 
   const poOptions = React.useMemo(() => [
     { value: '', label: 'Select Purchase Order...' },

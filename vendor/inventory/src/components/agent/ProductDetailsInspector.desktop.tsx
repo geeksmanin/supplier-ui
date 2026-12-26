@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import {
   X,
   Package,
@@ -56,16 +57,14 @@ export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDes
   });
   const { locations: itemLocations } = useItemLocations(product?.variant_id ? String(product.variant_id) : undefined, product?.sku_code);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useShortcutScope('modal:product-details-inspector', isOpen);
+  useShortcutAction('modal.product_details_inspector.close', onClose, {
+    scope: 'modal:product-details-inspector',
+    defaultShortcut: 'escape',
+    label: 'Close Product Inspector',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   useEffect(() => {
     setImgError(false);

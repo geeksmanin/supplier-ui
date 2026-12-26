@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { ArrowLeft } from 'lucide-react';
 import type { DataListDetailConfig } from './DataListMobile.types';
 import { WhatsAppRecordChatBubbles } from './WhatsAppRecordChatBubbles';
+import { useShortcutAction, useShortcutScope } from '../../shortcuts';
 
 export interface WhatsAppRecordChatViewProps {
   isOpen: boolean;
@@ -41,16 +42,14 @@ export const WhatsAppRecordChatView: React.FC<WhatsAppRecordChatViewProps> = ({
   headerActions,
   children,
 }) => {
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useShortcutScope('modal:record-chat-view', isOpen);
+  useShortcutAction('modal.record_chat.close', onClose, {
+    scope: 'modal:record-chat-view',
+    defaultShortcut: 'escape',
+    label: 'Close Record Chat View',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   if (!isOpen || !detail) return null;
 

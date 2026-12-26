@@ -1,6 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { X, Camera, Plus, Minus, Trash2, Image as ImageIcon } from 'lucide-react';
-import { SearchableEntitySelect, Select, resolveMediaUrl, ImageEditorModal } from '@geeksman/core-ui';
+import { SearchableEntitySelect, Select, resolveMediaUrl, ImageEditorModal, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { useStockMovementForm } from '../../hooks/useStockMovementForm';
 import { StockMovementSheetProps } from './StockMovementSheet.types';
 import './StockAgent.css';
@@ -76,26 +76,28 @@ export const StockMovementSheetMobile: React.FC<StockMovementSheetProps> = (prop
   onCloseRef.current = onClose;
   const pushedRef = useRef(false);
 
+  useShortcutScope('modal:stock-movement-mobile', isOpen);
+  useShortcutAction('modal.stock_movement_mobile.close', () => onCloseRef.current(), {
+    scope: 'modal:stock-movement-mobile',
+    defaultShortcut: 'escape',
+    label: 'Close Stock Movement Sheet',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     pushedRef.current = false;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
     const handlePopState = () => {
       pushedRef.current = false;
       onCloseRef.current();
     };
-    window.addEventListener('keydown', handleKeyDown);
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'stock-movement-sheet' }, '');
       pushedRef.current = true;
       window.addEventListener('popstate', handlePopState);
     }
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       if (typeof window !== 'undefined') {
         window.removeEventListener('popstate', handlePopState);
         if (pushedRef.current && window.history.state && window.history.state.modal === 'stock-movement-sheet') {

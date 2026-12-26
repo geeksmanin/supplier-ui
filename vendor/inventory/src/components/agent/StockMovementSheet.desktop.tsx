@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Camera, Plus, Minus, Trash2, Image as ImageIcon } from 'lucide-react';
-import { SearchableEntitySelect, Select, resolveMediaUrl, ImageEditorModal, CameraCaptureModal } from '@geeksman/core-ui';
+import { SearchableEntitySelect, Select, resolveMediaUrl, ImageEditorModal, CameraCaptureModal, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { useStockMovementForm } from '../../hooks/useStockMovementForm';
 import { StockMovementSheetProps } from './StockMovementSheet.types';
 import './StockAgent.css';
@@ -65,16 +65,14 @@ export const StockMovementSheetDesktop: React.FC<StockMovementSheetProps> = (pro
 
   const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useShortcutScope('modal:stock-movement-desktop', isOpen);
+  useShortcutAction('modal.stock_movement_desktop.close', onClose, {
+    scope: 'modal:stock-movement-desktop',
+    defaultShortcut: 'escape',
+    label: 'Close Stock Movement Sheet',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   if (!isOpen) return null;
 

@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Button, DataTable, Input, Select, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { Button, DataTable, Input, Select, ViewIcon, EditIcon, DeleteIcon, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { X, Sparkles, Check, AlertCircle, Loader2 } from 'lucide-react';
 
 interface MasterItem {
@@ -100,18 +100,15 @@ export const PicklistManagerDesktop: React.FC<Props> = ({
     }
   }, [showModal, isViewOnly]);
 
-  // Keyboard accessibility: Escape to cancel
-  useEffect(() => {
-    if (!showModal) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        setShowModal(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [showModal, setShowModal]);
+  // Keyboard accessibility: Escape to cancel (isolated in modal scope)
+  useShortcutScope('modal:picklist-manager', showModal);
+  useShortcutAction('modal.picklist_manager.close', () => setShowModal(false), {
+    scope: 'modal:picklist-manager',
+    defaultShortcut: 'escape',
+    label: 'Close Picklist Modal',
+    allowInInput: true,
+    enabled: showModal,
+  });
 
   const columns = [
     {

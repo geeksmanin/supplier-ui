@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import {
   ArrowLeft,
   X,
@@ -155,26 +156,28 @@ export const ProductDetailsFullscreenMobile: React.FC<ProductDetailsFullscreenMo
   onCloseRef.current = onClose;
   const pushedRef = useRef(false);
 
+  useShortcutScope('modal:product-details-fullscreen', isOpen);
+  useShortcutAction('modal.product_details_fullscreen.close', () => onCloseRef.current(), {
+    scope: 'modal:product-details-fullscreen',
+    defaultShortcut: 'escape',
+    label: 'Close Product Details',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     pushedRef.current = false;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      }
-    };
     const handlePopState = () => {
       pushedRef.current = false;
       onCloseRef.current();
     };
-    window.addEventListener('keydown', handleKeyDown);
     if (typeof window !== 'undefined') {
       window.history.pushState({ modal: 'product-details-fullscreen' }, '');
       pushedRef.current = true;
       window.addEventListener('popstate', handlePopState);
     }
     return () => {
-      window.removeEventListener('keydown', handleKeyDown);
       if (typeof window !== 'undefined') {
         window.removeEventListener('popstate', handlePopState);
         if (pushedRef.current && window.history.state && window.history.state.modal === 'product-details-fullscreen') {

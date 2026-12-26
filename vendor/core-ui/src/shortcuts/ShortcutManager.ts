@@ -302,7 +302,18 @@ class ShortcutManagerClass {
     return Array.from(this.actions.values());
   }
 
+  private ensureAttached() {
+    if (this.activeWindowListeners === 0 && !this.detachWindowListener && typeof window !== 'undefined') {
+      const listener = (e: KeyboardEvent) => this.handleKeyDown(e);
+      window.addEventListener('keydown', listener, true);
+      this.detachWindowListener = () => {
+        window.removeEventListener('keydown', listener, true);
+      };
+    }
+  }
+
   pushScope(scope: ShortcutScope): () => void {
+    this.ensureAttached();
     const token = this.nextToken++;
     this.scopeStack.push({ token, scope });
     this.notify();
@@ -351,6 +362,7 @@ class ShortcutManagerClass {
       });
     }
 
+    this.ensureAttached();
     const token = this.nextToken++;
     const entry: BoundEntry = { token, actionId, handler, options };
     this.bindings.push(entry);

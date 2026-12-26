@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, X, Smile, ThumbsUp, Heart, Sparkles, Coffee, Car, Lightbulb } from 'lucide-react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 
 export interface WhatsAppEmojiPickerProps {
   onSelectEmoji: (emoji: string) => void;
@@ -330,6 +331,14 @@ export const WhatsAppEmojiPicker: React.FC<WhatsAppEmojiPickerProps> = ({
   const popoverRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  useShortcutScope('dropdown:wa-emoji-picker', true);
+  useShortcutAction('dropdown.wa_emoji_picker.close', onClose, {
+    scope: 'dropdown:wa-emoji-picker',
+    defaultShortcut: 'escape',
+    label: 'Close Emoji Picker',
+    allowInInput: true,
+  });
+
   // Close when clicking outside
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent | TouchEvent) => {
@@ -337,16 +346,9 @@ export const WhatsAppEmojiPicker: React.FC<WhatsAppEmojiPickerProps> = ({
         onClose();
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
     document.addEventListener('mousedown', handleOutsideClick);
-    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleOutsideClick);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [onClose]);
 

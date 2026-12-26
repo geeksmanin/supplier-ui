@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { TicketDetailDrawerProps } from './TicketDetailDrawer.types';
 import { SLA_THEMES } from './TicketDetailDrawer.styles';
 
@@ -24,15 +25,14 @@ export function useTicketDetailDrawer({
   const [isSubmittingNote, setIsSubmittingNote] = useState(false);
   const [activeLevel, setActiveLevel] = useState<string>('L1');
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useShortcutScope('modal:ticket-detail-drawer', isOpen);
+  useShortcutAction('modal.ticket_detail_drawer.close', onClose, {
+    scope: 'modal:ticket-detail-drawer',
+    defaultShortcut: 'escape',
+    label: 'Close Ticket Drawer',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   const currentStatus = (ticket?.status || 'open').toLowerCase();
   const currentPriority = (ticket?.priority || 'medium').toLowerCase();

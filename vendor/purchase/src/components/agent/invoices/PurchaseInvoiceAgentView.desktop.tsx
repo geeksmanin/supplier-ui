@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useShortcutAction } from '@geeksman/core-ui';
 import { 
   FileText, 
   Receipt,
@@ -109,17 +110,13 @@ export const PurchaseInvoiceAgentViewDesktop: React.FC<PurchaseInvoiceAgentViewD
     setDesktopMode('create_invoice');
   };
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'F2') {
-        e.preventDefault();
-        setSelectedDoc(null);
-        setDesktopMode('create_invoice');
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useShortcutAction('purchase.invoice_agent.new', handleOpenNewInvoice, {
+    scope: 'page:purchase-invoice-agent',
+    defaultShortcut: 'f2',
+    label: 'New Purchase Invoice',
+    category: 'Purchase',
+    allowInInput: true,
+  });
 
   const getStatusBadgeStyle = (status: string) => {
     switch (status) {

@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MoreVertical, Layers, Ban } from 'lucide-react';
 import type { PartyStatementRow } from './partyLedger.types';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 
 export interface StatementEntryRowActionsProps {
   row: PartyStatementRow;
@@ -40,6 +41,15 @@ export const StatementEntryRowActions: React.FC<StatementEntryRowActionsProps> =
     };
   }, [isOpen]);
 
+  useShortcutScope('dropdown:statement-entry-actions', isOpen);
+  useShortcutAction('dropdown.statement_entry_actions.close', () => setIsOpen(false), {
+    scope: 'dropdown:statement-entry-actions',
+    defaultShortcut: 'escape',
+    label: 'Close Statement Row Actions',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -47,16 +57,9 @@ export const StatementEntryRowActions: React.FC<StatementEntryRowActionsProps> =
         setIsOpen(false);
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 
