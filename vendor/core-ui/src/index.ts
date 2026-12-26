@@ -64,8 +64,6 @@ export { PlayStoreUpdateBanner } from './native/PlayStoreUpdateBanner';
 export type { PlayStoreUpdateBannerProps } from './native/PlayStoreUpdateBanner';
 export { WebBundleUpdateBanner } from './native/WebBundleUpdateBanner';
 export type { WebBundleUpdateBannerProps } from './native/WebBundleUpdateBanner';
-export { WebAppUpdateBanner } from './components/WebAppUpdateBanner';
-export type { WebAppUpdateBannerProps } from './components/WebAppUpdateBanner';
 export { StorageExplorerPanel } from './components/StorageExplorer/StorageExplorerPanel';
 export { useStorageExplorer } from './components/StorageExplorer/useStorageExplorer';
 export type { DBExplorerEntry, DBQueryResult } from './components/StorageExplorer/useStorageExplorer';
