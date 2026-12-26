@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   container: {
     padding: '1rem',
     paddingBottom: '100px',
@@ -160,4 +160,4 @@ export const styles: Record<string, React.CSSProperties> = {
   },
   summaryLabel: { fontSize: '0.9rem', fontWeight: 800, color: 'var(--text-muted)' },
   summaryValue: { fontSize: '1.3rem', fontWeight: 950, color: 'var(--primary)' },
-};
+} satisfies Record<string, React.CSSProperties>;

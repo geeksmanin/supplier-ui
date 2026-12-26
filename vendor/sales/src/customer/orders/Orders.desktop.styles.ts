@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   container: {
     height: 'calc(100vh - 64px)',
     display: 'flex',
@@ -371,4 +371,4 @@ export const styles: Record<string, React.CSSProperties> = {
     borderRadius: '0.5rem',
     border: `1px solid ${theme.colors.border}`,
   },
-};
+} satisfies Record<string, React.CSSProperties>;
