@@ -9,27 +9,19 @@ export interface PurchaseInvoiceLineItem {
   item_code: string;
   item_name: string;
   hsn_code?: string;
-  hsn_code_snapshot?: string;
   uom?: string;
-  packaging_size?: number;
   quantity: number;
-  free_qty?: number;
   unit_price: number;
   discount_type?: string;
   discount_value?: number;
   discount_amount: number;
   tax_group_id?: string;
-  tax_rate?: number;
-  taxable_amount?: number;
   tax_amount: number;
-  tax_inclusive?: boolean;
   line_total: number;
   batch_number?: string;
   batch_code?: string;
   expiry_date?: string;
   serial_numbers?: string[];
-  remarks?: string;
-  notes?: string;
   purchase_order_line_id?: string;
 }
 
@@ -246,30 +238,18 @@ export function buildCreatePurchaseInvoicePayload(params: BuildPurchaseInvoicePa
             : Number(row.discount_percent) > 0
               ? (b * Number(row.discount_percent)) / 100
               : 0;
-        const g = Math.max(0, b - d);
-        const rTaxRate = Number(row.tax_percent || 0);
-        const rTaxable = row.tax_inclusive && rTaxRate > 0 ? g / (1 + rTaxRate / 100) : g;
-        return acc + rTaxable;
+        return acc + Math.max(0, b - d);
       }, 0);
       const headerDiscFactor =
         taxableSubtotal > 0 && Number(params.discountAmount) > 0
           ? Math.max(0, 1 - Math.min(taxableSubtotal, Number(params.discountAmount)) / taxableSubtotal)
           : 1;
-      const grossAfterDisc = Math.max(0, baseAmt - discAmt);
+      const postDocTaxable = Math.max(0, baseAmt - discAmt) * headerDiscFactor;
       const taxRate = Number(it.tax_percent || 0);
-      const isInclusive = Boolean(it.tax_inclusive);
-      const lineTaxable =
-        isInclusive && taxRate > 0
-          ? Number((grossAfterDisc / (1 + taxRate / 100)).toFixed(2))
-          : Number(grossAfterDisc.toFixed(2));
-      const postDocTaxable = lineTaxable * headerDiscFactor;
       const lineTax =
         taxRate > 0
           ? Number(((postDocTaxable * taxRate) / 100).toFixed(2))
           : Number(((Number(it.tax_amount || 0)) * headerDiscFactor).toFixed(2));
-      const lineTotal = isInclusive
-        ? Number(grossAfterDisc.toFixed(2))
-        : Number((grossAfterDisc + lineTax).toFixed(2));
       return {
         product_id: String(it.product_id || it.variant_id),
         variant_id: it.variant_id ? String(it.variant_id) : undefined,
@@ -277,34 +257,15 @@ export function buildCreatePurchaseInvoicePayload(params: BuildPurchaseInvoicePa
         item_code: it.sku_code || '',
         item_name: it.product_name || 'Item',
         quantity: Number(it.quantity || 1),
-        free_qty: Number(it.free_qty || 0),
         unit_price: Number(it.unit_price || 0),
-        discount_type: it.discount_type || (Number(it.discount_percent) > 0 ? 'PERCENTAGE' : discAmt > 0 ? 'FIXED' : undefined),
-        discount_value:
-          it.discount_type === 'PERCENTAGE' || Number(it.discount_percent) > 0
-            ? Number(it.discount_value ?? it.discount_percent ?? 0)
-            : discAmt > 0
-              ? Number(discAmt.toFixed(2))
-              : undefined,
         discount_amount: Number(discAmt.toFixed(2)),
-        tax_rate: taxRate,
-        taxable_amount: lineTaxable,
         tax_amount: lineTax,
-        tax_inclusive: isInclusive,
         hsn_code: it.hsn_code || undefined,
-        line_total: lineTotal,
+        line_total: Number(Math.max(0, baseAmt - discAmt + lineTax).toFixed(2)),
         uom: it.packaging_name || it.uom || 'Unit',
-        packaging_size: Number(it.packaging_size) > 0 ? Number(it.packaging_size) : 1,
         batch_number: it.batch_code || it.batch_number || undefined,
         batch_code: it.batch_code || it.batch_number || undefined,
         expiry_date: it.expiry_date || undefined,
-        mrp: Number(it.mrp || 0) || undefined,
-        sales_price: Number(it.sales_price || 0) || undefined,
-        sale_discount: Number(it.sale_discount || 0) || undefined,
-        barcode: it.barcode ? String(it.barcode).trim() : undefined,
-        notes: it.remarks || it.notes || undefined,
-        last_edited_field: it.last_edited_field || undefined,
-        allow_sale_price_above_mrp: it.allow_sale_price_above_mrp || undefined,
         serial_numbers: Array.isArray(it.serial_numbers) && it.serial_numbers.length > 0 ? it.serial_numbers : undefined,
       };
     }),

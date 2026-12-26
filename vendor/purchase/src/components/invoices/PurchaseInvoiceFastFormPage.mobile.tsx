@@ -3,7 +3,6 @@ import {
   FastVoucherEntryLayout,
   FastVoucherEntryLayoutProps,
   FastPayment,
-  ConfirmModal,
 } from '@geeksman/core-ui';
 import { OrganisationSelect } from '@geeksman/contacts';
 import { ProductVariantMatrixModal } from '@geeksman/catalogue';
@@ -72,25 +71,23 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
           />
         </div>
         <div>
-          <label
-            htmlFor="pi-drawer-entry-date-mobile"
-            style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 700, color: '#334155', marginBottom: '4px' }}
-          >
-            <Calendar size={14} /> Entry Date *
+          <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.8rem', fontWeight: 700, color: '#64748b', marginBottom: '4px' }}>
+            <Calendar size={14} /> Entry Date
           </label>
           <input
-            id="pi-drawer-entry-date-mobile"
             type="date"
-            aria-label="Entry Date"
             value={form.entryDate}
-            onChange={(e) => form.setEntryDate(e.target.value)}
+            disabled
             style={{
               width: '100%',
               padding: '8px 10px',
               borderRadius: '8px',
-              border: '1px solid #cbd5e1',
+              border: '1px solid #e2e8f0',
+              backgroundColor: '#f1f5f9',
+              color: '#64748b',
               fontSize: '0.85rem',
               outline: 'none',
+              cursor: 'not-allowed',
             }}
           />
         </div>
@@ -208,9 +205,6 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
     voucherType: 'PURCHASE_INVOICE',
     documentTitle: form.isEditMode ? 'Edit Purchase Invoice' : 'New Purchase Invoice',
     voucherNumber: form.vendorInvoiceNumber || 'INV-NEW',
-    showExpectedInvoiceAmount: true,
-    expectedInvoiceAmount: form.expectedInvoiceAmount,
-    onExpectedInvoiceAmountChange: form.setExpectedInvoiceAmount,
     ...(!form.isEditMode && form.documentSeries?.seriesList?.length
       ? {
           seriesList: form.documentSeries.seriesList,
@@ -220,9 +214,7 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
       : {}),
     voucherDate: form.invoiceDate,
     onVoucherDateChange: form.setInvoiceDate,
-    entryDate: form.entryDate,
-    onEntryDateChange: form.setEntryDate,
-    status: form.status || 'DRAFT',
+    status: 'DRAFT',
     partyConfig: form.partyConfig,
     catalogConfig: form.catalogConfig,
     batchMode: 'create',
@@ -302,7 +294,6 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
     isEdit: form.isEditMode,
     moreDetails: {
       vendorInvoiceNumber: form.vendorInvoiceNumber,
-      entryDate: form.entryDate,
       dueDate: form.dueDate,
       notes: form.notes,
       purchaseOrderId: form.purchaseOrderId,
@@ -315,7 +306,6 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
       if (Array.isArray(draft.items)) form.handleAddItems(draft.items);
       if (draft.moreDetails) {
         if (draft.moreDetails.vendorInvoiceNumber) form.setVendorInvoiceNumber(draft.moreDetails.vendorInvoiceNumber);
-        if (draft.moreDetails.entryDate) form.setEntryDate(draft.moreDetails.entryDate);
         if (draft.moreDetails.dueDate) form.setDueDate(draft.moreDetails.dueDate);
         if (draft.moreDetails.notes) form.setNotes(draft.moreDetails.notes);
         if (draft.moreDetails.purchaseOrderId) form.setPurchaseOrderId(draft.moreDetails.purchaseOrderId);
@@ -344,21 +334,6 @@ export const PurchaseInvoiceFastFormPageMobile: React.FC<PurchaseInvoiceFastForm
   return (
     <div style={{ position: 'relative', width: '100%', height: '100%', minHeight: 0, overflow: 'hidden' }}>
       <FastVoucherEntryLayout {...layoutProps} />
-      <ConfirmModal
-        key={form.invMismatchConfirm ? `inv-mismatch-${form.invMismatchConfirm.enteredAmount}-${form.invMismatchConfirm.calculatedTotal}` : 'inv-mismatch-closed'}
-        isOpen={Boolean(form.invMismatchConfirm)}
-        title="Bill Value Difference"
-        message={
-          form.invMismatchConfirm
-            ? `Entered Inv Amount (₹${form.invMismatchConfirm.enteredAmount.toFixed(2)}) differs from Calculated Bill Total (₹${form.invMismatchConfirm.calculatedTotal.toFixed(2)}). Do you want to continue?`
-            : ''
-        }
-        confirmText="Yes, Continue"
-        cancelText="No, Review"
-        variant="primary"
-        onConfirm={form.confirmInvMismatchSubmit}
-        onCancel={form.cancelInvMismatchSubmit}
-      />
     </div>
   );
 };
