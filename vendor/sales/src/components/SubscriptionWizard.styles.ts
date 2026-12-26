@@ -1,6 +1,6 @@
 import type React from 'react';
 
-export const wizardStyles = {
+export const wizardStyles: Record<string, React.CSSProperties> = {
   page: { padding: '0.75rem 1.25rem', width: '100%', boxSizing: 'border-box', backgroundColor: '#f8fafc', minHeight: '100vh', fontFamily: '"Outfit", "Inter", sans-serif' },
   draftWrap: { marginBottom: '0.75rem' },
   stickyHeader: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.85rem', padding: '0.6rem 1rem', backgroundColor: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0', boxShadow: '0 1px 3px rgba(0,0,0,0.04)', position: 'sticky', top: 0, zIndex: 20 },
@@ -65,4 +65,4 @@ export const wizardStyles = {
   totalRow: { padding: '0.85rem', backgroundColor: '#eff6ff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' },
   renewalCard: { backgroundColor: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: '8px', padding: '0.75rem 0.85rem', marginBottom: '1.25rem', fontSize: '0.78rem', color: '#166534' },
   saveFullBtn: { width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.5rem', padding: '0.75rem' },
-} satisfies Record<string, React.CSSProperties>;
+};
