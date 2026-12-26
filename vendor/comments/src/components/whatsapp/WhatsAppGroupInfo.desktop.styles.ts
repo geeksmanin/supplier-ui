@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     position: 'absolute',
     top: 0,
@@ -484,4 +484,4 @@ export const styles = {
     boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
     transition: 'transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)'
   }
-} satisfies Record<string, React.CSSProperties>;
+};

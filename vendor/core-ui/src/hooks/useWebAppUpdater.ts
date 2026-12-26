@@ -112,6 +112,9 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
     typeof document !== 'undefined'
       ? document.querySelector('meta[name="app-bundle-version"]')?.getAttribute('content')?.trim() || ''
       : '';
+  const hasExplicitVersion = Boolean(
+    options.currentVersion || metaBundleVersion || typeof __APP_VERSION__ !== 'undefined'
+  );
   const fallbackVersion =
     metaBundleVersion ||
     (typeof __APP_VERSION__ !== 'undefined'
@@ -327,13 +330,19 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
           }
         }
 
-        const hasUpdate = (Boolean(remoteVersion) && remoteVersion !== currentVersion) || swWaiting;
+        const isNewerRemoteVersion =
+          Boolean(remoteVersion) &&
+          hasExplicitVersion &&
+          compareSemver(remoteVersion, currentVersion) > 0;
+        const hasUpdate = isNewerRemoteVersion || swWaiting;
         if (hasUpdate) {
           setUpdateAvailable(true);
           setNewVersion(remoteVersion || 'new');
           return true;
         }
 
+        setBundleReady(false);
+        setNewVersion('');
         setUpdateAvailable(false);
         return false;
       } catch (err) {
@@ -345,7 +354,7 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
         setIsChecking(false);
       }
     },
-    [appPrefix, currentVersion, fetchServiceWorkerText, fetchVersionJson, suppressAutoOnNative]
+    [appPrefix, currentVersion, hasExplicitVersion, fetchServiceWorkerText, fetchVersionJson, suppressAutoOnNative]
   );
 
   const applyUpdate = useCallback(() => {
