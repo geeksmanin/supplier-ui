@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { OrganisationSelect } from '@geeksman/contacts';
-import { PurchaseOrder3DIcon, Invoices3DIcon } from '@geeksman/core-ui';
+import { PurchaseOrder3DIcon, Invoices3DIcon, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { 
   X, 
   FileText, 
@@ -78,17 +78,15 @@ export const QuickPurchaseDeskModalDesktop: React.FC<QuickPurchaseDeskModalProps
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Keyboard shortcut listener (Esc to close)
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  // Keyboard shortcut listener (Esc to close, isolated in modal scope)
+  useShortcutScope('modal:quick-purchase-desk', isOpen);
+  useShortcutAction('modal.quick_purchase_desk.close', onClose, {
+    scope: 'modal:quick-purchase-desk',
+    defaultShortcut: 'escape',
+    label: 'Close Quick Purchase Desk',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   if (!isOpen) return null;
 

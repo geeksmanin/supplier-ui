@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { resolveMediaUrl, useCachedMediaUrl, isDocumentFile, isUrlString, extractMediaUrl, downloadFile, useToast } from '@geeksman/core-ui';
+import { resolveMediaUrl, useCachedMediaUrl, isDocumentFile, isUrlString, extractMediaUrl, downloadFile, useToast, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { WhatsAppMessageProps } from './WhatsAppMessageBubble.types';
 import { writeCleanClipboardText } from './WhatsAppFormattingToolbar.utils';
 import {
@@ -59,17 +59,22 @@ export function useMessageBubbleMedia(props: WhatsAppMessageProps) {
     };
   }, []);
 
-  useEffect(() => {
-    if (!activePhoneAction && !showMenu) return;
-    const handleEscape = (evt: KeyboardEvent) => {
-      if (evt.key === 'Escape') {
-        setActivePhoneAction(null);
-        setShowMenu(false);
-      }
-    };
-    window.addEventListener('keydown', handleEscape);
-    return () => window.removeEventListener('keydown', handleEscape);
-  }, [activePhoneAction, showMenu]);
+  const menuOrPhoneActive = Boolean(activePhoneAction || showMenu);
+  useShortcutScope('dropdown:wa-message-menu', menuOrPhoneActive);
+  useShortcutAction(
+    'dropdown.wa_message_menu.close',
+    () => {
+      setActivePhoneAction(null);
+      setShowMenu(false);
+    },
+    {
+      scope: 'dropdown:wa-message-menu',
+      defaultShortcut: 'escape',
+      label: 'Close Message Menu',
+      allowInInput: true,
+      enabled: menuOrPhoneActive,
+    }
+  );
 
   const detectedPhotos = useMemo(() => {
     const rawList = photos || metadata?.photos || metadata?.metadata?.photos;

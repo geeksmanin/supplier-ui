@@ -3,6 +3,7 @@ import { apiClient } from '../api/client';
 import { useToast } from './Toast/Toast';
 import { Button } from './Button';
 import { Input } from './Input';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 const SparklesIcon: React.FC<{ size?: number; className?: string; style?: React.CSSProperties }> = ({ size = 16, className, style }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
     <path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>
@@ -183,18 +184,15 @@ export const QuickMasterModal: React.FC<QuickMasterModalProps> = ({
     }
   };
 
-  // Keyboard accessibility: Escape to cancel, Enter to save
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  // Keyboard accessibility: Escape to cancel (isolated in modal scope)
+  useShortcutScope('modal:quick-master', isOpen);
+  useShortcutAction('modal.quick_master.close', onClose, {
+    scope: 'modal:quick-master',
+    defaultShortcut: 'escape',
+    label: 'Close Quick Master',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   if (!isOpen) return null;
 

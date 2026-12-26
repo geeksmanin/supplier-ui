@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { ParkedBill } from './useVoucherParking';
 import { Clock, Play, Trash2, X, Search, FileText, ChevronRight } from 'lucide-react';
+import { useShortcutAction, useShortcutScope } from '../../shortcuts';
 
 export interface VoucherParkedBillsModalProps {
   isOpen: boolean;
@@ -44,39 +45,70 @@ export const VoucherParkedBillsModal: React.FC<VoucherParkedBillsModalProps> = (
     }
   }, [filteredBills.length, selectedIndex]);
 
-  // Keyboard navigation within modal
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
-      } else if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev < filteredBills.length - 1 ? prev + 1 : prev));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0));
-      } else if (e.key === 'Enter') {
-        const highlighted = filteredBills[selectedIndex];
-        if (highlighted) {
-          e.preventDefault();
-          onRecallBill(highlighted.id);
-          onClose();
-        }
-      } else if (e.key === 'Delete') {
-        const highlighted = filteredBills[selectedIndex];
-        if (highlighted) {
-          e.preventDefault();
-          onDeleteBill(highlighted.id);
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, filteredBills, selectedIndex, onRecallBill, onDeleteBill, onClose]);
+  // Keyboard navigation within modal (isolated in modal scope)
+  useShortcutScope('modal:parked-bills', isOpen);
+  useShortcutAction('modal.parked_bills.close', onClose, {
+    scope: 'modal:parked-bills',
+    defaultShortcut: 'escape',
+    label: 'Close Parked Bills',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+  useShortcutAction(
+    'modal.parked_bills.next',
+    () => setSelectedIndex((prev) => (prev < filteredBills.length - 1 ? prev + 1 : prev)),
+    {
+      scope: 'modal:parked-bills',
+      defaultShortcut: 'arrowdown',
+      label: 'Next Parked Bill',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: isOpen,
+    }
+  );
+  useShortcutAction(
+    'modal.parked_bills.prev',
+    () => setSelectedIndex((prev) => (prev > 0 ? prev - 1 : 0)),
+    {
+      scope: 'modal:parked-bills',
+      defaultShortcut: 'arrowup',
+      label: 'Previous Parked Bill',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: isOpen,
+    }
+  );
+  useShortcutAction(
+    'modal.parked_bills.recall',
+    () => {
+      const highlighted = filteredBills[selectedIndex];
+      if (!highlighted) return false;
+      onRecallBill(highlighted.id);
+      onClose();
+    },
+    {
+      scope: 'modal:parked-bills',
+      defaultShortcut: 'enter',
+      label: 'Recall Parked Bill',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
+  useShortcutAction(
+    'modal.parked_bills.delete',
+    () => {
+      const highlighted = filteredBills[selectedIndex];
+      if (!highlighted) return false;
+      onDeleteBill(highlighted.id);
+    },
+    {
+      scope: 'modal:parked-bills',
+      defaultShortcut: 'delete',
+      label: 'Delete Parked Bill',
+      allowInInput: false,
+      enabled: isOpen,
+    }
+  );
 
   if (!isOpen) return null;
 
