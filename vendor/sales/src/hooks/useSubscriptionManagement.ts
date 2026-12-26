@@ -79,6 +79,7 @@ export interface FetchSubscriptionsParams {
   assignment_status?: string;
   page?: number;
   limit?: number;
+  append?: boolean;
 }
 
 export interface CreateSubscriptionPayload {
@@ -111,12 +112,18 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
   const [customerSubscriptions, setCustomerSubscriptions] = useState<SubscriptionItem[]>([]);
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { showToast } = useToast();
 
   // Fetch staff subscriptions directory
   const fetchSubscriptions = useCallback(async (params?: FetchSubscriptionsParams): Promise<SubscriptionItem[]> => {
-    setLoading(true);
+    const isAppend = Boolean(params?.append);
+    if (isAppend) {
+      setLoadingMore(true);
+    } else {
+      setLoading(true);
+    }
     setError(null);
     try {
       const queryParams: Record<string, any> = {
@@ -136,10 +143,20 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
       const res = await apiClient.get('/sales/subscriptions', { params: queryParams });
       const rawData = res.data?.data || res.data || [];
       const list: SubscriptionItem[] = Array.isArray(rawData) ? rawData : rawData.items || rawData.data || [];
-      const totalCount = res.data?.total || (Array.isArray(rawData) ? rawData.length : rawData.total || list.length);
+      const totalCount =
+        res.data?.meta?.pagination?.total ??
+        res.data?.pagination?.total ??
+        res.data?.meta?.total ??
+        res.data?.total ??
+        (Array.isArray(rawData) ? rawData.length : rawData.total ?? list.length);
 
-      setSubscriptions(list);
-      setTotal(totalCount);
+      setSubscriptions((prev) => {
+        if (!isAppend) return list;
+        const existingIds = new Set(prev.map((item) => item.id));
+        const nextItems = list.filter((item) => !existingIds.has(item.id));
+        return [...prev, ...nextItems];
+      });
+      setTotal(Number(totalCount) || 0);
       return list;
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to fetch subscriptions';
@@ -147,7 +164,11 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
       setError(msg);
       return [];
     } finally {
-      setLoading(false);
+      if (isAppend) {
+        setLoadingMore(false);
+      } else {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -332,6 +353,7 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
     customerSubscriptions,
     total,
     loading,
+    loadingMore,
     error,
     kpis,
     fetchSubscriptions,

@@ -16,6 +16,7 @@ export const StaffSubscriptionsManagerAgent: React.FC<StaffSubscriptionsManagerA
     subscriptions,
     total,
     loading,
+    loadingMore,
     kpis,
     fetchSubscriptions,
     createSubscription,
@@ -27,6 +28,7 @@ export const StaffSubscriptionsManagerAgent: React.FC<StaffSubscriptionsManagerA
   const [selectedSubscription, setSelectedSubscription] = useState<SubscriptionItem | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL');
+  const [page, setPage] = useState(1);
 
   const [isRenewOpen, setIsRenewOpen] = useState(false);
   const [isAssignOpen, setIsAssignOpen] = useState(false);
@@ -34,8 +36,29 @@ export const StaffSubscriptionsManagerAgent: React.FC<StaffSubscriptionsManagerA
   const [targetSub, setTargetSub] = useState<SubscriptionItem | null>(null);
 
   useEffect(() => {
-    fetchSubscriptions({ search: searchQuery || undefined, status: statusFilter === 'ALL' ? undefined : statusFilter });
+    setPage(1);
+    fetchSubscriptions({
+      search: searchQuery || undefined,
+      status: statusFilter === 'ALL' ? undefined : statusFilter,
+      page: 1,
+      limit: 50,
+    });
   }, [fetchSubscriptions, searchQuery, statusFilter]);
+
+  const hasMore = total > subscriptions.length;
+
+  const handleLoadMore = () => {
+    if (loadingMore || !hasMore) return;
+    const nextPage = page + 1;
+    setPage(nextPage);
+    fetchSubscriptions({
+      search: searchQuery || undefined,
+      status: statusFilter === 'ALL' ? undefined : statusFilter,
+      page: nextPage,
+      limit: 50,
+      append: true,
+    });
+  };
 
   useEffect(() => {
     if (isDesktop && !selectedSubscription && subscriptions.length > 0) {
@@ -49,6 +72,9 @@ export const StaffSubscriptionsManagerAgent: React.FC<StaffSubscriptionsManagerA
     subscriptions,
     total,
     loading,
+    loadingMore,
+    hasMore,
+    onLoadMore: handleLoadMore,
     kpis,
     selectedSubscription,
     mode,
