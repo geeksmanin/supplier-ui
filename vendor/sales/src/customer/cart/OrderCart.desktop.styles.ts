@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   container: {
     height: 'calc(100vh - 74px)',
     overflow: 'hidden',
@@ -355,4 +355,4 @@ export const styles: Record<string, React.CSSProperties> = {
     color: theme.colors.bgCard,
     fontWeight: 700,
   },
-};
+} satisfies Record<string, React.CSSProperties>;
