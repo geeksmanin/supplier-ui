@@ -6,6 +6,7 @@ import { VersionModal } from '../VersionModal';
 import { VersionBadge } from '../VersionBadge';
 import { BranchSelector } from '../BranchSelector';
 import { Dashboard3DIcon } from '../icons3d';
+import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
 
 export const LayoutMobile: React.FC<any> = ({
   navItems,
@@ -138,15 +139,17 @@ export const LayoutMobile: React.FC<any> = ({
 
   const netInfo = getNetworkIndicator();
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setSearchOpen(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useShortcutAction(
+    'global.mobile_search.close',
+    () => setSearchOpen(false),
+    {
+      scope: 'global',
+      defaultShortcut: 'escape',
+      label: 'Close Mobile Search',
+      allowInInput: true,
+      enabled: searchOpen,
+    }
+  );
 
   useEffect(() => {
     setSearchOpen(false);
@@ -838,6 +841,7 @@ export const LayoutMobile: React.FC<any> = ({
         onCopyInfo={copySystemInfo}
         updateReady={updateReady}
       />
+      <ShortcutProvider>{null}</ShortcutProvider>
     </div>
   );
 };

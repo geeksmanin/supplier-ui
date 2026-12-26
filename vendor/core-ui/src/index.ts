@@ -31,6 +31,8 @@ export type { DeviceRegistrationPayload, PushNotificationData, NativePlatform } 
 
 export { Button } from './components/Button';
 export { Input } from './components/Input';
+export { DecimalInput } from './components/DecimalInput';
+export type { DecimalInputProps } from './components/DecimalInput';
 export { SearchInput } from './components/SearchInput';
 export type { SearchInputProps } from './components/SearchInput';
 export { Layout, TabActiveContext, useIsTabActive, updateTabTitle, closeTab, closeAllTabs } from './components/Layout/Layout';
@@ -88,6 +90,25 @@ export { Profile } from './components/Profile';
 export { ProfileMobile } from './components/ProfileMobile';
 export { ImageUpload } from './components/ImageUpload';
 export { useFormKeyboardShortcuts, useListKeyboardShortcuts, DEFAULT_SHORTCUTS, getShortcutBindings, matchShortcut } from './hooks/useKeyboardShortcuts';
+export {
+  shortcutManager,
+  ShortcutProvider,
+  ShortcutsHelpModal,
+  useShortcutScope,
+  useShortcutAction,
+  useRegisteredActions,
+  normalizeShortcut,
+  matchSingleCombo,
+  eventToComboString,
+  isInputElement,
+} from './shortcuts';
+export type {
+  ShortcutProviderProps,
+  ShortcutScope,
+  ActionDefinition,
+  BoundHandlerOptions,
+  ShortcutBindingMap,
+} from './shortcuts';
 export { SpreadsheetGrid } from './components/SpreadsheetGrid';
 export type { SpreadsheetColumn } from './components/SpreadsheetGrid';
 export { CommandPalette } from './components/CommandPalette';

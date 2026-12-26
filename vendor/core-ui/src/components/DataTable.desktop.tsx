@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
+import { useShortcutAction } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;
@@ -352,16 +353,20 @@ export const DataTable: React.FC<DataTableProps> = ({
   }, []);
 
   // Focus input on shortcut keydown (e.g. Cmd+/ or Ctrl+/)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
-        e.preventDefault();
-        localSearchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useShortcutAction(
+    'datatable.focus_search_mod',
+    () => {
+      if (!localSearchInputRef.current) return false;
+      localSearchInputRef.current.focus();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'mod+/',
+      label: 'Focus Table Search (Cmd/Ctrl+/)',
+      category: 'List',
+      allowInInput: true,
+    }
+  );
 
   const processedColumns = React.useMemo(() => {
     let result = [...columns];
@@ -658,61 +663,101 @@ export const DataTable: React.FC<DataTableProps> = ({
   }, [displayData]);
 
   // Handle j/k navigation, / search focus, Enter to select row, and Esc to blur
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      const isInputFocused = activeEl && (
-        activeEl.tagName === 'INPUT' ||
-        activeEl.tagName === 'TEXTAREA' ||
-        activeEl.tagName === 'SELECT' ||
-        (activeEl as HTMLElement).isContentEditable
-      );
+  useShortcutAction(
+    'datatable.focus_search_slash',
+    () => {
+      if (!localSearchInputRef.current) return false;
+      localSearchInputRef.current.focus();
+      localSearchInputRef.current.select();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: '/',
+      label: 'Focus Table Search',
+      category: 'List',
+      allowInInput: false,
+    }
+  );
 
-      // Focus search input on '/' when not in input
-      if (e.key === '/' && !isInputFocused) {
-        e.preventDefault();
-        localSearchInputRef.current?.focus();
-        localSearchInputRef.current?.select();
+  useShortcutAction(
+    'datatable.blur_search',
+    () => {
+      if (document.activeElement !== localSearchInputRef.current) return false;
+      localSearchInputRef.current?.blur();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'escape',
+      label: 'Blur Table Search',
+      category: 'List',
+      allowInInput: true,
+    }
+  );
+
+  const moveRowDown = () => {
+    if (displayData.length === 0) return false;
+    setHighlightedIndex(prev => {
+      const next = prev + 1;
+      return next >= displayData.length ? displayData.length - 1 : next;
+    });
+  };
+
+  const moveRowUp = () => {
+    if (displayData.length === 0) return false;
+    setHighlightedIndex(prev => {
+      const next = prev - 1;
+      return next < 0 ? 0 : next;
+    });
+  };
+
+  useShortcutAction('datatable.row_down_arrow', moveRowDown, {
+    scope: 'list',
+    defaultShortcut: 'arrowdown',
+    label: 'Next Table Row',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_down_j', moveRowDown, {
+    scope: 'list',
+    defaultShortcut: 'j',
+    label: 'Next Table Row (J)',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_up_arrow', moveRowUp, {
+    scope: 'list',
+    defaultShortcut: 'arrowup',
+    label: 'Previous Table Row',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_up_k', moveRowUp, {
+    scope: 'list',
+    defaultShortcut: 'k',
+    label: 'Previous Table Row (K)',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction(
+    'datatable.row_open',
+    () => {
+      if (highlightedIndex >= 0 && highlightedIndex < displayData.length && onRowClick) {
+        onRowClick(displayData[highlightedIndex]);
         return;
       }
-
-      // Escape key to blur search input
-      if (e.key === 'Escape' && activeEl === localSearchInputRef.current) {
-        localSearchInputRef.current?.blur();
-        return;
-      }
-
-      if (isInputFocused) return;
-
-      if (e.key === 'j' || e.key === 'ArrowDown') {
-        if (displayData.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex(prev => {
-            const next = prev + 1;
-            return next >= displayData.length ? displayData.length - 1 : next;
-          });
-        }
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
-        if (displayData.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex(prev => {
-            const next = prev - 1;
-            return next < 0 ? 0 : next;
-          });
-        }
-      } else if (e.key === 'Enter') {
-        if (highlightedIndex >= 0 && highlightedIndex < displayData.length) {
-          if (onRowClick) {
-            e.preventDefault();
-            onRowClick(displayData[highlightedIndex]);
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [displayData, highlightedIndex, onRowClick]);
+      return false;
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'enter',
+      label: 'Open Highlighted Row',
+      enabled: highlightedIndex >= 0 && highlightedIndex < displayData.length && Boolean(onRowClick),
+    }
+  );
 
   const activeShortcutLabel = searchShortcutLabel !== undefined ? searchShortcutLabel : detectedShortcut;
 

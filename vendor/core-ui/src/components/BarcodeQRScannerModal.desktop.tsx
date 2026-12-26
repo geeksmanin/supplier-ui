@@ -4,6 +4,7 @@ import { Input } from './Input';
 import { useToast } from './Toast/Toast';
 import { useBarcodeLookup } from '../hooks/useBarcodeLookup';
 import { BarcodeQRScannerModalProps } from './BarcodeQRScannerModal.types';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 export type { BarcodeQRScannerModalProps };
 
 export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> = ({
@@ -171,19 +172,21 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        stopCamera();
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [isOpen, stopCamera, onClose]);
+  useShortcutScope('modal:barcode-scanner', isOpen);
+  useShortcutAction(
+    'modal.barcode_scanner.close',
+    () => {
+      stopCamera();
+      onClose();
+    },
+    {
+      scope: 'modal:barcode-scanner',
+      defaultShortcut: 'escape',
+      label: 'Close Barcode Scanner',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
 
   const onVideoReady = useCallback(() => {
     if (!('BarcodeDetector' in window)) return;

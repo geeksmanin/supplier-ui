@@ -24,6 +24,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     onVoucherNumberChange,
     voucherNumberLabel,
     voucherNumberPlaceholder,
+    showExpectedInvoiceAmount = false,
+    expectedInvoiceAmount,
+    onExpectedInvoiceAmountChange,
     seriesList,
     selectedSeriesCode,
     onSeriesChange,
@@ -33,6 +36,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     dueDate,
     onDueDateChange,
     entryDate,
+    onEntryDateChange,
     autoConfirm,
     onAutoConfirmChange,
     notes,
@@ -117,6 +121,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
     openCreateVariant,
     renderCreateVariantModal,
     handleSelectProduct,
+    resolveImmediateSearch,
     handleCommitStepperItem,
     memoizedStepperBatches,
     handleNavigateToCreateProduct,
@@ -173,6 +178,9 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         onVoucherNumberChange={onVoucherNumberChange}
         voucherNumberLabel={voucherNumberLabel}
         voucherNumberPlaceholder={voucherNumberPlaceholder}
+        showExpectedInvoiceAmount={showExpectedInvoiceAmount}
+        expectedInvoiceAmount={expectedInvoiceAmount}
+        onExpectedInvoiceAmountChange={onExpectedInvoiceAmountChange}
         seriesList={seriesList}
         selectedSeriesCode={selectedSeriesCode}
         onSeriesChange={onSeriesChange}
@@ -196,6 +204,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
         dueDate={dueDate}
         onDueDateChange={onDueDateChange}
         entryDate={entryDate}
+        onEntryDateChange={onEntryDateChange}
         autoConfirm={autoConfirm}
         onAutoConfirmChange={onAutoConfirmChange}
         autoConfirmLabel={props.autoConfirmLabel || (props.voucherType === 'SALES_INVOICE' ? 'Deduct Stock' : 'Inward Stock')}
@@ -255,6 +264,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             selectedResultIndex={selectedResultIndex}
             setSelectedResultIndex={setSelectedResultIndex}
             handleSelectProduct={handleSelectProduct}
+            resolveImmediateSearch={resolveImmediateSearch}
             liveStockMap={liveStockMap}
             isStepperOpen={isStepperOpen}
             activeStepperItem={activeStepperItem}
@@ -280,6 +290,7 @@ export const FastVoucherEntryLayout: React.FC<FastVoucherEntryLayoutProps> = (pr
             focusedRowIndex={focusedRowIndex}
             setFocusedRowIndex={setFocusedRowIndex}
             hasMoreDetails={Boolean(renderMoreDetailsDrawer)}
+            renderLineSalesPersonSelect={props.renderLineSalesPersonSelect}
             onEditRow={(idx, row) => {
               setEditingRowIndex(idx);
               setActiveStepperItem(row);
