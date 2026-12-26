@@ -29,4 +29,5 @@ export interface StaffSubscriptionsManagerAgentViewProps extends StaffSubscripti
   onOpenAssignModal: (sub: SubscriptionItem) => void;
   onOpenLogsModal: (sub: SubscriptionItem) => void;
   onCancelSubscription: (sub: SubscriptionItem) => void;
+  variantPhotoMap?: Record<string, string>;
 }
