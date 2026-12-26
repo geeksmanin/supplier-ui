@@ -52,6 +52,7 @@ export interface VoucherViewLineItem {
   sku?: string;
   hsnCode?: string;
   quantity: number;
+  freeQty?: number;
   currentStock?: number;
   uom?: string;
   unitPrice: number;

@@ -354,6 +354,17 @@ export const DataTable: React.FC<DataTableProps> = ({
   // Focus input on shortcut keydown (e.g. Cmd+/ or Ctrl+/)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (
+        target &&
+        (target.tagName === 'INPUT' ||
+          target.tagName === 'TEXTAREA' ||
+          target.tagName === 'SELECT' ||
+          target.isContentEditable ||
+          target.closest('[role="dialog"], [aria-modal="true"]'))
+      ) {
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key === '/') {
         e.preventDefault();
         localSearchInputRef.current?.focus();
