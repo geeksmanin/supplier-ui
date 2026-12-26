@@ -17,6 +17,7 @@ export interface BusinessProfileSheetModalProps {
   addresses: any[];
   contacts: any[];
   canManage?: boolean;
+  scope?: 'customer' | 'staff';
   onClose: () => void;
   onBusinessUpdated?: (updated: Partial<BusinessOverviewData>) => void;
   onSetPrimary?: () => void;

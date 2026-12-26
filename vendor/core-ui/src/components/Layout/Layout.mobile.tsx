@@ -3,8 +3,6 @@ import { LayoutProps } from './Layout';
 import { AppsDashboard } from './AppsDashboard';
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { VersionModal } from '../VersionModal';
-import { VersionBadge } from '../VersionBadge';
-import { BranchSelector } from '../BranchSelector';
 import { Dashboard3DIcon } from '../icons3d';
 import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
 
@@ -211,10 +209,10 @@ export const LayoutMobile: React.FC<any> = ({
   };
 
   const mainContentStyle: React.CSSProperties = {
-    paddingTop: '70px',
+    paddingTop: '0',
     paddingBottom: '70px',
-    paddingLeft: '1rem',
-    paddingRight: '1rem',
+    paddingLeft: '0',
+    paddingRight: '0',
     minHeight: '100vh',
     boxSizing: 'border-box',
     backgroundColor: 'var(--bg-primary)',
@@ -296,8 +294,7 @@ export const LayoutMobile: React.FC<any> = ({
               display: 'flex',
               alignItems: 'center',
               flex: 1,
-              marginRight: '0.5rem',
-              maxWidth: 'calc(100% - 72px)',
+              width: '100%',
               boxSizing: 'border-box',
             }}
           >
@@ -429,75 +426,16 @@ export const LayoutMobile: React.FC<any> = ({
               </svg>
             </div>
           )}
-
-          {/* Network Strength status Indicator - Mobile (only blinking color-coded dot) */}
-          {localStorage.getItem('disable_network_status') !== 'true' && (
-            <div style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '24px',
-              height: '24px',
-              marginRight: '0.25rem',
-            }} title={`Network: ${netInfo.statusText} (${netInfo.speedText})`}>
-              <span style={{
-                width: '8px',
-                height: '8px',
-                borderRadius: '50%',
-                backgroundColor: netInfo.color,
-                animation: 'pulse-dot 1.5s infinite ease-in-out',
-                boxShadow: `0 0 8px ${netInfo.color}`,
-              }} />
-            </div>
-          )}
-
-          <BranchSelector compact style={{ marginRight: '0.35rem' }} />
-
-          <VersionBadge
-            version={uiVersion}
-            updateReady={updateReady}
-            onClick={() => setVersionModalOpen(true)}
-            style={{ marginRight: '0.35rem', padding: '0.18rem 0.45rem', fontSize: '0.65rem' }}
-          />
-
-          {onLogout && (
-            <button
-              type="button"
-              onClick={onLogout}
-              title="Logout"
-              aria-label="Logout"
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                width: '30px',
-                height: '30px',
-                borderRadius: '8px',
-                backgroundColor: '#fef2f2',
-                border: '1px solid #fecaca',
-                color: '#ef4444',
-                cursor: 'pointer',
-                padding: 0,
-                flexShrink: 0,
-                transition: 'all 0.2s ease',
-              }}
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-                <polyline points="16 17 21 12 16 7" />
-                <line x1="21" y1="12" x2="9" y2="12" />
-              </svg>
-            </button>
-          )}
         </header>
       )}
 
       {/* Main Content */}
       <main style={{
         ...mainContentStyle,
-        paddingLeft: isDashboard ? '0' : mainContentStyle.paddingLeft,
-        paddingRight: isDashboard ? '0' : mainContentStyle.paddingRight,
-        paddingTop: isDashboard ? '80px' : '0.5rem',
+        height: isDashboard ? undefined : '100dvh',
+        paddingLeft: '0',
+        paddingRight: '0',
+        paddingTop: isDashboard ? '80px' : '0',
         paddingBottom: shouldHideNavbar ? '16px' : '80px',
         transition: 'padding-bottom 0.25s ease, padding-top 0.25s ease',
       }}>

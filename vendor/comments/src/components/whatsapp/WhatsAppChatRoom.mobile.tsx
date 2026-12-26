@@ -7,6 +7,7 @@ import {
   Mic,
   Send,
   Camera,
+  Search,
   ChevronsDown,
   Table as TableIcon,
   Type,
@@ -17,19 +18,23 @@ import {
 import { WhatsAppChatRoomProps } from './WhatsAppChatRoom.types';
 import { WhatsAppMessageBubble, WhatsAppMessageProps } from './WhatsAppMessageBubble';
 import { buildReplyStats, scrollToAndFlashMessage } from './messageBubbleHelpers';
+import { useChatSearch } from './useChatSearch';
+import { WhatsAppChatSearchBar } from './WhatsAppChatSearchBar';
 import { WhatsAppDatePill } from './WhatsAppDatePill';
 import { isSameDay, formatDateDivider, getMessageDate } from '../../utils/dateUtils';
 import { WhatsAppReplyBanner } from './WhatsAppReplyBanner';
 import { WhatsAppAttachmentMenu } from './WhatsAppAttachmentMenu';
 import { WhatsAppVoiceRecordingBar, WhatsAppMicButton } from './WhatsAppVoiceRecorder';
 import { useAudio } from '../../hooks/useAudio';
-import { WhatsAppImageLightbox } from './WhatsAppImageLightbox';
 import { WhatsAppEmojiPicker } from './WhatsAppEmojiPicker';
 import { WhatsAppFormattingToolbar, applyFormattingToEditor, insertEmojiToEditor, htmlToWhatsAppMarkdown } from './WhatsAppFormattingToolbar';
+import { applyCleanedPasteToTextarea } from './WhatsAppFormattingToolbar.utils';
+import { parseFormattedText } from '../../utils/textParser';
 import { focusEditorAndPlaceCaretAtEnd } from '../../utils/editorFocusUtils';
+import { useWhatsAppComposeDraft } from '../../hooks/useWhatsAppComposeDraft';
 import { WhatsAppRichInput } from './WhatsAppRichInput';
 import { styles } from './WhatsAppChatRoom.mobile.styles';
-import { CameraCaptureModal, ImageLightboxModal } from '@geeksman/core-ui';
+import { CameraCaptureModal, DocumentScannerModal, ImageLightboxModal, WhatsAppImageLightbox, tryNativeCapacitorDocScan } from '@geeksman/core-ui';
 import { WhatsAppGroupInfoMobile } from './WhatsAppGroupInfo.mobile';
 import { WhatsAppOrderInfoMobile } from './WhatsAppOrderInfo.mobile';
 import { WhatsAppTicketTransferModalMobile } from './WhatsAppTicketTransferModal.mobile';
@@ -39,6 +44,7 @@ import { tableDataToHtml, isTableContent, replaceTableInContent, detectAndParseC
 import { TableData } from '../../types/table';
 import { createOrderItemsTableData } from '../../utils/orderTableUtils';
 import { uploadMediaFile } from '../../utils/uploadUtils';
+import { usePrependScrollAnchor } from '../../hooks/usePrependScrollAnchor';
 
 export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   channelId,
@@ -79,6 +85,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   onDeleteChatForMe,
   onClearChat,
   onDeleteMessage,
+  onForwardMessage,
   onToggleDiscardMessage,
   onRetryMessage,
   orderCode,
@@ -107,8 +114,22 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   enableImageEditor = true,
   enableDocumentViewer = true,
   autoFocus = false,
+  onSearchMessages,
+  onEnsureMessageVisible,
 }) => {
-  const [inputText, setInputText] = useState('');
+  const chatSearch = useChatSearch({
+    channelId,
+    messages,
+    onSearchMessages,
+    onEnsureMessageVisible,
+  });
+  const {
+    inputText,
+    setInputText,
+    draftTableData,
+    setDraftTableData,
+    clearDraft,
+  } = useWhatsAppComposeDraft(channelId, currentUserId);
   const [replyingTo, setReplyingTo] = useState<WhatsAppMessageProps | null>(null);
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const {
@@ -142,10 +163,12 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     url: ''
   });
   const [recomposingTableMsgId, setRecomposingTableMsgId] = useState<string | null>(null);
+  const isRecomposingRef = useRef<boolean>(false);
+  isRecomposingRef.current = Boolean(recomposingTableMsgId);
   const [isComposerExpanded, setIsComposerExpanded] = useState<boolean>(false);
-  const [draftTableData, setDraftTableData] = useState<TableData | null>(null);
   const [showInsertTableModal, setShowInsertTableModal] = useState<boolean>(false);
   const [isCameraModalOpen, setIsCameraModalOpen] = useState<boolean>(false);
+  const [isDocScannerOpen, setIsDocScannerOpen] = useState<boolean>(false);
 
   const textInputRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -159,6 +182,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   const isInitialMountRef = useRef(true);
   const userHasScrolledUpRef = useRef(false);
   const prevMessagesCountRef = useRef<number>(messages.length);
+  const { captureScrollSnapshot, wasPrependRef } = usePrependScrollAnchor(chatStreamRef, messages, channelId);
 
   const scrollToBottom = useCallback((smooth = false) => {
     const el = chatStreamRef.current;
@@ -175,6 +199,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   const handleStreamScroll = () => {
     const el = chatStreamRef.current;
     if (!el) return;
+    captureScrollSnapshot();
     const { scrollTop, scrollHeight, clientHeight } = el;
     const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
     // Show scroll-to-bottom button when user has scrolled up by more than 80px
@@ -214,7 +239,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const handleResize = () => {
       setViewportHeight(vv.height);
       setTimeout(() => {
-        if (!userHasScrolledUpRef.current) {
+        if (!userHasScrolledUpRef.current && !isRecomposingRef.current) {
           scrollToBottom(true);
         }
         handleStreamScroll();
@@ -300,7 +325,12 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const prevCount = prevMessagesCountRef.current;
     prevMessagesCountRef.current = messages.length;
 
-    if (userHasScrolledUpRef.current) {
+    if (wasPrependRef.current) {
+      wasPrependRef.current = false;
+      return;
+    }
+
+    if (userHasScrolledUpRef.current || isRecomposingRef.current) {
       if (messages.length > prevCount) {
         setUnreadBelowCount((c) => c + (messages.length - prevCount));
       }
@@ -311,7 +341,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const smooth = !isInitialMountRef.current;
     scrollToBottom(smooth);
     const timer = setTimeout(() => {
-      if (!userHasScrolledUpRef.current) {
+      if (!userHasScrolledUpRef.current && !isRecomposingRef.current) {
         scrollToBottom(smooth);
       }
     }, 60);
@@ -327,7 +357,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     const ro = new ResizeObserver(() => {
       if (el.scrollHeight !== prevScrollHeight) {
         prevScrollHeight = el.scrollHeight;
-        if (!userHasScrolledUpRef.current) {
+        if (!userHasScrolledUpRef.current && !isRecomposingRef.current) {
           scrollToBottom(false);
         }
       }
@@ -360,13 +390,14 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
         ? `${currentText.trim()}\n\n${tableHtml}`
         : tableHtml;
       onSendMessage(fullContent, replyingTo?.id);
-      setInputText('');
+      clearDraft();
       if (textInputRef.current) textInputRef.current.innerHTML = '';
       setManualToolbarOpen(false);
       setHasTextSelection(false);
-      setDraftTableData(null);
       setReplyingTo(null);
-      setTimeout(() => textInputRef.current?.focus(), 15);
+      if (textInputRef.current && document.activeElement !== textInputRef.current) {
+        textInputRef.current.focus({ preventScroll: true });
+      }
       return;
     }
 
@@ -374,12 +405,14 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     isSubmittingRef.current = true;
     setTimeout(() => { isSubmittingRef.current = false; }, 600);
     onSendMessage(currentText.trim(), replyingTo?.id);
-    setInputText('');
+    clearDraft();
     if (textInputRef.current) textInputRef.current.innerHTML = '';
     setManualToolbarOpen(false);
     setHasTextSelection(false);
     setReplyingTo(null);
-    setTimeout(() => textInputRef.current?.focus(), 15);
+    if (textInputRef.current && document.activeElement !== textInputRef.current) {
+      textInputRef.current.focus({ preventScroll: true });
+    }
   };
 
   const handleRecompose = (msg: WhatsAppMessageProps) => {
@@ -413,6 +446,50 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   // Open in-app CameraCaptureModal across all mobile devices
   const handleCameraClick = () => {
     setIsCameraModalOpen(true);
+  };
+
+  const handleScannedFiles = (files: File[]) => {
+    if (files.length === 0) return;
+    if (enableImageEditor === false) {
+      files.forEach((f) => handleImageFileSelected(f));
+      return;
+    }
+    const baseTs = Date.now();
+    const mapped = files.map((file, idx) => ({
+      id: `scan-${baseTs}-${idx}`,
+      url: URL.createObjectURL(file),
+      file,
+      caption: '',
+    }));
+    setLightboxState((prev) => {
+      if (prev.isOpen && prev.isComposing) {
+        return {
+          ...prev,
+          url: mapped[mapped.length - 1].url,
+          file: mapped[mapped.length - 1].file,
+          images: [...(prev.images || []), ...mapped],
+        };
+      }
+      return {
+        isOpen: true,
+        url: mapped[0].url,
+        caption: '',
+        isComposing: true,
+        file: mapped[0].file,
+        images: mapped,
+      };
+    });
+  };
+
+  const handleScanDocClick = async () => {
+    const nativeFiles = await tryNativeCapacitorDocScan(10);
+    if (nativeFiles !== null) {
+      if (nativeFiles.length > 0) {
+        handleScannedFiles(nativeFiles);
+      }
+      return;
+    }
+    setIsDocScannerOpen(true);
   };
 
   const handleSelectEmoji = (emoji: string) => {
@@ -573,6 +650,8 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   const handleSelectAttachment = (optionId: string) => {
     if (optionId === 'camera') {
       handleCameraClick();
+    } else if (optionId === 'scan_document') {
+      void handleScanDocClick();
     } else if (optionId === 'photos' || optionId === 'gallery') {
       galleryInputRef.current?.click();
     } else if (optionId === 'document') {
@@ -692,6 +771,16 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
         </div>
 
         <div style={styles.headerActions}>
+          <button
+            style={styles.iconBtn}
+            type="button"
+            title="Search in chat"
+            aria-label="Search in chat"
+            data-testid="chat-search-btn"
+            onClick={chatSearch.toggleSearch}
+          >
+            <Search size={20} color="#ffffff" />
+          </button>
           <div style={{ position: 'relative' }}>
             <button
               style={styles.iconBtn}
@@ -840,6 +929,20 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
         </div>
       </header>
 
+      {chatSearch.isSearchOpen && (
+        <WhatsAppChatSearchBar
+          variant="mobile"
+          searchQuery={chatSearch.searchQuery}
+          isSearching={chatSearch.isSearching}
+          matchCount={chatSearch.matches.length}
+          activeMatchIndex={chatSearch.activeMatchIndex}
+          onChangeQuery={chatSearch.setSearchQuery}
+          onNext={chatSearch.goNext}
+          onPrev={chatSearch.goPrev}
+          onClose={chatSearch.closeSearch}
+        />
+      )}
+
       {/* WhatsApp Ticket Transfer Drawer */}
       {(isTicketChannel || onTransferTicket) && (
         <WhatsAppTicketTransferModalMobile
@@ -974,6 +1077,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                 isRecomposing={recomposingTableMsgId === msg.id}
                 canDelete={canDeleteMsg}
                 onDelete={onDeleteMessage}
+                onForward={onForwardMessage}
                 onRetry={onRetryMessage}
                 onReply={(m) => setReplyingTo(m)}
                 onReplyQuoteClick={handleReplyQuoteClick}
@@ -1096,6 +1200,9 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
           }));
         }}
         onRequestCamera={() => setIsCameraModalOpen(true)}
+        onRequestDocScanner={() => { void handleScanDocClick(); }}
+        formatCaption={parseFormattedText}
+        onPasteText={applyCleanedPasteToTextarea}
         onSendMultipleImages={(items) => {
           const replyId = replyingTo?.id;
           setReplyingTo(null);
@@ -1122,7 +1229,8 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
               const primaryUrl = uploadedUrls[0] || '';
               const unifiedCaption = items[0]?.caption || '';
               if (onSendImage) {
-                onSendImage(primaryUrl, unifiedCaption, replyId, items[0]?.file, uploadedUrls);
+                const alreadyUploaded = Boolean(primaryUrl && !primaryUrl.startsWith('blob:') && !primaryUrl.startsWith('data:'));
+                onSendImage(primaryUrl, unifiedCaption, replyId, alreadyUploaded ? undefined : items[0]?.file, uploadedUrls);
               } else {
                 onSendMessage(unifiedCaption ? `📷 ${unifiedCaption}\n${primaryUrl}` : primaryUrl, replyId);
               }
@@ -1181,6 +1289,18 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
             } else {
               handleImageFileSelected(file);
             }
+          }}
+        />
+      )}
+
+      {/* 5c. Mobile Hybrid Document Scanner (Color Invoice Scan) */}
+      {isDocScannerOpen && (
+        <DocumentScannerModal
+          isOpen={isDocScannerOpen}
+          onClose={() => setIsDocScannerOpen(false)}
+          onComplete={(files) => {
+            setIsDocScannerOpen(false);
+            handleScannedFiles(files);
           }}
         />
       )}
@@ -1358,6 +1478,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                 </button>
 
                 <WhatsAppRichInput
+                  key={channelId}
                   ref={textInputRef}
                   autoFocus={autoFocus !== false}
                   value={inputText}
@@ -1367,12 +1488,6 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                   }}
                   placeholder="Type a message"
                   onSelectionChange={setHasTextSelection}
-                  onEnterSend={(msgText) => {
-                    setManualToolbarOpen(false);
-                    setHasTextSelection(false);
-                    const textToSend = msgText !== undefined ? msgText : (textInputRef.current ? htmlToWhatsAppMarkdown(textInputRef.current) : inputText);
-                    handleSend(undefined, textToSend);
-                  }}
                   onPaste={handlePaste as any}
                   style={{
                     ...styles.textInput,
@@ -1400,9 +1515,12 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
                     backgroundColor: isToolbarVisible ? 'rgba(0, 128, 105, 0.12)' : 'transparent',
                     borderRadius: '4px'
                   }}
+                  onMouseDown={(e) => e.preventDefault()}
                   onClick={() => {
                     setManualToolbarOpen((prev) => !prev);
-                    textInputRef.current?.focus();
+                    if (textInputRef.current && document.activeElement !== textInputRef.current) {
+                      textInputRef.current.focus({ preventScroll: true });
+                    }
                   }}
                   type="button"
                   aria-label="Format text"
@@ -1440,6 +1558,7 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
               style={styles.sendFab}
               type="button"
               aria-label="Send"
+              onMouseDown={(e) => e.preventDefault()}
               onClick={handleSend}
             >
               <Send size={18} color="#ffffff" style={{ marginLeft: '2px' }} />

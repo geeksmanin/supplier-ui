@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { RefreshCw, Users, FileText, XCircle, CheckCircle, Clock, ShieldCheck, Key, ArrowRight, UserCheck } from 'lucide-react';
 import { Subscription3DIcon, Contacts3DIcon, HR3DIcon, Pricing3DIcon } from '@geeksman/core-ui';
+import { computeGSTBreakdown } from '../../../utils/gst';
 import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
 
 export interface WhatsAppSubscriptionVoucherCardProps {
@@ -41,8 +42,12 @@ export const WhatsAppSubscriptionVoucherCard: React.FC<WhatsAppSubscriptionVouch
   // Compute total rate
   const formattedRate = useMemo(() => {
     const base = (Number(subscription.unit_price) || 0) * (Number(subscription.quantity) || 1);
-    const taxRate = (Number(subscription.cgst_rate) || 0) + (Number(subscription.sgst_rate) || 0) + (Number(subscription.igst_rate) || 0);
-    const total = base + (base * taxRate) / 100;
+    const total = computeGSTBreakdown(
+      base,
+      subscription.cgst_rate,
+      subscription.sgst_rate,
+      subscription.igst_rate
+    ).totalAmount;
     return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(total);
   }, [subscription.unit_price, subscription.quantity, subscription.cgst_rate, subscription.sgst_rate, subscription.igst_rate]);
 

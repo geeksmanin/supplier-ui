@@ -112,10 +112,11 @@ export function useStock(options: UseStockOptions = {}) {
         try {
           const params: Record<string, any> = {
             variant_id: String(variantId),
-            limit: 1,
+            limit: 100,
           };
           if (targetLoc) {
             params.location_id = String(targetLoc);
+            params.include_child_locations = 'true';
           }
 
           const res = await fetchStocksList(params);
@@ -124,15 +125,23 @@ export function useStock(options: UseStockOptions = {}) {
           let stockLevel: StockLevel;
 
           if (items.length > 0) {
-            const first = items[0];
+            const totals = items.reduce(
+              (acc, row) => ({
+                available: acc.available + Number(row.available_quantity ?? 0),
+                onHand: acc.onHand + Number(row.on_hand_quantity ?? 0),
+                reserved: acc.reserved + Number(row.reserved_quantity ?? 0),
+                damaged: acc.damaged + Number(row.damaged_quantity ?? 0),
+              }),
+              { available: 0, onHand: 0, reserved: 0, damaged: 0 }
+            );
             stockLevel = {
               warehouse_id: targetLoc,
-              location_id: first.location_id,
+              location_id: items[0].location_id,
               variant_id: variantId,
-              available_quantity: Number(first.available_quantity ?? 0),
-              on_hand_quantity: Number(first.on_hand_quantity ?? 0),
-              reserved_quantity: Number(first.reserved_quantity ?? 0),
-              damaged_quantity: Number(first.damaged_quantity ?? 0),
+              available_quantity: totals.available,
+              on_hand_quantity: totals.onHand,
+              reserved_quantity: totals.reserved,
+              damaged_quantity: totals.damaged,
               last_updated: new Date().toISOString(),
             };
           } else {

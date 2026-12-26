@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   container: {
     position: 'absolute',
     top: 0,
@@ -176,8 +176,8 @@ export const styles: Record<string, React.CSSProperties> = {
     alignItems: 'center',
     gap: '0.5rem',
     backgroundColor: '#F0F2F5',
-    borderRadius: '8px',
-    padding: '0.4rem 0.75rem',
+    borderRadius: '9999px',
+    padding: '0.45rem 0.9rem',
     margin: '0.4rem 0 0.6rem 0'
   },
   searchInput: {
@@ -292,9 +292,12 @@ export const styles: Record<string, React.CSSProperties> = {
   staffPickerRow: {
     display: 'flex',
     alignItems: 'center',
-    padding: '0.65rem 0',
+    padding: '0.6rem 0.65rem',
+    borderRadius: '10px',
+    marginBottom: '2px',
     borderBottom: '1px solid #F1F5F9',
-    cursor: 'pointer'
+    cursor: 'pointer',
+    transition: 'background-color 0.15s ease'
   },
   checkboxCircle: {
     width: '20px',
@@ -481,4 +484,4 @@ export const styles: Record<string, React.CSSProperties> = {
     boxShadow: '0 1px 3px rgba(0,0,0,0.2)',
     transition: 'transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)'
   }
-};
+} satisfies Record<string, React.CSSProperties>;
