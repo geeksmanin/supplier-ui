@@ -12,6 +12,7 @@ export interface PurchaseAgentSettings {
   is_reference_mandatory: boolean;
   fast_desk_default_mode: string; // "PO" | "INVOICE"
   is_round_off_enabled: boolean;
+  voucher_search_products_first?: boolean;
 }
 
 const DEFAULT_SETTINGS: PurchaseAgentSettings = {
@@ -25,6 +26,7 @@ const DEFAULT_SETTINGS: PurchaseAgentSettings = {
   is_reference_mandatory: false,
   fast_desk_default_mode: 'PO',
   is_round_off_enabled: true,
+  voucher_search_products_first: false,
 };
 
 // In-memory module-level cache for PurchaseAgentSettings per branch (AGENTS.md Rule 15)
@@ -68,6 +70,9 @@ export function usePurchaseAgentSettings(branchCode?: string) {
         if (data) {
           settingsCache.set(effectiveBranch, data);
           setSettings(data);
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('purchase_voucher_search_products_first', String(Boolean(data.voucher_search_products_first)));
+          }
           return data;
         }
         return null;
@@ -95,6 +100,9 @@ export function usePurchaseAgentSettings(branchCode?: string) {
       const updated: PurchaseAgentSettings = res?.data?.data || newSettings;
       settingsCache.set(effectiveBranch, updated);
       setSettings(updated);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('purchase_voucher_search_products_first', String(Boolean(updated.voucher_search_products_first)));
+      }
       showToast({ title: 'Settings Saved', message: 'Purchase Agent settings updated successfully', type: 'success' });
       return true;
     } catch (err: any) {
