@@ -144,6 +144,7 @@ export function usePurchaseAgentWorkspace(options: UsePurchaseAgentWorkspaceOpti
     [setSelectedDoc]
   );
 
+<<<<<<< HEAD
   useShortcutScope('page:purchase-workspace', isDesktop);
 
   useShortcutAction('purchase.workspace.new_po', handleOpenNewPO, {
@@ -172,6 +173,33 @@ export function usePurchaseAgentWorkspace(options: UsePurchaseAgentWorkspaceOpti
     allowInInput: true,
     enabled: isDesktop,
   });
+=======
+  useEffect(() => {
+    if (!isDesktop) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
+      const activeEl = document.activeElement;
+      const isInput =
+        activeEl &&
+        (activeEl.tagName === 'INPUT' ||
+          activeEl.tagName === 'TEXTAREA' ||
+          activeEl.tagName === 'SELECT' ||
+          activeEl.getAttribute('contenteditable') === 'true');
+      if (isInput) return;
+      if (e.key === 'F2') {
+        e.preventDefault();
+        handleOpenNewPO();
+      } else if (e.key === 'F3' && !pinnedTab) {
+        e.preventDefault();
+        handleOpenNewInvoice();
+      } else if (e.key === 'Escape') {
+        handleBackToDesk();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isDesktop, pinnedTab, handleOpenNewPO, handleOpenNewInvoice, handleBackToDesk]);
+>>>>>>> origin/dev
 
   const documentTimeline = useMemo(() => {
     if (!selectedDoc) return [];
