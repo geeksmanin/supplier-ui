@@ -2,7 +2,7 @@ import React, { useRef, useEffect } from 'react';
 import { X, Plus, PackagePlus } from 'lucide-react';
 import { VoucherCatalogConfig } from './FastVoucherEntryLayout.types';
 import { FastVoucherSearchResultThumb } from './FastVoucherSearchResultThumb';
-import { FastVoucherProductBadge } from './FastVoucherProductBadge';
+import { FastVoucherResultTags } from './FastVoucherResultTags';
 
 interface FastVoucherCatalogSearchDropdownProps {
   searchResults: any[];
@@ -255,6 +255,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
       ) : (
         searchResults.map((res, idx) => {
         const isProduct = res._itemType === 'product';
+        const isBatch = res._itemType === 'batch';
         const pName = isProduct ? res.name : (res.product?.name || res.product_name || res.name || 'Product');
         const sku = res.sku_code || res.sku || '';
         const price = Number(
@@ -265,7 +266,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
 
         return (
           <div
-            key={`${res._itemType || 'item'}-${res.id || idx}`}
+            key={`${res._itemType || 'item'}-${res.id || idx}-${res.batch_code || ''}`}
             data-testid={`search-result-${idx}`}
             className="fast-voucher-search-result-row"
             onClick={(e) => {
@@ -290,7 +291,7 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
             }}
             onMouseEnter={() => setSelectedResultIndex(idx)}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
               <div
                 style={{
                   width: '26px',
@@ -310,83 +311,47 @@ export const FastVoucherCatalogSearchDropdown: React.FC<FastVoucherCatalogSearch
                 {idx + 1}
               </div>
               <FastVoucherSearchResultThumb item={res} alt={pName} />
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ lineHeight: 1.38 }}>
                   <span
+                    data-testid={`fast-voucher-result-title-${idx}`}
                     style={{
                       fontWeight: 700,
-                      fontSize: '0.875rem',
+                      fontSize: '0.86rem',
                       color: isSelected ? (isProduct ? '#3730a3' : '#1e40af') : '#1e293b',
+                      verticalAlign: 'middle',
                     }}
                   >
                     {pName}
                   </span>
-                  {isProduct ? (
-                    <FastVoucherProductBadge
-                      res={res}
-                      idx={idx}
-                      variantCount={variantCount}
-                      catalogConfig={catalogConfig}
-                      onOpenCreateVariant={onOpenCreateVariant}
-                    />
-                  ) : (
-                    <span
-                      style={{
-                        fontSize: '0.65rem',
-                        fontWeight: 700,
-                        padding: '2px 5px',
-                        borderRadius: '9999px',
-                        backgroundColor: '#f1f5f9',
-                        color: '#64748b',
-                      }}
-                    >
-                      📦 Variant
-                    </span>
-                  )}
-                  {catalogConfig?.showStock !== false && !isProduct && (() => {
-                    const vId = String(res.id || res.variant_id || '');
-                    const hasStock = liveStockMap[vId] !== undefined || res.available_quantity !== undefined || res.stock !== undefined || res.current_stock !== undefined;
-                    const stockQty = liveStockMap[vId] !== undefined 
-                      ? liveStockMap[vId] 
-                      : Number(res.available_quantity ?? res.stock ?? res.current_stock ?? 0);
-                    return (
-                      <span
-                        style={{
-                          fontSize: '0.65rem',
-                          fontWeight: 700,
-                          padding: '2px 7px',
-                          borderRadius: '9999px',
-                          backgroundColor: stockQty > 0 ? '#dcfce7' : (hasStock ? '#fee2e2' : '#f1f5f9'),
-                          color: stockQty > 0 ? '#166534' : (hasStock ? '#991b1b' : '#64748b'),
-                          border: stockQty > 0 ? '1px solid #bbf7d0' : (hasStock ? '1px solid #fecaca' : '1px solid #e2e8f0'),
-                          transition: 'all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '3px',
-                        }}
-                      >
-                        {hasStock ? (stockQty > 0 ? `🟢 Stock: ${stockQty}` : `🔴 Out of Stock`) : `⏳ Stock: ...`}
-                      </span>
-                    );
-                  })()}
+                  <FastVoucherResultTags
+                    res={res}
+                    idx={idx}
+                    isProduct={isProduct}
+                    isBatch={isBatch}
+                    variantCount={variantCount}
+                    catalogConfig={catalogConfig}
+                    liveStockMap={liveStockMap}
+                    onOpenCreateVariant={onOpenCreateVariant}
+                  />
                 </div>
-                <div style={{ fontSize: '0.72rem', color: '#64748b', fontFamily: 'monospace', marginTop: '2px' }}>
+                <div style={{ fontSize: '0.71rem', color: '#64748b', fontFamily: 'monospace', marginTop: '3px' }}>
                   {isProduct ? (
-                    <span>
+                    <>
                       {res.brand_name ? `${res.brand_name} • ` : ''}
                       {res.category_name ? `${res.category_name} • ` : ''}
-                      Select variants matrix (Brand, Model, Qty) ↳
-                    </span>
+                      Matrix ↳
+                    </>
                   ) : (
-                    <span>
+                    <>
                       SKU: {sku || '-'} {res.tax_percent ? `• Tax: ${res.tax_percent}%` : ''}
-                    </span>
+                    </>
                   )}
                 </div>
               </div>
             </div>
 
-            <div style={{ textAlign: 'right' }}>
+            <div style={{ textAlign: 'right', flexShrink: 0, marginLeft: '12px' }}>
               {isProduct ? (
                 <div
                   style={{
