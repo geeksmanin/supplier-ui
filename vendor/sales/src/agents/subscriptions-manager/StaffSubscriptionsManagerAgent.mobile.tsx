@@ -1,17 +1,20 @@
 import React from 'react';
-import { Search, Plus, ArrowLeft, Loader2 } from 'lucide-react';
-import { Subscription3DIcon, Contacts3DIcon } from '@geeksman/core-ui';
+import { Search, Plus, ArrowLeft } from 'lucide-react';
 import { StaffSubscriptionsManagerAgentViewProps } from './StaffSubscriptionsManagerAgent.types';
-import { EphemeralSubscriptionKpiCard } from './components/EphemeralSubscriptionKpiCard';
 import { SubscriptionOperationCard } from './components/SubscriptionOperationCard';
 import { WhatsAppSubscriptionVoucherCard } from './components/WhatsAppSubscriptionVoucherCard';
+import { SubscriptionDirectorySkeleton } from './components/SubscriptionDirectorySkeleton';
+import { SubscriptionChatRow } from './components/SubscriptionChatRow';
+import { SubscriptionsManagerAvatar } from './components/SubscriptionsManagerAvatar';
 import './SubscriptionAgent.css';
 
 export const StaffSubscriptionsManagerAgentMobile: React.FC<StaffSubscriptionsManagerAgentViewProps> = ({
   subscriptions,
   total,
   loading,
-  kpis,
+  loadingMore = false,
+  hasMore = false,
+  onLoadMore,
   selectedSubscription,
   mode,
   searchQuery,
@@ -27,6 +30,7 @@ export const StaffSubscriptionsManagerAgentMobile: React.FC<StaffSubscriptionsMa
   onOpenAssignModal,
   onOpenLogsModal,
   onCancelSubscription,
+  variantPhotoMap = {},
 }) => {
   // 1. Mobile Creation View
   if (mode === 'create') {
@@ -122,7 +126,7 @@ export const StaffSubscriptionsManagerAgentMobile: React.FC<StaffSubscriptionsMa
               justifyContent: 'center',
             }}
           >
-            <Subscription3DIcon size={18} />
+            <SubscriptionsManagerAvatar size={26} />
           </div>
           <div>
             <h2 className="sub-agent-header-title">Subscriptions</h2>
@@ -154,12 +158,6 @@ export const StaffSubscriptionsManagerAgentMobile: React.FC<StaffSubscriptionsMa
         </button>
       </div>
 
-      {/* KPI Card */}
-      <EphemeralSubscriptionKpiCard
-        kpis={kpis}
-        onNewSubscription={() => onSetMode('create')}
-      />
-
       {/* Search Input */}
       <div className="sub-agent-search-wrap">
         <div className="sub-agent-search-box">
@@ -189,61 +187,53 @@ export const StaffSubscriptionsManagerAgentMobile: React.FC<StaffSubscriptionsMa
       </div>
 
       {/* Subscriptions List */}
-      <div className="sub-agent-list-scroll">
-        {loading && subscriptions.length === 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '160px', gap: '8px' }}>
-            <Loader2 className="animate-spin" size={24} color="#007AFF" />
-            <span style={{ fontSize: '12px', color: '#64748B' }}>Loading subscriptions...</span>
-          </div>
+      <div className="sub-agent-list-scroll" style={{ padding: 0 }}>
+        {loading ? (
+          <SubscriptionDirectorySkeleton />
         ) : subscriptions.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '32px 16px', color: '#64748B', fontSize: '13px' }}>
             No subscriptions found. Tap <strong>+ New</strong> to create one.
           </div>
         ) : (
-          subscriptions.map((sub) => (
-            <div
-              key={sub.id}
-              className="sub-agent-item-card"
-              onClick={() => {
-                onSelectSubscription(sub);
-                onSetMode('detail');
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <Contacts3DIcon size={14} />
-                  <span style={{ fontSize: '13px', fontWeight: 700, color: '#0F172A' }}>
-                    {sub.customer_name || sub.organisation_name || 'Customer Organization'}
-                  </span>
-                </div>
-                <span
-                  className={
-                    sub.status === 'ACTIVE'
-                      ? 'sub-op-badge-active'
-                      : sub.status === 'EXPIRING'
-                      ? 'sub-op-badge-expiring'
-                      : sub.status === 'EXPIRED'
-                      ? 'sub-op-badge-expired'
-                      : 'sub-op-badge-cancelled'
-                  }
-                  style={{ fontSize: '9px', padding: '1px 6px' }}
-                >
-                  {sub.status}
-                </span>
-              </div>
+          <>
+            {subscriptions.map((sub) => {
+              const normSubName = (sub.subscription_name || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+              const variantPhotoUrl =
+                (sub as any).variant_image_url ||
+                variantPhotoMap[String(sub.product_variant_id || '')] ||
+                variantPhotoMap[String(sub.product_id || '')] ||
+                (normSubName ? variantPhotoMap[`name:${normSubName}`] : undefined);
+              return (
+                <SubscriptionChatRow
+                  key={sub.id}
+                  subscription={sub}
+                  variantPhotoUrl={variantPhotoUrl}
+                  onClick={() => {
+                    onSelectSubscription(sub);
+                    onSetMode('detail');
+                  }}
+                />
+              );
+            })}
 
-              <div style={{ fontSize: '12px', color: '#334155', fontWeight: 600 }}>
-                {sub.subscription_name}
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11px', color: '#64748B' }}>
-                <span style={{ fontFamily: 'monospace' }}>{sub.license_number}</span>
-                <span style={{ fontWeight: 600, color: '#16A34A' }}>
-                  ₹{Number(sub.unit_price || 0).toLocaleString('en-IN')}/yr
+            {subscriptions.length > 0 && (
+              <div className="sub-wa-load-more-wrap">
+                <span className="sub-wa-count-text">
+                  Showing {subscriptions.length} of {total || subscriptions.length} subscriptions
                 </span>
+                {hasMore && onLoadMore && (
+                  <button
+                    type="button"
+                    className="sub-wa-load-more-btn"
+                    onClick={onLoadMore}
+                    disabled={loadingMore}
+                  >
+                    {loadingMore ? 'Loading more...' : `Load More (${Math.max(0, total - subscriptions.length)} remaining)`}
+                  </button>
+                )}
               </div>
-            </div>
-          ))
+            )}
+          </>
         )}
       </div>
     </div>

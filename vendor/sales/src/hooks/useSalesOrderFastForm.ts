@@ -11,9 +11,11 @@ import {
   useBranch,
   useToast,
   useDocumentSeries,
+  apiClient,
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { useHsnTaxResolver, fetchCatalogueVariantById } from '@geeksman/catalogue';
+import { useVariantBatchPricing } from '@geeksman/pricing';
 import { useSalesInvoicesApi, ImmediateSalesPaymentInput } from './useSalesInvoices';
 import { useSalesOrders } from './useSalesOrders';
 import { fetchSalesSettings } from './useSalesSettings';
@@ -241,6 +243,7 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
             rounding_amount: computedSummary.round_off,
             total_amount: computedSummary.grand_total,
             notes: notes || undefined,
+            sales_person_id: salesPersonId || undefined,
             immediate_payment:
               autoConfirm && immediatePayment && immediatePayment.payment_mode !== 'CREDIT' && immediatePayment.paid_amount > 0
                 ? immediatePayment
@@ -403,6 +406,7 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
   }, []);
 
   const { resolveTaxRate } = useHsnTaxResolver();
+  const { fetchVariantPricing } = useVariantBatchPricing();
 
   const partyConfig: VoucherPartyConfig = useMemo(() => ({
     label: 'Customer (F2)',
@@ -415,9 +419,11 @@ export function useSalesOrderFastForm({ mode = 'order', onSwitchToClassic }: Use
     searchParams: { is_active: true, limit: 40 },
     placeholder: 'Scan barcode or search saleable items [Ctrl+K / F4]...',
     resolveTaxRate,
+    onFetchVariantPricing: fetchVariantPricing,
     resolveProductById: fetchCatalogueVariantById,
     showStock: true,
-  }), [resolveTaxRate]);
+    productsFirst: typeof window !== 'undefined' && localStorage.getItem('sales_voucher_search_products_first') === 'true',
+  }), [resolveTaxRate, fetchVariantPricing]);
 
   const moreDetailsCount = (docNumber ? 1 : 0) + (dueDate ? 1 : 0) + (notes ? 1 : 0);
   const isDirty = useMemo(

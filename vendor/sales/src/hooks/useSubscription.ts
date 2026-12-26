@@ -1,10 +1,48 @@
-import { useCallback } from 'react';
+import { useCallback, useState } from 'react';
 import { createApiClient } from '@geeksman/core-ui';
 
 const salesClient = createApiClient({
   suffix: '/sales',
   runtimeConfigKey: 'salesApiBaseUrl',
 });
+
+const hrClient = createApiClient({
+  suffix: '/hr',
+  runtimeConfigKey: 'hrApiBaseUrl',
+});
+
+export async function fetchHRTeamsList(limit = 1000): Promise<any[]> {
+  const res = await hrClient.get('/teams', { params: { limit } });
+  const list = res.data?.data || res.data || [];
+  return Array.isArray(list) ? list : [];
+}
+
+export async function fetchHRStaffList(): Promise<any[]> {
+  const res = await hrClient.get('/staff');
+  const list = res.data?.data || res.data || [];
+  return Array.isArray(list) ? list : [];
+}
+
+/**
+ * Reusable hook for loading and refreshing HR staff (/hr/staff) without direct API calls in components.
+ */
+export function useHRStaffList(initialStaff: any[] = []) {
+  const [staffList, setStaffList] = useState<any[]>(initialStaff);
+  const [loadingStaff, setLoadingStaff] = useState(false);
+
+  const refreshStaff = useCallback(async () => {
+    setLoadingStaff(true);
+    try {
+      const list = await fetchHRStaffList();
+      setStaffList(list);
+      return list;
+    } finally {
+      setLoadingStaff(false);
+    }
+  }, []);
+
+  return { staffList, setStaffList, loadingStaff, refreshStaff };
+}
 
 export interface SubscriptionQueryParams {
   search?: string;
@@ -49,6 +87,16 @@ export async function updateSubscriptionRecord(id: string | number, payload: Rec
 
 export async function deleteSubscriptionRecord(id: string | number) {
   const res = await salesClient.delete(`/subscriptions/${id}`);
+  return res.data;
+}
+
+export async function cancelSubscriptionRecord(id: string | number) {
+  const res = await salesClient.post(`/subscriptions/${id}/cancel`);
+  return res.data;
+}
+
+export async function runSubscriptionExpiryCheck() {
+  const res = await salesClient.post('/subscriptions/run-expiry-check');
   return res.data;
 }
 
