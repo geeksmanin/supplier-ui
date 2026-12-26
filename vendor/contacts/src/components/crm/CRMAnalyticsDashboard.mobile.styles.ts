@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   dashboard: {
     padding: '1rem',
     fontFamily: '"Outfit", "Inter", sans-serif',
@@ -227,4 +227,4 @@ export const styles = {
     color: '#e2e8f0',
     lineHeight: 1.3,
   },
-} satisfies Record<string, React.CSSProperties>;
+};

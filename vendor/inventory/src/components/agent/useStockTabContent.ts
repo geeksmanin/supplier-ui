@@ -2,7 +2,7 @@ import React, { useState, useMemo, useEffect, useRef, useCallback } from 'react'
 import { uploadMediaFile, useToast, getCurrentUser, getActiveTenant, registerNotificationConsumer } from '@geeksman/core-ui';
 import { useInventoryAgent, AgentProductItem, StockMovementPayload, AgentStockSettings, AgentLocation, AgentLedgerEntry, AgentBatchItem } from '../../hooks/useInventoryAgent';
 import { useStockAssistant } from '../../hooks/useStockAssistant';
-import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryDB';
+import { clearLiveInventoryCache, bulkUpsertLiveStocks } from '../../utils/inventoryIndexedDB';
 import { subscribeConnectionStatus, isInventorySSEConnected } from '../../utils/inventorySSEClient';
 import { enqueueStockMovement, removeStockOutboxItem, markStockMovementFailed } from '../../utils/inventoryOutbox';
 import { useStockTabOutbox } from '../../hooks/useStockTabOutbox';
@@ -14,14 +14,12 @@ export interface StockTabContentViewProps extends StockTabContentProps {
   loadingProducts: boolean;
   loadingMore: boolean;
   productsError: string | null;
-  isOnline: boolean;
   loadMoreProducts: () => void;
   totalResults: number;
   hasMore: boolean;
   locations: AgentLocation[];
   loadLocations: () => Promise<any>;
   selectedLocation: string;
-  setSelectedLocation: (loc: string) => void;
   selectedProduct: AgentProductItem | null;
   drilldownOpen: boolean;
   closeProductDrilldown: () => void;
@@ -115,7 +113,6 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
   const [isLive, setIsLive] = useState(isInventorySSEConnected());
   const debounceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasDrilldownPushedRef = useRef(false);
-  const ignoringNextPopRef = useRef(false);
 
   useStockTabOutbox(setLocalMessages);
 
@@ -150,18 +147,13 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
     } else if (!hasActiveLayer && wasDrilldownPushedRef.current) {
       wasDrilldownPushedRef.current = false;
       if (window.history.state?.agentLayer === 'drilldown') {
-        ignoringNextPopRef.current = true;
-        try { window.history.back(); } catch { ignoringNextPopRef.current = false; }
+        try { window.history.back(); } catch { }
       }
     }
   }, [isCameraModalOpen, editingPhoto, inv.drilldownOpen, commonFeedOpen, selectedZoomPhoto, scannerOpen]);
 
   useEffect(() => {
     const handlePopState = (event: PopStateEvent) => {
-      if (ignoringNextPopRef.current) {
-        ignoringNextPopRef.current = false;
-        return;
-      }
       // If returning to the drilldown history entry from a child modal (e.g. StockOperationCardMobile),
       // keep the active drilldown/common feed open so the user sees the voucher status card.
       if (event?.state?.agentLayer === 'drilldown') return;
@@ -220,7 +212,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
   const handleSearchChange = useCallback((val: string) => {
     setSearchTerm(val);
     if (debounceTimerRef.current) clearTimeout(debounceTimerRef.current);
-    debounceTimerRef.current = setTimeout(() => { inv.loadProducts(val, inv.selectedLocation, 1, false); }, 250);
+    debounceTimerRef.current = setTimeout(() => { inv.loadProducts(val, inv.selectedLocation, 1, false); }, 300);
   }, [inv.loadProducts, inv.selectedLocation]);
 
   const handleExecuteMovement = useCallback(async (payload: StockMovementPayload) => {
@@ -415,9 +407,9 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
 
   return {
     ...props,
-    products: inv.products, loadingProducts: inv.loadingProducts, loadingMore: inv.loadingMore, productsError: inv.productsError, isOnline: inv.isOnline,
+    products: inv.products, loadingProducts: inv.loadingProducts, loadingMore: inv.loadingMore, productsError: inv.productsError,
     loadMoreProducts: inv.loadMoreProducts, totalResults: inv.totalResults, hasMore: inv.hasMore, locations: inv.locations,
-    loadLocations: inv.loadLocations, selectedLocation: inv.selectedLocation, setSelectedLocation: inv.setSelectedLocation, selectedProduct: inv.selectedProduct,
+    loadLocations: inv.loadLocations, selectedLocation: inv.selectedLocation, selectedProduct: inv.selectedProduct,
     drilldownOpen: inv.drilldownOpen, closeProductDrilldown: inv.closeProductDrilldown, activeDrilldownTab: inv.activeDrilldownTab,
     switchDrilldownTab: inv.switchDrilldownTab, selectedBatchCode: inv.selectedBatchCode, filterByBatch: inv.filterByBatch,
     ledgerEntries: inv.ledgerEntries, loadingLedger: inv.loadingLedger, batches: inv.batches, loadingBatches: inv.loadingBatches,
@@ -454,7 +446,7 @@ export function useStockTabContent(props: StockTabContentProps): StockTabContent
     handleOpenProductDrilldown,
     handleRefresh: async () => {
       await clearLiveInventoryCache();
-      inv.loadProducts(searchTerm, inv.selectedLocation, 1, false, true);
+      inv.loadProducts(searchTerm, inv.selectedLocation, 1, false);
       if (onRefreshMessages) await onRefreshMessages();
       (window as any).__messagesRefreshed = true;
     },

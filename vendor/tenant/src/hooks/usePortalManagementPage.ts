@@ -3,7 +3,6 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { getCurrentUser, useRefreshOnVisible, useToast } from '@geeksman/core-ui';
 import { usePortalManagement } from './usePortalManagement';
 import type {
-  NotificationCapabilities,
   PortalLandingMode,
   TenantPortalRecord,
 } from '../types/portal';
@@ -62,14 +61,12 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     loading,
     saving,
     fetchPortals,
-    fetchAuthCapabilities,
     registerPortal,
     updatePortal,
     resetPortal,
   } = usePortalManagement();
 
   const [selectedCode, setSelectedCode] = useState<string>(routePortalCode || 'customer');
-  const [authCapabilities, setAuthCapabilities] = useState<NotificationCapabilities | null>(null);
   const [formData, setFormData] = useState<PortalFormState>(EMPTY_FORM);
   const [registerForm, setRegisterForm] = useState<RegisterPortalFormState>(EMPTY_REGISTER_FORM);
   const [searchQuery, setSearchQuery] = useState('');
@@ -83,10 +80,7 @@ export function usePortalManagementPage(): PortalManagementViewProps {
 
   useEffect(() => {
     selectedCodeRef.current = selectedCode;
-    if (selectedCode) {
-      void fetchAuthCapabilities(selectedCode).then((caps) => setAuthCapabilities(caps));
-    }
-  }, [fetchAuthCapabilities, selectedCode]);
+  }, [selectedCode]);
 
   const isPlatformAdmin = useMemo(() => {
     const user = getCurrentUser();
@@ -284,7 +278,6 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   return {
     portals: filteredPortals,
     selectedPortal,
-    authCapabilities,
     formData,
     registerForm,
     loading,

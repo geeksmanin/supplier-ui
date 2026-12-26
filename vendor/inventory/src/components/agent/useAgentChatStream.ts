@@ -3,7 +3,6 @@ import { getCurrentUser } from '@geeksman/core-ui';
 import { useVariantUnitCache } from '../../hooks/useVariantUnitCache';
 import { getCachedSelfAvatar } from '../../utils/stockVoucherHelpers';
 import { AgentChatStreamProps } from './AgentChatStream.types';
-import { useAgentChatSearch, UseAgentChatSearchResult } from './useAgentChatSearch';
 
 export interface AgentChatStreamViewProps extends AgentChatStreamProps {
   streamContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -20,9 +19,6 @@ export interface AgentChatStreamViewProps extends AgentChatStreamProps {
   variantUnitCache: Map<string, string>;
   currentUserName: string;
   cachedUserAvatar: string | null;
-  chatSearch: UseAgentChatSearchResult;
-  renderedHeader: React.ReactNode;
-  hasInlineSearchHeader: boolean;
 }
 
 export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStreamViewProps {
@@ -69,23 +65,6 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
     });
   }, []);
 
-  useEffect(() => {
-    const onCompactChanged = (e: Event) => {
-      const detail = (e as CustomEvent<{ isCompact?: boolean }>).detail;
-      if (typeof detail?.isCompact === 'boolean') {
-        setIsCompactMode(detail.isCompact);
-      } else {
-        try {
-          setIsCompactMode(localStorage.getItem('agent_stock_compact_view') === 'true');
-        } catch {
-          // Ignore storage errors
-        }
-      }
-    };
-    window.addEventListener('agent_stock_compact_view_changed', onCompactChanged);
-    return () => window.removeEventListener('agent_stock_compact_view_changed', onCompactChanged);
-  }, []);
-
   const toggleCardExpanded = useCallback((cardId: string) => {
     setExpandedCards((prev) => ({
       ...prev,
@@ -98,17 +77,6 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
   const isInitialMountRef = useRef(true);
   const prevProductKeyRef = useRef<string | null>(null);
   const prevMessageCountRef = useRef(messages.length);
-  const prevFirstMsgIdRef = useRef<string | null>(messages[0]?.id ? String(messages[0].id) : null);
-  const prevLastMsgIdRef = useRef<string | null>(
-    messages.length > 0 && messages[messages.length - 1]?.id
-      ? String(messages[messages.length - 1].id)
-      : null
-  );
-  const scrollSnapshotRef = useRef<{ scrollHeight: number; scrollTop: number }>({
-    scrollHeight: 0,
-    scrollTop: 0,
-  });
-  const wasPrependRef = useRef(false);
   const anchoredKeyRef = useRef<string | null>(null);
 
   const currentProductKey = selectedProduct
@@ -144,44 +112,10 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
   useLayoutEffect(() => {
     const isProductSwitch = prevProductKeyRef.current !== currentProductKey;
     const isFirstArrival = anchoredKeyRef.current !== currentProductKey && messages.length > 0;
-    const firstId = messages[0]?.id ? String(messages[0].id) : null;
-    const lastId =
-      messages.length > 0 && messages[messages.length - 1]?.id
-        ? String(messages[messages.length - 1].id)
-        : null;
-
-    const isPrepend =
-      !isInitialMountRef.current &&
-      !isProductSwitch &&
-      !isFirstArrival &&
-      prevFirstMsgIdRef.current !== null &&
-      firstId !== null &&
-      firstId !== prevFirstMsgIdRef.current &&
-      lastId !== null &&
-      lastId === prevLastMsgIdRef.current &&
-      messages.length > prevMessageCountRef.current;
-
-    wasPrependRef.current = isPrepend;
-
     if (isInitialMountRef.current || isProductSwitch || isFirstArrival) {
       instantScrollToBottom();
-    } else if (isPrepend && streamContainerRef.current) {
-      const el = streamContainerRef.current;
-      const delta = el.scrollHeight - scrollSnapshotRef.current.scrollHeight;
-      if (delta > 0) {
-        el.scrollTop = scrollSnapshotRef.current.scrollTop + delta;
-      }
     }
-
-    prevFirstMsgIdRef.current = firstId;
-    prevLastMsgIdRef.current = lastId;
-    if (streamContainerRef.current) {
-      scrollSnapshotRef.current = {
-        scrollHeight: streamContainerRef.current.scrollHeight,
-        scrollTop: streamContainerRef.current.scrollTop,
-      };
-    }
-  }, [currentProductKey, messages, instantScrollToBottom]);
+  }, [currentProductKey, messages.length, instantScrollToBottom]);
 
   useEffect(() => {
     const isProductSwitch = prevProductKeyRef.current !== currentProductKey;
@@ -203,12 +137,6 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
         clearTimeout(t1);
         clearTimeout(t2);
       };
-    }
-
-    if (wasPrependRef.current) {
-      wasPrependRef.current = false;
-      prevMessageCountRef.current = messages.length;
-      return;
     }
 
     const newMessagesAdded = messages.length > prevMessageCountRef.current;
@@ -244,25 +172,9 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
 
   const { variantUnitCache } = useVariantUnitCache(messages, productsList);
 
-  const chatSearch = useAgentChatSearch({
-    streamKey: currentProductKey,
-    messages,
-    streamContainerRef,
-  });
-
-  const hasInlineSearchHeader = typeof props.header === 'function';
-  const renderedHeader: React.ReactNode =
-    typeof props.header === 'function'
-      ? props.header({
-          isSearchOpen: chatSearch.isSearchOpen,
-          toggleSearch: chatSearch.toggleSearch,
-        })
-      : props.header;
-
   const handleScroll = useCallback(() => {
     if (!streamContainerRef.current) return;
     const { scrollTop, scrollHeight, clientHeight } = streamContainerRef.current;
-    scrollSnapshotRef.current = { scrollHeight, scrollTop };
     const distanceToBottom = scrollHeight - scrollTop - clientHeight;
     const isScrolledUp = distanceToBottom > 150;
     userScrolledUpRef.current = isScrolledUp;
@@ -294,8 +206,5 @@ export function useAgentChatStream(props: AgentChatStreamProps): AgentChatStream
     variantUnitCache,
     currentUserName,
     cachedUserAvatar,
-    chatSearch,
-    renderedHeader,
-    hasInlineSearchHeader,
   };
 }

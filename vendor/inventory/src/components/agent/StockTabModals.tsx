@@ -1,6 +1,6 @@
 import React from 'react';
 import {
-  useCachedMediaUrl,
+  resolveMediaUrl,
   BarcodeQRScannerModal,
   ImageLightboxModal,
   ImageEditorModal,
@@ -85,7 +85,7 @@ export const StockTabModals: React.FC<StockTabModalsProps> = ({
 
       <ImageLightboxModal
         isOpen={Boolean(selectedZoomPhoto)}
-        src={useCachedMediaUrl(selectedZoomPhoto || undefined)}
+        src={resolveMediaUrl(selectedZoomPhoto || '')}
         images={zoomPhotoGallery}
         initialIndex={zoomPhotoInitialIndex}
         onIndexChange={setZoomPhotoIndex}

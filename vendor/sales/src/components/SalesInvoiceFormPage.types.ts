@@ -9,13 +9,7 @@ export interface SalesInvoiceLineItem {
   sku?: string;
   hsn_code_snapshot?: string;
   quantity: number;
-  free_qty?: number;
-  mrp?: number;
   unit_price: number;
-  discount_type?: string;
-  discount_value?: number;
-  discount_percent?: number;
-  discount_amount?: number;
   tax_percent?: number;
   tax_amount: number;
   line_total: number;
@@ -33,7 +27,6 @@ export interface SalesInvoiceFormData {
   offline_bill_number?: string;
   company_id: string;
   customer_id: string;
-  customer_name_snapshot?: string;
   customer_gstin?: string;
   customer_pan?: string;
   customer_reg_type?: string;
@@ -51,9 +44,6 @@ export interface SalesInvoiceFormData {
   subtotal: number;
   discount_amount: number;
   tax_amount: number;
-  shipping_amount?: number;
-  other_charges?: number;
-  rounding_amount?: number;
   total_amount: number;
   notes?: string;
   payment_terms?: string;

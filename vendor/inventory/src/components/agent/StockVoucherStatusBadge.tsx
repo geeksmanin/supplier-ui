@@ -69,7 +69,7 @@ export function StockVoucherStatusBadge({
       title={error || 'Failed to save. Tap retry to resend.'}
     >
       <AlertTriangle size={iconSize} />
-      <span>Not saved{error ? ` — ${error}` : ''}</span>
+      Not saved
       {onRetry && (
         <button
           onClick={(e) => {

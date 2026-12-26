@@ -47,3 +47,18 @@ export interface BoundHandlerOptions {
 }
 
 export type ShortcutBindingMap = Record<string, string>;
+
+export interface ShortcutHelpItem {
+  id: string;
+  label: string;
+  scope: string;
+  key: string;
+}
+
+export interface ShortcutsHelpModalViewProps {
+  isOpen: boolean;
+  onClose: () => void;
+  grouped: Array<[string, ShortcutHelpItem[]]>;
+  activeScopes: ShortcutScope[];
+  formatBadge: (shortcut: string) => string;
+}

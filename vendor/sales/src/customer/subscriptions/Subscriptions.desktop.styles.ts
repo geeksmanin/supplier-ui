@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: '2rem',
     fontFamily: '"Outfit", "Inter", sans-serif',
@@ -182,4 +182,4 @@ export const styles = {
     border: `1px solid ${theme.colors.borderSubtle}`,
     color: theme.colors.textMuted,
   },
-} satisfies Record<string, React.CSSProperties>;
+};
