@@ -381,8 +381,65 @@
   min-width: 0;
 }
 
-.ptl-card-fieldset:disabled {
-  opacity: 0.78;
+.ptl-card-fieldset input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  border-radius: 4px;
+  border: 1.5px solid #cbd5e1;
+  background-color: #ffffff;
+  display: inline-grid;
+  place-content: center;
+  cursor: pointer;
+  margin: 0;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.ptl-card-fieldset input[type='checkbox']:checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.ptl-card-fieldset input[type='checkbox']:checked::before {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #ffffff;
+  border-bottom: 2px solid #ffffff;
+  transform: rotate(-45deg) translate(1px, -1px);
+}
+
+.ptl-card-fieldset input[type='checkbox']:disabled {
+  cursor: default;
+}
+
+.ptl-card-fieldset input[type='checkbox']:disabled:not(:checked) {
+  background-color: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.ptl-status-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.72rem;
+  font-weight: 600;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.ptl-status-pill--connected {
+  color: #1d4ed8;
+  background: #dbeafe;
+  border: 1px solid #bfdbfe;
+}
+
+.ptl-status-pill--unconfigured {
+  color: #64748b;
+  background: #f1f5f9;
+  border: 1px solid #e2e8f0;
 }
 
 .ptl-card-head {
