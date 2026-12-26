@@ -35,7 +35,7 @@ export const statusBadgeStyle = (status: string): React.CSSProperties => {
   };
 };
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   workspaceHeader: {
     display: 'flex',
     justifyContent: 'space-between',
@@ -263,7 +263,6 @@ export const styles = {
   trHead: { backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left' },
   th: { padding: '0.75rem 1rem', fontWeight: 700, color: '#475569' },
   trBorder: { borderBottom: '1px solid #f1f5f9' },
-  td: { padding: '0.75rem 1rem', color: '#0f172a' },
   tdBold: { padding: '0.75rem 1rem', fontWeight: 600, color: '#1e293b' },
   tdNormal: { padding: '0.75rem 1rem', color: '#0f172a' },
   tdAction: { padding: '0.75rem 1rem' },
@@ -385,4 +384,4 @@ export const styles = {
     justifyContent: 'flex-end',
     marginTop: '0.5rem',
   },
-} satisfies Record<string, React.CSSProperties>;
+};

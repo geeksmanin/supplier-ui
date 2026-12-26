@@ -292,21 +292,6 @@ export function useCustomerContacts() {
     }
   }, [showToast]);
 
-  const setCustomerPassword = useCallback(async (password: string): Promise<boolean> => {
-    setLoading(true);
-    try {
-      await apiClient.put('/contacts/customer/password', { password });
-      showToast('Password set successfully', 'success');
-      return true;
-    } catch (err: any) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || 'Failed to update password';
-      showToast(msg, 'error');
-      return false;
-    } finally {
-      setLoading(false);
-    }
-  }, [showToast]);
-
   return {
     loading,
     addresses,
@@ -318,7 +303,6 @@ export function useCustomerContacts() {
     deleteCustomerAddress,
     fetchOrganisationProfile,
     fetchCustomerProfile,
-    setCustomerPassword,
     updateCustomerProfile,
   };
 }

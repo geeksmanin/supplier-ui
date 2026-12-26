@@ -1,17 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import {
-  VoucherLineItem,
-  VoucherSummary,
-  VoucherPartyOption,
+import { 
+  VoucherLineItem, 
+  VoucherSummary, 
+  VoucherPartyOption 
 } from './FastVoucherEntryLayout.types';
-import { LocalDB } from '../../local-db/LocalDB';
-import { LocalDBFactory } from '../../local-db/LocalDBFactory';
-import { loadSqlMigrations } from '../../local-db/sqlMigrations';
-import {
-  deleteLegacyIndexedDB,
-  readLegacyIndexedDBStores,
-  resolveCurrentUserDB,
-} from '../../local-db/legacyIdbHelper';
 
 export interface ParkedBill {
   id: string;
@@ -25,93 +17,48 @@ export interface ParkedBill {
   moreDetails?: any;
 }
 
-const LEGACY_DB_NAME = 'GeeksmanErpParkedBillsDB';
-const LEGACY_STORE_NAME = 'parked_bills';
+const DB_NAME = 'GeeksmanErpParkedBillsDB';
+const DB_VERSION = 1;
+const STORE_NAME = 'parked_bills';
 
-const fastVoucherUserSql = import.meta.glob('./migrations/user/*.up.sql', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, string>;
-
-const fastVoucherAppSql = import.meta.glob('./migrations/app/*.up.sql', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, string>;
-
-let fastVoucherRegistered = false;
-export function registerFastVoucherMigrations(): void {
-  if (fastVoucherRegistered) return;
-  fastVoucherRegistered = true;
-  LocalDBFactory.registerMigrations('user', 'fast_voucher', loadSqlMigrations(fastVoucherUserSql));
-  LocalDBFactory.registerMigrations('app', 'fast_voucher', loadSqlMigrations(fastVoucherAppSql));
-}
-registerFastVoucherMigrations();
-
-const migratedParkedDbs = new Set<string>();
-
-function getParkingDB(): LocalDB {
-  return resolveCurrentUserDB() ?? LocalDBFactory.getAppDB();
-}
-
-async function ensureParkedBillsMigrated(db: LocalDB): Promise<void> {
-  if (migratedParkedDbs.has(db.dbName)) return;
-  try {
-    const legacy = await readLegacyIndexedDBStores(LEGACY_DB_NAME, [LEGACY_STORE_NAME]);
-    const entries = legacy?.[LEGACY_STORE_NAME] ?? [];
-    if (entries.length > 0) {
-      await db.transaction(async (tx) => {
-        for (const entry of entries) {
-          const b = entry.value as ParkedBill;
-          if (!b?.id) continue;
-          await tx.execute(
-            `INSERT OR IGNORE INTO parked_bills (id, voucher_type, label, created_at, payload_json)
-             VALUES (?, ?, ?, ?, ?)`,
-            [
-              b.id,
-              b.voucherType || 'sales_voucher',
-              b.label || '',
-              b.createdAt || new Date().toISOString(),
-              JSON.stringify(b),
-            ]
-          );
-        }
-      });
+function openParkedBillsDB(): Promise<IDBDatabase> {
+  return new Promise((resolve, reject) => {
+    if (typeof window === 'undefined' || !window.indexedDB) {
+      reject(new Error('IndexedDB not supported in this environment'));
+      return;
     }
-    migratedParkedDbs.add(db.dbName);
-    if (legacy !== null) {
-      await deleteLegacyIndexedDB(LEGACY_DB_NAME);
-    }
-  } catch (err) {
-    console.warn('[useVoucherParking] Legacy IndexedDB migration warning:', err);
-  }
-}
-
-export async function migrateParkedBillsFromIDB(): Promise<void> {
-  const db = getParkingDB();
-  await ensureParkedBillsMigrated(db);
+    const req = window.indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE_NAME)) {
+        db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
 }
 
 async function loadParkedBillsFromDB(voucherType: string): Promise<ParkedBill[]> {
   try {
-    const db = getParkingDB();
-    await ensureParkedBillsMigrated(db);
-    const rows = await db.query<{ payload_json: string }>(
-      `SELECT payload_json FROM parked_bills WHERE voucher_type = ? ORDER BY created_at DESC`,
-      [voucherType]
-    );
-    return rows
-      .map((r) => {
-        try {
-          return JSON.parse(r.payload_json) as ParkedBill;
-        } catch {
-          return null;
-        }
-      })
-      .filter((b): b is ParkedBill => Boolean(b));
+    const db = await openParkedBillsDB();
+    return new Promise((resolve) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.getAll();
+      req.onsuccess = () => {
+        const all: ParkedBill[] = req.result || [];
+        // Filter by voucherType and sort newest first
+        const filtered = all
+          .filter((b) => b.voucherType === voucherType)
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+        resolve(filtered);
+      };
+      req.onerror = () => resolve([]);
+    });
   } catch (err) {
-    console.warn('Failed to load parked bills from SQLite:', err);
+    console.warn('Failed to load parked bills from IndexedDB:', err);
+    // Fallback to localStorage
     try {
       const raw = localStorage.getItem(`parked_bills_${voucherType}`);
       return raw ? JSON.parse(raw) : [];
@@ -123,31 +70,31 @@ async function loadParkedBillsFromDB(voucherType: string): Promise<ParkedBill[]>
 
 async function saveParkedBillToDB(bill: ParkedBill): Promise<void> {
   try {
-    const db = getParkingDB();
-    await ensureParkedBillsMigrated(db);
-    await db.execute(
-      `INSERT OR REPLACE INTO parked_bills (id, voucher_type, label, created_at, payload_json)
-       VALUES (?, ?, ?, ?, ?)`,
-      [
-        bill.id,
-        bill.voucherType,
-        bill.label || '',
-        bill.createdAt || new Date().toISOString(),
-        JSON.stringify(bill),
-      ]
-    );
+    const db = await openParkedBillsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.put(bill);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
   } catch (err) {
-    console.warn('Failed to save parked bill to SQLite:', err);
+    console.warn('Failed to save parked bill to IndexedDB:', err);
   }
 }
 
 async function removeParkedBillFromDB(id: string): Promise<void> {
   try {
-    const db = getParkingDB();
-    await ensureParkedBillsMigrated(db);
-    await db.execute(`DELETE FROM parked_bills WHERE id = ?`, [id]);
+    const db = await openParkedBillsDB();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      const store = tx.objectStore(STORE_NAME);
+      const req = store.delete(id);
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
   } catch (err) {
-    console.warn('Failed to remove parked bill from SQLite:', err);
+    console.warn('Failed to remove parked bill from IndexedDB:', err);
   }
 }
 

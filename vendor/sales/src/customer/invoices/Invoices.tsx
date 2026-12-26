@@ -18,17 +18,7 @@ export interface Invoice {
   invoice_date: string;
   due_date: string;
   total_amount: number;
-  paid_amount?: number;
-  balance_due?: number;
-  customer_id?: string;
-  party_id?: string;
-  organisation_id?: string;
   status: 'DRAFT' | 'UNPAID' | 'PAID' | 'OVERDUE' | 'CANCELLED';
-}
-
-export interface CustomerInvoicesProps {
-  onPayOnline?: (invoice: Invoice) => void;
-  refreshTrigger?: number;
 }
 
 export interface InvoicesProps {
@@ -44,10 +34,9 @@ export interface InvoicesProps {
   fetchInvoiceDetail: (invoice: Invoice) => Promise<void>;
   triggerDownload: (invoice: Invoice) => void;
   refreshInvoices: () => Promise<void>;
-  onPayOnline?: (invoice: Invoice) => void;
 }
 
-export const Invoices: React.FC<CustomerInvoicesProps> = ({ onPayOnline, refreshTrigger }) => {
+export const Invoices: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const { fetchCustomerInvoices, fetchCustomerInvoiceDetail: getInvoiceDetail } = useCustomerSales();
   
@@ -89,7 +78,7 @@ export const Invoices: React.FC<CustomerInvoicesProps> = ({ onPayOnline, refresh
 
   useEffect(() => {
     fetchInvoices();
-  }, [refreshTrigger]);
+  }, []);
 
   const formatDate = (dateStr: string) => {
     if (!dateStr) return '';
@@ -151,8 +140,7 @@ export const Invoices: React.FC<CustomerInvoicesProps> = ({ onPayOnline, refresh
     loadingDetail,
     fetchInvoiceDetail,
     triggerDownload,
-    refreshInvoices: fetchInvoices,
-    onPayOnline
+    refreshInvoices: fetchInvoices
   };
 
   return isDesktop ? <InvoicesDesktop {...props} /> : <InvoicesMobile {...props} />;

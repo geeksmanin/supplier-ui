@@ -13,35 +13,10 @@ export { defaultBrandResolver } from './api/contactsAndBrands';
 export * from './types/ticket';
 export * from './types/customerSupport';
 export * from './agents';
-export { StaffTaskAgentView } from './agents/staff/StaffTaskAgentView';
-export { IncomingStockTaskCard } from './components/IncomingStockTaskCard';
-export {
-  parseIncomingStockTaskMessage,
-  isCheckedReplyMessage,
-} from './utils/incomingStockParser';
-export type {
-  ParsedIncomingStockTask,
-  ParsedTaskItem,
-} from './utils/incomingStockParser';
-export {
-  registerTaskMessageParser,
-  getRegisteredTaskParsers,
-  getEnabledTaskParserIds,
-  setEnabledTaskParserIds,
-  parseTaskMessageWithRegistry,
-} from './utils/taskMessageParserRegistry';
-export type { TaskMessageParserPlugin } from './utils/taskMessageParserRegistry';
 export { useCustomerTickets } from './hooks/useCustomerTickets';
 export type { CustomerTicket } from './hooks/useCustomerTickets';
 export { useCustomerSupportAgent } from './hooks/useCustomerSupportAgent';
 export type { UseCustomerSupportAgentOptions } from './hooks/useCustomerSupportAgent';
-export {
-  dedupeSubscriptionSegments,
-  normalizeSubscriptionLabel,
-  resolveSubscriptionDisplayName,
-  formatSubscriptionReferenceName,
-  formatSubscriptionDropdownLabel,
-} from './utils/subscriptionLabel';
 export { Support3DIcon } from './components/icons/Support3DIcon';
 export { ModernTicketIcon } from './components/icons/ModernTicketIcon';
 export type { ModernTicketIconProps } from './components/icons/ModernTicketIcon';

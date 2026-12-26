@@ -23,8 +23,7 @@ export const InvoicesDesktop: React.FC<InvoicesProps> = ({
   loadingDetail,
   fetchInvoiceDetail,
   triggerDownload,
-  refreshInvoices,
-  onPayOnline
+  refreshInvoices
 }) => {
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>({});
 
@@ -264,21 +263,6 @@ export const InvoicesDesktop: React.FC<InvoicesProps> = ({
                   </div>
                 </div>
                 <div style={styles.detailActions}>
-                  {onPayOnline && (selectedInvoice.status === 'UNPAID' || selectedInvoice.status === 'OVERDUE') && (
-                    <button
-                      type="button"
-                      data-testid="btn-pay-online"
-                      onClick={() => onPayOnline(selectedInvoice)}
-                      style={{
-                        ...styles.actionBtn,
-                        background: 'var(--primary)',
-                        color: '#ffffff',
-                        borderColor: 'var(--primary)',
-                      }}
-                    >
-                      Pay Online
-                    </button>
-                  )}
                   <button
                     onClick={() => {
                       window.location.hash = `#/tickets?ref_type=invoice&ref_id=${selectedInvoice.id}`;

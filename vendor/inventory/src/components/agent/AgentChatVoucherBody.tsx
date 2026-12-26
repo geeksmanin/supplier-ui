@@ -1,6 +1,6 @@
 import React from 'react';
 import { Camera, ChevronLeft, ChevronRight, BarChart2 } from 'lucide-react';
-import { CachedImage } from '@geeksman/core-ui';
+import { resolveMediaUrl } from '@geeksman/core-ui';
 import { streamStyles } from './AgentChatStream.styles';
 import type { ParsedChatMessageCard } from '../../utils/agentChatMessageParser';
 import type { AgentChatMessage } from './AgentChatStream.types';
@@ -53,7 +53,7 @@ export const AgentChatVoucherBody: React.FC<AgentChatVoucherBodyProps> = ({
   } = parsed;
 
   return (
-    <div style={{ borderTop: textContent && !hasTextMovementDetails ? '1px solid rgba(0,0,0,0.06)' : 'none', paddingTop: textContent && !hasTextMovementDetails ? 5 : 0, display: 'flex', flexDirection: 'column', gap: 3, fontSize: isMobile ? 11 : 11.5, color: '#475569' }}>
+    <div style={{ borderTop: textContent && !hasTextMovementDetails ? '1px solid rgba(0,0,0,0.06)' : 'none', paddingTop: textContent && !hasTextMovementDetails ? 8 : 0, display: 'flex', flexDirection: 'column', gap: 4, fontSize: isMobile ? 11.5 : 12, color: '#475569' }}>
       {isTransfer && (
         <div style={streamStyles.voucherHeaderRow}>
           <span style={{ fontWeight: 700, color: '#0284C7' }}>STOCK TRANSFER</span>
@@ -126,7 +126,7 @@ export const AgentChatVoucherBody: React.FC<AgentChatVoucherBodyProps> = ({
                     <div key={pIdx} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2, flexShrink: 0 }}>
                       <div style={streamStyles.voucherPhotoThumbWrap} onClick={() => onZoomPhoto && onZoomPhoto(pUrl, photos, pIdx)} title={`Click to view photo ${pIdx + 1} of ${photos.length}${remark ? `: ${remark}` : ''}`}>
                         <Camera size={22} color="#8696A0" style={streamStyles.cameraCenter} />
-                        <CachedImage src={pUrl} alt={`Proof ${pIdx + 1}`} style={streamStyles.photoThumbImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+                        <img src={resolveMediaUrl(pUrl)} alt={`Proof ${pIdx + 1}`} style={streamStyles.photoThumbImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
                       </div>
                       {remark && <span style={streamStyles.photoRemarkBadge} title={remark}>{remark}</span>}
                     </div>
@@ -154,7 +154,7 @@ export const AgentChatVoucherBody: React.FC<AgentChatVoucherBodyProps> = ({
                 {balancePhotos.map((pUrl, pIdx) => (
                   <div key={pIdx} style={streamStyles.runningBalThumbWrap} onClick={() => onZoomPhoto && onZoomPhoto(pUrl, balancePhotos, pIdx)} title={`Click to view balance stock photo ${pIdx + 1} of ${balancePhotos.length}`}>
                     <Camera size={18} color="#8696A0" style={streamStyles.cameraCenter} />
-                    <CachedImage src={pUrl} alt={`Balance Proof ${pIdx + 1}`} style={streamStyles.photoThumbImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+                    <img src={resolveMediaUrl(pUrl)} alt={`Balance Proof ${pIdx + 1}`} style={streamStyles.photoThumbImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
                   </div>
                 ))}
               </div>

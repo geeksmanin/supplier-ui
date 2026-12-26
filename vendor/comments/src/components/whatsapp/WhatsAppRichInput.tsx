@@ -14,7 +14,6 @@ import {
   whatsAppMarkdownToHtml
 } from './WhatsAppFormattingToolbar';
 import { WhatsAppRichInputProps } from './WhatsAppRichInput.types';
-import { focusEditorAndPlaceCaretAtEnd } from '../../utils/editorFocusUtils';
 import { containerStyle, placeholderStyle, defaultEditorStyle, expandedEditorStyle } from './WhatsAppRichInput.styles';
 import { handleRichInputKeyDown } from './WhatsAppRichInput.shortcuts';
 import { useRichInputLongPress } from './WhatsAppRichInput.longpress';
@@ -35,8 +34,7 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
       style,
       className,
       autoFocus,
-      isExpanded,
-      showFloatingPaste = true
+      isExpanded
     },
     ref
   ) => {
@@ -179,9 +177,6 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
         // External update (recompose, clear, draft restore)
         lastEmittedValueRef.current = value;
         el.innerHTML = whatsAppMarkdownToHtml(value);
-        if (isDomEmpty && document.activeElement === el) {
-          focusEditorAndPlaceCaretAtEnd(el);
-        }
       }
     }, [value]);
 
@@ -408,12 +403,11 @@ export const WhatsAppRichInput = forwardRef<HTMLDivElement, WhatsAppRichInputPro
               : {})
           }}
           className={`wa-rich-input-content bare-input wa-bare-input ${isExpanded ? 'wa-rich-input-expanded' : ''} ${className || ''}`}
-          enterKeyHint={onEnterSend ? 'send' : 'enter'}
           data-bare-input="true"
         />
 
         {/* In-app floating Paste pill when tapping/long-pressing without text selection */}
-        {showFloatingPaste && floatingPastePos && (
+        {floatingPastePos && (
           <FloatingPastePill pos={floatingPastePos} onPaste={handleFloatingPaste} hint={pasteHint} />
         )}
       </div>

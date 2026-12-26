@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles: Record<string, Omit<React.CSSProperties, 'pathLength' | 'pathOffset' | 'pathSpacing'>> = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: '1rem',
     paddingTop: '0.5rem',

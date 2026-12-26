@@ -2,7 +2,6 @@ import React from 'react';
 import { VerifiedBlueTick } from './VerifiedBlueTick';
 import { ModernTicketIcon } from '../icons3d/ModernTicketIcon';
 import { CustomerProfile3DIcon } from '../icons3d/CustomerProfile3DIcon';
-import { MyBusinesses3DIcon } from '../icons3d/MyBusinesses3DIcon';
 import { Sales3DIcon } from '../icons3d/Sales3DIcon';
 import { Catalogue3DIcon } from '../icons3d/Catalogue3DIcon';
 import { Subscription3DIcon } from '../icons3d/Subscription3DIcon';
@@ -86,16 +85,6 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
     ) {
       const s = Math.round(size * 0.78);
       return <CustomerProfile3DIcon size={s} />;
-    }
-
-    // 0c. High-definition 3D glyph for My Businesses Agent (Executive Suit + Samwad Orange Touch)
-    if (
-      icon === 'my-businesses' ||
-      icon === 'my-business' ||
-      icon === 'agent-customer-profile-business'
-    ) {
-      const s = Math.round(size * 0.8);
-      return <MyBusinesses3DIcon size={s} />;
     }
 
     // 1. High-definition vector glyph for Support / Triage Agent

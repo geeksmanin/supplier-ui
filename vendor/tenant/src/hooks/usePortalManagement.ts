@@ -8,7 +8,6 @@ import type {
   TenantPortalRecord,
   RegisterPortalPayload,
   UpdatePortalPayload,
-  NotificationCapabilities,
 } from '../types/portal';
 
 const toSummarySnapshot = (portal: TenantPortalRecord) => ({
@@ -157,21 +156,6 @@ export function usePortalManagement() {
     []
   );
 
-  const fetchAuthCapabilities = useCallback(
-    async (portalCode: string, tenantCode?: string): Promise<NotificationCapabilities | null> => {
-      try {
-        const res = await apiClient.get(
-          `/tenant/portals/${encodeURIComponent(portalCode)}/auth-capabilities`,
-          { params: tenantCode ? { tenant_code: tenantCode } : undefined }
-        );
-        return res.data?.data || null;
-      } catch {
-        return null;
-      }
-    },
-    []
-  );
-
   return {
     portals,
     loading,
@@ -179,7 +163,6 @@ export function usePortalManagement() {
     error,
     fetchPortals,
     fetchPortal,
-    fetchAuthCapabilities,
     registerPortal,
     updatePortal,
     resetPortal,

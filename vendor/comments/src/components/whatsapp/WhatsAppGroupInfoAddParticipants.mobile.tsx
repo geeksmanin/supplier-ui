@@ -2,7 +2,6 @@ import React from 'react';
 import { ArrowLeft, Search, UserPlus, Check, X, RefreshCw } from 'lucide-react';
 import { GroupMemberItem } from './WhatsAppGroupInfo.types';
 import { styles } from './WhatsAppGroupInfoAddParticipants.mobile.styles';
-import { TeamMembersPreview } from './TeamMembersPreview';
 
 export interface WhatsAppGroupInfoAddParticipantsMobileProps {
   staffList: GroupMemberItem[];
@@ -66,8 +65,6 @@ export const WhatsAppGroupInfoAddParticipantsMobile: React.FC<WhatsAppGroupInfoA
             <Search size={16} color="#667781" />
             <input
               type="text"
-              className="bare-input"
-              data-bare-input="true"
               placeholder="Search staff to add..."
               value={addSearchQuery}
               onChange={(e) => onSearchChange(e.target.value)}
@@ -153,10 +150,7 @@ export const WhatsAppGroupInfoAddParticipantsMobile: React.FC<WhatsAppGroupInfoA
             return (
               <div
                 key={staff.id}
-                style={{
-                  ...styles.staffPickerItem,
-                  backgroundColor: isSelected ? '#F0FDF4' : 'transparent',
-                }}
+                style={styles.staffPickerItem}
                 onClick={() => onToggleSelectStaff(staff.id)}
               >
                 <div style={{ ...styles.memberAvatar, backgroundColor: staff.avatarBg || '#E0F2FE' }}>
@@ -165,20 +159,10 @@ export const WhatsAppGroupInfoAddParticipantsMobile: React.FC<WhatsAppGroupInfoA
                   </span>
                 </div>
                 <div style={styles.memberInfo}>
-                  <div style={styles.memberName}>
-                    {staff.name}
-                    {staff.principalType === 'team' && (
-                      <span style={{ marginLeft: 6, fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: 999, backgroundColor: '#DCFCE7', color: '#166534' }}>
-                        TEAM
-                      </span>
-                    )}
-                  </div>
+                  <div style={styles.memberName}>{staff.name}</div>
                   <div style={styles.memberRoleSubtitle}>
                     {staff.role || 'Staff Member'}
                   </div>
-                  {staff.principalType === 'team' && staff.memberNames && staff.memberNames.length > 0 && (
-                    <TeamMembersPreview names={staff.memberNames} previewCount={4} />
-                  )}
                 </div>
                 <div
                   style={{

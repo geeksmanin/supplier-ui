@@ -31,8 +31,6 @@ export interface UseAppConfigReturn<T = Record<string, any>> {
   defaultTenant: string;
   /** Whether automatic tenant code resolution from browser URL / subdomain is enabled */
   resolveTenantFromUrlConfig: boolean;
-  /** Whether app is locked to defaultTenant (white-labelled build) */
-  lockTenant: boolean;
   /** Active environment (local, staging, production, testing) */
   environment?: string;
 
@@ -162,7 +160,6 @@ export const useAppConfig = <T = Record<string, any>>(): UseAppConfigReturn<T> =
     tenantName: config.tenantName,
     defaultTenant: config.defaultTenant || '',
     resolveTenantFromUrlConfig: config.resolveTenantFromUrl ?? true,
-    lockTenant: Boolean(config.lockTenant),
     environment: config.environment,
 
     isTenantResolved: !isBusiness && !!config.tenantCode,

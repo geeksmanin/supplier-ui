@@ -27,8 +27,8 @@ export const SamwadMiniIcon: React.FC<SamwadMiniIconProps> = ({
       style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
     >
       <image
-        href="/samwad-icon-3d.png?v=2"
-        xlinkHref="/samwad-icon-3d.png?v=2"
+        href="/samwad-icon-3d.png"
+        xlinkHref="/samwad-icon-3d.png"
         width="192"
         height="192"
       />

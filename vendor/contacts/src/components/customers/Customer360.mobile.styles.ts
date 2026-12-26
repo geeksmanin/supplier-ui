@@ -55,7 +55,7 @@ export const sectionHeaderStyle = (isOpen: boolean): React.CSSProperties => ({
   transition: 'all 0.15s ease',
 });
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     padding: '1rem',
     fontFamily: 'Inter, system-ui, sans-serif',
@@ -413,4 +413,4 @@ export const styles = {
     justifyContent: 'flex-end',
     marginTop: '0.25rem',
   },
-} satisfies Record<string, React.CSSProperties>;
+};

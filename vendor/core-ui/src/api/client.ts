@@ -115,22 +115,6 @@ export const resolveTenantCodeFromServer = async (): Promise<string> => {
 
   const config = getAppConfig();
 
-  // 0. White-labelled builds locked to a specific tenant (e.g. Synchx native app)
-  if (config.lockTenant && config.defaultTenant && config.defaultTenant !== 'platform' && config.defaultTenant !== 'business') {
-    const lockedCode = config.defaultTenant.trim().toLowerCase();
-    try {
-      const data = await resolveTenantByCode(lockedCode);
-      if (data.logo_url) localStorage.setItem('branding_logo', data.logo_url);
-      if (data.name) localStorage.setItem('branding_name', data.name);
-      return data.tenant_code || lockedCode;
-    } catch (err) {
-      console.warn(`Failed to fetch locked tenant '${lockedCode}' metadata, using local fallback:`, err);
-      storeTenantCode(lockedCode);
-      localStorage.setItem('workspace_code', lockedCode);
-      return lockedCode;
-    }
-  }
-
   // 1. If resolveTenantFromUrl is enabled or on a remote domain, prioritize backend host resolution (GET /tenant/resolve?host=...)
   const isCustomDomain = typeof window !== 'undefined' &&
     window.location.hostname !== 'localhost' &&

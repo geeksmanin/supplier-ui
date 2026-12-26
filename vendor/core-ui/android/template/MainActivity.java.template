@@ -23,7 +23,6 @@ import com.capacitorjs.plugins.splashscreen.SplashScreenPlugin;
 import com.capacitorjs.plugins.statusbar.StatusBarPlugin;
 import com.capacitorjs.plugins.filesystem.FilesystemPlugin;
 import com.capacitorjs.plugins.share.SharePlugin;
-import com.getcapacitor.community.database.sqlite.CapacitorSQLitePlugin;
 
 public class MainActivity extends BridgeActivity {
     private static final String PREF_NAME = "GeeksmanAppConfig";
@@ -57,12 +56,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(StatusBarPlugin.class);
         registerPlugin(FilesystemPlugin.class);
         registerPlugin(SharePlugin.class);
-        registerPlugin(CapacitorSQLitePlugin.class);
         registerPlugin(DevServerPlugin.class);
-        registerPlugin(AppInstallerPlugin.class);
-        registerPlugin(SamvadSharePlugin.class);
-        registerPlugin(SamvadClipboardPlugin.class);
-        registerPlugin(WebBundlePlugin.class);
 
         super.onCreate(savedInstanceState);
 
@@ -99,13 +93,6 @@ public class MainActivity extends BridgeActivity {
                 } else {
                     activeCustomDevUrl = customUrl.trim();
                     webView.loadUrl(activeCustomDevUrl);
-                }
-            }
-
-            if (activeCustomDevUrl == null) {
-                String activeBundlePath = WebBundlePlugin.resolveActiveBundlePath(this);
-                if (activeBundlePath != null) {
-                    this.bridge.setServerBasePath(activeBundlePath);
                 }
             }
         }

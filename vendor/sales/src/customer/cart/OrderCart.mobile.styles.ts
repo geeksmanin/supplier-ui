@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   container: {
     height: '100%',
     display: 'flex',
@@ -361,4 +361,4 @@ export const styles = {
     fontWeight: 700,
     fontSize: '0.85rem',
   },
-} satisfies Record<string, React.CSSProperties>;
+};
