@@ -1,8 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { X, Camera, Plus, Minus, Trash2, Image as ImageIcon } from 'lucide-react';
-import { SearchableEntitySelect, Select, resolveMediaUrl, ImageEditorModal, CameraCaptureModal, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
-import { useStockMovementForm } from '../../hooks/useStockMovementForm';
-import { StockMovementSheetProps } from './StockMovementSheet.types';
+import React from 'react';
+import { X, Plus, Minus } from 'lucide-react';
+import { Select } from '@geeksman/core-ui';
+import { StockMovementSheetViewProps } from './StockMovementSheet.types';
+import { StockMovementOpAndSnapshot } from './StockMovementOpAndSnapshot';
+import { StockMovementPhotoField, StockMovementPhotoOverlays } from './StockMovementPhotoSection';
 import './StockAgent.css';
 
 const fieldGroupStyle: React.CSSProperties = { marginBottom: 14 };
@@ -23,57 +24,54 @@ export const StockMovementSheetDesktop: React.FC<StockMovementSheetProps> = (pro
     setOperation,
     selectedVariantId,
     setSelectedVariantId,
-    selectedProductEntity,
-    setSelectedProductEntity,
-    sourceBalance,
-    destBalance,
-    totalAvailableStock,
-    unitName,
-    qtyMode,
-    setQtyMode,
-    freeTextQty,
-    setFreeTextQty,
-    packCount,
-    setPackCount,
-    selectedMultiplierKey,
-    setSelectedMultiplierKey,
-    availableMultipliers,
-    activeMultiplier,
-    computedTotalQuantity,
-    handleStepQty,
-    selectedLocationId,
-    setSelectedLocationId,
-    destinationLocationId,
-    setDestinationLocationId,
-    locationOptions,
-    batchCode,
-    setBatchCode,
-    narration,
-    setNarration,
-    photoItems,
-    handlePhotoUpload,
-    handleRemovePhoto,
-    zoomPhoto,
-    setZoomPhoto,
-    submitting,
-    handleSubmit,
-    fetchCatalogueVariants,
-    editingPhoto,
-    setEditingPhoto,
-    handleApplyEditedPhoto,
-  } = useStockMovementForm(props);
 
-  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
-
-  useShortcutScope('modal:stock-movement-desktop', isOpen);
-  useShortcutAction('modal.stock_movement_desktop.close', onClose, {
-    scope: 'modal:stock-movement-desktop',
-    defaultShortcut: 'escape',
-    label: 'Close Stock Movement Sheet',
-    allowInInput: true,
-    enabled: isOpen,
-  });
-
+export const StockMovementSheetDesktop: React.FC<StockMovementSheetViewProps> = ({
+  isOpen,
+  onClose,
+  isProductLocked = false,
+  freezeProductSelection = false,
+  operation,
+  setOperation,
+  selectedProduct,
+  handleSelectProduct,
+  productOptions,
+  isProductSearchEnabled,
+  isFetchingProducts,
+  liveStock,
+  isLive,
+  freeTextQty,
+  setFreeTextQty,
+  packCount,
+  setPackCount,
+  selectedMultiplierKey,
+  setSelectedMultiplierKey,
+  availableMultipliers,
+  activeMultiplier,
+  computedTotalQuantity,
+  handleStepQty,
+  selectedLocationId,
+  setSelectedLocationId,
+  destinationLocationId,
+  setDestinationLocationId,
+  locationOptions,
+  batchCode,
+  setBatchCode,
+  narration,
+  setNarration,
+  photoItems,
+  handlePhotoUpload,
+  handleRemovePhoto,
+  zoomPhoto,
+  setZoomPhoto,
+  submitting,
+  handleSubmit,
+  fetchCatalogueVariants,
+  editingPhoto,
+  setEditingPhoto,
+  handleApplyEditedPhoto,
+  isCameraModalOpen,
+  setIsCameraModalOpen,
+}) => {
   if (!isOpen) return null;
 
   return (
@@ -112,156 +110,23 @@ export const StockMovementSheetDesktop: React.FC<StockMovementSheetProps> = (pro
 
         {/* Form Body */}
         <form onSubmit={handleSubmit} className="sm-form-body desktop">
-          {/* Operation Toggle Tabs */}
-          <div className="sm-op-pills-wrap">
-            <button
-              type="button"
-              onClick={() => setOperation('STOCK_IN')}
-              style={{
-                flex: 1,
-                padding: '8px 0',
-                border: 'none',
-                borderRadius: 8,
-                backgroundColor: operation === 'STOCK_IN' ? '#008069' : 'transparent',
-                color: operation === 'STOCK_IN' ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              🟢 Stock In
-            </button>
-            <button
-              type="button"
-              onClick={() => setOperation('STOCK_OUT')}
-              style={{
-                flex: 1,
-                padding: '8px 0',
-                border: 'none',
-                borderRadius: 8,
-                backgroundColor: operation === 'STOCK_OUT' ? '#dc2626' : 'transparent',
-                color: operation === 'STOCK_OUT' ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              🔴 Stock Out
-            </button>
-            <button
-              type="button"
-              onClick={() => setOperation('STOCK_TRANSFER')}
-              style={{
-                flex: 1,
-                padding: '8px 0',
-                border: 'none',
-                borderRadius: 8,
-                backgroundColor: operation === 'STOCK_TRANSFER' ? '#0284c7' : 'transparent',
-                color: operation === 'STOCK_TRANSFER' ? '#ffffff' : 'var(--text-secondary, #64748b)',
-                fontWeight: 700,
-                fontSize: 12,
-                cursor: 'pointer',
-                transition: 'all 0.15s ease',
-              }}
-            >
-              🔄 Transfer
-            </button>
-          </div>
-
-          {/* Product Selection */}
-          <div style={fieldGroupStyle}>
-            <label style={fieldLabelStyle}>
-              Catalogue Item
-            </label>
-            {initialProduct ? (
-              <div
-                style={{
-                  padding: '10px 14px',
-                  backgroundColor: 'var(--bg-subtle, #f8fafc)',
-                  border: '1px solid var(--border-color, #e2e8f0)',
-                  borderRadius: 8,
-                  fontSize: 14,
-                  fontWeight: 600,
-                  color: 'var(--text-primary, #0f172a)',
-                }}
-              >
-                {initialProduct.variant_name} ({initialProduct.sku_code || 'N/A'})
-              </div>
-            ) : (
-              <SearchableEntitySelect<any>
-                value={selectedVariantId}
-                onChange={(val, entity) => {
-                  setSelectedVariantId(String(val || ''));
-                  setSelectedProductEntity(entity || null);
-                }}
-                fetchEntities={fetchCatalogueVariants}
-                selectedEntity={selectedProductEntity}
-                getEntityId={(item) => String(item.variant_id || item.id || '')}
-                getEntityLabel={(item) => `${item.variant_name || item.name || ''} (${item.sku_code || 'SKU N/A'})`}
-                getEntitySubtext={(item) => `Stock: ${item.available_quantity ?? 0} ${item.unit_name || 'Units'}`}
-                placeholder="Search products by name, SKU or barcode..."
-                variant="filter"
-                clearable={true}
-              />
-            )}
-          </div>
-
-          {/* Live Inventory Snapshot for Selected Transaction */}
-          {(selectedProductEntity || initialProduct) && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '10px 14px',
-                borderRadius: 10,
-                marginBottom: 14,
-                backgroundColor: operation === 'STOCK_IN' ? '#F0FDF4' : operation === 'STOCK_OUT' ? '#FEF2F2' : '#EFF6FF',
-                border: `1.5px solid ${operation === 'STOCK_IN' ? '#BBF7D0' : operation === 'STOCK_OUT' ? '#FECACA' : '#BFDBFE'}`,
-                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
-                fontSize: 12,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span
-                  style={{
-                    fontWeight: 700,
-                    color: operation === 'STOCK_IN' ? '#15803D' : operation === 'STOCK_OUT' ? '#B91C1C' : '#1D4ED8',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 4,
-                  }}
-                >
-                  {operation === 'STOCK_IN' ? '📥 Target Inward Location:' : operation === 'STOCK_OUT' ? '📤 Source Outward Location:' : '🔄 Transfer Route:'}
-                </span>
-                <span style={{ color: '#1F2937', fontWeight: 600 }}>
-                  {operation === 'STOCK_TRANSFER' ? (
-                    `${locationsList.find((l) => l.id === selectedLocationId)?.name || 'Source'} (${sourceBalance} ${unitName}) ➔ ${locationsList.find((l) => l.id === destinationLocationId)?.name || 'Destination'} (${destBalance} ${unitName})`
-                  ) : operation === 'STOCK_OUT' ? (
-                    `${locationsList.find((l) => l.id === selectedLocationId)?.name || 'Source'}: ${sourceBalance} ${unitName} available`
-                  ) : (
-                    `${locationsList.find((l) => l.id === selectedLocationId)?.name || 'Destination'}: ${sourceBalance} ${unitName} current`
-                  )}
-                </span>
-              </div>
-              <span
-                style={{
-                  fontSize: 11,
-                  fontWeight: 700,
-                  color: '#008069',
-                  padding: '3px 8px',
-                  backgroundColor: '#FFFFFF',
-                  borderRadius: 6,
-                  border: '1px solid #A7F3D0',
-                  whiteSpace: 'nowrap',
-                }}
-              >
-                Total In-Stock: {totalAvailableStock.toLocaleString()} {unitName}
-              </span>
-            </div>
-          )}
+          <StockMovementOpAndSnapshot
+            operation={operation}
+            setOperation={setOperation}
+            initialProduct={initialProduct}
+            selectedVariantId={selectedVariantId}
+            setSelectedVariantId={setSelectedVariantId}
+            selectedProductEntity={selectedProductEntity}
+            setSelectedProductEntity={setSelectedProductEntity}
+            fetchCatalogueVariants={fetchCatalogueVariants}
+            locationsList={locationsList}
+            selectedLocationId={selectedLocationId}
+            destinationLocationId={destinationLocationId}
+            sourceBalance={sourceBalance}
+            destBalance={destBalance}
+            totalAvailableStock={totalAvailableStock}
+            unitName={unitName}
+          />
 
           {/* Quantity Stepper with Free Text & Packing Multipliers */}
           <div style={fieldGroupStyle}>
@@ -459,144 +324,13 @@ export const StockMovementSheetDesktop: React.FC<StockMovementSheetProps> = (pro
             />
           </div>
 
-          {/* Photo Capture & Upload */}
-          <div style={fieldGroupStyle}>
-            <div style={flexBetweenStyle}>
-              <label style={{ fontSize: 12, fontWeight: 600, color: 'var(--text-secondary, #54656f)' }}>
-                Photos (Voucher Metadata)
-              </label>
-              <span style={{ fontSize: 11, color: '#8696a0' }}>{photoItems.length} attached</span>
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-              <button
-                type="button"
-                onClick={() => setIsCameraModalOpen(true)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 12px',
-                  backgroundColor: '#f0fdf4',
-                  border: '1px solid #86efac',
-                  borderRadius: 8,
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: '#15803d',
-                  transition: 'all 0.15s ease',
-                  userSelect: 'none',
-                }}
-                title="Open Camera to capture voucher photo"
-              >
-                <Camera size={15} />
-                <span>Camera</span>
-              </button>
-
-              <label
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 6,
-                  padding: '7px 12px',
-                  backgroundColor: '#f0f2f5',
-                  border: '1px solid #d1d7db',
-                  borderRadius: 8,
-                  cursor: 'pointer',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  color: '#008069',
-                  transition: 'all 0.15s ease',
-                  userSelect: 'none',
-                }}
-                title="Select photos from device gallery"
-              >
-                <ImageIcon size={15} />
-                <span>Gallery</span>
-                <input
-                  type="file"
-                  accept="image/*"
-                  multiple
-                  style={hiddenInputStyle}
-                  onChange={handlePhotoUpload}
-                />
-              </label>
-
-              {photoItems.map((item, idx) => {
-                const displaySrc = item.previewUrl || (item.serverPath ? resolveMediaUrl(item.serverPath) : '');
-                return (
-                  <div
-                    key={item.id || idx}
-                    style={{
-                      position: 'relative',
-                      width: 52,
-                      height: 52,
-                      borderRadius: 8,
-                      overflow: 'hidden',
-                      border: '1px solid #d1d7db',
-                      backgroundColor: '#f8fafc',
-                      cursor: 'pointer',
-                      flexShrink: 0,
-                    }}
-                    onClick={() => displaySrc && setZoomPhoto(displaySrc)}
-                    title="Click to view full preview"
-                  >
-                    <img
-                      src={displaySrc}
-                      alt={`Proof ${idx + 1}`}
-                      style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                      onError={(e) => {
-                        (e.currentTarget as HTMLImageElement).src = 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="52" height="52" fill="%23cbd5e1" viewBox="0 0 24 24"><path d="M21 19V5c0-1.1-.9-2-2-2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2zM8.5 13.5l2.5 3.01L14.5 12l4.5 6H5l3.5-4.5z"/></svg>';
-                      }}
-                    />
-                    {item.uploading && (
-                      <div
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          backgroundColor: 'rgba(0,0,0,0.35)',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          fontSize: 10,
-                          color: '#ffffff',
-                          fontWeight: 600,
-                        }}
-                      >
-                        ...
-                      </div>
-                    )}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        handleRemovePhoto(idx);
-                      }}
-                      title="Remove Photo"
-                      style={{
-                        position: 'absolute',
-                        top: 2,
-                        right: 2,
-                        backgroundColor: 'rgba(0,0,0,0.65)',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '50%',
-                        width: 18,
-                        height: 18,
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        cursor: 'pointer',
-                        padding: 0,
-                        zIndex: 2,
-                      }}
-                    >
-                      <Trash2 size={10} />
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
+          <StockMovementPhotoField
+            photoItems={photoItems}
+            handlePhotoUpload={handlePhotoUpload}
+            handleRemovePhoto={handleRemovePhoto}
+            setZoomPhoto={setZoomPhoto}
+            setIsCameraModalOpen={setIsCameraModalOpen}
+          />
 
           {/* Narration */}
           <div style={fieldGroupStyle}>
@@ -651,75 +385,16 @@ export const StockMovementSheetDesktop: React.FC<StockMovementSheetProps> = (pro
           </div>
         </form>
 
-        {/* Zoom Lightbox */}
-        {zoomPhoto && (
-          <div
-            style={{
-              position: 'fixed',
-              inset: 0,
-              backgroundColor: 'rgba(0,0,0,0.85)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              zIndex: 9999,
-              padding: 20,
-            }}
-            onClick={() => setZoomPhoto(null)}
-          >
-            <div style={{ position: 'relative', maxWidth: '90%', maxHeight: '90%' }}>
-              <img
-                src={zoomPhoto}
-                alt="Enlarged proof"
-                style={{ maxWidth: '100%', maxHeight: '85vh', borderRadius: 8, objectFit: 'contain' }}
-              />
-              <button
-                type="button"
-                onClick={() => setZoomPhoto(null)}
-                style={{
-                  position: 'absolute',
-                  top: -12,
-                  right: -12,
-                  backgroundColor: '#ffffff',
-                  color: '#000000',
-                  border: 'none',
-                  borderRadius: '50%',
-                  width: 32,
-                  height: 32,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  cursor: 'pointer',
-                  boxShadow: '0 2px 10px rgba(0,0,0,0.3)',
-                }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-          </div>
-        )}
-        {editingPhoto && (
-          <ImageEditorModal
-            isOpen={true}
-            imageUrl={editingPhoto.blobUrl}
-            onClose={() => {
-              if (editingPhoto.blobUrl) URL.revokeObjectURL(editingPhoto.blobUrl);
-              setEditingPhoto(null);
-            }}
-            onApply={(result) => {
-              handleApplyEditedPhoto(result.blob);
-            }}
-          />
-        )}
-        {isCameraModalOpen && (
-          <CameraCaptureModal
-            isOpen={isCameraModalOpen}
-            onClose={() => setIsCameraModalOpen(false)}
-            onCapture={(file) => {
-              setIsCameraModalOpen(false);
-              handlePhotoUpload(file);
-            }}
-          />
-        )}
+        <StockMovementPhotoOverlays
+          zoomPhoto={zoomPhoto}
+          setZoomPhoto={setZoomPhoto}
+          editingPhoto={editingPhoto}
+          setEditingPhoto={setEditingPhoto}
+          handleApplyEditedPhoto={handleApplyEditedPhoto}
+          isCameraModalOpen={isCameraModalOpen}
+          setIsCameraModalOpen={setIsCameraModalOpen}
+          handlePhotoUpload={handlePhotoUpload}
+        />
       </div>
     </div>
   );

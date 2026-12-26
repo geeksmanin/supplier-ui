@@ -1,28 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
+import React from 'react';
 import {
-  X,
-  Package,
-  Barcode,
-  Hash,
-  Scale,
-  Layers,
-  Copy,
-  Check,
-  Plus,
-  Minus,
-  ShieldCheck,
-  AlertTriangle,
-  XCircle,
-  IndianRupee,
-  ArrowLeftRight,
-  BarChart2,
+  X, Package, Barcode, Hash, Scale, Layers, Copy, Check, Plus, Minus, ShieldCheck, AlertTriangle, XCircle,
+  ArrowRightLeft, Lock, MapPin, Tag, BarChart2, Archive,
 } from 'lucide-react';
 import { resolveMediaUrl } from '@geeksman/core-ui';
 import { AgentProductItem, AgentStockSettings } from '../../hooks/useInventoryAgent';
-import { useLiveInventory } from '../../hooks/useLiveInventory';
-import { useItemLocations } from '../../hooks/useItemLocations';
 import { inspectorStyles } from './inspectorStyles';
+import { ProductDetailsSpecsAndLocations } from './ProductDetailsSpecsAndLocations';
 
 export interface ProductDetailsInspectorDesktopProps {
   isOpen: boolean;
@@ -35,53 +19,40 @@ export interface ProductDetailsInspectorDesktopProps {
   onStockTransfer?: () => void;
   onShowLiveStock?: () => void;
   isMobile?: boolean;
+  copiedSku?: boolean;
+  imgError?: boolean;
+  setImgError?: (val: boolean) => void;
+  liveStock?: any;
+  isLive?: boolean;
+  itemLocations?: any[];
+  handleCopySku?: () => void;
 }
 
-export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDesktopProps> = (props) => {
-  const {
-    isOpen,
-    onClose,
-    product,
-    agentSettings,
-    isOnlyDefaultLocationAllowed,
-    onStockIn,
-    onStockOut,
-    onStockTransfer,
-    onShowLiveStock,
-  } = props;
-
-  const [copiedSku, setCopiedSku] = useState(false);
-  const [imgError, setImgError] = useState(false);
-  const { stock: liveStock, isLive } = useLiveInventory({
-    variantId: product?.variant_id,
-  });
-  const { locations: itemLocations } = useItemLocations(product?.variant_id ? String(product.variant_id) : undefined, product?.sku_code);
-
-  useShortcutScope('modal:product-details-inspector', isOpen);
-  useShortcutAction('modal.product_details_inspector.close', onClose, {
-    scope: 'modal:product-details-inspector',
-    defaultShortcut: 'escape',
-    label: 'Close Product Inspector',
-    allowInInput: true,
-    enabled: isOpen,
-  });
-
-  useEffect(() => {
-    setImgError(false);
-  }, [product?.image_path]);
-
+export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDesktopProps> = ({
+  isOpen,
+  onClose,
+  product,
+  agentSettings,
+  isOnlyDefaultLocationAllowed,
+  onStockIn,
+  onStockOut,
+  onStockTransfer,
+  onShowLiveStock,
+  copiedSku = false,
+  imgError = false,
+  setImgError = () => {},
+  liveStock = null,
+  isLive = false,
+  itemLocations = [],
+  handleCopySku = () => {},
+}) => {
   if (!isOpen || !product) {
     return null;
   }
 
   const baseUnit = product.unit || (product as any).base_unit || product.unit_name || 'Units';
 
-  const handleCopySku = () => {
-    if (!product.sku_code) return;
-    navigator.clipboard?.writeText(product.sku_code);
-    setCopiedSku(true);
-    setTimeout(() => setCopiedSku(false), 1800);
-  };
+
 
   const hasImage = Boolean(product.image_path) && !imgError;
 
@@ -398,118 +369,16 @@ export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDes
             )}
           </div>
 
-          {/* Specifications Inset Group */}
-          <div style={inspectorStyles.card}>
-            <div style={inspectorStyles.cardHeaderTitle}>
-              Item Specifications
-            </div>
-
-            <div style={inspectorStyles.specRow}>
-              <span style={inspectorStyles.specLabel}>SKU Code</span>
-              <div style={inspectorStyles.skuWrapper}>
-                <span style={inspectorStyles.specValBold}>{product.sku_code || 'N/A'}</span>
-                {product.sku_code && (
-                  <button
-                    type="button"
-                    onClick={handleCopySku}
-                    style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2, color: copiedSku ? '#008069' : '#94A3B8' }}
-                  >
-                    {copiedSku ? <Check size={14} /> : <Copy size={14} />}
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div style={inspectorStyles.specRow}>
-              <span style={inspectorStyles.specLabel}>Barcode</span>
-              <span style={inspectorStyles.specVal}>{product.barcode || 'N/A'}</span>
-            </div>
-
-            <div style={inspectorStyles.specRow}>
-              <span style={inspectorStyles.specLabel}>Base Unit</span>
-              <span style={inspectorStyles.specVal}>{baseUnit}</span>
-            </div>
-
-            <div style={inspectorStyles.specRowLast}>
-              <span style={inspectorStyles.specLabel}>Batch Tracking</span>
-              <span style={{ fontSize: 12, fontWeight: 600, color: product.is_batch_tracking_enabled ? '#008069' : '#64748B' }}>
-                {product.is_batch_tracking_enabled ? 'Active / Tracked' : 'Not Tracked'}
-              </span>
-            </div>
-          </div>
-
-          {/* Assigned Warehouse Locations & Slotting Card */}
-          <div style={inspectorStyles.card}>
-            <div style={inspectorStyles.cardHeader}>
-              <span>Assigned Storage Locations</span>
-              <span style={inspectorStyles.assignedCount}>
-                {itemLocations.length} Assigned
-              </span>
-            </div>
-
-            {Boolean(isOnlyDefaultLocationAllowed ?? agentSettings?.only_default_location_allowed) && (
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 8,
-                  padding: '9px 12px',
-                  backgroundColor: '#EFF6FF',
-                  border: '1px solid #BFDBFE',
-                  borderRadius: 10,
-                  fontSize: 12.5,
-                  color: '#1E40AF',
-                  fontWeight: 600,
-                  marginBottom: 12,
-                }}
-              >
-                <span>🔒 Allotment Policy Enforced: Stock In & Out for this item are restricted to these designated locations.</span>
-              </div>
-            )}
-
-            {itemLocations.length === 0 ? (
-              <div style={inspectorStyles.emptySlotNotice}>
-                {Boolean(isOnlyDefaultLocationAllowed ?? agentSettings?.only_default_location_allowed)
-                  ? 'No dedicated storage room assigned. Under strict policy, stock is routed strictly to General Storage (Head Office Sellable Storage).'
-                  : 'No dedicated storage locations assigned yet. Defaults to general storage.'}
-              </div>
-            ) : (
-              itemLocations.map((loc, idx) => (
-                <div
-                  key={loc.id || idx}
-                  style={idx === itemLocations.length - 1 ? inspectorStyles.slotRow : inspectorStyles.slotRowBorder}
-                >
-                  <div style={inspectorStyles.slotRowHeader}>
-                    <span style={inspectorStyles.specValBold}>
-                      📍 {loc.location_name || loc.location_id}
-                    </span>
-                    <span style={inspectorStyles.slotBadge}>
-                      {loc.slot_type}
-                    </span>
-                  </div>
-
-                  <div style={inspectorStyles.slotBadgesGroup}>
-                    {loc.is_default_putaway && (
-                      <span style={inspectorStyles.defaultInwardBadge}>
-                        ⭐ Default Inward
-                      </span>
-                    )}
-                    {loc.source_integration === 'A3PL_GROUP_NAME' && (
-                      <span style={inspectorStyles.a3plBadge}>
-                        Ajit Pharma A3PL
-                      </span>
-                    )}
-                    <span style={inspectorStyles.stockSummary}>
-                      Stock: <strong>{loc.current_stock ?? 0} {baseUnit}</strong>
-                    </span>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <ProductDetailsSpecsAndLocations
+          product={product}
+          baseUnit={baseUnit}
+          copiedSku={copiedSku}
+          handleCopySku={handleCopySku}
+          itemLocations={itemLocations}
+          agentSettings={agentSettings}
+          isOnlyDefaultLocationAllowed={isOnlyDefaultLocationAllowed}
+        />
       </div>
     </div>
   );
 };
-

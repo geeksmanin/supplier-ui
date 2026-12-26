@@ -1,125 +1,24 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
+import React from 'react';
 import { Search, X, Package, Check } from 'lucide-react';
 import { AgentProductItem } from '../../hooks/useInventoryAgent';
-import { subscribeStockUpdate } from '../../utils/inventorySSEClient';
 import { LiveStockProductSelectModalProps } from './LiveStockProductSelectModal.types';
 
-export const LiveStockProductSelectModalMobile: React.FC<LiveStockProductSelectModalProps> = ({
+export interface LiveStockProductSelectModalMobileProps extends LiveStockProductSelectModalProps {
+  searchQuery?: string;
+  setSearchQuery?: (val: string) => void;
+  items?: AgentProductItem[];
+  loading?: boolean;
+}
+
+export const LiveStockProductSelectModalMobile: React.FC<LiveStockProductSelectModalMobileProps> = ({
   isOpen,
   onClose,
   onSelectProduct,
-  onSearchProducts,
-  initialItems = [],
+  searchQuery = '',
+  setSearchQuery = () => {},
+  items = [],
+  loading = false,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [items, setItems] = useState<AgentProductItem[]>(initialItems);
-  const [loading, setLoading] = useState(false);
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setSearchQuery('');
-      setItems(initialItems.slice(0, 20));
-    }
-  }, [isOpen, initialItems]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const unsubscribe = subscribeStockUpdate((delta) => {
-      setItems((prev) =>
-        prev.map((it) => {
-          if (String(it.variant_id) === String(delta.variant_id)) {
-            return {
-              ...it,
-              available_stock: delta.passed_quantity,
-              total_stock: delta.passed_quantity + delta.failed_quantity,
-            };
-          }
-          return it;
-        })
-      );
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [isOpen]);
-
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const pushedRef = useRef(false);
-
-  useShortcutScope('modal:livestock-select', isOpen);
-  useShortcutAction('modal.livestock_select.close', () => onCloseRef.current(), {
-    scope: 'modal:livestock-select',
-    defaultShortcut: 'escape',
-    label: 'Close Product Select',
-    allowInInput: true,
-    enabled: isOpen,
-  });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    pushedRef.current = false;
-    const handlePopState = () => {
-      pushedRef.current = false;
-      onCloseRef.current();
-    };
-    if (typeof window !== 'undefined') {
-      window.history.pushState({ modal: 'livestock-select-modal' }, '');
-      pushedRef.current = true;
-      window.addEventListener('popstate', handlePopState);
-    }
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('popstate', handlePopState);
-        if (pushedRef.current && window.history.state && window.history.state.modal === 'livestock-select-modal') {
-          pushedRef.current = false;
-          window.history.back();
-        }
-      }
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    if (!searchQuery.trim()) {
-      setItems(initialItems.slice(0, 20));
-      return;
-    }
-
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-
-    debounceRef.current = setTimeout(async () => {
-      if (onSearchProducts) {
-        setLoading(true);
-        try {
-          const results = await onSearchProducts(searchQuery);
-          setItems(results);
-        } catch (err) {
-          console.warn('Product search error:', err);
-        } finally {
-          setLoading(false);
-        }
-      } else {
-        const q = searchQuery.toLowerCase();
-        const filtered = initialItems.filter(
-          (it) =>
-            (it.variant_name || (it as any).item_name || '').toLowerCase().includes(q) ||
-            (it.sku_code || '').toLowerCase().includes(q)
-        );
-        setItems(filtered);
-      }
-    }, 300);
-
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [searchQuery, isOpen, onSearchProducts, initialItems]);
-
   if (!isOpen) return null;
 
   return (
@@ -257,8 +156,18 @@ export const LiveStockProductSelectModalMobile: React.FC<LiveStockProductSelectM
           }}
         >
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '24px 0', color: '#6B7280', fontSize: 13 }}>
-              Searching catalogue...
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8, padding: '8px 0' }}>
+              {[1, 2, 3, 4].map((k) => (
+                <div
+                  key={k}
+                  style={{
+                    height: 52,
+                    borderRadius: 10,
+                    backgroundColor: '#F1F5F9',
+                    animation: 'pulse 1.5s ease-in-out infinite',
+                  }}
+                />
+              ))}
             </div>
           ) : items.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '32px 0', color: '#6B7280', fontSize: 13 }}>

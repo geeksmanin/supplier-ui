@@ -1,126 +1,21 @@
-import React, { useEffect, useState, useRef } from 'react';
-import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
+import React from 'react';
 import {
-  ArrowLeft,
-  X,
-  Package,
-  Barcode,
-  Hash,
-  Scale,
-  Layers,
-  Copy,
-  Check,
-  Plus,
-  Minus,
-  ShieldCheck,
-  AlertTriangle,
-  XCircle,
-  ArrowLeftRight,
-  BarChart2,
+  ArrowLeft, X, Package, Barcode, Hash, Scale, Layers, Copy, Check, Plus, Minus, ShieldCheck, AlertTriangle,
+  XCircle, ArrowRightLeft, Lock, MapPin, Tag, BarChart2, Archive,
 } from 'lucide-react';
 import { resolveMediaUrl } from '@geeksman/core-ui';
 import { AgentProductItem, AgentStockSettings } from '../../hooks/useInventoryAgent';
-import { useLiveInventory } from '../../hooks/useLiveInventory';
-import { useItemLocations } from '../../hooks/useItemLocations';
-import './StockAgent.css';
-
-const fullscreenRootStyle: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  width: '100vw',
-  height: '100dvh',
-  backgroundColor: '#F0F2F5',
-  zIndex: 10000,
-  display: 'flex',
-  flexDirection: 'column',
-  boxSizing: 'border-box',
-  overflow: 'hidden',
-  animation: 'slideInFromRight 0.22s cubic-bezier(0.25, 0.1, 0.25, 1)',
-};
-
-const emeraldHeaderStyle: React.CSSProperties = {
-  backgroundColor: '#008069',
-  color: '#FFFFFF',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))',
-  paddingBottom: '0.5rem',
-  paddingLeft: '16px',
-  paddingRight: '16px',
-  minHeight: 'calc(52px + env(safe-area-inset-top, 0px))',
-  boxSizing: 'border-box',
-  flexShrink: 0,
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.18)',
-  zIndex: 10,
-};
-
-const backBtnStyle: React.CSSProperties = {
-  background: 'transparent',
-  border: 'none',
-  color: '#FFFFFF',
-  cursor: 'pointer',
-  padding: 6,
-  margin: -6,
-  borderRadius: '50%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};
-
-const headerTitleStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: 18,
-  fontWeight: 700,
-  color: '#FFFFFF',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-};
-
-const headerSubtitleStyle: React.CSSProperties = {
-  fontSize: 12,
-  color: 'rgba(255, 255, 255, 0.85)',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-};
-
-const closeBtnStyle: React.CSSProperties = {
-  background: 'transparent',
-  border: 'none',
-  color: '#FFFFFF',
-  cursor: 'pointer',
-  padding: 6,
-  borderRadius: '50%',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-};
-
-const scrollContentStyle: React.CSSProperties = {
-  flex: 1,
-  overflowY: 'auto',
-  WebkitOverflowScrolling: 'touch',
-  padding: '16px',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 14,
-  boxSizing: 'border-box',
-  paddingBottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
-};
-
-const profileCardStyle: React.CSSProperties = {
-  backgroundColor: '#FFFFFF',
-  borderRadius: 16,
-  padding: '24px 18px',
-  border: '1px solid #E2E8F0',
-  display: 'flex',
-  flexDirection: 'column',
-  alignItems: 'center',
-  textAlign: 'center',
-  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-};
+import {
+  fullscreenRootStyle,
+  emeraldHeaderStyle,
+  backBtnStyle,
+  headerTitleStyle,
+  headerSubtitleStyle,
+  closeBtnStyle,
+  scrollContentStyle,
+  profileCardStyle
+} from './ProductDetailsFullscreen.mobile.styles';
+import { ProductDetailsSpecsAndLocations } from './ProductDetailsSpecsAndLocations';
 
 export interface ProductDetailsFullscreenMobileProps {
   isOpen: boolean;
@@ -132,6 +27,13 @@ export interface ProductDetailsFullscreenMobileProps {
   onStockOut?: () => void;
   onStockTransfer?: () => void;
   onShowLiveStock?: () => void;
+  copiedSku?: boolean;
+  imgError?: boolean;
+  setImgError?: (val: boolean) => void;
+  liveStock?: any;
+  isLive?: boolean;
+  itemLocations?: any[];
+  handleCopySku?: () => void;
 }
 
 export const ProductDetailsFullscreenMobile: React.FC<ProductDetailsFullscreenMobileProps> = ({
@@ -144,66 +46,21 @@ export const ProductDetailsFullscreenMobile: React.FC<ProductDetailsFullscreenMo
   onStockOut,
   onStockTransfer,
   onShowLiveStock,
+  copiedSku = false,
+  imgError = false,
+  setImgError = () => {},
+  liveStock = null,
+  isLive = false,
+  itemLocations = [],
+  handleCopySku = () => {},
 }) => {
-  const [copiedSku, setCopiedSku] = useState(false);
-  const [imgError, setImgError] = useState(false);
-  const { stock: liveStock, isLive } = useLiveInventory({
-    variantId: product?.variant_id,
-  });
-  const { locations: itemLocations } = useItemLocations(product?.variant_id, product?.sku_code);
-
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const pushedRef = useRef(false);
-
-  useShortcutScope('modal:product-details-fullscreen', isOpen);
-  useShortcutAction('modal.product_details_fullscreen.close', () => onCloseRef.current(), {
-    scope: 'modal:product-details-fullscreen',
-    defaultShortcut: 'escape',
-    label: 'Close Product Details',
-    allowInInput: true,
-    enabled: isOpen,
-  });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    pushedRef.current = false;
-    const handlePopState = () => {
-      pushedRef.current = false;
-      onCloseRef.current();
-    };
-    if (typeof window !== 'undefined') {
-      window.history.pushState({ modal: 'product-details-fullscreen' }, '');
-      pushedRef.current = true;
-      window.addEventListener('popstate', handlePopState);
-    }
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('popstate', handlePopState);
-        if (pushedRef.current && window.history.state && window.history.state.modal === 'product-details-fullscreen') {
-          pushedRef.current = false;
-          window.history.back();
-        }
-      }
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    setImgError(false);
-  }, [product?.image_path]);
-
   if (!isOpen || !product) {
     return null;
   }
 
   const baseUnit = product.unit || (product as any).base_unit || product.unit_name || 'Units';
 
-  const handleCopySku = () => {
-    if (!product.sku_code) return;
-    navigator.clipboard?.writeText(product.sku_code);
-    setCopiedSku(true);
-    setTimeout(() => setCopiedSku(false), 1800);
-  };
+
 
   const hasImage = Boolean(product.image_path) && !imgError;
 
@@ -526,208 +383,16 @@ export const ProductDetailsFullscreenMobile: React.FC<ProductDetailsFullscreenMo
           </div>
         </div>
 
-        {/* Specifications Inset Group */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 16,
-            border: '1px solid #E2E8F0',
-            overflow: 'hidden',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-          }}
-        >
-          <div
-            style={{
-              padding: '12px 16px',
-              borderBottom: '1px solid #F1F5F9',
-              fontSize: 11,
-              fontWeight: 700,
-              color: '#64748B',
-              textTransform: 'uppercase',
-              letterSpacing: 0.5,
-            }}
-          >
-            Item Specifications
-          </div>
-
-          {/* SKU Row */}
-          <div className="stock-spec-row">
-            <div className="stock-spec-label">
-              <Hash size={15} />
-              <span>SKU Code</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span style={{ fontSize: 13, fontWeight: 700, color: '#111B21' }}>
-                {product.sku_code || 'N/A'}
-              </span>
-              {product.sku_code && (
-                <button
-                  type="button"
-                  onClick={handleCopySku}
-                  title="Copy SKU"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    cursor: 'pointer',
-                    padding: 2,
-                    color: copiedSku ? '#008069' : '#94A3B8',
-                    display: 'flex',
-                    alignItems: 'center',
-                  }}
-                >
-                  {copiedSku ? <Check size={14} /> : <Copy size={14} />}
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Barcode Row */}
-          <div className="stock-spec-row">
-            <div className="stock-spec-label">
-              <Barcode size={15} />
-              <span>Barcode</span>
-            </div>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#111B21' }}>
-              {product.barcode || 'N/A'}
-            </span>
-          </div>
-
-          {/* Unit / Packing */}
-          <div className="stock-spec-row">
-            <div className="stock-spec-label">
-              <Scale size={15} />
-              <span>Base Unit</span>
-            </div>
-            <span style={{ fontSize: 13, fontWeight: 600, color: '#111B21' }}>
-              {baseUnit}
-            </span>
-          </div>
-
-          {/* Batch Tracking */}
-          <div className="stock-spec-row">
-            <div className="stock-spec-label">
-              <Layers size={15} />
-              <span>Batch Tracking</span>
-            </div>
-            <span
-              style={{
-                fontSize: 12,
-                fontWeight: 600,
-                color: product.is_batch_tracking_enabled ? '#008069' : '#64748B',
-              }}
-            >
-              {product.is_batch_tracking_enabled ? 'Active / Tracked' : 'Not Tracked'}
-            </span>
-          </div>
-        </div>
-
-        {/* Assigned Warehouse Locations & Slotting Card */}
-        <div
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 16,
-            border: '1px solid #E2E8F0',
-            overflow: 'hidden',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.05)',
-            padding: '14px 16px',
-          }}
-        >
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 10,
-            }}
-          >
-            <span style={{ fontSize: 13, fontWeight: 700, color: '#111B21' }}>Assigned Storage Locations</span>
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: '#008069',
-                backgroundColor: '#E8F5E9',
-                padding: '2px 8px',
-                borderRadius: 10,
-              }}
-            >
-              {itemLocations.length} Assigned
-            </span>
-          </div>
-
-          {Boolean(isOnlyDefaultLocationAllowed ?? agentSettings?.only_default_location_allowed) && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: 6,
-                padding: '8px 10px',
-                backgroundColor: '#EFF6FF',
-                border: '1px solid #BFDBFE',
-                borderRadius: 8,
-                fontSize: 12,
-                color: '#1E40AF',
-                fontWeight: 600,
-                marginBottom: 10,
-              }}
-            >
-              <span>🔒 Allotment Policy Enforced: Stock In & Out for this item are restricted to these designated locations.</span>
-            </div>
-          )}
-
-          {itemLocations.length === 0 ? (
-            <div style={{ fontSize: 12, color: '#64748B', fontStyle: 'italic', padding: '6px 0' }}>
-              {Boolean(isOnlyDefaultLocationAllowed ?? agentSettings?.only_default_location_allowed)
-                ? 'No dedicated storage room assigned. Under strict policy, stock is routed strictly to General Storage (Head Office Sellable Storage).'
-                : 'No dedicated storage locations assigned yet. Defaults to general storage.'}
-            </div>
-          ) : (
-            itemLocations.map((loc, idx) => (
-              <div
-                key={loc.id || idx}
-                style={{
-                  padding: '8px 0',
-                  borderBottom: idx === itemLocations.length - 1 ? 'none' : '1px solid #F1F5F9',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 4 }}>
-                  <span style={{ fontSize: 13, fontWeight: 700, color: '#111B21' }}>
-                    📍 {loc.location_name || loc.location_id}
-                  </span>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 700,
-                      color: '#475569',
-                      backgroundColor: '#F1F5F9',
-                      padding: '1px 6px',
-                      borderRadius: 4,
-                    }}
-                  >
-                    {loc.slot_type}
-                  </span>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', fontSize: 11 }}>
-                  {loc.is_default_putaway && (
-                    <span style={{ color: '#008069', fontWeight: 600, backgroundColor: '#E8F5E9', padding: '1px 6px', borderRadius: 4 }}>
-                      ⭐ Default Inward
-                    </span>
-                  )}
-                  {loc.source_integration === 'A3PL_GROUP_NAME' && (
-                    <span style={{ color: '#6B21A8', fontWeight: 600, backgroundColor: '#F3E8FF', padding: '1px 6px', borderRadius: 4 }}>
-                      Ajit Pharma A3PL
-                    </span>
-                  )}
-                  <span style={{ color: '#64748B', marginLeft: 'auto' }}>
-                    Stock: <strong style={{ color: '#111B21' }}>{loc.current_stock ?? 0} {baseUnit}</strong>
-                  </span>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+        <ProductDetailsSpecsAndLocations
+          product={product}
+          baseUnit={baseUnit}
+          copiedSku={copiedSku}
+          handleCopySku={handleCopySku}
+          itemLocations={itemLocations}
+          agentSettings={agentSettings}
+          isOnlyDefaultLocationAllowed={isOnlyDefaultLocationAllowed}
+        />
       </div>
     </div>
   );
 };
-

@@ -1,5 +1,4 @@
-import React, { useEffect, useRef } from 'react';
-import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
+import React from 'react';
 import {
   X,
   RefreshCw,
@@ -15,152 +14,25 @@ import {
 } from 'lucide-react';
 import { LiveStockBreakdownModalProps, StockAreaItem } from './LiveStockBreakdownModal.types';
 
-const backdropStyle: React.CSSProperties = {
-  position: 'fixed',
-  inset: 0,
-  backgroundColor: 'rgba(15, 23, 42, 0.65)',
-  backdropFilter: 'blur(4px)',
-  zIndex: 9999,
-  display: 'flex',
-  alignItems: 'flex-end',
-  justifyContent: 'center',
-  boxSizing: 'border-box',
-};
-
-const sheetContainerStyle: React.CSSProperties = {
-  width: '100%',
-  maxHeight: '85vh',
-  backgroundColor: '#FFFFFF',
-  borderRadius: '16px 16px 0 0',
-  boxShadow: '0 -10px 25px -5px rgba(0, 0, 0, 0.15)',
-  display: 'flex',
-  flexDirection: 'column',
-  overflow: 'hidden',
-  animation: 'slideUpMobile 0.25s cubic-bezier(0.16, 1, 0.3, 1)',
-};
-
-const grabberWrapStyle: React.CSSProperties = {
-  display: 'flex',
-  justifyContent: 'center',
-  padding: '10px 0 4px',
-  backgroundColor: '#F8FAFC',
-};
-
-const grabberBarStyle: React.CSSProperties = {
-  width: 36,
-  height: 4,
-  borderRadius: 2,
-  backgroundColor: '#CBD5E1',
-};
-
-const sheetHeaderStyle: React.CSSProperties = {
-  padding: '10px 16px 14px',
-  borderBottom: '1px solid #E2E8F0',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  backgroundColor: '#F8FAFC',
-};
-
-const headerTitleStyle: React.CSSProperties = {
-  margin: 0,
-  fontSize: 15,
-  fontWeight: 700,
-  color: '#0F172A',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-};
-
-const headerSubStyle: React.CSSProperties = {
-  fontSize: 11.5,
-  color: '#64748B',
-  whiteSpace: 'nowrap',
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-};
-
-const flexRowGap4Style: React.CSSProperties = {
-  display: 'flex',
-  alignItems: 'center',
-  gap: 4,
-};
-
-const contentBodyStyle: React.CSSProperties = {
-  padding: '14px 16px',
-  overflowY: 'auto',
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 10,
-};
-
-const totalBannerStyle: React.CSSProperties = {
-  padding: '12px 14px',
-  backgroundColor: '#0F766E',
-  borderRadius: 12,
-  color: '#FFFFFF',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  boxShadow: '0 2px 4px rgba(15, 118, 110, 0.2)',
-};
-
-const areaListWrapStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 8,
-};
-
-const footerBarStyle: React.CSSProperties = {
-  padding: '10px 16px calc(12px + max(env(safe-area-inset-bottom, 0px), var(--sab, 0px)))',
-  borderTop: '1px solid #E2E8F0',
-  backgroundColor: '#F8FAFC',
-  display: 'flex',
-  gap: 8,
-  boxSizing: 'border-box',
-};
-
-const actionBtnBaseStyle: React.CSSProperties = {
-  flex: 1,
-  minHeight: 44,
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: 4,
-  color: '#FFFFFF',
-  borderRadius: 10,
-  fontSize: 12.5,
-  fontWeight: 700,
-  border: 'none',
-  cursor: 'pointer',
-};
-
-const actionBtnInStyle: React.CSSProperties = {
-  ...actionBtnBaseStyle,
-  backgroundColor: '#008069',
-};
-
-const actionBtnOutStyle: React.CSSProperties = {
-  ...actionBtnBaseStyle,
-  backgroundColor: '#DC2626',
-};
-
-const actionBtnTransferStyle: React.CSSProperties = {
-  ...actionBtnBaseStyle,
-  backgroundColor: '#2563EB',
-};
-
-const closeBtnStyle: React.CSSProperties = {
-  minHeight: 44,
-  padding: '0 14px',
-  backgroundColor: '#FFFFFF',
-  color: '#475569',
-  borderRadius: 10,
-  fontSize: 12,
-  fontWeight: 600,
-  border: '1px solid #CBD5E1',
-  cursor: 'pointer',
-};
+import {
+  backdropStyle,
+  sheetContainerStyle,
+  grabberWrapStyle,
+  grabberBarStyle,
+  sheetHeaderStyle,
+  headerTitleStyle,
+  headerSubStyle,
+  flexRowGap4Style,
+  contentBodyStyle,
+  totalBannerStyle,
+  areaListWrapStyle,
+  footerBarStyle,
+  actionBtnBaseStyle,
+  actionBtnInStyle,
+  actionBtnOutStyle,
+  actionBtnTransferStyle,
+  closeBtnStyle
+} from './LiveStockBreakdownModal.mobile.styles';
 
 export const LiveStockBreakdownModalMobile: React.FC<LiveStockBreakdownModalProps> = ({
   isOpen,
@@ -173,42 +45,6 @@ export const LiveStockBreakdownModalMobile: React.FC<LiveStockBreakdownModalProp
   onStockOut,
   onStockTransfer,
 }) => {
-  const onCloseRef = useRef(onClose);
-  onCloseRef.current = onClose;
-  const pushedRef = useRef(false);
-
-  useShortcutScope('modal:livestock-breakdown', isOpen);
-  useShortcutAction('modal.livestock_breakdown.close', () => onCloseRef.current(), {
-    scope: 'modal:livestock-breakdown',
-    defaultShortcut: 'escape',
-    label: 'Close Stock Breakdown',
-    allowInInput: true,
-    enabled: isOpen,
-  });
-
-  useEffect(() => {
-    if (!isOpen) return;
-    pushedRef.current = false;
-    const handlePopState = () => {
-      pushedRef.current = false;
-      onCloseRef.current();
-    };
-    if (typeof window !== 'undefined') {
-      window.history.pushState({ modal: 'livestock-breakdown-modal' }, '');
-      pushedRef.current = true;
-      window.addEventListener('popstate', handlePopState);
-    }
-    return () => {
-      if (typeof window !== 'undefined') {
-        window.removeEventListener('popstate', handlePopState);
-        if (pushedRef.current && window.history.state && window.history.state.modal === 'livestock-breakdown-modal') {
-          pushedRef.current = false;
-          window.history.back();
-        }
-      }
-    };
-  }, [isOpen]);
-
   if (!isOpen || !product) return null;
 
   const unit = (product as any).unit || (product as any).base_unit || product.unit_name || 'Units';
