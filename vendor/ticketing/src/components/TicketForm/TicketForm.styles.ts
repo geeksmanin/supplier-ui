@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const ticketFormStyles = {
+export const ticketFormStyles: Record<string, React.CSSProperties> = {
   container: { padding: '0.75rem 1.25rem', width: '100%', boxSizing: 'border-box' },
   topBar: {
     display: 'flex',
@@ -198,4 +198,4 @@ export const ticketFormStyles = {
     boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1)',
     border: '1px solid #e2e8f0',
   },
-} satisfies Record<string, React.CSSProperties>;
+};

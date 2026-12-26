@@ -10,8 +10,6 @@ export * from './TicketOperationCard.types';
 export const TicketOperationCard: React.FC<TicketOperationCardProps> = ({
   onClose,
   prefill,
-  organisations = [],
-  portalPolicy,
   orders = [],
   subscriptions = [],
   invoices = [],
@@ -24,8 +22,6 @@ export const TicketOperationCard: React.FC<TicketOperationCardProps> = ({
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const form = useTicketOperationForm({
     prefill,
-    organisations,
-    portalPolicy,
     orders,
     subscriptions,
     invoices,
@@ -38,7 +34,6 @@ export const TicketOperationCard: React.FC<TicketOperationCardProps> = ({
 
   const viewProps = {
     onClose,
-    organisations,
     orders,
     subscriptions,
     invoices,

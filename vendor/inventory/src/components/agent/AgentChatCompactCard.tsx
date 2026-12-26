@@ -1,6 +1,6 @@
 import React from 'react';
 import { Camera, ChevronDown } from 'lucide-react';
-import { CachedImage } from '@geeksman/core-ui';
+import { resolveMediaUrl } from '@geeksman/core-ui';
 import { StockVoucherStatusBadge } from './StockVoucherStatusBadge';
 import { formatCardTimestamp } from '../../utils/chatDateUtils';
 import { getInitials, streamStyles } from './AgentChatStream.styles';
@@ -79,7 +79,7 @@ export const AgentChatCompactCard: React.FC<AgentChatCompactCardProps> = ({
         <div style={streamStyles.compactHeaderLeft}>
           <div style={{ ...streamStyles.senderAvatarWrap, width: 20, height: 20, fontSize: 9, backgroundColor: fromSelf ? '#008069' : '#0284C7' }}>
             {senderAvatar ? (
-              <CachedImage src={senderAvatar} alt="" style={streamStyles.senderAvatarImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
+              <img src={resolveMediaUrl(senderAvatar)} alt="" style={streamStyles.senderAvatarImg} onError={(e) => { (e.target as HTMLElement).style.display = 'none'; }} />
             ) : (
               <span>{getInitials(senderName)}</span>
             )}

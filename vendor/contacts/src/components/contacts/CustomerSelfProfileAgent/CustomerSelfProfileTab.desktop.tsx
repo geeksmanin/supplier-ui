@@ -1,18 +1,8 @@
 import React from 'react';
-import {
-  User,
-  Save,
-  RotateCcw,
-  RefreshCw,
-  ChevronDown,
-  ChevronUp,
-  Edit3,
-  X,
-} from 'lucide-react';
-import { ConfirmModal, resolveMediaUrl } from '@geeksman/core-ui';
+import { User, Save, RotateCcw, RefreshCw } from 'lucide-react';
+import { ImageUpload, ConfirmModal, resolveMediaUrl } from '@geeksman/core-ui';
 import { BankAccountSectionDesktop } from '../../common/BankAccountSection';
 import { CustomerSelfProfileTabViewProps } from './CustomerSelfProfileTab.types';
-import { SelfProfileEssentialSection } from './SelfProfileEssentialSection';
 import { SelfProfileBasicsSection } from './SelfProfileBasicsSection';
 import { SelfProfileChannelsSection } from './SelfProfileChannelsSection';
 import { SelfProfileAddressesSection } from './SelfProfileAddressesSection';
@@ -30,14 +20,10 @@ export const CustomerSelfProfileTabDesktop: React.FC<CustomerSelfProfileTabViewP
     setDeleteAddressKey,
     deleteDocumentKey,
     setDeleteDocumentKey,
+    handleFieldChange,
     handleConfirmDeleteAddress,
     handleConfirmDeleteDocument,
     handleBankAccountsChange,
-    isEditing,
-    handleStartEdit,
-    handleCancelEdit,
-    isMoreDetailsOpen,
-    toggleMoreDetails,
     handleResetProfile,
     handleSaveProfile,
     refreshProfile,
@@ -45,7 +31,7 @@ export const CustomerSelfProfileTabDesktop: React.FC<CustomerSelfProfileTabViewP
 
   return (
     <div className="self-profile-page">
-      <form className="self-profile-container" onSubmit={handleSaveProfile} noValidate>
+      <form className="self-profile-container" onSubmit={handleSaveProfile}>
         <div className="self-profile-hero-card">
           <div className="self-profile-hero-left">
             <div className="self-profile-avatar-wrap">
@@ -67,158 +53,91 @@ export const CustomerSelfProfileTabDesktop: React.FC<CustomerSelfProfileTabViewP
                 {formData.display_name || 'Customer Profile'}
               </h2>
               <div className="self-profile-hero-sub">
-                {formData.mobile && <span>{formData.mobile}</span>}
                 <span>{formData.email || 'No primary email configured'}</span>
                 {profile?.code && <span className="self-profile-pill">Code: {profile.code}</span>}
                 <span className="self-profile-pill">{profile?.contact_type || 'CUSTOMER'}</span>
                 <span className="self-profile-pill">{profile?.status || 'ACTIVE'}</span>
-                {isEditing && (
-                  <span className="self-profile-pill self-profile-pill-amber">Editing Mode</span>
-                )}
+              </div>
+
+              <div className="self-profile-photo-controls" style={{ marginTop: '10px' }}>
+                <ImageUpload
+                  folder="contact-photos"
+                  label=""
+                  value={formData.photo ? [formData.photo] : []}
+                  onChange={(urls) => handleFieldChange('photo', urls[0] || '')}
+                  enableImageEditor
+                />
               </div>
             </div>
           </div>
 
           <div className="self-profile-actions">
-            {!isEditing ? (
-              <>
-                <button
-                  type="button"
-                  className="self-profile-btn self-profile-btn-secondary"
-                  onClick={() => void refreshProfile()}
-                  disabled={loading || savingProfile}
-                >
-                  <RefreshCw size={14} />
-                  <span>Refresh</span>
-                </button>
-                <button
-                  type="button"
-                  data-testid="edit-profile-btn"
-                  className="self-profile-btn self-profile-btn-primary"
-                  onClick={handleStartEdit}
-                  disabled={loading}
-                >
-                  <Edit3 size={14} />
-                  <span>Edit Profile</span>
-                </button>
-              </>
-            ) : (
-              <>
-                <button
-                  type="button"
-                  data-testid="cancel-edit-btn"
-                  className="self-profile-btn self-profile-btn-secondary"
-                  onClick={handleCancelEdit}
-                  disabled={savingProfile}
-                >
-                  <X size={14} />
-                  <span>Cancel</span>
-                </button>
-                <button
-                  type="button"
-                  className="self-profile-btn self-profile-btn-secondary"
-                  onClick={handleResetProfile}
-                  disabled={savingProfile}
-                >
-                  <RotateCcw size={14} />
-                  <span>Reset</span>
-                </button>
-                <button
-                  type="submit"
-                  data-testid="save-profile-btn"
-                  className="self-profile-btn self-profile-btn-primary"
-                  disabled={savingProfile || loading}
-                >
-                  <Save size={14} />
-                  <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
-                </button>
-              </>
-            )}
-          </div>
-        </div>
-
-        <SelfProfileEssentialSection {...props} variant="desktop" />
-
-        <div className="self-profile-more-card">
-          <button
-            type="button"
-            className="self-profile-more-toggle"
-            data-testid="more-details-toggle"
-            aria-expanded={isMoreDetailsOpen}
-            aria-controls="self-profile-more-details-panel"
-            onClick={toggleMoreDetails}
-          >
-            <div className="self-profile-more-toggle-meta">
-              <span className="self-profile-more-title">More Details (Optional)</span>
-              <span className="self-profile-more-sub">
-                Legal name, alternate contacts, demographics, photo, addresses (
-                {formData.addresses.length}), documents ({formData.documents.length}), bank accounts (
-                {formData.bank_accounts.length})
-              </span>
-            </div>
-            <span className="self-profile-more-chevron">
-              {isMoreDetailsOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-            </span>
-          </button>
-
-          {isMoreDetailsOpen && (
-            <div
-              id="self-profile-more-details-panel"
-              data-testid="more-details-panel"
-              className="self-profile-more-panel"
+            <button
+              type="button"
+              className="self-profile-btn self-profile-btn-secondary"
+              onClick={() => void refreshProfile()}
+              disabled={loading || savingProfile}
             >
-              <SelfProfileBasicsSection {...props} variant="desktop" />
-              <SelfProfileChannelsSection {...props} variant="desktop" />
-              <SelfProfileAddressesSection {...props} variant="desktop" />
-              <SelfProfileDocumentsSection {...props} variant="desktop" />
-
-              <section className="self-profile-section-card">
-                <BankAccountSectionDesktop
-                  accounts={formData.bank_accounts}
-                  onChange={handleBankAccountsChange}
-                  defaultAccountHolderName={formData.display_name}
-                  readonly={!isEditing}
-                />
-              </section>
-            </div>
-          )}
+              <RefreshCw size={14} />
+              <span>Refresh</span>
+            </button>
+            <button
+              type="button"
+              className="self-profile-btn self-profile-btn-secondary"
+              onClick={handleResetProfile}
+              disabled={savingProfile}
+            >
+              <RotateCcw size={14} />
+              <span>Reset</span>
+            </button>
+            <button
+              type="submit"
+              className="self-profile-btn self-profile-btn-primary"
+              disabled={savingProfile || loading}
+            >
+              <Save size={14} />
+              <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
+            </button>
+          </div>
         </div>
 
-        {isEditing && (
-          <div className="self-profile-sticky-bar">
-            <span className="self-profile-section-sub">
-              Changes to profile, addresses, documents &amp; bank accounts save together.
-            </span>
-            <div className="self-profile-actions">
-              <button
-                type="button"
-                className="self-profile-btn self-profile-btn-secondary"
-                onClick={handleCancelEdit}
-                disabled={savingProfile}
-              >
-                <X size={15} />
-                <span>Cancel</span>
-              </button>
-              <button
-                type="button"
-                className="self-profile-btn self-profile-btn-secondary"
-                onClick={handleResetProfile}
-                disabled={savingProfile}
-              >
-                <RotateCcw size={15} />
-                <span>Reset</span>
-              </button>
-              <button
-                type="submit"
-                className="self-profile-btn self-profile-btn-primary"
-                disabled={savingProfile || loading}
-              >
-                <Save size={15} />
-                <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
-              </button>
-            </div>
+        <SelfProfileBasicsSection {...props} variant="desktop" />
+        <SelfProfileChannelsSection {...props} variant="desktop" />
+        <SelfProfileAddressesSection {...props} variant="desktop" />
+        <SelfProfileDocumentsSection {...props} variant="desktop" />
+
+        <section className="self-profile-section-card">
+          <BankAccountSectionDesktop
+            accounts={formData.bank_accounts}
+            onChange={handleBankAccountsChange}
+            defaultAccountHolderName={formData.display_name}
+          />
+        </section>
+
+        <div className="self-profile-sticky-bar">
+          <span className="self-profile-section-sub">
+            Changes to profile, addresses, documents &amp; bank accounts save together.
+          </span>
+          <div className="self-profile-actions">
+            <button
+              type="button"
+              className="self-profile-btn self-profile-btn-secondary"
+              onClick={handleResetProfile}
+              disabled={savingProfile}
+            >
+              <RotateCcw size={15} />
+              <span>Reset</span>
+            </button>
+            <button
+              type="submit"
+              className="self-profile-btn self-profile-btn-primary"
+              disabled={savingProfile || loading}
+            >
+              <Save size={15} />
+              <span>{savingProfile ? 'Saving...' : 'Save Profile'}</span>
+            </button>
           </div>
-        )}
+        </div>
       </form>
 
       <ConfirmModal

@@ -1,71 +1,26 @@
 import { useState, useEffect } from 'react';
 import { resolveMediaUrl, toRelativeMediaUrl, ResolveMediaOptions, getActiveTenant } from './media';
-import { LocalDBFactory } from '../local-db/LocalDBFactory';
-import { loadSqlMigrations } from '../local-db/sqlMigrations';
-import { deleteLegacyIndexedDB, readLegacyIndexedDBStores } from '../local-db/legacyIdbHelper';
-import { getMediaFileDriver } from './mediaFileDriver';
 
 export const MEDIA_CACHE_NAME = 'geeksman-media-cache-v1';
 export const LEGACY_MEDIA_CACHE_NAME = 'samwad-media-cache-v1';
 const IDB_NAME = 'GeeksmanMediaCacheDB';
 const LEGACY_IDB_NAME = 'SamwadMediaCacheDB';
+const IDB_VERSION = 1;
 const IDB_STORE = 'media_items';
 const MAX_MEMORY_ITEMS = 1000;
 const MAX_CACHE_BYTES = 500 * 1024 * 1024; // 500MB LRU storage budget
 
-// In-memory cache mapping cleanKey -> playable URL for instant (0ms) access
+// In-memory cache mapping cleanKey -> blobUrl for instant (0ms) access
 const memoryBlobUrlMap = new Map<string, string>();
 const memoryKeyOrder: string[] = [];
 
 // Deduplication map for simultaneous in-flight downloads
 const inFlightPromises = new Map<string, Promise<string>>();
 
-const mediaCacheAppSql = import.meta.glob('./migrations/app/*.up.sql', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-}) as Record<string, string>;
-
-let mediaCacheRegistered = false;
-export function registerMediaCacheMigrations(): void {
-  if (mediaCacheRegistered) return;
-  mediaCacheRegistered = true;
-  LocalDBFactory.registerMigrations('app', 'media_cache', loadSqlMigrations(mediaCacheAppSql));
-}
-registerMediaCacheMigrations();
-
-let legacyMigrationPromise: Promise<void> | null = null;
-
-/**
- * Converts a normalized cache key (e.g. "/api/v1/media/a3pl/Product/5877/Images/Q11.jpg")
- * into a deterministic, filesystem-safe relative path under `media_cache/`.
- */
-function toSafeLocalPath(cacheKey: string, tenantCode?: string): string {
-  const clean = cacheKey
-    .replace(/^\/+/, '')
-    .replace(/[^a-zA-Z0-9._/-]/g, '_')
-    .replace(/\.\./g, '_');
-  const tenant = (tenantCode || getActiveTenant() || 'shared').replace(/[^a-zA-Z0-9_-]/g, '_');
-  if (clean.startsWith(`${tenant}/`)) {
-    return clean;
-  }
-  return `${tenant}/${clean}`;
-}
-
-function splitLocalPath(localPath: string): { folderPath: string; fileName: string } {
-  const clean = (localPath || '').replace(/^\/+|\/+$/g, '');
-  const idx = clean.lastIndexOf('/');
-  if (idx === -1) {
-    return { folderPath: '', fileName: clean };
-  }
-  return {
-    folderPath: clean.slice(0, idx),
-    fileName: clean.slice(idx + 1),
-  };
-}
-
 /**
  * getMediaCacheKey extracts a normalized, deterministic key for any upload ID or URL.
+ * Strips hostname, query strings, and standard prefixes so that different representations
+ * of the exact same asset resolve to the identical cache record.
  */
 export function getMediaCacheKey(uploadIdOrUrl: string): string {
   if (!uploadIdOrUrl) return '';
@@ -77,7 +32,10 @@ export function getMediaCacheKey(uploadIdOrUrl: string): string {
   return relative.split('?')[0];
 }
 
-function saveToMemoryMap(key: string, playableUrl: string): void {
+/**
+ * Helper to record a blob URL into memory with LRU eviction
+ */
+function saveToMemoryMap(key: string, blobUrl: string): void {
   if (memoryBlobUrlMap.has(key)) {
     return;
   }
@@ -85,22 +43,22 @@ function saveToMemoryMap(key: string, playableUrl: string): void {
   if (memoryKeyOrder.length >= MAX_MEMORY_ITEMS) {
     const oldestKey = memoryKeyOrder.shift();
     if (oldestKey) {
-      const oldUrl = memoryBlobUrlMap.get(oldestKey);
-      if (oldUrl && oldUrl.startsWith('blob:')) {
+      const oldBlob = memoryBlobUrlMap.get(oldestKey);
+      if (oldBlob && oldBlob.startsWith('blob:')) {
         try {
-          URL.revokeObjectURL(oldUrl);
+          URL.revokeObjectURL(oldBlob);
         } catch {}
       }
       memoryBlobUrlMap.delete(oldestKey);
     }
   }
 
-  memoryBlobUrlMap.set(key, playableUrl);
+  memoryBlobUrlMap.set(key, blobUrl);
   memoryKeyOrder.push(key);
 }
 
 /**
- * getMemoryCachedUrl synchronously returns the in-memory URL if already resolved,
+ * getMemoryCachedUrl synchronously returns the in-memory object URL if already cached,
  * or null if not yet resolved.
  */
 export function getMemoryCachedUrl(uploadIdOrUrl: string): string | null {
@@ -109,385 +67,179 @@ export function getMemoryCachedUrl(uploadIdOrUrl: string): string | null {
   return memoryBlobUrlMap.get(key) || null;
 }
 
-async function ensureLegacyMediaMigrated(): Promise<void> {
-  if (legacyMigrationPromise) return legacyMigrationPromise;
+// IndexedDB Helper Promise
+let idbPromise: Promise<IDBDatabase> | null = null;
 
-  legacyMigrationPromise = (async () => {
-    try {
-      const db = LocalDBFactory.getAppDB();
-      const marker = await db.query<{ cache_key: string }>(
-        `SELECT cache_key FROM media_cache WHERE cache_key = '__idb_migrated__' LIMIT 1`
-      );
-      if (marker.length > 0) {
-        void deleteLegacyIndexedDB(IDB_NAME);
-        void deleteLegacyIndexedDB(LEGACY_IDB_NAME);
-        return;
-      }
-
-      const driver = getMediaFileDriver();
-      const migrateOneDb = async (dbName: string): Promise<boolean> => {
-        const legacy = await readLegacyIndexedDBStores(dbName, [IDB_STORE]);
-        if (legacy === null) return false;
-        const items = legacy[IDB_STORE] || [];
-        for (const entry of items) {
-          const item = entry.value;
-          const k = String(item?.key || entry.key || '');
-          const blob = item?.blob as Blob | undefined;
-          if (!k || !blob || blob.size === 0) continue;
-
-          const localPath = toSafeLocalPath(k);
-          const { folderPath, fileName } = splitLocalPath(localPath);
-          const buf = new Uint8Array(await blob.arrayBuffer());
-          const url = await driver.writeFile(localPath, buf, blob.type || 'image/jpeg');
-          if (url) {
-            const now = Date.now();
-            await db.execute(
-              `INSERT OR IGNORE INTO media_cache
-                (cache_key, tenant_code, local_path, folder_path, file_name, mime_type, size_bytes, created_at, last_accessed_at)
-               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-              [
-                k,
-                getActiveTenant() || '',
-                localPath,
-                folderPath,
-                fileName,
-                blob.type || 'image/jpeg',
-                blob.size,
-                Number(item.timestamp || now),
-                Number(item.lastAccessed || now),
-              ]
-            );
-          }
-        }
-        return true;
-      };
-
-      const hadCurrent = await migrateOneDb(IDB_NAME);
-      const hadLegacy = await migrateOneDb(LEGACY_IDB_NAME);
-
-      await db.execute(
-        `INSERT OR REPLACE INTO media_cache
-          (cache_key, tenant_code, local_path, mime_type, size_bytes, created_at, last_accessed_at)
-         VALUES ('__idb_migrated__', '', '', '', 0, ?, ?)`,
-        [Date.now(), Date.now()]
-      );
-
-      if (hadCurrent) await deleteLegacyIndexedDB(IDB_NAME);
-      if (hadLegacy) await deleteLegacyIndexedDB(LEGACY_IDB_NAME);
-    } catch (err) {
-      console.warn('[mediaCache] Legacy IndexedDB migration warning:', err);
-    }
-  })();
-
-  return legacyMigrationPromise;
-}
-
-/**
- * Deterministic SQL-driven LRU eviction when total cached bytes exceed `maxBytes`.
- */
-export async function evictMediaCacheIfNeeded(maxBytes: number = MAX_CACHE_BYTES): Promise<number> {
-  try {
-    const db = LocalDBFactory.getAppDB();
-    const sumRows = await db.query<{ total: number }>(
-      `SELECT COALESCE(SUM(size_bytes), 0) AS total FROM media_cache WHERE cache_key != '__idb_migrated__'`
-    );
-    let totalBytes = Number(sumRows[0]?.total || 0);
-    if (totalBytes <= maxBytes) return 0;
-
-    const driver = getMediaFileDriver();
-    const targetBytes = Math.floor(maxBytes * 0.8);
-    const oldest = await db.query<{ cache_key: string; local_path: string; size_bytes: number }>(
-      `SELECT cache_key, local_path, size_bytes FROM media_cache
-       WHERE cache_key != '__idb_migrated__'
-       ORDER BY last_accessed_at ASC
-       LIMIT 500`
-    );
-
-    const removedKeys: string[] = [];
-    for (const row of oldest) {
-      if (totalBytes <= targetBytes) break;
-      await driver.deleteFile(row.local_path);
-      removedKeys.push(row.cache_key);
-      totalBytes -= Number(row.size_bytes || 0);
-
-      const memUrl = memoryBlobUrlMap.get(row.cache_key);
-      if (memUrl && memUrl.startsWith('blob:')) {
-        try {
-          URL.revokeObjectURL(memUrl);
-        } catch {}
-      }
-      memoryBlobUrlMap.delete(row.cache_key);
-    }
-
-    if (removedKeys.length > 0) {
-      await db.transaction(async (tx) => {
-        for (const k of removedKeys) {
-          await tx.execute(`DELETE FROM media_cache WHERE cache_key = ?`, [k]);
-        }
-      });
-    }
-    return removedKeys.length;
-  } catch {
-    return 0;
+function openMediaIDB(): Promise<IDBDatabase> {
+  if (typeof window === 'undefined' || !window.indexedDB) {
+    return Promise.reject(new Error('IndexedDB not supported'));
   }
-}
+  if (idbPromise) return idbPromise;
 
-export type MediaCacheSortField = 'last_accessed_at' | 'created_at' | 'size_bytes' | 'file_name';
-export type MediaCacheSortDir = 'asc' | 'desc';
-
-export interface CachedMediaEntry {
-  cache_key: string;
-  tenant_code: string;
-  local_path: string;
-  folder_path: string;
-  file_name: string;
-  mime_type: string;
-  size_bytes: number;
-  created_at: number;
-  last_accessed_at: number;
-}
-
-export interface CachedMediaFolder {
-  name: string;
-  folderPath: string;
-  fileCount: number;
-  totalBytes: number;
-}
-
-async function backfillMediaTreeColumnsIfNeeded(): Promise<void> {
-  const db = LocalDBFactory.getAppDB();
-  const missing = await db.query<{ cache_key: string; local_path: string }>(
-    `SELECT cache_key, local_path FROM media_cache
-     WHERE cache_key != '__idb_migrated__' AND (file_name = '' OR file_name IS NULL)
-     LIMIT 500`
-  );
-  if (missing.length === 0) return;
-  await db.transaction(async (tx) => {
-    for (const row of missing) {
-      const { folderPath, fileName } = splitLocalPath(row.local_path);
-      await tx.execute(
-        `UPDATE media_cache SET folder_path = ?, file_name = ? WHERE cache_key = ?`,
-        [folderPath, fileName, row.cache_key]
-      );
-    }
-  });
-}
-
-/**
- * Lists cached media records from SQLite `media_cache` with directory, search, and sort support.
- */
-export async function listCachedMedia(options?: {
-  folderPath?: string;
-  search?: string;
-  sortBy?: MediaCacheSortField;
-  sortDir?: MediaCacheSortDir;
-  limit?: number;
-  offset?: number;
-}): Promise<CachedMediaEntry[]> {
-  await ensureLegacyMediaMigrated();
-  await backfillMediaTreeColumnsIfNeeded();
-  const db = LocalDBFactory.getAppDB();
-  const search = (options?.search || '').trim();
-  const folderPath = options?.folderPath !== undefined ? options.folderPath.replace(/^\/+|\/+$/g, '') : undefined;
-  const limit = Math.max(1, Math.min(200, options?.limit ?? 100));
-  const offset = Math.max(0, options?.offset ?? 0);
-
-  const allowedSort: Record<MediaCacheSortField, string> = {
-    last_accessed_at: 'last_accessed_at',
-    created_at: 'created_at',
-    size_bytes: 'size_bytes',
-    file_name: 'LOWER(file_name)',
-  };
-  const orderCol = allowedSort[options?.sortBy || 'last_accessed_at'] || 'last_accessed_at';
-  const orderDir = options?.sortDir === 'asc' ? 'ASC' : 'DESC';
-
-  const clauses: string[] = [`cache_key != '__idb_migrated__'`];
-  const params: unknown[] = [];
-
-  if (search) {
-    const like = `%${search}%`;
-    clauses.push(`(file_name LIKE ? OR folder_path LIKE ? OR cache_key LIKE ? OR local_path LIKE ?)`);
-    params.push(like, like, like, like);
-  } else if (folderPath !== undefined) {
-    clauses.push(`folder_path = ?`);
-    params.push(folderPath);
-  }
-
-  params.push(limit, offset);
-
-  return db.query<CachedMediaEntry>(
-    `SELECT cache_key, tenant_code, local_path, folder_path, file_name, mime_type, size_bytes, created_at, last_accessed_at
-     FROM media_cache
-     WHERE ${clauses.join(' AND ')}
-     ORDER BY ${orderCol} ${orderDir}
-     LIMIT ? OFFSET ?`,
-    params
-  );
-}
-
-/**
- * Lists immediate child folders under `parentFolder` with aggregate file counts & byte totals from SQLite.
- */
-export async function listCachedMediaFolders(parentFolder: string = ''): Promise<CachedMediaFolder[]> {
-  await ensureLegacyMediaMigrated();
-  await backfillMediaTreeColumnsIfNeeded();
-  const db = LocalDBFactory.getAppDB();
-  const cleanParent = parentFolder.replace(/^\/+|\/+$/g, '');
-  const prefix = cleanParent ? `${cleanParent}/` : '';
-
-  const rows = cleanParent
-    ? await db.query<{ folder_path: string; size_bytes: number }>(
-        `SELECT folder_path, size_bytes FROM media_cache
-         WHERE cache_key != '__idb_migrated__' AND folder_path LIKE ?`,
-        [`${prefix}%`]
-      )
-    : await db.query<{ folder_path: string; size_bytes: number }>(
-        `SELECT folder_path, size_bytes FROM media_cache
-         WHERE cache_key != '__idb_migrated__' AND folder_path != ''`
-      );
-
-  const folderMap = new Map<string, CachedMediaFolder>();
-  for (const row of rows) {
-    const rel = cleanParent ? row.folder_path.slice(prefix.length) : row.folder_path;
-    if (!rel) continue;
-    const childName = rel.split('/')[0];
-    if (!childName) continue;
-    const childPath = prefix ? `${prefix}${childName}` : childName;
-    const existing = folderMap.get(childPath) || {
-      name: childName,
-      folderPath: childPath,
-      fileCount: 0,
-      totalBytes: 0,
+  idbPromise = new Promise<IDBDatabase>((resolve, reject) => {
+    const req = window.indexedDB.open(IDB_NAME, IDB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(IDB_STORE)) {
+        const store = db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+        store.createIndex('timestamp', 'timestamp', { unique: false });
+        store.createIndex('lastAccessed', 'lastAccessed', { unique: false });
+      }
     };
-    existing.fileCount += 1;
-    existing.totalBytes += Number(row.size_bytes || 0);
-    folderMap.set(childPath, existing);
-  }
+    req.onsuccess = () => {
+      const db = req.result;
+      const clearCached = () => {
+        idbPromise = null;
+      };
+      db.onversionchange = () => {
+        clearCached();
+        db.close();
+      };
+      db.onclose = clearCached;
+      db.onabort = clearCached;
+      resolve(db);
+    };
+    req.onblocked = () => {
+      idbPromise = null;
+    };
+    req.onerror = () => {
+      idbPromise = null;
+      reject(req.error);
+    };
+  });
 
-  return Array.from(folderMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+  return idbPromise;
 }
 
-/**
- * Resolves a playable local URL for a `CachedMediaEntry` directly from the disk driver.
- */
-export async function getCachedMediaPreviewUrl(localPath: string): Promise<string | null> {
-  if (!localPath) return null;
-  return getMediaFileDriver().readUrl(localPath);
-}
-
-/**
- * Returns live SQLite media cache statistics and active disk driver.
- */
-export async function getMediaCacheStats(): Promise<{
-  count: number;
-  totalBytes: number;
-  driver: string;
-}> {
-  await ensureLegacyMediaMigrated();
-  const db = LocalDBFactory.getAppDB();
-  const rows = await db.query<{ cnt: number; total: number }>(
-    `SELECT COUNT(*) AS cnt, COALESCE(SUM(size_bytes), 0) AS total
-     FROM media_cache WHERE cache_key != '__idb_migrated__'`
-  );
-  return {
-    count: Number(rows[0]?.cnt || 0),
-    totalBytes: Number(rows[0]?.total || 0),
-    driver: getMediaFileDriver().name,
-  };
-}
-
-/**
- * Removes a single cached media item from disk, SQLite index, memory, and CacheStorage.
- */
-export async function removeCachedMedia(rawUrlOrId: string): Promise<void> {
-  const key = getMediaCacheKey(rawUrlOrId);
-  if (!key) return;
-
-  const memUrl = memoryBlobUrlMap.get(key);
-  if (memUrl && memUrl.startsWith('blob:')) {
-    try {
-      URL.revokeObjectURL(memUrl);
-    } catch {}
-  }
-  memoryBlobUrlMap.delete(key);
-
+async function getBlobFromIndexedDB(key: string): Promise<Blob | null> {
   try {
-    const db = LocalDBFactory.getAppDB();
-    const rows = await db.query<{ local_path: string }>(
-      `SELECT local_path FROM media_cache WHERE cache_key = ? LIMIT 1`,
-      [key]
-    );
-    if (rows.length > 0 && rows[0].local_path) {
-      await getMediaFileDriver().deleteFile(rows[0].local_path);
-    }
-    await db.execute(`DELETE FROM media_cache WHERE cache_key = ?`, [key]);
+    const db = await openMediaIDB();
+    return new Promise<Blob | null>((resolve) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.get(key);
+      req.onsuccess = () => {
+        const item = req.result;
+        if (item?.blob) {
+          // Touch lastAccessed for LRU
+          try {
+            item.lastAccessed = Date.now();
+            store.put(item);
+          } catch {}
+          resolve(item.blob);
+        } else {
+          resolve(null);
+        }
+      };
+      req.onerror = () => resolve(null);
+    });
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Prune oldest records if estimated storage exceeds 500MB
+ */
+async function pruneLRUStorageIfNeeded(): Promise<void> {
+  try {
+    const db = await openMediaIDB();
+    const tx = db.transaction(IDB_STORE, 'readwrite');
+    const store = tx.objectStore(IDB_STORE);
+    const countReq = store.count();
+    countReq.onsuccess = () => {
+      // If store has over 4000 items, prune the oldest 20%
+      if (countReq.result > 4000) {
+        const toDelete = Math.floor(countReq.result * 0.2);
+        let deleted = 0;
+        const index = store.index('lastAccessed');
+        const cursorReq = index.openCursor();
+        cursorReq.onsuccess = () => {
+          const cursor = cursorReq.result;
+          if (cursor && deleted < toDelete) {
+            cursor.delete();
+            deleted++;
+            cursor.continue();
+          }
+        };
+      }
+    };
   } catch {}
 }
 
-async function saveBytesToDiskAndIndex(
-  key: string,
-  bytes: Uint8Array,
-  mimeType: string,
-  tenantCode?: string
-): Promise<string | null> {
-  const driver = getMediaFileDriver();
-  const localPath = toSafeLocalPath(key, tenantCode);
-  const { folderPath, fileName } = splitLocalPath(localPath);
-  const playableUrl = await driver.writeFile(localPath, bytes, mimeType);
-  if (!playableUrl) return null;
-
-  const now = Date.now();
+async function saveBlobToIndexedDB(key: string, blob: Blob): Promise<void> {
   try {
-    const db = LocalDBFactory.getAppDB();
-    await db.execute(
-      `INSERT OR REPLACE INTO media_cache
-        (cache_key, tenant_code, local_path, folder_path, file_name, mime_type, size_bytes, created_at, last_accessed_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      [
+    const db = await openMediaIDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.put({
         key,
-        tenantCode || getActiveTenant() || '',
-        localPath,
-        folderPath,
-        fileName,
-        mimeType,
-        bytes.byteLength,
-        now,
-        now,
-      ]
-    );
-    void evictMediaCacheIfNeeded();
-  } catch (err) {
-    console.warn('[mediaCache] SQLite index update failed:', err);
-  }
-
-  return playableUrl;
+        blob,
+        size: blob.size,
+        timestamp: Date.now(),
+        lastAccessed: Date.now(),
+      });
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+    // Trigger non-blocking LRU check
+    pruneLRUStorageIfNeeded().catch(() => {});
+  } catch {}
 }
 
 /**
- * saveBlobToMediaCache writes raw bytes directly to the runtime disk driver
- * (Tauri $APPDATA / Capacitor Directory.Data / Browser OPFS) and indexes it in SQLite.
+ * saveBlobToMediaCache writes a blob directly into local L1 (memory), L3 (CacheStorage),
+ * and L4 (IndexedDB) caches. Call this upon successful media upload to guarantee 0ms,
+ * flicker-free immediate rendering everywhere in the app.
  */
 export async function saveBlobToMediaCache(rawUrlOrId: string, blob: Blob): Promise<void> {
   if (!rawUrlOrId || !blob) return;
   const key = getMediaCacheKey(rawUrlOrId);
   if (!key) return;
 
-  await ensureLegacyMediaMigrated();
+  const blobUrl = URL.createObjectURL(blob);
+  saveToMemoryMap(key, blobUrl);
 
-  const bytes = new Uint8Array(await blob.arrayBuffer());
-  const mimeType = blob.type || 'image/jpeg';
-  const diskUrl = await saveBytesToDiskAndIndex(key, bytes, mimeType);
-  const playableUrl = diskUrl || URL.createObjectURL(blob);
-  saveToMemoryMap(key, playableUrl);
+  const fakeUrl = `https://samwad.media.local${key.startsWith('/') ? key : '/' + key}`;
+
+  // 1. Save to Web CacheStorage
+  if (typeof window !== 'undefined' && 'caches' in window) {
+    try {
+      const cache = await caches.open(MEDIA_CACHE_NAME);
+      await cache.put(
+        fakeUrl,
+        new Response(blob, {
+          headers: {
+            'Content-Type': blob.type || 'image/jpeg',
+            'Content-Length': String(blob.size),
+          },
+        })
+      );
+    } catch (cacheErr) {
+      console.warn('[mediaCache] CacheStorage write-through failed:', cacheErr);
+    }
+  }
+
+  // 2. Save to persistent IndexedDB
+  try {
+    await saveBlobToIndexedDB(key, blob);
+  } catch (idbErr) {
+    console.warn('[mediaCache] IndexedDB write-through failed:', idbErr);
+  }
 }
 
 /**
- * getCachedMediaUrl retrieves a playable local URL for the specified media asset:
+ * getCachedMediaUrl retrieves a local blob URL for the specified media asset.
+ *
+ * Check sequence:
  * 1. In-memory Map (0ms)
- * 2. Deduplicated in-flight Promise
- * 3. SQLite `media_cache` index -> Disk file (`$APPDATA` / `Directory.Data` / OPFS)
- * 4. Web CacheStorage fallback (legacy compatibility)
- * 5. Network fetch -> persist to Disk + SQLite index -> return local URL
+ * 2. In-flight Promise (deduplicated network/cache read)
+ * 3. CacheStorage (`samwad-media-cache-v1`)
+ * 4. IndexedDB (`SamwadMediaCacheDB`)
+ * 5. Network fetch -> clone & persist to CacheStorage + IndexedDB -> return local blob URL
+ *
+ * If offline or fetch fails, falls back gracefully to standard resolveMediaUrl.
  */
 export async function getCachedMediaUrl(
   rawUrl: string,
@@ -510,34 +262,9 @@ export async function getCachedMediaUrl(
 
   const task = (async (): Promise<string> => {
     try {
-      await ensureLegacyMediaMigrated();
-
-      // 1. Check SQLite index + Disk Driver (Tauri AppData / Capacitor Data / Browser OPFS)
-      try {
-        const db = LocalDBFactory.getAppDB();
-        const rows = await db.query<{ local_path: string }>(
-          `SELECT local_path FROM media_cache WHERE cache_key = ? LIMIT 1`,
-          [key]
-        );
-        if (rows.length > 0 && rows[0].local_path) {
-          const diskUrl = await getMediaFileDriver().readUrl(rows[0].local_path);
-          if (diskUrl) {
-            saveToMemoryMap(key, diskUrl);
-            void db.execute(
-              `UPDATE media_cache SET last_accessed_at = ? WHERE cache_key = ?`,
-              [Date.now(), key]
-            );
-            return diskUrl;
-          }
-          // File missing on disk — clean stale SQLite row
-          void db.execute(`DELETE FROM media_cache WHERE cache_key = ?`, [key]);
-        }
-      } catch (diskErr) {
-        console.warn('[mediaCache] Disk/SQLite lookup failed:', diskErr);
-      }
-
-      // 2. Check Web CacheStorage (if previously populated)
       const fakeUrl = `https://samwad.media.local${key.startsWith('/') ? key : '/' + key}`;
+
+      // 1. Check Web CacheStorage
       if (typeof window !== 'undefined' && 'caches' in window) {
         try {
           const cache = await caches.open(MEDIA_CACHE_NAME);
@@ -551,16 +278,9 @@ export async function getCachedMediaUrl(
           if (match) {
             const blob = await match.blob();
             if (blob && blob.size > 0) {
-              const bytes = new Uint8Array(await blob.arrayBuffer());
-              const diskUrl = await saveBytesToDiskAndIndex(
-                key,
-                bytes,
-                blob.type || 'image/jpeg',
-                options?.tenant
-              );
-              const playable = diskUrl || URL.createObjectURL(blob);
-              saveToMemoryMap(key, playable);
-              return playable;
+              const blobUrl = URL.createObjectURL(blob);
+              saveToMemoryMap(key, blobUrl);
+              return blobUrl;
             }
           }
         } catch (err) {
@@ -568,26 +288,79 @@ export async function getCachedMediaUrl(
         }
       }
 
+      // 2. Check IndexedDB Fallback
+      try {
+        const idbBlob = await getBlobFromIndexedDB(key);
+        if (idbBlob && idbBlob.size > 0) {
+          const blobUrl = URL.createObjectURL(idbBlob);
+          saveToMemoryMap(key, blobUrl);
+
+          // Populate CacheStorage if available
+          if (typeof window !== 'undefined' && 'caches' in window) {
+            try {
+              const cache = await caches.open(MEDIA_CACHE_NAME);
+              await cache.put(
+                fakeUrl,
+                new Response(idbBlob, {
+                  headers: { 'Content-Type': idbBlob.type || 'image/jpeg' },
+                })
+              );
+            } catch {}
+          }
+          return blobUrl;
+        }
+      } catch (err) {
+        console.warn('[mediaCache] IndexedDB lookup failed:', err);
+      }
+
       // 3. Not in local caches — Fetch once from server
       const resolved = resolveMediaUrl(rawUrl, options);
       if (!resolved) return '';
 
+      // Omit custom headers (X-Tenant-Code, X-Business-Code, Authorization) on public media requests.
+      // The media route /api/v1/media/:tenant/:bucket/*key already encodes the tenant in the URL path.
+      // Omitting custom headers makes this a simple cross-origin GET request, eliminating CORS preflight
+      // OPTIONS requests and allowing Cloudflare Edge Cache to serve unified cached responses.
       const response = await fetch(resolved);
       if (!response.ok) {
         return resolved;
       }
 
-      const contentType = response.headers.get('content-type') || 'image/jpeg';
-      const arrayBuffer = await response.arrayBuffer();
-      if (!arrayBuffer || arrayBuffer.byteLength === 0) {
+
+      const blob = await response.blob();
+      if (!blob || blob.size === 0) {
         return resolved;
       }
 
-      const bytes = new Uint8Array(arrayBuffer);
-      const diskUrl = await saveBytesToDiskAndIndex(key, bytes, contentType, options?.tenant);
-      const playableUrl = diskUrl || URL.createObjectURL(new Blob([bytes], { type: contentType }));
-      saveToMemoryMap(key, playableUrl);
-      return playableUrl;
+      const blobUrl = URL.createObjectURL(blob);
+      saveToMemoryMap(key, blobUrl);
+
+      // 4. Save to persistent CacheStorage
+      if (typeof window !== 'undefined' && 'caches' in window) {
+        try {
+          const cache = await caches.open(MEDIA_CACHE_NAME);
+          await cache.put(
+            fakeUrl,
+            new Response(blob, {
+              headers: {
+                'Content-Type': blob.type || 'image/jpeg',
+                'Content-Length': String(blob.size),
+              },
+            })
+          );
+        } catch (cacheSaveErr) {
+          console.warn('[mediaCache] CacheStorage save failed:', cacheSaveErr);
+        }
+      }
+
+      // 5. Save to persistent IndexedDB
+      try {
+        await saveBlobToIndexedDB(key, blob);
+      } catch (idbSaveErr) {
+        console.warn('[mediaCache] IndexedDB save failed:', idbSaveErr);
+      }
+
+      return blobUrl;
     } catch (err) {
       console.warn('[mediaCache] Network fetch failed, falling back to resolved URL:', err);
       return resolveMediaUrl(rawUrl, options);
@@ -611,7 +384,8 @@ export async function preloadMediaUrl(
 }
 
 /**
- * preloadMediaBatch preloads an array of media URLs concurrently in the background.
+ * preloadMediaBatch preloads an array of media URLs concurrently in the background
+ * with a controlled concurrency limit to avoid saturating mobile network connections.
  */
 export async function preloadMediaBatch(
   rawUrls: string[],
@@ -639,6 +413,10 @@ export async function preloadMediaBatch(
 
 /**
  * useCachedMediaUrl is a reactive hook for components rendering images.
+ *
+ * - Returns synchronous in-memory blob URL immediately if already cached (zero flicker).
+ * - Otherwise provides resolved HTTP URL while initiating background local caching.
+ * - When caching finishes, updates state to local blob URL.
  */
 export function useCachedMediaUrl(
   rawUrl?: string,
@@ -692,9 +470,10 @@ export function useCachedMediaUrl(
 export const useCachedMedia = useCachedMediaUrl;
 
 /**
- * clearMediaCache wipes all in-memory URLs, disk files, SQLite index, CacheStorage, and legacy IDBs.
+ * clearMediaCache wipes all in-memory, CacheStorage, and IndexedDB cached media.
  */
 export async function clearMediaCache(): Promise<void> {
+  // Revoke in-memory blob URLs
   for (const blobUrl of memoryBlobUrlMap.values()) {
     if (blobUrl.startsWith('blob:')) {
       try {
@@ -705,20 +484,22 @@ export async function clearMediaCache(): Promise<void> {
   memoryBlobUrlMap.clear();
   memoryKeyOrder.length = 0;
 
-  await getMediaFileDriver().clearAll();
-
-  try {
-    const db = LocalDBFactory.getAppDB();
-    await db.execute(`DELETE FROM media_cache`);
-  } catch {}
-
+  // Clear CacheStorage
   if (typeof window !== 'undefined' && 'caches' in window) {
     try {
       await caches.delete(MEDIA_CACHE_NAME);
-      await caches.delete(LEGACY_MEDIA_CACHE_NAME);
     } catch {}
   }
 
-  await deleteLegacyIndexedDB(IDB_NAME);
-  await deleteLegacyIndexedDB(LEGACY_IDB_NAME);
+  // Clear IndexedDB
+  try {
+    const db = await openMediaIDB();
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+      const req = store.clear();
+      req.onsuccess = () => resolve();
+      req.onerror = () => reject(req.error);
+    });
+  } catch {}
 }

@@ -1,7 +1,6 @@
 import React from 'react';
 import { ProductVariantMatrixViewProps } from './ProductVariantMatrixModal.types';
 import { AttributeFilterMultiSelect } from './AttributeFilterMultiSelect';
-import { QuickVariantCreateModal } from './QuickVariantCreateModal';
 
 export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixViewProps> = ({
   isOpen,
@@ -37,9 +36,6 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
     setDragStartIndex,
     setDragCurrentIndex,
     setDragValue,
-    isQuickAddOpen,
-    setIsQuickAddOpen,
-    handleVariantCreated,
   } = matrix;
 
   if (!isOpen || !product) return null;
@@ -124,18 +120,6 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
                 Apply to {selectedRows.length > 0 ? `Selected (${selectedRows.length})` : 'All'}
               </button>
               <span className="matrix-quick-fill-hint">(or drag corner handle down like Excel)</span>
-              <button
-                type="button"
-                data-testid="matrix-add-variant-btn"
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                  setIsQuickAddOpen(true);
-                }}
-                className="matrix-btn-add-variant"
-              >
-                + Add Variant
-              </button>
             </div>
           </div>
 
@@ -181,65 +165,64 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
 
         {/* 3. Table */}
         <div className="matrix-table-wrap">
-          <div role="table" className="matrix-table">
-            <div role="rowgroup" className="matrix-thead">
-              <div role="row" className="matrix-thead-row">
-                <div role="columnheader" className="matrix-th-check">
+          <table className="matrix-table">
+            <thead>
+              <tr className="matrix-thead-row">
+                <th className="matrix-th-check">
                   <input
                     type="checkbox"
                     checked={isAllFilteredSelected}
                     onChange={(e) => handleSelectAllFiltered(e.target.checked)}
                     className="matrix-input-check"
                   />
-                </div>
-                <div role="columnheader" className="matrix-th-num">#</div>
-                <div role="columnheader" className="matrix-th-name">Variant Name</div>
-                <div role="columnheader" className="matrix-th-sku">SKU Code</div>
-                <div role="columnheader" className="matrix-th-attrs">Attributes</div>
-                <div role="columnheader" className="matrix-th-rate">Unit Rate (₹)</div>
-                <div role="columnheader" className="matrix-th-qty">Quantity</div>
-                <div role="columnheader" className="matrix-th-total">Total (₹)</div>
-              </div>
-            </div>
-            <div role="rowgroup" className="matrix-tbody">
+                </th>
+                <th className="matrix-th-num">#</th>
+                <th className="matrix-th-name">Variant Name</th>
+                <th className="matrix-th-sku">SKU Code</th>
+                <th className="matrix-th-attrs">Attributes</th>
+                <th className="matrix-th-rate">Unit Rate (₹)</th>
+                <th className="matrix-th-qty">Quantity</th>
+                <th className="matrix-th-total">Total (₹)</th>
+              </tr>
+            </thead>
+            <tbody>
               {filteredRows.length === 0 ? (
-                <div role="row">
-                  <div role="cell" className="matrix-td-empty">
+                <tr>
+                  <td colSpan={8} className="matrix-td-empty">
                     {rows.length === 0 ? 'Loading product variants or no variants configured for this product.' : 'No variants match the current search or filters.'}
-                  </div>
-                </div>
+                  </td>
+                </tr>
               ) : (
                 filteredRows.map((row, idx) => {
                   const inDrag = isRowInDragRange(idx);
                   const lineTotal = Number(row.quantity || 0) * Number(row.unit_price || 0);
 
                   return (
-                    <div
-                      role="row"
+                    <tr
                       key={row.id}
                       onMouseEnter={() => {
                         if (isDragging) setDragCurrentIndex(idx);
                       }}
                       className={`matrix-tr ${row.selected ? 'selected' : ''} ${inDrag ? 'in-drag' : ''}`}
                     >
-                      <div role="cell" className="matrix-td-check">
+                      <td className="matrix-td-check">
                         <input
                           type="checkbox"
                           checked={row.selected}
                           onChange={() => handleToggleRow(row.id)}
                           className="matrix-input-check"
                         />
-                      </div>
-                      <div role="cell" className="matrix-td-num">
+                      </td>
+                      <td className="matrix-td-num">
                         {idx + 1}
-                      </div>
-                      <div role="cell" className="matrix-td-name">
+                      </td>
+                      <td className="matrix-td-name">
                         {row.name}
-                      </div>
-                      <div role="cell" className="matrix-td-sku">
+                      </td>
+                      <td className="matrix-td-sku">
                         <code className="matrix-sku-pill">{row.sku_code || '—'}</code>
-                      </div>
-                      <div role="cell" className="matrix-td-attrs">
+                      </td>
+                      <td className="matrix-td-attrs">
                         <div className="matrix-attrs-wrap">
                           {row.attributes.length > 0 ? (
                             row.attributes.map((a, i) => (
@@ -251,8 +234,8 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
                             <span className="matrix-attr-default">Default</span>
                           )}
                         </div>
-                      </div>
-                      <div role="cell" className="matrix-td-rate">
+                      </td>
+                      <td className="matrix-td-rate">
                         <input
                           type="number"
                           step="0.01"
@@ -261,8 +244,8 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
                           onChange={(e) => handleRateChange(row.id, parseFloat(e.target.value) || 0)}
                           className="matrix-rate-input"
                         />
-                      </div>
-                      <div role="cell" className="matrix-td-qty">
+                      </td>
+                      <td className="matrix-td-qty">
                         <div className="matrix-qty-box">
                           <input
                             type="number"
@@ -290,16 +273,16 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
                             className="matrix-drag-handle"
                           />
                         </div>
-                      </div>
-                      <div role="cell" className="matrix-td-total">
+                      </td>
+                      <td className="matrix-td-total">
                         ₹{lineTotal.toFixed(2)}
-                      </div>
-                    </div>
+                      </td>
+                    </tr>
                   );
                 })
               )}
-            </div>
-          </div>
+            </tbody>
+          </table>
         </div>
 
         {/* 4. Footer */}
@@ -347,17 +330,6 @@ export const ProductVariantMatrixModalDesktop: React.FC<ProductVariantMatrixView
           </div>
         </div>
       </div>
-
-      {isQuickAddOpen && (
-        <QuickVariantCreateModal
-          key={`quick-add-${product?.id || product?.product_id || 'variant'}`}
-          isOpen={isQuickAddOpen}
-          product={product}
-          existingVariants={rows}
-          onClose={() => setIsQuickAddOpen(false)}
-          onSuccess={handleVariantCreated}
-        />
-      )}
     </div>
   );
 };

@@ -6,19 +6,6 @@ import { useBarcodeLookup } from '../hooks/useBarcodeLookup';
 import { BarcodeQRScannerModalProps } from './BarcodeQRScannerModal.types';
 export type { BarcodeQRScannerModalProps };
 
-const DEFAULT_FORMATS = [
-  'qr_code',
-  'code_128',
-  'ean_13',
-  'ean_8',
-  'upc_a',
-  'upc_e',
-  'data_matrix',
-  'code_39',
-  'itf',
-  'aztec',
-];
-
 export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> = ({
   isOpen,
   onClose,
@@ -30,15 +17,6 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
   fullscreen = true,
   inputPlaceholder = 'Scan or type Barcode / QR Code...',
   inputLabel = 'Hardware Gun / Manual Input',
-  inputSubmitLabel = 'Find',
-  autoFocusInput = true,
-  defaultContinuousScan = false,
-  showHoldToScan = true,
-  formats = DEFAULT_FORMATS,
-  parseCode,
-  showImageUpload = false,
-  scanImageFile,
-  decodeVideoFrame,
 }) => {
   const { showToast } = useToast();
   const { scanning, lookupCode } = useBarcodeLookup({ lookupUrl });
@@ -53,11 +31,10 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
   const [stepZoom, setStepZoom] = useState(0.1);
   const [hasHardwareZoom, setHasHardwareZoom] = useState(false);
   const [isHoldingToScan, setIsHoldingToScan] = useState(false);
-  const [continuousScan, setContinuousScan] = useState(defaultContinuousScan);
+  const [continuousScan, setContinuousScan] = useState(false);
   const isProcessingRef = useRef(false);
   const isHoldingRef = useRef(false);
-  const continuousScanRef = useRef(defaultContinuousScan);
-  const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const continuousScanRef = useRef(false);
 
   useEffect(() => {
     isHoldingRef.current = isHoldingToScan;
@@ -108,9 +85,8 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
     isProcessingRef.current = false;
   }, []);
 
-  const handleProcessCode = useCallback(async (rawCode: string) => {
-    const code = parseCode ? parseCode(rawCode) : rawCode;
-    if (!code || !code.trim()) {
+  const handleProcessCode = useCallback(async (code: string) => {
+    if (!code) {
       isProcessingRef.current = false;
       setIsScannedSuccess(false);
       return;
@@ -124,7 +100,7 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
       isProcessingRef.current = false;
       setIsScannedSuccess(false);
     }
-  }, [parseCode, lookupCode, onScanSuccess, stopCamera, onClose]);
+  }, [lookupCode, onScanSuccess, stopCamera, onClose]);
 
   const startCamera = useCallback(async (facing: 'environment' | 'user' = 'environment') => {
     setCameraError(null);
@@ -183,8 +159,6 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
     if (isOpen) {
       setZoom(1);
       setIsHoldingToScan(false);
-      setContinuousScan(defaultContinuousScan);
-      continuousScanRef.current = defaultContinuousScan;
       startCamera('environment');
     } else {
       stopCamera();
@@ -193,7 +167,7 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
       setZoom(1);
       setIsHoldingToScan(false);
     }
-  }, [isOpen, defaultContinuousScan, startCamera, stopCamera]);
+  }, [isOpen, startCamera, stopCamera]);
 
   useEffect(() => () => stopCamera(), [stopCamera]);
 
@@ -212,66 +186,38 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
   }, [isOpen, stopCamera, onClose]);
 
   const onVideoReady = useCallback(() => {
-    const hasNativeDetector = 'BarcodeDetector' in window;
-    if (!hasNativeDetector && !decodeVideoFrame) return;
+    if (!('BarcodeDetector' in window)) return;
 
-    const detector = hasNativeDetector
-      ? new (window as any).BarcodeDetector({ formats })
-      : null;
+    const detector = new (window as any).BarcodeDetector({
+      formats: ['qr_code', 'code_128', 'ean_13', 'ean_8', 'upc_a', 'upc_e', 'data_matrix', 'code_39', 'itf', 'aztec'],
+    });
 
     const checkFrame = async () => {
       const video = videoRef.current;
       const shouldScan = isHoldingRef.current || continuousScanRef.current;
       if (shouldScan && !isProcessingRef.current && video && video.readyState >= video.HAVE_ENOUGH_DATA) {
         try {
-          let rawValue: string | null = null;
-          if (detector) {
-            const barcodes = await detector.detect(video);
-            if (barcodes?.length > 0) rawValue = barcodes[0].rawValue || null;
-          } else if (decodeVideoFrame) {
-            rawValue = await decodeVideoFrame(video);
-          }
-          if (rawValue) {
-            isProcessingRef.current = true;
-            setIsScannedSuccess(true);
-            try {
-              if (navigator.vibrate) navigator.vibrate(60);
-            } catch (_) {}
-            setTimeout(async () => {
-              await handleProcessCode(rawValue as string);
-            }, 350);
-            return;
+          const barcodes = await detector.detect(video);
+          if (barcodes?.length > 0) {
+            const rawValue = barcodes[0].rawValue;
+            if (rawValue) {
+              isProcessingRef.current = true;
+              setIsScannedSuccess(true);
+              try {
+                if (navigator.vibrate) navigator.vibrate(60);
+              } catch (_) {}
+              setTimeout(async () => {
+                await handleProcessCode(rawValue);
+              }, 350);
+              return;
+            }
           }
         } catch (_) {}
       }
       animFrameRef.current = requestAnimationFrame(checkFrame);
     };
     animFrameRef.current = requestAnimationFrame(checkFrame);
-  }, [formats, decodeVideoFrame, handleProcessCode]);
-
-  const handleImageUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    e.target.value = '';
-    if (!file) return;
-    try {
-      let decoded: string | null = null;
-      if (scanImageFile) {
-        decoded = await scanImageFile(file);
-      } else if ('BarcodeDetector' in window && typeof createImageBitmap === 'function') {
-        const bitmap = await createImageBitmap(file);
-        const detector = new (window as any).BarcodeDetector({ formats });
-        const barcodes = await detector.detect(bitmap);
-        if (barcodes?.length > 0) decoded = barcodes[0].rawValue || null;
-      }
-      if (decoded) {
-        await handleProcessCode(decoded);
-      } else {
-        showToast('No barcode or QR code detected in image.', 'error');
-      }
-    } catch {
-      showToast('Failed to scan barcode from image.', 'error');
-    }
-  }, [scanImageFile, formats, handleProcessCode, showToast]);
+  }, [handleProcessCode]);
 
   if (!isOpen) return null;
 
@@ -293,38 +239,6 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
           <p style={{ margin: '2px 0 0', fontSize: '0.75rem', color: '#94A3B8' }}>{subtitle}</p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {showImageUpload && (
-            <>
-              <input
-                ref={fileInputRef}
-                type="file"
-                accept="image/*"
-                onChange={handleImageUpload}
-                style={{ display: 'none' }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInputRef.current?.click()}
-                title="Scan from image"
-                style={{
-                  height: 36,
-                  padding: '0 12px',
-                  borderRadius: 18,
-                  backgroundColor: 'rgba(255, 255, 255, 0.12)',
-                  border: 'none',
-                  color: '#FFFFFF',
-                  fontSize: 12,
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 6,
-                }}
-              >
-                🖼️ Image
-              </button>
-            </>
-          )}
           {cameraActive && (
             <button
               type="button"
@@ -593,7 +507,7 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
         }}
       >
         {/* Press-and-Hold to Scan Interactive Button with Continuous Mode Toggle */}
-        {cameraActive && showHoldToScan && (
+        {cameraActive && (
           <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
             <button
               type="button"
@@ -699,7 +613,7 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <Input
-                  autoFocus={autoFocusInput}
+                  autoFocus
                   value={manualCode}
                   onChange={(e) => setManualCode(e.target.value)}
                   placeholder={inputPlaceholder}
@@ -733,7 +647,7 @@ export const BarcodeQRScannerModalDesktop: React.FC<BarcodeQRScannerModalProps> 
                   transition: 'background-color 0.15s ease',
                 }}
               >
-                {scanning ? '...' : inputSubmitLabel}
+                {scanning ? '...' : 'Find'}
               </button>
             </div>
           </form>

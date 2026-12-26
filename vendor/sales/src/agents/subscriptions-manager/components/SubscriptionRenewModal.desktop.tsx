@@ -1,75 +1,95 @@
-import React from 'react';
-import { Select, Subscription3DIcon } from '@geeksman/core-ui';
-import { X, RefreshCw, Loader2, AlertTriangle, Plus, Minus } from 'lucide-react';
-import { SubscriptionRenewModalViewProps } from './SubscriptionRenewModal.types';
+import React, { useState, useMemo } from 'react';
+import { useToast, Select, Subscription3DIcon } from '@geeksman/core-ui';
+import { X, RefreshCw, Loader2 } from 'lucide-react';
+import { SubscriptionRenewModalProps } from './SubscriptionRenewModal.types';
+import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
 
-const formatINR = (val: number) =>
-  `₹${Number(val || 0).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
-
-export const SubscriptionRenewModalDesktop: React.FC<SubscriptionRenewModalViewProps> = ({
+export const SubscriptionRenewModalDesktop: React.FC<SubscriptionRenewModalProps> = ({
   isOpen,
-  inlineCard,
   onClose,
   subscription,
-  loading,
-  calculating,
-  durationMonths,
-  setDurationMonths,
-  extendableResources,
-  onToggleResource,
-  onStepResource,
-  reductionWarning,
-  summary,
-  onSubmit,
+  onSuccess,
+  onRenewSubscription,
 }) => {
+  const { showToast } = useToast();
+  const [loading, setLoading] = useState(false);
+  const [durationMonths, setDurationMonths] = useState<number>(12);
+  const [remarks, setRemarks] = useState('Annual Subscription Renewal');
+
+  const renewalQuote = useMemo(() => {
+    if (!subscription) return { ratePerSeat: 0, subtotal: 0, totalTax: 0, grandTotal: 0, newEndDate: '' };
+    const ratePerSeat = Number(subscription.renewal_price || subscription.unit_price || 0);
+    const seats = Number(subscription.quantity) || 1;
+    const subtotal = ratePerSeat * seats * (durationMonths / 12);
+    const taxRate = (Number(subscription.cgst_rate) || 0) + (Number(subscription.sgst_rate) || 0) + (Number(subscription.igst_rate) || 0);
+    const totalTax = (subtotal * taxRate) / 100;
+    const grandTotal = subtotal + totalTax;
+
+    const baseDate = subscription.end_date ? new Date(subscription.end_date) : new Date();
+    baseDate.setMonth(baseDate.getMonth() + durationMonths);
+    const newEndDate = baseDate.toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
+
+    return { ratePerSeat, seats, subtotal, totalTax, grandTotal, newEndDate };
+  }, [subscription, durationMonths]);
+
   if (!isOpen || !subscription) return null;
 
-  const cardNode = (
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+    try {
+      if (onRenewSubscription) {
+        await onRenewSubscription(subscription.id, {
+          duration_months: Number(durationMonths),
+          remarks: remarks || `Renewed for ${durationMonths} months via Subscriptions Manager`,
+        });
+      }
+      const updated: SubscriptionItem = { ...subscription, status: 'ACTIVE' };
+      showToast(`Subscription renewed for ${durationMonths} months`, 'success');
+      onSuccess(updated);
+      onClose();
+    } catch (err: any) {
+      const msg = err?.response?.data?.message || err?.message || 'Failed to renew subscription';
+      showToast(msg, 'error');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
     <div
-      data-testid="customer-renew-modal"
-      className="sub-form-card"
       style={{
-        width: inlineCard ? '100%' : '540px',
-        maxWidth: '100%',
-        maxHeight: inlineCard ? undefined : '90vh',
-        overflowY: inlineCard ? undefined : 'auto',
-        margin: 0,
+        position: 'fixed',
+        inset: 0,
+        backgroundColor: 'rgba(0, 0, 0, 0.45)',
+        backdropFilter: 'blur(4px)',
+        zIndex: 9999,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '16px',
       }}
-      onClick={(e) => e.stopPropagation()}
+      onClick={onClose}
     >
-        <div
-          style={{
-            paddingBottom: '14px',
-            borderBottom: '1px solid var(--color-border, #E2E8F0)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
+      <div
+        className="sub-form-card"
+        style={{ width: '460px', maxWidth: '100%', margin: 0, overflow: 'hidden' }}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div style={{ paddingBottom: '14px', borderBottom: '1px solid #E2E8F0', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Subscription3DIcon size={20} />
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
-              Renew Subscription
-            </h3>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 700, color: '#0F172A' }}>Renew Subscription</h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Close Renewal Modal"
-            style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: 'var(--color-text-muted, #64748B)' }}
-          >
+          <button type="button" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: '4px', color: '#64748B' }}>
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={onSubmit} style={{ paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={handleSubmit} style={{ paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
-            <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
-              {subscription.subscription_name}
-            </div>
-            <div style={{ fontSize: '12px', color: 'var(--color-text-muted, #64748B)', fontFamily: 'monospace', marginTop: '2px' }}>
-              License: {subscription.license_number}
-            </div>
+            <div style={{ fontSize: '14px', fontWeight: 700, color: '#0F172A' }}>{subscription.subscription_name}</div>
+            <div style={{ fontSize: '12px', color: '#64748B', fontFamily: 'monospace', marginTop: '2px' }}>License: {subscription.license_number}</div>
           </div>
 
           <div>
@@ -88,226 +108,33 @@ export const SubscriptionRenewModalDesktop: React.FC<SubscriptionRenewModalViewP
             />
           </div>
 
-          {extendableResources.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
-                Additional Resource Renewal Options
-              </div>
-
-              {extendableResources.map((res) => {
-                const isSelected = res.desired_quantity > res.included_quantity;
-                const extraCount = Math.max(0, res.desired_quantity - res.included_quantity);
-                const maxCap = res.max_allowed > 0 ? res.max_allowed : null;
-
-                return (
-                  <div
-                    key={res.resource_type}
-                    style={{
-                      border: '1px solid var(--color-border, #E2E8F0)',
-                      borderRadius: '10px',
-                      padding: '10px 12px',
-                      backgroundColor: isSelected ? 'var(--color-surface, #FFFFFF)' : 'var(--color-surface-muted, #F8FAFC)',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '12px',
-                    }}
-                  >
-                    <label style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', cursor: 'pointer', flex: 1 }}>
-                      <input
-                        type="checkbox"
-                        data-testid={`resource-toggle-${res.resource_type}`}
-                        checked={isSelected}
-                        onChange={() => onToggleResource(res.resource_type)}
-                        style={{ marginTop: '3px', cursor: 'pointer' }}
-                      />
-                      <div>
-                        <div style={{ fontSize: '13px', fontWeight: 600, color: 'var(--color-text-primary, #0F172A)' }}>
-                          {res.display_name}
-                        </div>
-                        <div style={{ fontSize: '11px', color: 'var(--color-text-muted, #64748B)', marginTop: '2px' }}>
-                          Bundled: {res.included_quantity} • Current: {res.active_quantity}
-                          {maxCap !== null ? ` • Max: ${maxCap}` : ''} • Renewal: ₹{res.addon_renewal_rate.toLocaleString('en-IN')}/unit
-                        </div>
-                      </div>
-                    </label>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', border: '1px solid var(--color-border, #CBD5E1)', borderRadius: '8px', overflow: 'hidden' }}>
-                        <button
-                          type="button"
-                          data-testid={`resource-dec-${res.resource_type}`}
-                          aria-label={`Decrease ${res.display_name}`}
-                          disabled={res.desired_quantity <= res.included_quantity}
-                          onClick={() => onStepResource(res.resource_type, -1)}
-                          style={{ padding: '4px 8px', border: 'none', background: 'transparent', cursor: 'pointer' }}
-                        >
-                          <Minus size={13} />
-                        </button>
-                        <span
-                          data-testid={`resource-qty-${res.resource_type}`}
-                          style={{ minWidth: '28px', textAlign: 'center', fontSize: '12px', fontWeight: 700 }}
-                        >
-                          {res.desired_quantity}
-                        </span>
-                        <button
-                          type="button"
-                          data-testid={`resource-inc-${res.resource_type}`}
-                          aria-label={`Increase ${res.display_name}`}
-                          disabled={maxCap !== null && res.desired_quantity >= maxCap}
-                          onClick={() => onStepResource(res.resource_type, 1)}
-                          style={{ padding: '4px 8px', border: 'none', background: 'transparent', cursor: 'pointer' }}
-                        >
-                          <Plus size={13} />
-                        </button>
-                      </div>
-
-                      <div style={{ minWidth: '72px', textAlign: 'right', fontSize: '12px', fontWeight: 700, color: 'var(--color-text-primary, #0F172A)' }}>
-                        {extraCount > 0 ? formatINR(res.line_total) : '₹0.00'}
-                      </div>
-                    </div>
-                  </div>
-                );
-              })}
+          <div style={{ backgroundColor: '#EFF6FF', borderRadius: '12px', border: '1px solid #BFDBFE', padding: '12px 14px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#1E40AF' }}>
+              <span>Locked Customer Renewal Rate:</span>
+              <span style={{ fontWeight: 600 }}>₹{renewalQuote.ratePerSeat.toLocaleString('en-IN')}/seat/year</span>
             </div>
-          )}
-
-          {reductionWarning && (
-            <div
-              data-testid="renewal-reduction-warning"
-              style={{
-                backgroundColor: 'var(--color-warning-bg, #FEF3C7)',
-                border: '1px solid var(--color-warning-border, #F59E0B)',
-                borderRadius: '10px',
-                padding: '10px 12px',
-                display: 'flex',
-                alignItems: 'flex-start',
-                gap: '8px',
-                fontSize: '12px',
-                color: 'var(--color-warning-text, #92400E)',
-              }}
-            >
-              <AlertTriangle size={16} style={{ flexShrink: 0, marginTop: '2px' }} />
-              <span>{reductionWarning}</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: '#1E40AF' }}>
+              <span>Seats: {renewalQuote.seats} | Subtotal:</span>
+              <span style={{ fontWeight: 600 }}>₹{renewalQuote.subtotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
             </div>
-          )}
-
-          <div
-            data-testid="renewal-summary"
-            style={{
-              backgroundColor: 'var(--color-info-bg, #EFF6FF)',
-              borderRadius: '12px',
-              border: '1px solid var(--color-info-border, #BFDBFE)',
-              padding: '12px 14px',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '6px',
-            }}
-          >
-            <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--color-info-text, #1E3A8A)', marginBottom: '2px' }}>
-              Renewal Summary {calculating ? '(Updating...)' : ''}
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '14px', fontWeight: 700, color: '#1E3A8A', paddingTop: '6px', borderTop: '1px dashed #93C5FD' }}>
+              <span>Total Renewal Payable:</span>
+              <span>₹{renewalQuote.grandTotal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}</span>
             </div>
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)' }}>
-              <span>Base Subscription:</span>
-              <span style={{ fontWeight: 600 }}>{formatINR(summary.basePrice)}</span>
-            </div>
-
-            {extendableResources
-              .filter((r) => r.desired_quantity > r.included_quantity)
-              .map((r) => (
-                <div
-                  key={r.resource_type}
-                  style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)' }}
-                >
-                  <span>
-                    {r.display_name} ({r.desired_quantity - r.included_quantity} extra @ ₹{r.addon_renewal_rate.toLocaleString('en-IN')}):
-                  </span>
-                  <span style={{ fontWeight: 600 }}>{formatINR(r.line_total)}</span>
-                </div>
-              ))}
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)', paddingTop: '4px', borderTop: '1px dashed var(--color-info-border, #93C5FD)' }}>
-              <span>Subtotal:</span>
-              <span style={{ fontWeight: 600 }}>{formatINR(summary.subtotal)}</span>
-            </div>
-
-            {summary.igstRate > 0 ? (
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)' }}>
-                <span>IGST ({summary.igstRate}%):</span>
-                <span style={{ fontWeight: 600 }}>{formatINR(summary.igstAmount)}</span>
-              </div>
-            ) : (
-              <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)' }}>
-                  <span>CGST ({summary.cgstRate}%):</span>
-                  <span style={{ fontWeight: 600 }}>{formatINR(summary.cgstAmount)}</span>
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)' }}>
-                  <span>SGST ({summary.sgstRate}%):</span>
-                  <span style={{ fontWeight: 600 }}>{formatINR(summary.sgstAmount)}</span>
-                </div>
-              </>
-            )}
-
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '12px', color: 'var(--color-info-text, #1E40AF)' }}>
-              <span>Total GST ({summary.taxRate}%):</span>
-              <span style={{ fontWeight: 600 }}>{formatINR(summary.taxAmount)}</span>
-            </div>
-
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                fontSize: '14px',
-                fontWeight: 700,
-                color: 'var(--color-info-text, #1E3A8A)',
-                paddingTop: '6px',
-                borderTop: '1px dashed var(--color-info-border, #93C5FD)',
-              }}
-            >
-              <span>Final Payable Amount:</span>
-              <span>{formatINR(summary.totalAmount)}</span>
-            </div>
-
-            <div style={{ fontSize: '11px', color: 'var(--color-primary, #2563EB)', fontWeight: 600, marginTop: '2px' }}>
-              📅 New Subscription Expiry Date: {summary.newEndDate}
+            <div style={{ fontSize: '11px', color: '#2563EB', fontWeight: 600, marginTop: '2px' }}>
+              📅 New Expiry Date: {renewalQuote.newEndDate}
             </div>
           </div>
 
           <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px', marginTop: '6px' }}>
-            <button type="button" onClick={onClose} className="sub-form-btn-cancel">
-              Cancel
-            </button>
-            <button type="submit" data-testid="confirm-renewal-btn" disabled={loading || calculating} className="sub-form-btn-submit">
+            <button type="button" onClick={onClose} className="sub-form-btn-cancel">Cancel</button>
+            <button type="submit" disabled={loading} className="sub-form-btn-submit">
               {loading ? <Loader2 size={15} className="animate-spin" /> : <RefreshCw size={15} />}
               <span>Confirm Renewal</span>
             </button>
           </div>
         </form>
       </div>
-  );
-
-  if (inlineCard) {
-    return cardNode;
-  }
-
-  return (
-    <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        backgroundColor: 'rgba(0, 0, 0, 0.45)',
-        backdropFilter: 'blur(4px)',
-        zIndex: 100000,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '16px',
-      }}
-      onClick={onClose}
-    >
-      {cardNode}
     </div>
   );
 };

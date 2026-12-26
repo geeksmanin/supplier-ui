@@ -1,4 +1,3 @@
-import React from 'react';
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import {
@@ -19,8 +18,6 @@ import {
   fetchCatalogueAttributeById,
   saveVariantSubscriptionRule,
 } from './useCatalogueMasterApi';
-import { createCatalogueHsnMaster } from './useHSNReference';
-import { invalidateHSNCache } from './useHsnTaxResolver';
 
 export interface ResourceRuleConfig {
   resource_type: 'USER' | 'COMPANY' | 'BRANCH';
@@ -57,7 +54,6 @@ export interface Variant {
   is_batch_tracking_enabled?: boolean;
   is_expiry_enabled?: boolean;
   is_serial_tracking_enabled?: boolean;
-  allow_negative_stock?: boolean;
   is_pricelist_managed?: boolean;
   is_batch_level_pricing_enabled?: boolean;
   is_price_tax_inclusive?: boolean;
@@ -91,7 +87,6 @@ export interface ProductFormPageProps {
     is_batch_tracking_enabled: boolean;
     is_expiry_enabled: boolean;
     is_serial_tracking_enabled: boolean;
-    allow_negative_stock: boolean;
     barcodes: string;
     tags: string;
     hsn: string;
@@ -183,7 +178,6 @@ export const useProductFormPage = () => {
     is_batch_tracking_enabled: false,
     is_expiry_enabled: false,
     is_serial_tracking_enabled: false,
-    allow_negative_stock: false,
     barcodes: '',
     tags: '',
     hsn: '',
@@ -342,7 +336,6 @@ export const useProductFormPage = () => {
             is_batch_tracking_enabled: !!p.is_batch_tracking_enabled,
             is_expiry_enabled: !!p.is_expiry_enabled,
             is_serial_tracking_enabled: !!p.is_serial_tracking_enabled,
-            allow_negative_stock: !!p.allow_negative_stock,
             barcodes: (p.barcodes || []).join(', '),
             tags: (p.tags || []).join(', '),
             hsn: p.hsn_code || '',
@@ -543,7 +536,6 @@ export const useProductFormPage = () => {
           is_batch_tracking_enabled: formData.is_batch_tracking_enabled,
           is_expiry_enabled: formData.is_batch_tracking_enabled && !!formData.is_expiry_enabled,
           is_serial_tracking_enabled: formData.is_serial_tracking_enabled,
-          allow_negative_stock: formData.allow_negative_stock,
           is_pricelist_managed: formData.is_pricelist_managed,
           is_batch_level_pricing_enabled: formData.is_batch_level_pricing_enabled,
           is_price_tax_inclusive: formData.is_price_tax_inclusive,
@@ -825,7 +817,6 @@ export const useProductFormPage = () => {
           is_batch_tracking_enabled: gv.is_batch_tracking_enabled ?? formData.is_batch_tracking_enabled,
           is_expiry_enabled: (gv.is_batch_tracking_enabled ?? formData.is_batch_tracking_enabled) ? (gv.is_expiry_enabled ?? formData.is_expiry_enabled) : false,
           is_serial_tracking_enabled: gv.is_serial_tracking_enabled ?? formData.is_serial_tracking_enabled,
-          allow_negative_stock: gv.allow_negative_stock ?? formData.allow_negative_stock,
           is_pricelist_managed: gv.is_pricelist_managed ?? formData.is_pricelist_managed,
           is_batch_level_pricing_enabled: gv.is_batch_level_pricing_enabled ?? formData.is_batch_level_pricing_enabled,
           is_price_tax_inclusive: gv.is_price_tax_inclusive ?? formData.is_price_tax_inclusive,
@@ -975,46 +966,6 @@ export const useProductFormPage = () => {
     }),
   };
 
-  const handleCreateCustomHsn = async ({
-    code,
-    description,
-    gstRate,
-  }: {
-    code: string;
-    description: string;
-    gstRate: number;
-  }) => {
-    try {
-      const halfRate = +(gstRate / 2).toFixed(2);
-      const res = await createCatalogueHsnMaster({
-        code,
-        description,
-        tax_rules: [
-          { tax_type: 'IGST', rate: gstRate },
-          { tax_type: 'CGST', rate: halfRate },
-          { tax_type: 'SGST', rate: halfRate },
-        ],
-      });
-      const created = res.data?.data || {};
-      const idStr = String(created.id || created.ID || code);
-      const createdCode = String(created.code || code);
-      invalidateHSNCache(createdCode);
-      const hsnItem = { id: idStr as any, name: createdCode, code: createdCode, gst_rate: gstRate };
-      setHsnList((prev: any[]) => [...prev.filter((h) => String(h.id) !== idStr), hsnItem]);
-      setFormData((prev: any) => ({
-        ...prev,
-        hsn: createdCode,
-        hsn_id: idStr,
-        tax_percent: gstRate,
-      }));
-      showToast(`HSN "${createdCode}" (${gstRate}% GST) created successfully`, 'success');
-      setMasterCreateConfig((prev: any) => ({ ...prev, isOpen: false }));
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || err?.message || 'Failed to create HSN Master', 'error');
-      throw err;
-    }
-  };
-
   return {
     isDesktop,
     props,
@@ -1026,7 +977,6 @@ export const useProductFormPage = () => {
     setHsnList,
     setFormData,
     showToast,
-    handleCreateCustomHsn,
   };
 };
 

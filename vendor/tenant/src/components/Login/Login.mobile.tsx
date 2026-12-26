@@ -13,10 +13,6 @@ export interface LoginMobileProps {
   activeWorkspace: string;
   workspaceName?: string;
   workspaceLogo?: string;
-  themeColor?: string;
-  accentColor?: string;
-  lockWorkspace?: boolean;
-  embedMode?: boolean;
   onOpenWorkspaceModal?: () => void;
   onWorkspaceChange?: (newCode: string, metadata?: any) => void;
   onSubmit: (e: React.FormEvent) => void;
@@ -33,15 +29,10 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
   error,
   activeWorkspace,
   workspaceName,
-  themeColor,
-  accentColor: rawAccentColor,
-  lockWorkspace,
-  embedMode,
   onOpenWorkspaceModal,
   onWorkspaceChange,
   onSubmit,
 }) => {
-  const accentColor = rawAccentColor || '#2563eb';
   return (
     <div
       style={{
@@ -64,9 +55,9 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
           transition: all 0.2s ease;
         }
         .erp-mobile-input:focus {
-          border-color: ${accentColor};
+          border-color: #2563eb;
           background-color: #ffffff;
-          box-shadow: 0 0 0 3px ${accentColor}26;
+          box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
         }
         .erp-mobile-submit-btn {
           width: 100%;
@@ -75,7 +66,7 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
           font-size: 1rem;
           font-weight: 700;
           color: #ffffff;
-          background-color: ${themeColor || '#0f172a'};
+          background-color: #0f172a;
           border: none;
           cursor: pointer;
           display: flex;
@@ -104,8 +95,8 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
             ...styles.header,
             marginBottom: '1rem',
             padding: 0,
-            flex: '0 0 auto',
-            minHeight: '140px',
+            flex: '1 1 auto',
+            minHeight: '260px',
           }}
         >
           <div style={styles.loaderWrapper}>
@@ -113,7 +104,7 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
               fullscreen={false}
               theme="light"
               backgroundColor="transparent"
-              minHeight="140px"
+              minHeight="260px"
             />
           </div>
         </div>
@@ -133,18 +124,16 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
             onSubmit={onSubmit}
             style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
           >
-            {/* Workspace Pill directly above Email field (hidden when white-labelled/locked) */}
-            {!lockWorkspace && (
-              <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.15rem' }}>
-                <WorkspacePill
-                  workspaceCode={activeWorkspace}
-                  workspaceName={workspaceName}
-                  onChangeClick={onOpenWorkspaceModal}
-                  onWorkspaceChange={onWorkspaceChange}
-                  variant="light"
-                />
-              </div>
-            )}
+            {/* Workspace Pill directly above Email field */}
+            <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.15rem' }}>
+              <WorkspacePill
+                workspaceCode={activeWorkspace}
+                workspaceName={workspaceName}
+                onChangeClick={onOpenWorkspaceModal}
+                onWorkspaceChange={onWorkspaceChange}
+                variant="light"
+              />
+            </div>
 
             <div>
               <label style={styles.label}>Email Address or Mobile</label>
@@ -189,11 +178,9 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
             </button>
           </form>
 
-          {!embedMode && !lockWorkspace && (
-            <div style={styles.footer}>
-              <span>Secured with end-to-end multi-tenant isolation</span>
-            </div>
-          )}
+          <div style={styles.footer}>
+            <span>Secured with end-to-end multi-tenant isolation</span>
+          </div>
         </div>
       </div>
     </div>

@@ -33,8 +33,6 @@ export interface UniversalLoginProps {
   layout?: 'loader' | 'hero';
   /** Theme for the 3D GalaxyLoader particle canvas: 'light' (default), 'dark', 'cosmic', or 'green' */
   loaderTheme?: 'light' | 'dark' | 'cosmic' | 'green';
-  /** Particle shape variant for GalaxyLoader: 'geeksman' (default) or 'pos' */
-  loaderVariant?: 'geeksman' | 'pos';
   /** Hero feature highlights displayed on desktop view */
   features?: UniversalLoginFeature[];
   /** Optional custom login endpoint path */

@@ -32,31 +32,12 @@ export function WhatsAppDataListMobile<T = any>({
   const [internalSearch, setInternalSearch] = React.useState('');
   const currentSearch = searchQuery !== undefined ? searchQuery : internalSearch;
 
-  // Viewport windowing virtualization with dynamic row height measurement
-  const DEFAULT_ITEM_HEIGHT = 84;
+  // Viewport windowing virtualization for 100,000+ items scale
+  const ITEM_HEIGHT = 72;
   const OVERSCAN = 5;
   const containerRef = React.useRef<HTMLDivElement>(null);
-  const itemHeightsRef = React.useRef<Record<string, number>>({});
-  const itemRefCallbacksRef = React.useRef<Map<string, (el: HTMLDivElement | null) => void>>(new Map());
   const [scrollTop, setScrollTop] = React.useState(0);
   const [viewportHeight, setViewportHeight] = React.useState(600);
-  const [, setMeasureTick] = React.useState(0);
-
-  const getItemRef = React.useCallback((id: string) => {
-    let cb = itemRefCallbacksRef.current.get(id);
-    if (!cb) {
-      cb = (el: HTMLDivElement | null) => {
-        if (!el) return;
-        const measured = Math.ceil(el.getBoundingClientRect().height);
-        if (measured > 0 && itemHeightsRef.current[id] !== measured) {
-          itemHeightsRef.current[id] = measured;
-          setMeasureTick((t) => t + 1);
-        }
-      };
-      itemRefCallbacksRef.current.set(id, cb);
-    }
-    return cb;
-  }, []);
 
   React.useEffect(() => {
     const el = containerRef.current;
@@ -246,14 +227,16 @@ export function WhatsAppDataListMobile<T = any>({
           )}
         </div>
 
-        {/* Wrapping Filter Pills matching Desktop */}
+        {/* Horizontal Scrolling Filter Pills */}
         {filterPills && filterPills.length > 0 && (
           <div
             style={{
               display: 'flex',
-              flexWrap: 'wrap',
               alignItems: 'center',
               gap: '6px',
+              overflowX: 'auto',
+              WebkitOverflowScrolling: 'touch',
+              scrollbarWidth: 'none',
               paddingBottom: '2px',
             }}
           >
@@ -327,31 +310,13 @@ export function WhatsAppDataListMobile<T = any>({
         </div>
       )}
 
-      {/* 3. Items Feed with Dynamic-Height Viewport Virtualization */}
+      {/* 3. Items Feed with Viewport Virtualization */}
       {(() => {
-        const totalItems = displayItems.length;
-        const offsets = new Array<number>(totalItems + 1);
-        offsets[0] = 0;
-        for (let i = 0; i < totalItems; i += 1) {
-          const h = itemHeightsRef.current[displayItems[i].id] ?? DEFAULT_ITEM_HEIGHT;
-          offsets[i + 1] = offsets[i] + h;
-        }
-        const totalHeight = offsets[totalItems];
-
-        let rawStart = 0;
-        while (rawStart < totalItems && offsets[rawStart + 1] < scrollTop) {
-          rawStart += 1;
-        }
-        let rawEnd = rawStart;
-        const bottomEdge = scrollTop + viewportHeight;
-        while (rawEnd < totalItems && offsets[rawEnd] < bottomEdge) {
-          rawEnd += 1;
-        }
-
-        const startIndex = Math.max(0, rawStart - OVERSCAN);
-        const endIndex = Math.min(totalItems, rawEnd + OVERSCAN);
-        const topSpacerHeight = offsets[startIndex];
-        const bottomSpacerHeight = Math.max(0, totalHeight - offsets[endIndex]);
+        const totalCount = displayItems.length;
+        const startIndex = Math.max(0, Math.floor(scrollTop / ITEM_HEIGHT) - OVERSCAN);
+        const endIndex = Math.min(totalCount, Math.ceil((scrollTop + viewportHeight) / ITEM_HEIGHT) + OVERSCAN);
+        const topSpacerHeight = startIndex * ITEM_HEIGHT;
+        const bottomSpacerHeight = Math.max(0, (totalCount - endIndex) * ITEM_HEIGHT);
         const visibleItems = displayItems.slice(startIndex, endIndex);
 
         return (
@@ -366,7 +331,7 @@ export function WhatsAppDataListMobile<T = any>({
               position: 'relative',
             }}
           >
-            {totalItems === 0 && !isLoading ? (
+            {totalCount === 0 && !isLoading ? (
               <div
                 style={{
                   display: 'flex',
@@ -395,14 +360,13 @@ export function WhatsAppDataListMobile<T = any>({
                   const rawItem = items[actualIndex];
                   const isSelected = selectedId !== undefined ? selectedId === item.id : false;
                   return (
-                    <div key={item.id} ref={getItemRef(item.id)}>
-                      <WhatsAppListItem
-                        data={item}
-                        isSelected={isSelected}
-                        isMobile={true}
-                        onClick={() => onItemClick(rawItem)}
-                      />
-                    </div>
+                    <WhatsAppListItem
+                      key={item.id}
+                      data={item}
+                      isSelected={isSelected}
+                      isMobile={true}
+                      onClick={() => onItemClick(rawItem)}
+                    />
                   );
                 })}
                 {bottomSpacerHeight > 0 && <div style={{ height: `${bottomSpacerHeight}px`, width: '100%' }} />}

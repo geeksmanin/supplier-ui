@@ -7,16 +7,6 @@ export interface ContactsLoginPayload {
   tenant_code?: string;
 }
 
-export interface ContactsSignupPayload {
-  tenant_code: string;
-  name: string;
-  email?: string;
-  phone?: string;
-  password: string;
-  challenge_id?: string;
-  otp?: string;
-}
-
 export interface ContactsLoginResult {
   token: string;
   user: any;
@@ -24,7 +14,6 @@ export interface ContactsLoginResult {
   userName: string;
   userEmail: string;
   tenantCode: string;
-  profileCompleted: boolean;
   rawResponse: any;
 }
 
@@ -120,59 +109,6 @@ export async function loginCustomer(payload: ContactsLoginPayload): Promise<Cont
     userName,
     userEmail,
     tenantCode,
-    profileCompleted: Boolean(user?.profile_completed ?? responseData?.profile_completed ?? true),
-    rawResponse: responseData,
-  };
-}
-
-/**
- * Perform Customer Self-Signup against /contacts/customer/signup,
- * persist session to localStorage, and emit login events.
- */
-export async function signupCustomer(payload: ContactsSignupPayload): Promise<ContactsLoginResult> {
-  const targetTenant = (payload.tenant_code || localStorage.getItem('tenant_code') || '').trim().toLowerCase();
-  if (!targetTenant || targetTenant === 'business') {
-    throw new Error('Please select or enter your organization workspace first.');
-  }
-  const headers: Record<string, string> = {
-    'X-Tenant-Code': targetTenant,
-  };
-
-  const res = await apiClient.post('/contacts/customer/signup', { ...payload, tenant_code: targetTenant }, { headers });
-  const responseData = res.data?.data || res.data;
-  const token = responseData?.access_token || responseData?.token;
-  if (!token) {
-    throw new Error('No authentication token returned from server');
-  }
-
-  const decoded = parseJwt(token);
-  const user = responseData.user || {};
-  const userId = user.id || responseData.user_id || decoded.user_id || decoded.id || '';
-  const userName = user.name || responseData.name || decoded.user_alias || payload.name;
-  const userEmail = user.email || responseData.email || decoded.user_email || payload.email || '';
-  const tenantCode = targetTenant;
-
-  localStorage.setItem('token', token);
-  localStorage.setItem('user', JSON.stringify(user));
-  if (userId) localStorage.setItem('user_id', userId);
-  if (userName) localStorage.setItem('user_name', userName);
-  if (userEmail) localStorage.setItem('user_email', userEmail);
-  localStorage.setItem('tenant_code', tenantCode);
-  localStorage.setItem('workspace_code', tenantCode);
-  localStorage.setItem('current_tenant_code', tenantCode);
-  localStorage.setItem('last_used_workspace', tenantCode);
-
-  emitEvent('app_login_event', { role: 'customer', tenantCode, userId });
-  emitEvent('customer_login_event', { tenantCode, userId });
-
-  return {
-    token,
-    user,
-    userId,
-    userName,
-    userEmail,
-    tenantCode,
-    profileCompleted: Boolean(user?.profile_completed ?? false),
     rawResponse: responseData,
   };
 }
@@ -248,7 +184,6 @@ export async function loginVendor(payload: ContactsLoginPayload): Promise<Contac
     userName,
     userEmail,
     tenantCode,
-    profileCompleted: Boolean(user?.profile_completed ?? true),
     rawResponse: responseData,
   };
 }
@@ -307,26 +242,11 @@ export function useContactsAuth() {
     }
   }, []);
 
-  const handleSignupCustomer = useCallback(async (payload: ContactsSignupPayload) => {
-    setLoading(true);
-    setError(null);
-    try {
-      return await signupCustomer(payload);
-    } catch (err: any) {
-      const msg = err.response?.data?.error?.message || err.response?.data?.message || err.response?.data?.error || err.message || 'Signup failed';
-      setError(typeof msg === 'string' ? msg : 'Signup failed');
-      throw err;
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
   return {
     loading,
     error,
     setError,
     loginCustomer: handleLoginCustomer,
-    signupCustomer: handleSignupCustomer,
     logoutCustomer,
     loginVendor: handleLoginVendor,
     logoutVendor,

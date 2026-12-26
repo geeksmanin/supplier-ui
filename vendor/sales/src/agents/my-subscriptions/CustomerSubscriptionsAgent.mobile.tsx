@@ -1,12 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { Search, ArrowLeft, RefreshCw, X, Building2, Plus } from 'lucide-react';
+import { Search, ArrowLeft, Loader2, RefreshCw, X, Building2, Plus } from 'lucide-react';
 import { Subscription3DIcon } from '@geeksman/core-ui';
-import {
-  CustomerSubscriptionsAgentViewProps,
-  buildGroupedSubscriptionSections,
-  getEffectiveSubscriptionStatus,
-  isSubscriptionRenewalVisible,
-} from './CustomerSubscriptionsAgent.types';
+import { CustomerSubscriptionsAgentViewProps } from './CustomerSubscriptionsAgent.types';
 import { SubscriptionListItem, SubscriptionDetailCanvas } from './components/CustomerSubscriptionCard';
 import './CustomerSubscriptionsWorkspace.css';
 
@@ -25,8 +20,6 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
   onRefresh,
   onRenew,
   onOpenBuyModal,
-  showBuyLicense = true,
-  showRenewPlan = true,
 }) => {
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
 
@@ -36,24 +29,75 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
 
   const fallbackCounts = useMemo(() => {
     const total = subscriptions.length;
-    const active = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'ACTIVE').length;
-    const expiring = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'EXPIRING').length;
-    const expired = subscriptions.filter((s) => getEffectiveSubscriptionStatus(s) === 'EXPIRED').length;
+    const active = subscriptions.filter((s) => s.status === 'ACTIVE').length;
+    const expiring = subscriptions.filter((s) => s.status === 'EXPIRING').length;
+    const expired = subscriptions.filter((s) => s.status === 'EXPIRED').length;
     return { total, active, expiring, expired };
   }, [subscriptions]);
   const counts = propsCounts || fallbackCounts;
 
-  // Show all linked organisations and their subscriptions in deterministic sorted order
-  const groupedSections = useMemo(
-    () =>
-      buildGroupedSubscriptionSections({
-        organisations,
+  // Show all linked organisations and their subscriptions
+  const groupedSections = useMemo(() => {
+    if (!organisations || organisations.length === 0) {
+      return [{
+        orgId: 'all',
+        orgName: 'All Subscriptions',
         subscriptions,
-        searchQuery,
-        statusFilter,
-      }),
-    [organisations, subscriptions, searchQuery, statusFilter]
-  );
+      }];
+    }
+
+    const groups: {
+      orgId: string;
+      orgName: string;
+      isPrimary?: boolean;
+      subscriptions: typeof subscriptions;
+    }[] = [];
+
+    const assignedSubIds = new Set<string>();
+
+    organisations.forEach((org: any) => {
+      const subs = subscriptions.filter((s) => s.owner_id === org.id);
+      subs.forEach((s) => assignedSubIds.add(s.id));
+
+      if (subs.length > 0) {
+        // Always include organisations that have matching subscriptions
+        groups.push({
+          orgId: org.id,
+          orgName: org.trade_name || org.name || 'Business',
+          isPrimary: org.is_primary,
+          subscriptions: subs,
+        });
+      } else if (statusFilter === 'ALL' && searchQuery.trim()) {
+        const matchesOrg = (org.trade_name || org.name || '').toLowerCase().includes(searchQuery.toLowerCase());
+        if (matchesOrg) {
+          groups.push({
+            orgId: org.id,
+            orgName: org.trade_name || org.name || 'Business',
+            isPrimary: org.is_primary,
+            subscriptions: subs,
+          });
+        }
+      } else if (statusFilter === 'ALL' && !searchQuery.trim()) {
+        groups.push({
+          orgId: org.id,
+          orgName: org.trade_name || org.name || 'Business',
+          isPrimary: org.is_primary,
+          subscriptions: subs,
+        });
+      }
+    });
+
+    const unassigned = subscriptions.filter((s) => !assignedSubIds.has(s.id));
+    if (unassigned.length > 0) {
+      groups.push({
+        orgId: 'unassigned',
+        orgName: 'General / Other Licenses',
+        subscriptions: unassigned,
+      });
+    }
+
+    return groups;
+  }, [organisations, subscriptions, searchQuery, statusFilter]);
 
   const handleSelectCard = (id: string) => {
     onSelectSub(id);
@@ -133,6 +177,14 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
+          <button
+            type="button"
+            onClick={() => handleBuyLicense()}
+            className="customer-sub-btn-translucent-icon"
+            aria-label="Buy License"
+          >
+            <Plus size={15} />
+          </button>
         </div>
       </header>
 
@@ -185,14 +237,9 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
           {/* List Feed Grouped by Organisation */}
           <div className="customer-sub-mobile-stream">
             {loading && subscriptions.length === 0 ? (
-              <div className="customer-sub-loading-wrap" aria-busy="true" aria-label="Subscriptions skeleton">
-                {[1, 2, 3].map((row) => (
-                  <div
-                    key={row}
-                    className="customer-sub-item animate-pulse"
-                    style={{ height: '64px', backgroundColor: 'var(--color-surface-muted, #f1f5f9)', borderRadius: '10px', marginBottom: '8px' }}
-                  />
-                ))}
+              <div className="customer-sub-loading-wrap">
+                <Loader2 className="animate-spin" size={24} color="#008069" />
+                <span className="customer-sub-loading-text">Loading subscriptions...</span>
               </div>
             ) : subscriptions.length === 0 ? (
               <div className="customer-sub-empty-text">
@@ -205,7 +252,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
             ) : (
               groupedSections.map((group) => (
                 <div key={group.orgId} className="customer-sub-org-group">
-                  {(organisations.length > 1 || groupedSections.length > 1 || group.isPrimary) && (
+                  {(groupedSections.length > 1 || group.isPrimary) && (
                     <div className="customer-sub-org-section-header">
                       <div className="customer-sub-org-section-left">
                         <Building2 size={13} color="var(--primary, #008069)" />
@@ -236,16 +283,14 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
                   ) : (
                     <div className="customer-sub-org-empty-row">
                       <span>No active plans</span>
-                      {showBuyLicense && (
-                        <button
-                          type="button"
-                          className="customer-sub-btn-buy"
-                          onClick={() => handleBuyLicense(group.orgId !== 'unassigned' ? group.orgId : undefined)}
-                        >
-                          <Plus size={12} />
-                          <span>Buy License</span>
-                        </button>
-                      )}
+                      <button
+                        type="button"
+                        className="customer-sub-btn-buy"
+                        onClick={() => handleBuyLicense(group.orgId !== 'unassigned' ? group.orgId : undefined)}
+                      >
+                        <Plus size={12} />
+                        <span>Buy License</span>
+                      </button>
                     </div>
                   )}
                 </div>
@@ -270,7 +315,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
             )}
           </div>
 
-          {showRenewPlan && onRenew && activeSubscription && isSubscriptionRenewalVisible(activeSubscription) && (
+          {onRenew && activeSubscription && (
             <div className="customer-sub-mobile-footer-renew">
               <button
                 type="button"

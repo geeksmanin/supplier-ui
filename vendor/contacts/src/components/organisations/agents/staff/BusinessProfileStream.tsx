@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useCallback } from 'react';
+import React, { useState } from 'react';
 import {
   ArrowLeft,
   Star,
@@ -9,19 +9,17 @@ import {
   Repeat,
   Scale,
   Edit3,
+  Send,
   Building,
   MapPin,
   Users,
 } from 'lucide-react';
 import { BusinessOverviewData } from '../../cards/types';
 import { WhatsAppBusinessCard } from '../../cards/WhatsAppBusinessCard';
-import { PROFILE_SHEET_TITLES } from './BusinessProfileSheetModal.types';
 import {
-  ActiveOpType,
-  BusinessProfileChatOps,
-  ChatOpEntry,
-  OP_PROMPTS,
-} from './BusinessProfileChatOps';
+  BusinessProfileSheetModal,
+  ProfileSheetType,
+} from './BusinessProfileSheetModal';
 import '../../cards/ProfileAgentCards.css';
 
 export interface BusinessProfileStreamProps {
@@ -34,7 +32,13 @@ export interface BusinessProfileStreamProps {
   onEdit?: () => void;
   hideChatActions?: boolean;
   canManage?: boolean;
-  scope?: 'customer' | 'staff';
+}
+
+interface StreamMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
 }
 
 export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
@@ -46,44 +50,10 @@ export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
   onEdit,
   hideChatActions = false,
   canManage = true,
-  scope = 'customer',
 }) => {
-  const [chatOps, setChatOps] = useState<ChatOpEntry[]>([]);
-  const streamEndRef = useRef<HTMLDivElement | null>(null);
-  const opSeqRef = useRef(0);
-
-  // Reset inline chat operations when switching businesses
-  useEffect(() => {
-    setChatOps([]);
-  }, [business.id]);
-
-  // Smoothly scroll to newly appended chat operation
-  useEffect(() => {
-    if (chatOps.length > 0) {
-      streamEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    }
-  }, [chatOps.length]);
-
-  const openInlineOp = useCallback((type: ActiveOpType) => {
-    const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setChatOps((prev) => {
-      const filtered = prev.filter((item) => item.type !== type);
-      opSeqRef.current += 1;
-      return [
-        ...filtered,
-        {
-          id: `op-${type}-${opSeqRef.current}`,
-          type,
-          prompt: OP_PROMPTS[type] || PROFILE_SHEET_TITLES[type],
-          timestamp: timeStr,
-        },
-      ];
-    });
-  }, []);
-
-  const closeInlineOp = useCallback((type: ActiveOpType) => {
-    setChatOps((prev) => prev.filter((item) => item.type !== type));
-  }, []);
+  const [activeSheet, setActiveSheet] = useState<ProfileSheetType>(null);
+  const [chatInput, setChatInput] = useState('');
+  const [messages, setMessages] = useState<StreamMessage[]>([]);
 
   // Associated entities preloaded on business object
   const anyBiz = business as any;
@@ -94,7 +64,78 @@ export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
   const bankAccounts = anyBiz.bank_accounts || anyBiz.BankAccounts || [];
   const primaryBank = bankAccounts.find((b: any) => b.is_primary) || bankAccounts[0] || null;
 
-  const activeOpType = chatOps.length > 0 ? chatOps[chatOps.length - 1].type : null;
+  const handleSendMessage = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
+    const trimmed = chatInput.trim();
+    if (!trimmed) return;
+
+    const userMsg: StreamMessage = {
+      id: String(Date.now()),
+      sender: 'user',
+      text: trimmed,
+      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+    };
+
+    setMessages((prev) => [...prev, userMsg]);
+    setChatInput('');
+
+    const lower = trimmed.toLowerCase();
+    if (lower.includes('invoice') || lower.includes('bill')) {
+      setActiveSheet('invoices');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: String(Date.now() + 1),
+          sender: 'assistant',
+          text: `Opening sales invoices for ${business.trade_name || business.name}...`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } else if (lower.includes('order') || lower.includes('po') || lower.includes('so')) {
+      setActiveSheet('orders');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: String(Date.now() + 1),
+          sender: 'assistant',
+          text: `Fetching recent sales orders for ${business.trade_name || business.name}...`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } else if (lower.includes('sub') || lower.includes('plan') || lower.includes('recurring')) {
+      setActiveSheet('subscriptions');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: String(Date.now() + 1),
+          sender: 'assistant',
+          text: `Viewing recurring subscriptions for ${business.trade_name || business.name}...`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } else if (lower.includes('ledger') || lower.includes('statement') || lower.includes('balance')) {
+      setActiveSheet('ledger');
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: String(Date.now() + 1),
+          sender: 'assistant',
+          text: `Retrieving financial ledger statement for ${business.trade_name || business.name}...`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    } else {
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: String(Date.now() + 1),
+          sender: 'assistant',
+          text: `Remark noted for ${business.trade_name || business.name}. Select Invoices, Orders, Subscriptions, or Ledger from the pills below.`,
+          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+        },
+      ]);
+    }
+  };
 
   return (
     <div className="profile-stream-container">
@@ -190,85 +231,163 @@ export const BusinessProfileStream: React.FC<BusinessProfileStreamProps> = ({
           primaryContact={primaryContact}
           bankAccount={primaryBank}
           isPrimary={isPrimary}
-          onEdit={canManage ? (onEdit || (() => openInlineOp('edit'))) : undefined}
-          onManageStatutory={canManage ? () => openInlineOp('statutory') : undefined}
-          onManageAddresses={canManage ? () => openInlineOp('address') : undefined}
-          onManageContacts={() => openInlineOp('contacts')}
+          onEdit={canManage ? (onEdit || (() => setActiveSheet('edit'))) : undefined}
+          onManageStatutory={canManage ? () => setActiveSheet('statutory') : undefined}
+          onManageAddresses={canManage ? () => setActiveSheet('address') : undefined}
+          onManageContacts={() => setActiveSheet('contacts')}
           onSetPrimary={canManage ? onSetPrimary : undefined}
         />
 
-        {/* Quick Options directly below Profile Card */}
-        {!hideChatActions && (
-          <div
-            data-testid="business-quick-actions"
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-              gap: '6px',
-              maxWidth: '680px',
-              width: '100%',
-              marginTop: '6px',
-              marginBottom: '8px',
-            }}
-          >
-            {[
-              { key: 'invoices' as ActiveOpType, label: 'Invoices', icon: <FileText size={14} />, onClick: () => openInlineOp('invoices') },
-              { key: 'orders' as ActiveOpType, label: 'Orders', icon: <Package size={14} />, onClick: () => openInlineOp('orders') },
-              { key: 'subscriptions' as ActiveOpType, label: 'Subscriptions', icon: <Repeat size={14} />, onClick: () => openInlineOp('subscriptions') },
-              { key: 'ledger' as ActiveOpType, label: 'Ledger', icon: <Scale size={14} />, onClick: () => openInlineOp('ledger') },
-              { key: 'edit' as ActiveOpType, label: 'Edit', icon: <Edit3 size={14} />, onClick: () => (onEdit ? onEdit() : openInlineOp('edit')) },
-              { key: 'statutory' as ActiveOpType, label: 'Statutory', icon: <Building size={14} />, onClick: () => openInlineOp('statutory') },
-              { key: 'address' as ActiveOpType, label: 'Addresses', icon: <MapPin size={14} />, onClick: () => openInlineOp('address') },
-              { key: 'contacts' as ActiveOpType, label: 'Team', icon: <Users size={14} />, onClick: () => openInlineOp('contacts') },
-            ].map((item) => {
-              const isActive = activeOpType === item.key;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={item.onClick}
+        {/* Conversational Stream Chat Bubbles (Staff Concierge Mode) */}
+        {!hideChatActions &&
+          messages.map((m) => (
+            <div
+              key={m.id}
+              style={{
+                display: 'flex',
+                justifyContent: m.sender === 'user' ? 'flex-end' : 'flex-start',
+                margin: '4px 0',
+              }}
+            >
+              <div
+                style={{
+                  maxWidth: '75%',
+                  padding: '8px 12px',
+                  borderRadius: m.sender === 'user' ? '14px 14px 2px 14px' : '14px 14px 14px 2px',
+                  backgroundColor: m.sender === 'user' ? 'var(--primary)' : 'var(--bg-card)',
+                  color: m.sender === 'user' ? 'var(--bg-card)' : 'var(--text-primary)',
+                  boxShadow: '0 1px 3px rgba(0, 0, 0, 0.06)',
+                  border: m.sender === 'user' ? 'none' : '1px solid var(--border-color)',
+                  fontSize: 13,
+                }}
+              >
+                <div>{m.text}</div>
+                <div
                   style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: '3px',
-                    padding: '7px 4px',
-                    borderRadius: '10px',
-                    border: isActive ? '1.5px solid var(--primary, #008069)' : '1px solid var(--border-color, #E2E8F0)',
-                    backgroundColor: isActive ? 'var(--primary-subtle, #E7FCE3)' : 'var(--color-surface, #FFFFFF)',
-                    color: isActive ? 'var(--primary, #008069)' : 'var(--text-primary, #111B21)',
-                    fontSize: '10.5px',
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    boxShadow: '0 1px 1.5px rgba(11, 20, 26, 0.06)',
+                    fontSize: 10,
+                    color: m.sender === 'user' ? 'rgba(255, 255, 255, 0.75)' : 'var(--text-muted)',
+                    textAlign: 'right',
+                    marginTop: 4,
                   }}
                 >
-                  <span style={{ color: 'var(--primary, #008069)', display: 'flex' }}>{item.icon}</span>
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
-                    {item.label}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        )}
+                  {m.timestamp}
+                </div>
+              </div>
+            </div>
+          ))}
 
-        {/* Inline Chat-Style Operations Stream (No Popups) */}
-        <BusinessProfileChatOps
-          chatOps={chatOps}
+        {/* Action Sheets / Modals */}
+        <BusinessProfileSheetModal
+          activeSheet={activeSheet}
           business={business}
           addresses={addresses}
           contacts={contacts}
           canManage={canManage}
-          scope={scope}
+          onClose={() => setActiveSheet(null)}
           onBusinessUpdated={onBusinessUpdated}
           onSetPrimary={onSetPrimary}
-          onCloseOp={closeInlineOp}
         />
-
-        <div ref={streamEndRef} />
       </div>
+
+      {/* 3. Redesigned 2-Tier Bottom Chat Bar (Agent Stock Standard) */}
+      {!hideChatActions && (
+        <div className="profile-chat-bottom-container">
+          {/* Tier 1: Action Pills Row */}
+          <div className="profile-party-actions-tier">
+            <button
+              type="button"
+              className={`profile-party-action-chip ${activeSheet === 'invoices' ? 'active' : ''}`}
+              onClick={() => setActiveSheet('invoices')}
+            >
+              <FileText size={13} />
+              <span>Invoices</span>
+            </button>
+
+            <button
+              type="button"
+              className={`profile-party-action-chip ${activeSheet === 'orders' ? 'active' : ''}`}
+              onClick={() => setActiveSheet('orders')}
+            >
+              <Package size={13} />
+              <span>Orders</span>
+            </button>
+
+            <button
+              type="button"
+              className={`profile-party-action-chip ${activeSheet === 'subscriptions' ? 'active' : ''}`}
+              onClick={() => setActiveSheet('subscriptions')}
+            >
+              <Repeat size={13} />
+              <span>Subscriptions</span>
+            </button>
+
+            <button
+              type="button"
+              className={`profile-party-action-chip ${activeSheet === 'ledger' ? 'active' : ''}`}
+              onClick={() => setActiveSheet('ledger')}
+            >
+              <Scale size={13} />
+              <span>Ledger</span>
+            </button>
+
+            <button
+              type="button"
+              className="profile-party-action-chip"
+              onClick={() => (onEdit ? onEdit() : setActiveSheet('edit'))}
+            >
+              <Edit3 size={13} />
+              <span>Edit</span>
+            </button>
+
+            <button
+              type="button"
+              className="profile-party-action-chip"
+              onClick={() => setActiveSheet('statutory')}
+            >
+              <Building size={13} />
+              <span>Statutory</span>
+            </button>
+
+            <button
+              type="button"
+              className="profile-party-action-chip"
+              onClick={() => setActiveSheet('address')}
+            >
+              <MapPin size={13} />
+              <span>Addresses</span>
+            </button>
+
+            <button
+              type="button"
+              className="profile-party-action-chip"
+              onClick={() => setActiveSheet('contacts')}
+            >
+              <Users size={13} />
+              <span>Team</span>
+            </button>
+          </div>
+
+          {/* Tier 2: Conversational Chat Input Form */}
+          <form onSubmit={handleSendMessage} className="profile-chat-input-tier">
+            <input
+              type="text"
+              className="profile-chat-input-box"
+              placeholder="Ask a question or request invoices, orders, ledger, or subscriptions..."
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+            />
+
+            <button
+              type="submit"
+              disabled={!chatInput.trim()}
+              className="profile-chat-send-btn"
+              title="Send Message"
+            >
+              <Send size={15} />
+            </button>
+          </form>
+        </div>
+      )}
     </div>
   );
 };

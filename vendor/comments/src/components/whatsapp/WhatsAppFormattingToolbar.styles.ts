@@ -1,6 +1,6 @@
 import React from 'react';
 
-export const styles = {
+export const styles: Record<string, React.CSSProperties> = {
   pillContainer: {
     display: 'inline-flex',
     alignItems: 'center',
@@ -129,5 +129,5 @@ export const styles = {
     outline: 'none',
     flexShrink: 0
   }
-} satisfies Record<string, React.CSSProperties>;
+};
 

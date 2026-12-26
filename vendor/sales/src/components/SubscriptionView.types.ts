@@ -7,9 +7,6 @@ export interface SubscriptionViewProps {
   organisations: any[];
   teams: any[];
   staffList: any[];
-  copied?: boolean;
-  onCopyLicense?: () => void;
-  onNavigate?: (path: string) => void;
   onEdit?: (sub: Subscription) => void;
   onRenew?: (sub: Subscription) => void;
   onAssign?: (sub: Subscription) => void;

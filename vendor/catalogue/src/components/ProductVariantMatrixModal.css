@@ -155,22 +155,6 @@
   cursor: pointer;
   box-shadow: 0 1px 2px rgba(37,99,235,0.2);
 }
-.matrix-btn-add-variant {
-  padding: 5px 12px;
-  border-radius: 6px;
-  background-color: #4f46e5;
-  color: #ffffff;
-  border: 1px solid #4338ca;
-  font-size: 0.78rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  box-shadow: 0 1px 2px rgba(79,70,229,0.25);
-  transition: background-color 0.15s ease;
-}
-.matrix-btn-add-variant:hover {
-  background-color: #4338ca;
-}
 .matrix-quick-fill-hint {
   font-size: 0.7rem;
   color: #64748b;
@@ -359,19 +343,11 @@
   background-color: #ffffff;
 }
 .matrix-table {
-  display: table;
   width: 100%;
   border-collapse: collapse;
   font-size: 0.8rem;
 }
-.matrix-thead {
-  display: table-header-group;
-}
-.matrix-tbody {
-  display: table-row-group;
-}
 .matrix-thead-row {
-  display: table-row;
   border-bottom: 2px solid #e2e8f0;
   color: #475569;
   text-align: left;
@@ -381,14 +357,8 @@
   z-index: 10;
 }
 .matrix-tr {
-  display: table-row;
   border-bottom: 1px solid #f1f5f9;
   transition: background-color 0.1s ease;
-}
-.matrix-thead-row > div,
-.matrix-tr > div {
-  display: table-cell;
-  vertical-align: middle;
 }
 .matrix-tr.selected {
   background-color: #f0fdf4;

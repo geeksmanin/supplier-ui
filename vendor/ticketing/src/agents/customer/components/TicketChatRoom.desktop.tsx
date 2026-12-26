@@ -12,7 +12,6 @@ import { TicketDetailsDrawer } from './TicketDetailsDrawer';
 import { CustomerTicketCategory } from '../../../types/customerSupport';
 import { TicketCategoryIcon } from '../../../components/icons/TicketCategory3DIcon';
 import { TicketChatHeaderDesktop } from './TicketChatHeader.desktop';
-import { CachedTicketAttachmentImage } from './CachedTicketAttachmentImage';
 
 export const TicketChatRoomDesktop: React.FC<TicketChatRoomViewProps> = ({
   ticket,
@@ -153,26 +152,22 @@ export const TicketChatRoomDesktop: React.FC<TicketChatRoomViewProps> = ({
 
                 {msg.images && msg.images.length > 0 && (
                   <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
-                    {msg.images.map((rawImg: any, i: number) => {
-                      const imgUrl = typeof rawImg === 'string' ? rawImg : (rawImg?.url || rawImg?.file_url || rawImg?.src || rawImg?.path || '');
-                      if (!imgUrl) return null;
-                      return (
-                        <CachedTicketAttachmentImage
-                          key={imgUrl || i}
-                          src={imgUrl}
-                          alt="Message attachment"
-                          onZoom={(resolved) => setZoomUrl(resolved)}
-                          style={{
-                            width: '80px',
-                            height: '80px',
-                            borderRadius: '8px',
-                            objectFit: 'cover',
-                            border: '1px solid #cbd5e1',
-                            cursor: 'pointer',
-                          }}
-                        />
-                      );
-                    })}
+                    {msg.images.map((imgUrl, i) => (
+                      <img
+                        key={i}
+                        src={imgUrl}
+                        alt="Message attachment"
+                        onClick={() => setZoomUrl(imgUrl)}
+                        style={{
+                          width: '80px',
+                          height: '80px',
+                          borderRadius: '8px',
+                          objectFit: 'cover',
+                          border: '1px solid #cbd5e1',
+                          cursor: 'pointer',
+                        }}
+                      />
+                    ))}
                   </div>
                 )}
 

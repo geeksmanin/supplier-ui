@@ -1,6 +1,5 @@
 import React from 'react';
 import { ProductVariantMatrixViewProps } from './ProductVariantMatrixModal.types';
-import { QuickVariantCreateModal } from './QuickVariantCreateModal';
 
 export const ProductVariantMatrixModalMobile: React.FC<ProductVariantMatrixViewProps> = ({
   isOpen,
@@ -22,9 +21,6 @@ export const ProductVariantMatrixModalMobile: React.FC<ProductVariantMatrixViewP
     handleToggleRow,
     handleQuantityChange,
     handleAddAndClose,
-    isQuickAddOpen,
-    setIsQuickAddOpen,
-    handleVariantCreated,
   } = matrix;
 
   if (!isOpen || !product) return null;
@@ -86,28 +82,6 @@ export const ProductVariantMatrixModalMobile: React.FC<ProductVariantMatrixViewP
             }}
           >
             Apply to {selectedRows.length > 0 ? `Selected (${selectedRows.length})` : 'All'}
-          </button>
-          <button
-            type="button"
-            data-testid="matrix-add-variant-btn"
-            onClick={(e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              setIsQuickAddOpen(true);
-            }}
-            style={{
-              padding: '5px 10px',
-              backgroundColor: '#eef2ff',
-              color: '#4338ca',
-              border: '1px solid #c7d2fe',
-              borderRadius: '6px',
-              fontSize: '0.75rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            + Add Variant
           </button>
         </div>
 
@@ -172,17 +146,6 @@ export const ProductVariantMatrixModalMobile: React.FC<ProductVariantMatrixViewP
           </button>
         </div>
       </div>
-
-      {isQuickAddOpen && (
-        <QuickVariantCreateModal
-          key={`quick-add-${product?.id || product?.product_id || 'variant'}`}
-          isOpen={isQuickAddOpen}
-          product={product}
-          existingVariants={rows}
-          onClose={() => setIsQuickAddOpen(false)}
-          onSuccess={handleVariantCreated}
-        />
-      )}
     </div>
   );
 };
