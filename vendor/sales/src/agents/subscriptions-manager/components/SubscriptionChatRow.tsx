@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Subscription3DIcon } from '@geeksman/core-ui';
 import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
 
@@ -21,9 +21,6 @@ export const SubscriptionChatRow: React.FC<SubscriptionChatRowProps> = ({
   onClick,
 }) => {
   const [imgError, setImgError] = useState(false);
-  useEffect(() => {
-    setImgError(false);
-  }, [variantPhotoUrl]);
   const showPhoto = Boolean(variantPhotoUrl) && !imgError;
 
   const badgeClass =

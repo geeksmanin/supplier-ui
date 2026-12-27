@@ -1,6 +1,5 @@
 import { useState, useEffect } from 'react';
 import { fetchCatalogueVariants, useCatalogue, resolveMediaUrl } from '@geeksman/catalogue';
-import { useOrganisations } from '@geeksman/contacts';
 
 function extractImageCandidate(obj: any): string {
   if (!obj) return '';
@@ -9,8 +8,6 @@ function extractImageCandidate(obj: any): string {
     obj.image_url ||
     obj.thumbnail_url ||
     obj.thumbnail ||
-    obj.logo_url ||
-    obj.logo ||
     (Array.isArray(obj.image_paths) && obj.image_paths[0]) ||
     (Array.isArray(obj.media_paths) && obj.media_paths[0]) ||
     (Array.isArray(obj.images) && (typeof obj.images[0] === 'string' ? obj.images[0] : obj.images[0]?.url || obj.images[0]?.path)) ||
@@ -23,21 +20,19 @@ function normalizeNameKey(name?: string): string {
 }
 
 /**
- * Fetches catalogue products & variants plus customer organisations and builds
- * a lookup map keyed by variant_id, product_id, normalized plan/variant name,
- * and `org:<customer_id>` so every subscription row resolves its variant/product
- * photo (or customer organisation logo) for the WhatsApp DP.
+ * Fetches subscription catalogue products & variants and builds a lookup map
+ * keyed by variant_id, product_id, and normalized plan/variant name so every
+ * subscription row resolves its variant/product photo for the WhatsApp DP.
  */
 export function useVariantPhotos(): Record<string, string> {
   const [photoMap, setPhotoMap] = useState<Record<string, string>>({});
   const { fetchProducts } = useCatalogue({ limit: 200 });
-  const { organisations } = useOrganisations({ limit: 500 });
 
   useEffect(() => {
     let cancelled = false;
     Promise.all([
       fetchProducts('', 1, false).catch(() => []),
-      fetchCatalogueVariants({ limit: 200 }).catch(() => null),
+      fetchCatalogueVariants({ product_type: 'subscription', limit: 200 }).catch(() => null),
     ]).then(([productsList, variantsRes]) => {
       if (cancelled) return;
       const map: Record<string, string> = {};
@@ -89,22 +84,13 @@ export function useVariantPhotos(): Record<string, string> {
         });
       }
 
-      // 3. Index customer organisation logos as fallback DP
-      (Array.isArray(organisations) ? organisations : []).forEach((org: any) => {
-        const rawLogo = extractImageCandidate(org);
-        const resolved = rawLogo ? resolveMediaUrl(rawLogo) : '';
-        if (resolved && org?.id) {
-          addEntry(`org:${String(org.id)}`, resolved);
-        }
-      });
-
       setPhotoMap(map);
     });
 
     return () => {
       cancelled = true;
     };
-  }, [fetchProducts, organisations]);
+  }, [fetchProducts]);
 
   return photoMap;
 }
