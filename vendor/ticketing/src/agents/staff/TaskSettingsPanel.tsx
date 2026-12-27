@@ -1,13 +1,9 @@
 import React, { useState } from 'react';
 import { Plus, Tag, Trash2 } from 'lucide-react';
 import { TASK_TAG_COLOR_PALETTE, TaskTag } from '../../utils/taskTagsStore';
-import { TaskMessageParserPlugin } from '../../utils/taskMessageParserRegistry';
 import './TaskAgent.css';
 
 interface TaskSettingsPanelProps {
-  registeredParsers: TaskMessageParserPlugin[];
-  enabledParserIds: string[];
-  onToggleParser?: (id: string) => void;
   availableTags: TaskTag[];
   onCreateTag: (name: string, color: string) => void;
   onUpdateTagColor: (id: string, color: string) => void;
@@ -15,9 +11,6 @@ interface TaskSettingsPanelProps {
 }
 
 export const TaskSettingsPanel: React.FC<TaskSettingsPanelProps> = ({
-  registeredParsers,
-  enabledParserIds,
-  onToggleParser,
   availableTags,
   onCreateTag,
   onUpdateTagColor,
@@ -35,40 +28,10 @@ export const TaskSettingsPanel: React.FC<TaskSettingsPanelProps> = ({
   };
 
   return (
-    <div
-      data-testid="task-settings-panel"
-      style={{
-        padding: '10px 14px',
-        backgroundColor: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 10,
-      }}
-    >
-      {registeredParsers.length > 0 && (
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
-          <span style={{ fontSize: 11.5, fontWeight: 700, opacity: 0.7 }}>Parsers:</span>
-          {registeredParsers.map((p) => {
-            const isOn = enabledParserIds.includes(p.id);
-            return (
-              <button
-                key={p.id}
-                type="button"
-                onClick={() => onToggleParser?.(p.id)}
-                title={p.description}
-                className={`task-agent-pill ${isOn ? 'active' : ''}`}
-              >
-                {isOn ? '✓ ' : ''}{p.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
-
+    <div data-testid="task-settings-panel" className="task-settings-panel-box">
       <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 700 }}>
-          <Tag size={13} color="#ea580c" /> Group Tags &amp; Colors ({availableTags.length})
+          <Tag size={13} className="task-accent-icon" /> Group Tags &amp; Colors ({availableTags.length})
         </div>
 
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -107,7 +70,8 @@ export const TaskSettingsPanel: React.FC<TaskSettingsPanelProps> = ({
                 type="button"
                 aria-label={`Delete tag ${tag.name}`}
                 onClick={() => onDeleteTag(tag.id)}
-                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0, color: 'inherit', display: 'flex' }}
+                className="task-icon-plain-btn"
+                style={{ color: 'inherit', display: 'flex' }}
               >
                 <Trash2 size={11} />
               </button>
@@ -127,15 +91,8 @@ export const TaskSettingsPanel: React.FC<TaskSettingsPanelProps> = ({
                   onUpdateTagColor(editingColorTagId, c);
                   setEditingColorTagId(null);
                 }}
-                style={{
-                  width: 18,
-                  height: 18,
-                  borderRadius: '50%',
-                  backgroundColor: c,
-                  border: '2px solid #ffffff',
-                  boxShadow: '0 0 0 1px #cbd5e1',
-                  cursor: 'pointer',
-                }}
+                className="task-color-swatch-lg"
+                style={{ backgroundColor: c }}
               />
             ))}
           </div>
@@ -157,15 +114,8 @@ export const TaskSettingsPanel: React.FC<TaskSettingsPanelProps> = ({
                 type="button"
                 aria-label={`New tag color ${c}`}
                 onClick={() => setNewTagColor(c)}
-                style={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: '50%',
-                  backgroundColor: c,
-                  border: newTagColor === c ? '2px solid #0f172a' : '1px solid #cbd5e1',
-                  cursor: 'pointer',
-                  padding: 0,
-                }}
+                className={`task-color-swatch-sm ${newTagColor === c ? 'active' : ''}`}
+                style={{ backgroundColor: c }}
               />
             ))}
           </div>

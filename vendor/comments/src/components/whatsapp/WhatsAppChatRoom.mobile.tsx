@@ -19,6 +19,7 @@ import { WhatsAppChatRoomProps } from './WhatsAppChatRoom.types';
 import { WhatsAppMessageBubble, WhatsAppMessageProps } from './WhatsAppMessageBubble';
 import { buildReplyStats, scrollToAndFlashMessage } from './messageBubbleHelpers';
 import { useChatSearch } from './useChatSearch';
+import { useWhatsAppReplyState } from './useWhatsAppReplyState';
 import { WhatsAppChatSearchBar } from './WhatsAppChatSearchBar';
 import { WhatsAppDatePill } from './WhatsAppDatePill';
 import { isSameDay, formatDateDivider, getMessageDate } from '../../utils/dateUtils';
@@ -116,6 +117,8 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   autoFocus = false,
   onSearchMessages,
   onEnsureMessageVisible,
+  replyRequest,
+  onReplyQuoteFallback,
 }) => {
   const chatSearch = useChatSearch({
     channelId,
@@ -130,7 +133,15 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
     setDraftTableData,
     clearDraft,
   } = useWhatsAppComposeDraft(channelId, currentUserId);
-  const [replyingTo, setReplyingTo] = useState<WhatsAppMessageProps | null>(null);
+  const handleScrolledUpForReply = useCallback(() => {
+    userHasScrolledUpRef.current = true;
+    setShowScrollBottom(true);
+  }, []);
+  const { replyingTo, setReplyingTo, handleReplyQuoteClick } = useWhatsAppReplyState({
+    replyRequest,
+    onReplyQuoteFallback,
+    onScrolledUp: handleScrolledUpForReply,
+  });
   const [attachmentMenuOpen, setAttachmentMenuOpen] = useState(false);
   const {
     isRecordingVoice,
@@ -211,13 +222,6 @@ export const WhatsAppChatRoomMobile: React.FC<WhatsAppChatRoomProps> = ({
   const replyStats = useMemo(() => buildReplyStats(messages), [messages]);
   const replyCycleIdxRef = useRef<Record<string, number>>({});
   const isReplyTrackingEnabled = Boolean(isGroup && groupSettings?.track_reply_status);
-
-  const handleReplyQuoteClick = useCallback((targetMsgId: string) => {
-    if (scrollToAndFlashMessage(targetMsgId)) {
-      userHasScrolledUpRef.current = true;
-      setShowScrollBottom(true);
-    }
-  }, []);
 
   const handleReplyCountClick = useCallback((parentMsgId: string) => {
     const replyIds = replyStats.replyIdsByParent.get(String(parentMsgId));

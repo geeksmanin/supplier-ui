@@ -142,6 +142,25 @@ export { Profile } from './components/Profile';
 export { ProfileMobile } from './components/ProfileMobile';
 export { ImageUpload } from './components/ImageUpload';
 export { useFormKeyboardShortcuts, useListKeyboardShortcuts, DEFAULT_SHORTCUTS, getShortcutBindings, matchShortcut } from './hooks/useKeyboardShortcuts';
+export {
+  shortcutManager,
+  ShortcutProvider,
+  ShortcutsHelpModal,
+  useShortcutScope,
+  useShortcutAction,
+  useRegisteredActions,
+  normalizeShortcut,
+  matchSingleCombo,
+  eventToComboString,
+  isInputElement,
+} from './shortcuts';
+export type {
+  ShortcutProviderProps,
+  ShortcutScope,
+  ActionDefinition,
+  BoundHandlerOptions,
+  ShortcutBindingMap,
+} from './shortcuts';
 export { SpreadsheetGrid } from './components/SpreadsheetGrid';
 export type { SpreadsheetColumn } from './components/SpreadsheetGrid';
 export { CommandPalette } from './components/CommandPalette';

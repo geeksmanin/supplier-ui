@@ -80,6 +80,9 @@ export interface WhatsAppChatRoomProps {
   // In-Chat Search (optional external SQLite/backend FTS + visibility loader)
   onSearchMessages?: (query: string) => Promise<WhatsAppMessageProps[]>;
   onEnsureMessageVisible?: (message: WhatsAppMessageProps) => Promise<boolean> | boolean;
+  // External reply trigger (e.g. from pinned customCardComponent) & quote jump fallback
+  replyRequest?: { seq: number; message: WhatsAppMessageProps } | null;
+  onReplyQuoteFallback?: (targetMsgId: string) => boolean | void;
 }
 
 export interface WhatsAppChatMenuAction {

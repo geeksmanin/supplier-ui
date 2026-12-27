@@ -14,6 +14,12 @@ export * from './types/ticket';
 export * from './types/customerSupport';
 export * from './agents';
 export { StaffTaskAgentView } from './agents/staff/StaffTaskAgentView';
+export type {
+  StaffTaskAgentViewProps,
+  TaskThreadClient,
+  TaskThreadSummary,
+  TaskTagsApiClient,
+} from './agents/staff/StaffTaskAgentView.types';
 export { IncomingStockTaskCard } from './components/IncomingStockTaskCard';
 export {
   parseIncomingStockTaskMessage,

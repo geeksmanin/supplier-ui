@@ -1,4 +1,10 @@
 import { useEffect, RefObject } from 'react';
+import {
+  shortcutManager,
+  matchShortcut,
+  useShortcutAction,
+  useShortcutScope,
+} from '../shortcuts';
 
 export interface UseFormKeyboardShortcutsOptions {
   containerRef?: RefObject<HTMLElement>;
@@ -12,75 +18,40 @@ export interface UseListKeyboardShortcutsOptions {
   searchInputRef?: RefObject<HTMLInputElement>;
 }
 
-// Default settings
+// Default settings (kept for backward compatibility)
 export const DEFAULT_SHORTCUTS = {
   saveForm: 'ctrl+s',
   cancelForm: 'escape',
   newItem: 'alt+n',
   focusSearch: '/',
-  addLine: 'alt+a'
+  addLine: 'alt+a',
 };
 
+export { matchShortcut };
+
 export function getShortcutBindings() {
-  if (typeof window === 'undefined') return DEFAULT_SHORTCUTS;
-  try {
-    const saved = localStorage.getItem('erp_keyboard_shortcuts');
-    if (saved) {
-      return { ...DEFAULT_SHORTCUTS, ...JSON.parse(saved) };
-    }
-  } catch (err) {
-    console.error('Failed to parse shortcuts', err);
-  }
-  return DEFAULT_SHORTCUTS;
-}
-
-export function matchShortcut(shortcutStr: string, e: KeyboardEvent): boolean {
-  if (!shortcutStr) return false;
-  const parts = shortcutStr.toLowerCase().split('+');
-  
-  let needsCtrl = false;
-  let needsAlt = false;
-  let needsShift = false;
-  let needsMeta = false;
-  let targetKey = '';
-
-  for (const part of parts) {
-    if (part === 'ctrl') needsCtrl = true;
-    else if (part === 'alt') needsAlt = true;
-    else if (part === 'shift') needsShift = true;
-    else if (part === 'meta' || part === 'cmd') needsMeta = true;
-    else targetKey = part;
-  }
-
-  // Treat ctrl and cmd interchangeably for better cross-platform support
-  const hasControlOrMeta = e.ctrlKey || e.metaKey;
-  const expectedControlOrMeta = needsCtrl || needsMeta;
-
-  if (expectedControlOrMeta && !hasControlOrMeta) return false;
-  if (!expectedControlOrMeta && hasControlOrMeta) return false;
-  
-  if (needsAlt && !e.altKey) return false;
-  if (!needsAlt && e.altKey) return false;
-
-  if (needsShift && !e.shiftKey) return false;
-  if (!needsShift && e.shiftKey) return false;
-
-  if (!e || !e.key) return false;
-  const pressedKey = e.key === ' ' ? 'space' : e.key.toLowerCase();
-  return pressedKey === targetKey;
+  const map = shortcutManager.getAllBindings();
+  return {
+    saveForm: map['form.save'] || DEFAULT_SHORTCUTS.saveForm,
+    cancelForm: map['form.cancel'] || DEFAULT_SHORTCUTS.cancelForm,
+    newItem: map['list.new'] || DEFAULT_SHORTCUTS.newItem,
+    focusSearch: map['list.focus_search'] || DEFAULT_SHORTCUTS.focusSearch,
+    addLine: map['form.add_line'] || DEFAULT_SHORTCUTS.addLine,
+  };
 }
 
 export function useFormKeyboardShortcuts({
   containerRef,
   onSave,
   onCancel,
-  onAddLine
+  onAddLine,
 }: UseFormKeyboardShortcutsOptions) {
   // Focus first editable input on mount
   useEffect(() => {
     const timer = setTimeout(() => {
       const container = containerRef?.current || document;
-      const selector = 'input:not([disabled]):not([readonly]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button.select-trigger, .select-trigger';
+      const selector =
+        'input:not([disabled]):not([readonly]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), button.select-trigger, .select-trigger';
       const inputs = container.querySelectorAll(selector);
       let firstInput: HTMLElement | null = null;
       for (let i = 0; i < inputs.length; i++) {
@@ -97,72 +68,82 @@ export function useFormKeyboardShortcuts({
     return () => clearTimeout(timer);
   }, [containerRef]);
 
-  // Handle keyboard events
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't intercept events while a Select dropdown is open
-      const activeEl = document.activeElement;
-      if (activeEl && (
-        activeEl.closest('[data-select-dropdown]') ||
-        activeEl.closest('[data-select-container]')
-      )) return;
+  useShortcutScope('form', true);
 
-      const bindings = getShortcutBindings();
+  useShortcutAction(
+    'form.save',
+    onSave ? (e) => onSave(e) : undefined,
+    {
+      scope: 'form',
+      defaultShortcut: DEFAULT_SHORTCUTS.saveForm,
+      label: 'Save Form',
+      category: 'Form',
+      allowInInput: true,
+    }
+  );
 
-      if (onSave && matchShortcut(bindings.saveForm, e)) {
-        e.preventDefault();
-        onSave(e);
-      }
-      if (onCancel && matchShortcut(bindings.cancelForm, e)) {
-        e.preventDefault();
-        onCancel(e);
-      }
-      if (onAddLine && matchShortcut(bindings.addLine, e)) {
-        e.preventDefault();
-        onAddLine();
-      }
-    };
+  useShortcutAction(
+    'form.cancel',
+    onCancel ? (e) => onCancel(e) : undefined,
+    {
+      scope: 'form',
+      defaultShortcut: DEFAULT_SHORTCUTS.cancelForm,
+      label: 'Cancel / Back',
+      category: 'Form',
+      allowInInput: true,
+    }
+  );
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onSave, onCancel, onAddLine]);
+  useShortcutAction(
+    'form.add_line',
+    onAddLine ? () => onAddLine() : undefined,
+    {
+      scope: 'form',
+      defaultShortcut: DEFAULT_SHORTCUTS.addLine,
+      label: 'Add Line Item',
+      category: 'Form',
+      allowInInput: true,
+    }
+  );
 }
 
 export function useListKeyboardShortcuts({
   onCreateNew,
-  searchInputRef
+  searchInputRef,
 }: UseListKeyboardShortcutsOptions) {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const bindings = getShortcutBindings();
+  useShortcutScope('list', true);
 
-      // Create new
-      if (onCreateNew && matchShortcut(bindings.newItem, e)) {
-        e.preventDefault();
-        onCreateNew();
+  useShortcutAction(
+    'list.new',
+    onCreateNew ? () => onCreateNew() : undefined,
+    {
+      scope: 'list',
+      defaultShortcut: DEFAULT_SHORTCUTS.newItem,
+      label: 'Create New Item',
+      category: 'List',
+      allowInInput: true,
+    }
+  );
+
+  useShortcutAction(
+    'list.focus_search',
+    () => {
+      const searchInput = (searchInputRef?.current ||
+        document.querySelector(
+          'input[placeholder*="Search" i], input[type="search"]'
+        )) as HTMLElement | null;
+      if (searchInput) {
+        searchInput.focus();
+        return true;
       }
-
-      // Focus search box
-      if (matchShortcut(bindings.focusSearch, e)) {
-        const active = document.activeElement;
-        const isInput = active && (
-          active.tagName === 'INPUT' ||
-          active.tagName === 'TEXTAREA' ||
-          active.tagName === 'SELECT' ||
-          active.getAttribute('contenteditable') === 'true'
-        );
-        
-        if (!isInput) {
-          const searchInput = (searchInputRef?.current || document.querySelector('input[placeholder*="Search" i], input[type="search"]')) as HTMLElement;
-          if (searchInput) {
-            e.preventDefault();
-            searchInput.focus();
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onCreateNew, searchInputRef]);
+      return false;
+    },
+    {
+      scope: 'list',
+      defaultShortcut: DEFAULT_SHORTCUTS.focusSearch,
+      label: 'Focus Search',
+      category: 'List',
+      allowInInput: false,
+    }
+  );
 }

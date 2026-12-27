@@ -20,7 +20,7 @@ export const PRIORITY_OPTIONS = [
   { id: 'urgent', label: 'Urgent', color: '#DC2626', bg: '#FEF2F2', activeBg: '#DC2626' },
 ];
 
-export const drawerStyles: Record<string, CSSProperties> = {
+export const drawerStyles = {
   backdrop: {
     position: 'fixed',
     inset: 0,
@@ -238,4 +238,4 @@ export const drawerStyles: Record<string, CSSProperties> = {
     backgroundColor: '#CBD5E1',
     margin: '10px auto 4px auto',
   },
-};
+} satisfies Record<string, React.CSSProperties>;

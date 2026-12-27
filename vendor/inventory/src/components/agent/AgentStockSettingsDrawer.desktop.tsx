@@ -1,13 +1,14 @@
 import React from 'react';
 import { X, Settings } from 'lucide-react';
-import { AgentStockSettingsDrawerProps } from './AgentStockSettingsDrawer';
-import { useAgentStockSettingsForm } from '../../hooks/useAgentStockSettingsForm';
+import type { AgentStockSettingsDrawerViewProps } from './AgentStockSettingsDrawer';
 import { AgentStockSettingsFormFields } from './AgentStockSettingsFormFields';
 import './StockAgent.css';
 
-export const AgentStockSettingsDrawerDesktop: React.FC<AgentStockSettingsDrawerProps> = (props) => {
-  const { isOpen, onClose } = props;
-  const formProps = useAgentStockSettingsForm(props);
+export const AgentStockSettingsDrawerDesktop: React.FC<AgentStockSettingsDrawerViewProps> = ({
+  isOpen,
+  onClose,
+  formProps,
+}) => {
 
   if (!isOpen) return null;
 

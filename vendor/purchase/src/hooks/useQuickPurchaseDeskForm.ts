@@ -1,10 +1,12 @@
-import { useState, useMemo, useCallback, useEffect } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { 
   VoucherLineItem, 
   VoucherPartyOption, 
   computeVoucherSummary,
   useBranch,
-  useToast 
+  useToast,
+  useShortcutAction,
+  useShortcutScope,
 } from '@geeksman/core-ui';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import { lookupHSNReference } from '@geeksman/catalogue';
@@ -14,6 +16,7 @@ import { buildCreatePurchaseOrderPayload } from './usePurchaseOrders';
 import { buildCreatePurchaseInvoicePayload } from './usePurchaseInvoices';
 
 export interface UseQuickPurchaseDeskFormOptions {
+  isOpen?: boolean;
   onSuccess: (newDoc: any) => void;
   onClose: () => void;
   initialMode?: 'PO' | 'INVOICE';
@@ -21,6 +24,7 @@ export interface UseQuickPurchaseDeskFormOptions {
 }
 
 export function useQuickPurchaseDeskForm({
+  isOpen = false,
   onSuccess,
   onClose,
   initialMode = 'PO',
@@ -283,5 +287,66 @@ export function useQuickPurchaseDeskForm({
       }
       return 0;
     },
+    ...useQuickDeskSearchAndShortcuts(isOpen, onClose, searchVariants),
+  };
+}
+
+function useQuickDeskSearchAndShortcuts(
+  isOpen: boolean,
+  onClose: () => void,
+  searchVariants: (q: string) => Promise<any[]>
+) {
+  const [itemQuery, setItemQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<any[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const searchWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!itemQuery.trim()) {
+      setSearchResults([]);
+      setIsDropdownOpen(false);
+      return;
+    }
+    setIsSearching(true);
+    const timer = setTimeout(async () => {
+      try {
+        const results = await searchVariants(itemQuery.trim());
+        setSearchResults(results);
+        setIsDropdownOpen(true);
+      } finally {
+        setIsSearching(false);
+      }
+    }, 250);
+    return () => clearTimeout(timer);
+  }, [itemQuery, searchVariants]);
+
+  useEffect(() => {
+    const handleClickOutside = (e: MouseEvent) => {
+      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  useShortcutScope('modal:quick-purchase-desk', isOpen);
+  useShortcutAction('modal.quick_purchase_desk.close', onClose, {
+    scope: 'modal:quick-purchase-desk',
+    defaultShortcut: 'escape',
+    label: 'Close Quick Purchase Desk',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
+  return {
+    itemQuery,
+    setItemQuery,
+    searchResults,
+    isSearching,
+    isDropdownOpen,
+    setIsDropdownOpen,
+    searchWrapRef,
   };
 }
