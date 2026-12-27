@@ -198,8 +198,8 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
           >
             {/* SMS Gateway Card */}
             <div style={cardTileStyle} data-testid="portal-auth-card-sms">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', color: '#0f172a' }}>
                   <input
                     id="portal-auth-ch-sms"
                     type="checkbox"
@@ -207,9 +207,12 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
                     checked={enabledChannels.includes('sms')}
                     onChange={(e) => toggleChannel('sms', e.target.checked)}
                   />
-                  SMS Gateway
+                  <span>SMS Gateway</span>
                 </label>
-                <span className="ptl-agent-route-pill">
+                <span
+                  data-testid="portal-auth-sms-status"
+                  className={`ptl-status-pill ${smsAvailable ? 'ptl-status-pill--connected' : 'ptl-status-pill--unconfigured'}`}
+                >
                   {smsAvailable ? 'Connected' : 'Not Configured'}
                 </span>
               </div>
@@ -231,8 +234,8 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
 
             {/* Meta WhatsApp Card */}
             <div style={cardTileStyle} data-testid="portal-auth-card-whatsapp">
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer' }}>
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '6px' }}>
+                <label style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, fontSize: '0.875rem', cursor: 'pointer', color: '#0f172a' }}>
                   <input
                     id="portal-auth-ch-whatsapp"
                     type="checkbox"
@@ -240,9 +243,12 @@ export const PortalAuthSettingsSection: React.FC<PortalAuthSettingsSectionProps>
                     checked={enabledChannels.includes('whatsapp')}
                     onChange={(e) => toggleChannel('whatsapp', e.target.checked)}
                   />
-                  Meta WhatsApp
+                  <span>Meta WhatsApp</span>
                 </label>
-                <span className="ptl-agent-route-pill">
+                <span
+                  data-testid="portal-auth-whatsapp-status"
+                  className={`ptl-status-pill ${waAvailable ? 'ptl-status-pill--connected' : 'ptl-status-pill--unconfigured'}`}
+                >
                   {waAvailable ? 'Connected' : 'Not Configured'}
                 </span>
               </div>

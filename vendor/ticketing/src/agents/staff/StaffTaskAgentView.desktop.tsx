@@ -6,43 +6,35 @@ import './TaskAgent.css';
 
 export const StaffTaskAgentViewDesktop: React.FC<StaffTaskAgentLayoutProps> = ({
   leftHeader,
+  hideHeader,
+  onBack,
   search,
   onSearchChange,
   statusFilter,
   onStatusFilterChange,
   loading,
-  saving,
+  loadingMore,
+  hasMore,
+  onLoadMore,
+  saveStatus,
   allTasks,
   filteredTasks,
   selectedTask,
   selectedTaskId,
   onSelectTask,
-  selectedLocation,
-  onSelectLocation,
-  locationCounts,
-  visibleItems,
-  totalItemsCount,
-  messages,
+  threadSummariesByTaskId,
+  threadChat,
   chatInput,
   onChatInputChange,
-  onSendCommonChat,
   onRefresh,
   onOpenNewModal,
   onOpenEditModal,
+  onMarkWorking,
   onOpenVerifyConfirm,
-  onConvertToTask,
+  onOpenDeleteConfirm,
   onCreateQuickTask,
   inlineCreateOpen,
   onSetInlineCreateOpen,
-  onAttachTaskPhotos,
-  onPostTaskChatUpdate,
-  onCommitOperationalUpdate,
-  onToggleItemDone,
-  onSetItemQty,
-  onAttachItemPhoto,
-  registeredParsers,
-  enabledParserIds,
-  onToggleParser,
   availableTags,
   selectedTagFilter,
   onSelectTagFilter,
@@ -54,21 +46,25 @@ export const StaffTaskAgentViewDesktop: React.FC<StaffTaskAgentLayoutProps> = ({
   <div className="task-agent-shell">
     <StaffTaskListPane
       leftHeader={leftHeader}
+      hideHeader={hideHeader}
+      onBack={onBack}
+      isMobile={false}
       hiddenMobile={false}
       search={search}
       onSearchChange={onSearchChange}
       statusFilter={statusFilter}
       onStatusFilterChange={onStatusFilterChange}
       loading={loading}
+      loadingMore={loadingMore}
+      hasMore={hasMore}
+      onLoadMore={onLoadMore}
       allTasks={allTasks}
       filteredTasks={filteredTasks}
       selectedTaskId={selectedTaskId}
+      threadSummariesByTaskId={threadSummariesByTaskId}
       onRefresh={onRefresh}
       onOpenNewModal={onOpenNewModal}
       onSelectTask={onSelectTask}
-      registeredParsers={registeredParsers}
-      enabledParserIds={enabledParserIds}
-      onToggleParser={onToggleParser}
       availableTags={availableTags}
       selectedTagFilter={selectedTagFilter}
       onSelectTagFilter={onSelectTagFilter}
@@ -76,36 +72,22 @@ export const StaffTaskAgentViewDesktop: React.FC<StaffTaskAgentLayoutProps> = ({
 
     <StaffTaskDetailPane
       allTasks={allTasks}
+      threadSummariesByTaskId={threadSummariesByTaskId}
       onSelectTask={onSelectTask}
       selectedTask={selectedTask}
-      selectedLocation={selectedLocation}
-      onSelectLocation={onSelectLocation}
-      locationCounts={locationCounts}
-      visibleItems={visibleItems}
-      totalItemsCount={totalItemsCount}
-      messages={messages}
+      threadChat={threadChat}
       chatInput={chatInput}
       onChatInputChange={onChatInputChange}
-      onSendCommonChat={onSendCommonChat}
-      onConvertToTask={onConvertToTask}
       onCreateQuickTask={onCreateQuickTask}
       inlineCreateOpen={inlineCreateOpen}
       onSetInlineCreateOpen={onSetInlineCreateOpen}
-      onAttachTaskPhotos={onAttachTaskPhotos}
-      onPostTaskChatUpdate={onPostTaskChatUpdate}
-      onCommitOperationalUpdate={onCommitOperationalUpdate}
       mobileShowDetail={false}
       onBackToList={() => {}}
-      saving={saving}
+      saveStatus={saveStatus}
       onOpenEditModal={onOpenEditModal}
-      onOpenNewModal={onOpenNewModal}
+      onMarkWorking={onMarkWorking}
       onOpenVerifyConfirm={onOpenVerifyConfirm}
-      onToggleItemDone={onToggleItemDone}
-      onSetItemQty={onSetItemQty}
-      onAttachItemPhoto={onAttachItemPhoto}
-      registeredParsers={registeredParsers}
-      enabledParserIds={enabledParserIds}
-      onToggleParser={onToggleParser}
+      onOpenDeleteConfirm={onOpenDeleteConfirm}
       availableTags={availableTags}
       onCreateTag={onCreateTag}
       onUpdateTagColor={onUpdateTagColor}
@@ -114,4 +96,3 @@ export const StaffTaskAgentViewDesktop: React.FC<StaffTaskAgentLayoutProps> = ({
     />
   </div>
 );
-

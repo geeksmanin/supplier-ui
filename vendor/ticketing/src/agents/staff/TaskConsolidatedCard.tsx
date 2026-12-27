@@ -1,36 +1,31 @@
 import React, { useState } from 'react';
-import { CheckCheck } from 'lucide-react';
 import { ImageLightboxModal, resolveMediaUrl } from '@geeksman/core-ui';
 import { computeTaskProgress, TaskTicket } from '../hooks/useStaffTaskAgent';
-import { formatTaskDateTime, resolveTaskUserName } from './TaskChatUpdateBubble';
-import { parseTaskMessageWithRegistry } from '../../utils/taskMessageParserRegistry';
-import { IncomingStockTaskCard } from '../../components/IncomingStockTaskCard';
+import { formatTaskDateTime, resolveTaskOwnerLabel } from '../../utils/taskFormatting';
+import type { TaskThreadSummary } from './StaffTaskAgentView.types';
 import './TaskAgent.css';
 
 interface TaskConsolidatedCardProps {
   task: TaskTicket;
-  enabledParserIds?: string[];
+  threadSummary?: TaskThreadSummary;
   onOpenTask?: (id: string) => void;
 }
 
 export const TaskConsolidatedCard: React.FC<TaskConsolidatedCardProps> = ({
   task,
-  enabledParserIds = [],
+  threadSummary,
   onOpenTask,
 }) => {
   const prog = computeTaskProgress(task);
   const [lightboxIdx, setLightboxIdx] = useState<number | null>(null);
   const resolvedPhotos = (task.images || []).map((im) => resolveMediaUrl(im.url)).filter(Boolean);
-  const updates = task.metadata?.updates || [];
-  const lastUpdate = updates.length > 0 ? updates[updates.length - 1] : null;
-  const parsedLast = lastUpdate?.text
-    ? parseTaskMessageWithRegistry(lastUpdate.text, enabledParserIds)
-    : null;
-  const dateLabel = formatTaskDateTime(task.updated_at || task.created_at);
-  const ownerLabel =
-    resolveTaskUserName(task.created_by) ||
-    resolveTaskUserName(task.assigned_to) ||
-    'Staff';
+  const dateLabel = formatTaskDateTime(threadSummary?.last_message_at || task.updated_at || task.created_at);
+  const ownerLabel = resolveTaskOwnerLabel(task, 'Staff');
+  const lastSnippet =
+    threadSummary?.last_message_snippet ||
+    threadSummary?.last_message_text ||
+    task.description ||
+    '';
 
   return (
     <div className="task-chat-card other" style={{ width: '100%', maxWidth: '94%' }}>
@@ -38,10 +33,10 @@ export const TaskConsolidatedCard: React.FC<TaskConsolidatedCardProps> = ({
         <span className="task-chat-card-author">{ownerLabel}</span>
         <span className={`task-badge state-${prog.colorState}`}>{prog.label}</span>
       </div>
-      <div style={{ fontWeight: 700, fontSize: 13.5, color: '#111b21' }}>{task.title}</div>
-      <div style={{ fontSize: 12, opacity: 0.78 }}>
-        {task.metadata?.rec_at || task.description || 'MAIN GODOWN'} · {prog.total} item(s) · {prog.done} done · {updates.length} update(s)
-      </div>
+      <div className="task-consolidated-title">{task.title}</div>
+      {lastSnippet && (
+        <div className="task-consolidated-snippet">{lastSnippet}</div>
+      )}
       {task.metadata?.tags && task.metadata.tags.length > 0 && (
         <div style={{ display: 'flex', gap: 4, flexWrap: 'wrap', marginTop: 2 }}>
           {task.metadata.tags.map((tg) => (
@@ -66,7 +61,7 @@ export const TaskConsolidatedCard: React.FC<TaskConsolidatedCardProps> = ({
         <div className="task-photo-strip" style={{ marginTop: 4 }}>
           {resolvedPhotos.map((url, idx) => (
             <img
-              key={url || idx}
+              key={url}
               src={url}
               alt={task.title}
               className="task-photo-thumb"
@@ -84,17 +79,6 @@ export const TaskConsolidatedCard: React.FC<TaskConsolidatedCardProps> = ({
         initialIndex={lightboxIdx ?? 0}
         onClose={() => setLightboxIdx(null)}
       />
-      {lastUpdate && (
-        <div style={{ marginTop: 4 }}>
-          {parsedLast ? (
-            <IncomingStockTaskCard parsed={parsedLast.result} />
-          ) : (
-            <div style={{ padding: '6px 8px', borderRadius: 6, background: '#f8fafc', fontSize: 12 }}>
-              <strong>{lastUpdate.author || 'Staff'}:</strong> {lastUpdate.text}
-            </div>
-          )}
-        </div>
-      )}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 4, gap: 8 }}>
         <button
           type="button"
@@ -102,13 +86,13 @@ export const TaskConsolidatedCard: React.FC<TaskConsolidatedCardProps> = ({
           className="task-agent-secondary-btn"
           style={{ padding: '4px 10px', fontSize: 12 }}
         >
-          Open Task Chat ({updates.length}) →
+          Open Group Chat →
         </button>
         <div className="task-chat-card-footer">
           {dateLabel && <span>{dateLabel}</span>}
-          <span className="task-saved-pill">
-            <CheckCheck size={12} /> Saved
-          </span>
+          {Boolean(threadSummary?.unread_count && threadSummary.unread_count > 0) && (
+            <span className="task-unread-pill">{threadSummary!.unread_count} new</span>
+          )}
         </div>
       </div>
     </div>

@@ -477,6 +477,24 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
     }
   }, []);
 
+  const deleteTicket = useCallback(async (ticketId: string): Promise<boolean> => {
+    setUpdating(true);
+    try {
+      await apiClient.delete(`/ticketing/tickets/${ticketId}`);
+      invalidateTicketsCache();
+      setTickets((prev) => prev.filter((t) => t.id !== ticketId));
+      if (activeTicket && activeTicket.id === ticketId) {
+        setActiveTicket(null);
+      }
+      return true;
+    } catch (e) {
+      console.warn(`Failed to delete ticket ${ticketId}:`, e);
+      throw e;
+    } finally {
+      setUpdating(false);
+    }
+  }, [activeTicket]);
+
   return {
     tickets,
     page,
@@ -493,6 +511,7 @@ export function useStaffTicketing(currentStaffId?: string, autoFetch = true) {
     loadMoreTickets,
     fetchTicketDetail,
     updateTicket,
+    deleteTicket,
     updateTicketStatus,
     transferTicket,
   };

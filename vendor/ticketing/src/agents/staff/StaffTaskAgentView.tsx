@@ -13,15 +13,16 @@ export const StaffTaskAgentView: React.FC<StaffTaskAgentViewProps> = (props) => 
     modalOpen,
     setModalOpen,
     editingTask,
+    availableTags,
     saving,
     verifyConfirmOpen,
     setVerifyConfirmOpen,
+    deleteConfirmOpen,
+    setDeleteConfirmOpen,
     selectedTask,
-    createTask,
-    uploadTaskFiles,
-    saveTaskUpdate,
-    verifyTaskChecked,
-    setMobileShowDetail,
+    handleModalSubmit,
+    handleConfirmVerify,
+    handleConfirmDelete,
   } = useStaffTaskAgentView(props);
 
   return (
@@ -32,35 +33,30 @@ export const StaffTaskAgentView: React.FC<StaffTaskAgentViewProps> = (props) => 
         isOpen={modalOpen}
         editingTask={editingTask}
         saving={saving}
+        availableTags={availableTags}
         onClose={() => setModalOpen(false)}
-        onSubmit={async (data) => {
-          if (editingTask) {
-            const uploaded = data.files?.length ? await uploadTaskFiles(data.files) : [];
-            const nextImages = [...(data.images || []), ...uploaded];
-            await saveTaskUpdate(editingTask.id, {
-              title: data.title,
-              description: data.description,
-              images: nextImages,
-              metadata: { ...(editingTask.metadata || {}), rec_at: data.description, items: data.items },
-            });
-          } else {
-            await createTask(data);
-            setMobileShowDetail(true);
-          }
-          setModalOpen(false);
-        }}
+        onSubmit={handleModalSubmit}
       />
       <ConfirmModal
+        key={selectedTask ? `verify-${selectedTask.id}` : 'verify-none'}
         isOpen={verifyConfirmOpen}
-        title="Mark Task as CHECKED?"
-        message="This will mark the task as verified and resolved."
+        title="Mark Group Ticket as CHECKED?"
+        message="This will mark the Group Ticket as verified and resolved."
         confirmText="Yes, Mark CHECKED"
         cancelText="Cancel"
-        onConfirm={async () => {
-          setVerifyConfirmOpen(false);
-          if (selectedTask) await verifyTaskChecked(selectedTask);
-        }}
+        onConfirm={handleConfirmVerify}
         onCancel={() => setVerifyConfirmOpen(false)}
+      />
+      <ConfirmModal
+        key={selectedTask ? `delete-${selectedTask.id}` : 'delete-none'}
+        isOpen={deleteConfirmOpen}
+        title="Delete Group Ticket?"
+        message={`Are you sure you want to delete "${selectedTask?.title || 'this Group Ticket'}"? This action cannot be undone.`}
+        confirmText="Yes, Delete"
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={handleConfirmDelete}
+        onCancel={() => setDeleteConfirmOpen(false)}
       />
     </>
   );
