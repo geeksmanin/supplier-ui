@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useMediaQuery, useAppConfig } from '@geeksman/core-ui';
 import { useTenantAuth } from '../../hooks/useTenantAuth';
-import { applyDynamicBranding, isEmbedMode, useTenantBranding } from '../../branding';
+import { applyDynamicBranding, getActiveBrandingTarget, isEmbedMode, useTenantBranding } from '../../branding';
 import { LoginDesktop } from './Login.desktop';
 import { LoginMobile } from './Login.mobile';
 
@@ -37,7 +37,7 @@ export const Login: React.FC = () => {
     } else {
       await resolveTenant(code);
     }
-    await applyDynamicBranding('staff');
+    await applyDynamicBranding(getActiveBrandingTarget());
     setError(null);
   };
 
