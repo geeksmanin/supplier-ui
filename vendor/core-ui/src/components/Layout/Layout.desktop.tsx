@@ -8,6 +8,7 @@ import { VersionModal } from '../VersionModal';
 import { VersionBadge } from '../VersionBadge';
 import { BranchSelector } from '../BranchSelector';
 import { getWorkspaceFromUrl } from '../../api/client';
+import { useShortcutAction, isInputElement, ShortcutProvider } from '../../shortcuts';
 import {
   Location3DIcon,
   Contacts3DIcon,
@@ -378,104 +379,133 @@ export const LayoutDesktop: React.FC<any> = ({
   }, [extendedNavItems, currentPath]);
 
   // Expanded Keyboard Engine (TDI Navigation, cycling, escape blur, Ctrl+K search)
-  useEffect(() => {
-    let gPressed = false;
-    let gTimeout: any = null;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
+  useShortcutAction(
+    'global.escape',
+    () => {
       const active = document.activeElement;
-      const isInput = active && (
-        active.tagName === 'INPUT' ||
-        active.tagName === 'TEXTAREA' ||
-        active.tagName === 'SELECT' ||
-        active.getAttribute('contenteditable') === 'true'
-      );
-
-      if (e.key === 'Escape') {
-        setSearchOpen(false);
-        if (isInput) {
-          (active as HTMLElement).blur();
-          e.preventDefault();
-        }
-        return;
+      const inInput = isInputElement(active);
+      if (!searchOpen && !inInput) return false;
+      setSearchOpen(false);
+      if (inInput && active instanceof HTMLElement) {
+        active.blur();
       }
+    },
+    {
+      scope: 'global',
+      defaultShortcut: 'escape',
+      label: 'Close Search / Blur Input',
+      category: 'Navigation',
+      allowInInput: true,
+    }
+  );
 
-      // Ctrl+Tab / Ctrl+Shift+Tab cycling
-      if (e.ctrlKey && e.key === 'Tab') {
-        e.preventDefault();
-        if (tabs && tabs.length > 1) {
-          const currentIndex = tabs.findIndex(t => t.path === activeTabPath);
-          if (currentIndex !== -1) {
-            let nextIndex = e.shiftKey ? currentIndex - 1 : currentIndex + 1;
-            if (nextIndex < 0) nextIndex = tabs.length - 1;
-            if (nextIndex >= tabs.length) nextIndex = 0;
-            onSelectTab(tabs[nextIndex].path);
-          }
-        }
-        return;
+  useShortcutAction(
+    'nav.tab.next',
+    () => {
+      if (!tabs || tabs.length <= 1) return false;
+      const currentIndex = tabs.findIndex(t => t.path === activeTabPath);
+      if (currentIndex !== -1) {
+        const nextIndex = (currentIndex + 1) % tabs.length;
+        onSelectTab(tabs[nextIndex].path);
       }
+    },
+    {
+      scope: 'global',
+      defaultShortcut: 'ctrl+tab',
+      label: 'Next Tab',
+      category: 'Navigation',
+      allowInInput: true,
+    }
+  );
 
-      // Cmd+K / Ctrl+K search bar toggle
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        if (isInput && active !== searchInputRef.current) {
-          return;
-        }
-        e.preventDefault();
-        setSearchOpen(prev => !prev);
-        return;
+  useShortcutAction(
+    'nav.tab.prev',
+    () => {
+      if (!tabs || tabs.length <= 1) return false;
+      const currentIndex = tabs.findIndex(t => t.path === activeTabPath);
+      if (currentIndex !== -1) {
+        const nextIndex = currentIndex - 1 < 0 ? tabs.length - 1 : currentIndex - 1;
+        onSelectTab(tabs[nextIndex].path);
       }
+    },
+    {
+      scope: 'global',
+      defaultShortcut: 'ctrl+shift+tab',
+      label: 'Previous Tab',
+      category: 'Navigation',
+      allowInInput: true,
+    }
+  );
 
-      // Ctrl+Space command palette toggle
-      if (e.ctrlKey && e.key === ' ') {
-        e.preventDefault();
-        setCommandPaletteOpen(prev => !prev);
-        return;
+  useShortcutAction(
+    'nav.search.toggle',
+    () => {
+      const active = document.activeElement;
+      if (isInputElement(active) && active !== searchInputRef.current) {
+        return false;
       }
+      setSearchOpen(prev => !prev);
+    },
+    {
+      scope: 'global',
+      defaultShortcut: 'mod+k',
+      label: 'Toggle Global Search',
+      category: 'Navigation',
+      allowInInput: true,
+    }
+  );
 
-      // Alt+W: Close active tab (consults Layout dirty-tab guard before leaving)
-      if (e.altKey && !e.ctrlKey && !e.metaKey && e.key.toLowerCase() === 'w') {
-        if (activeTabPath && activeTabPath !== '/dashboard') {
-          e.preventDefault();
-          onCloseTab(activeTabPath);
-        }
-        return;
+  useShortcutAction(
+    'nav.command_palette.toggle',
+    () => {
+      setCommandPaletteOpen(prev => !prev);
+    },
+    {
+      scope: 'global',
+      defaultShortcut: 'ctrl+space',
+      label: 'Toggle Command Palette',
+      category: 'Navigation',
+      allowInInput: true,
+      globalOverride: true,
+    }
+  );
+
+  useShortcutAction(
+    'nav.tab.close',
+    () => {
+      if (activeTabPath && activeTabPath !== '/dashboard') {
+        onCloseTab(activeTabPath);
+      } else {
+        return false;
       }
+    },
+    {
+      scope: 'global',
+      defaultShortcut: 'alt+w',
+      label: 'Close Active Tab',
+      category: 'Navigation',
+      allowInInput: true,
+    }
+  );
 
-      if (isInput) return;
-
-
-      // g + 1-9 jumps
-      if (e.key.toLowerCase() === 'g') {
-        gPressed = true;
-        if (gTimeout) clearTimeout(gTimeout);
-        gTimeout = setTimeout(() => {
-          gPressed = false;
-        }, 1000);
-        return;
+  for (let tabNum = 1; tabNum <= 9; tabNum++) {
+    // eslint-disable-next-line react-hooks/rules-of-hooks
+    useShortcutAction(
+      `nav.tab.jump_${tabNum}`,
+      () => {
+        const target = tabs?.[tabNum - 1];
+        if (!target) return false;
+        onSelectTab(target.path);
+      },
+      {
+        scope: 'global',
+        defaultShortcut: `g ${tabNum}`,
+        label: `Jump to Tab ${tabNum}`,
+        category: 'Navigation',
+        allowInInput: false,
       }
-
-      if (gPressed && e.key >= '1' && e.key <= '9') {
-        const num = parseInt(e.key, 10);
-        const targetIndex = num - 1;
-        if (tabs && tabs[targetIndex]) {
-          e.preventDefault();
-          onSelectTab(tabs[targetIndex].path);
-        }
-        gPressed = false;
-        if (gTimeout) clearTimeout(gTimeout);
-        return;
-      }
-
-      gPressed = false;
-      if (gTimeout) clearTimeout(gTimeout);
-    };
-
-    window.addEventListener('keydown', handleKeyDown, true);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown, true);
-      if (gTimeout) clearTimeout(gTimeout);
-    };
-  }, [tabs, activeTabPath, onSelectTab, onCloseTab]);
+    );
+  }
 
   useEffect(() => {
     if (searchOpen && searchInputRef.current) {
@@ -2089,6 +2119,7 @@ export const LayoutDesktop: React.FC<any> = ({
         onCopyInfo={copySystemInfo}
         updateReady={updateReady}
       />
+      <ShortcutProvider>{null}</ShortcutProvider>
     </div>
   );
 };

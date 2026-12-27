@@ -140,7 +140,8 @@ export const StaffSubscriptionsManagerAgentDesktop: React.FC<StaffSubscriptionsM
                   (sub as any).variant_image_url ||
                   variantPhotoMap[String(sub.product_variant_id || '')] ||
                   variantPhotoMap[String(sub.product_id || '')] ||
-                  (normSubName ? variantPhotoMap[`name:${normSubName}`] : undefined);
+                  (normSubName ? variantPhotoMap[`name:${normSubName}`] : undefined) ||
+                  variantPhotoMap[`org:${String(sub.customer_id || '')}`];
                 return (
                   <SubscriptionChatRow
                     key={sub.id}

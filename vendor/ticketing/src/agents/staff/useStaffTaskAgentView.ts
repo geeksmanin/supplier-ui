@@ -1,57 +1,66 @@
 import { useState, useMemo, useEffect } from 'react';
+import { useToast } from '@geeksman/core-ui';
 import { useStaffTaskAgent, TaskTicket } from '../hooks/useStaffTaskAgent';
+import { useStaffTaskThreadChat } from '../hooks/useStaffTaskThreadChat';
 import { useTaskTags } from '../hooks/useTaskTags';
-import {
-  getRegisteredTaskParsers,
-  getEnabledTaskParserIds,
-  setEnabledTaskParserIds,
-} from '../../utils/taskMessageParserRegistry';
-import type { TaskTag } from '../../utils/taskTagsStore';
-import { StaffTaskAgentViewProps } from './StaffTaskAgentView.types';
+import { StaffTaskAgentLayoutProps, StaffTaskAgentViewProps } from './StaffTaskAgentView.types';
+import type { TaskFormSubmitData } from './TaskFormModal.types';
 
 export function useStaffTaskAgentView({
   leftHeader,
+  hideHeader = false,
+  onBack,
   messages = [],
   onPostMessage,
   tagsClient,
+  threadClient,
 }: StaffTaskAgentViewProps) {
+  const { showToast } = useToast();
   const {
     tasks,
     filteredTasks,
     selectedTask,
     selectedTaskId,
     setSelectedTaskId,
-    selectedLocation,
-    setSelectedLocation,
     loading,
+    loadingMore,
+    hasMore,
     saving,
+    saveStatus,
     search,
     setSearch,
     statusFilter,
     setStatusFilter,
+    threadSummariesByTaskId,
+    clearTaskUnread,
+    applyThreadActivity,
     fetchTasks,
+    loadMoreTasks,
     uploadTaskFiles,
     createTask,
-    createTaskFromParsed,
     saveTaskUpdate,
-    toggleItemDone,
-    setItemQty,
-    attachItemPhoto,
-    attachTaskPhotos,
-    postTaskChatUpdate,
-    commitOperationalUpdate,
     toggleTaskTag,
+    markTaskWorking,
     verifyTaskChecked,
-  } = useStaffTaskAgent();
+    deleteTask,
+  } = useStaffTaskAgent(threadClient);
+
+  const threadChat = useStaffTaskThreadChat({
+    selectedTask,
+    threadClient,
+    onUnreadCleared: clearTaskUnread,
+    onThreadActivity: applyThreadActivity,
+    showToast,
+  });
 
   const [chatInput, setChatInput] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
   const [inlineCreateOpen, setInlineCreateOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<TaskTicket | null>(null);
   const [verifyConfirmOpen, setVerifyConfirmOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
   const [mobileShowDetail, setMobileShowDetail] = useState(false);
-  const [enabledParserIds, setEnabledParserIds] = useState<string[]>(() => getEnabledTaskParserIds());
-  const registeredParsers = useMemo(() => getRegisteredTaskParsers(), []);
+
   const { availableTags, createTag, updateTagColor, deleteTag } = useTaskTags(tagsClient);
   const [selectedTagFilter, setSelectedTagFilter] = useState<string | null>(null);
 
@@ -62,32 +71,6 @@ export function useStaffTaskAgentView({
     );
   }, [filteredTasks, selectedTagFilter]);
 
-  const handleToggleParser = (id: string) => {
-    setEnabledParserIds((prev) => {
-      const next = prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id];
-      setEnabledTaskParserIds(next);
-      return next;
-    });
-  };
-
-  const selectedItems = useMemo(
-    () => (Array.isArray(selectedTask?.metadata?.items) ? selectedTask!.metadata!.items! : []),
-    [selectedTask]
-  );
-
-  const locationCounts = useMemo(() => {
-    const map = new Map<string, number>();
-    selectedItems.forEach((it) => {
-      map.set(it.location, (map.get(it.location) || 0) + 1);
-    });
-    return Array.from(map.entries());
-  }, [selectedItems]);
-
-  const visibleItems = useMemo(() => {
-    if (selectedLocation === 'ALL') return selectedItems;
-    return selectedItems.filter((it) => it.location === selectedLocation);
-  }, [selectedItems, selectedLocation]);
-
   const handleSendCommonChat = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = chatInput.trim();
@@ -96,14 +79,32 @@ export function useStaffTaskAgentView({
     await onPostMessage(trimmed);
   };
 
-  const layoutProps = {
+  useEffect(() => {
+    const active = Boolean(mobileShowDetail && (selectedTask || inlineCreateOpen));
+    window.dispatchEvent(
+      new CustomEvent('samwad_agent_mobile_detail_header', { detail: { active } })
+    );
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('samwad_agent_mobile_detail_header', { detail: { active: false } })
+      );
+    };
+  }, [mobileShowDetail, selectedTask, inlineCreateOpen]);
+
+  const layoutProps: StaffTaskAgentLayoutProps = {
     leftHeader,
+    hideHeader,
+    onBack,
     search,
     onSearchChange: setSearch,
     statusFilter,
     onStatusFilterChange: setStatusFilter,
     loading,
+    loadingMore,
+    hasMore,
+    onLoadMore: () => { void loadMoreTasks(); },
     saving,
+    saveStatus,
     allTasks: tasks,
     filteredTasks: visibleFilteredTasks,
     selectedTask,
@@ -112,16 +113,13 @@ export function useStaffTaskAgentView({
       setSelectedTaskId(id);
       setMobileShowDetail(true);
     },
-    selectedLocation,
-    onSelectLocation: setSelectedLocation,
-    locationCounts,
-    visibleItems,
-    totalItemsCount: selectedItems.length,
+    threadSummariesByTaskId,
+    threadChat,
     messages,
     chatInput,
     onChatInputChange: setChatInput,
     onSendCommonChat: handleSendCommonChat,
-    onRefresh: () => fetchTasks(true),
+    onRefresh: () => { void fetchTasks(true); },
     onOpenNewModal: () => {
       setSelectedTaskId(null);
       setInlineCreateOpen(true);
@@ -133,20 +131,12 @@ export function useStaffTaskAgentView({
       setEditingTask(task);
       setModalOpen(true);
     },
+    onMarkWorking: markTaskWorking,
     onOpenVerifyConfirm: () => setVerifyConfirmOpen(true),
-    onConvertToTask: (p: any, files?: File[], tags?: TaskTag[]) => createTaskFromParsed(p, files, tags),
-    onCreateQuickTask: (input: { title: string; description?: string; rawText?: string; files?: File[]; tags?: TaskTag[] }) => createTask(input),
-    onAttachTaskPhotos: attachTaskPhotos,
-    onPostTaskChatUpdate: postTaskChatUpdate,
-    onCommitOperationalUpdate: commitOperationalUpdate,
-    onToggleItemDone: toggleItemDone,
-    onSetItemQty: setItemQty,
-    onAttachItemPhoto: attachItemPhoto,
+    onOpenDeleteConfirm: () => setDeleteConfirmOpen(true),
+    onCreateQuickTask: createTask,
     mobileShowDetail,
     onBackToList: () => setMobileShowDetail(false),
-    registeredParsers,
-    enabledParserIds,
-    onToggleParser: handleToggleParser,
     availableTags,
     selectedTagFilter,
     onSelectTagFilter: setSelectedTagFilter,
@@ -159,32 +149,66 @@ export function useStaffTaskAgentView({
     onToggleTaskTag: toggleTaskTag,
   };
 
-  useEffect(() => {
-    const active = Boolean(mobileShowDetail && selectedTask);
-    window.dispatchEvent(
-      new CustomEvent('samwad_agent_mobile_detail_header', { detail: { active } }),
-    );
-    return () => {
-      window.dispatchEvent(
-        new CustomEvent('samwad_agent_mobile_detail_header', { detail: { active: false } }),
-      );
-    };
-  }, [mobileShowDetail, selectedTask]);
+  const handleModalSubmit = async (data: TaskFormSubmitData) => {
+    if (editingTask) {
+      const uploadedRes = data.files?.length ? await uploadTaskFiles(data.files) : { uploaded: [] };
+      const nextImages = [...(data.images || []), ...uploadedRes.uploaded];
+      const nextMeta = {
+        ...(editingTask.metadata || {}),
+        ...(data.recAt !== undefined ? { rec_at: data.recAt } : {}),
+        ...(data.tags ? { tags: data.tags } : {}),
+      };
+      const updated = await saveTaskUpdate(editingTask.id, {
+        title: data.title,
+        description: data.description,
+        images: nextImages,
+        metadata: nextMeta,
+      });
+      if (updated) setModalOpen(false);
+    } else {
+      const created = await createTask({
+        title: data.title,
+        description: data.description,
+        recAt: data.recAt,
+        rawText: data.description,
+        images: data.images,
+        files: data.files,
+        tags: data.tags,
+      });
+      if (created) {
+        setMobileShowDetail(true);
+        setModalOpen(false);
+      }
+    }
+  };
+
+  const handleConfirmVerify = async () => {
+    setVerifyConfirmOpen(false);
+    if (selectedTask) await verifyTaskChecked(selectedTask);
+  };
+
+  const handleConfirmDelete = async () => {
+    setDeleteConfirmOpen(false);
+    if (selectedTask) {
+      const ok = await deleteTask(selectedTask);
+      if (ok) setMobileShowDetail(false);
+    }
+  };
 
   return {
     layoutProps,
     modalOpen,
     setModalOpen,
     editingTask,
+    availableTags,
     saving,
     verifyConfirmOpen,
     setVerifyConfirmOpen,
+    deleteConfirmOpen,
+    setDeleteConfirmOpen,
     selectedTask,
-    createTask,
-    uploadTaskFiles,
-    saveTaskUpdate,
-    verifyTaskChecked,
-    setMobileShowDetail,
+    handleModalSubmit,
+    handleConfirmVerify,
+    handleConfirmDelete,
   };
 }
-

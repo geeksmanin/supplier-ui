@@ -2,98 +2,127 @@ import React from 'react';
 import { Send, Sparkles, X } from 'lucide-react';
 import { TaskMediaActions } from './TaskMediaActions';
 import { TaskTagSelector } from './TaskTagSelector';
-import { parseTaskMessageWithRegistry } from '../../utils/taskMessageParserRegistry';
-import { parseIncomingStockTaskMessage } from '../../utils/incomingStockParser';
-import { IncomingStockTaskCard } from '../../components/IncomingStockTaskCard';
 import type { TaskTag } from '../../utils/taskTagsStore';
 import './TaskAgent.css';
 
+export interface InlinePendingPhoto {
+  id: string;
+  file: File;
+  previewUrl: string;
+}
+
 interface TaskInlineComposerProps {
+  title: string;
+  onTitleChange: (v: string) => void;
   godown: string;
   onGodownChange: (v: string) => void;
   draftText: string;
   onDraftTextChange: (v: string) => void;
-  photosCount: number;
+  photos: InlinePendingPhoto[];
   onFilesAdded: (files: File[]) => void;
+  onRemovePhoto: (id: string) => void;
   availableTags?: TaskTag[];
   selectedTags?: TaskTag[];
   onToggleTag?: (tag: TaskTag) => void;
-  enabledParserIds?: string[];
   onClose: () => void;
   onSubmit: (e: React.FormEvent) => void;
 }
 
 export const TaskInlineComposer: React.FC<TaskInlineComposerProps> = ({
+  title,
+  onTitleChange,
   godown,
   onGodownChange,
   draftText,
   onDraftTextChange,
-  photosCount,
+  photos,
   onFilesAdded,
+  onRemovePhoto,
   availableTags = [],
   selectedTags = [],
   onToggleTag,
-  enabledParserIds,
   onClose,
   onSubmit,
 }) => {
-  const parsed = draftText.trim()
-    ? parseTaskMessageWithRegistry(draftText, enabledParserIds)?.result || parseIncomingStockTaskMessage(draftText)
-    : null;
+  const canSubmit =
+    draftText.trim().length > 0 || title.trim().length > 0 || photos.length > 0;
+
   return (
-  <form
-    onSubmit={onSubmit}
-    data-testid="inline-task-composer"
-    className="task-pending-panel"
-    style={{ margin: '0 10px 8px', borderColor: '#ea580c', boxShadow: '0 -2px 10px rgba(0,0,0,0.06)' }}
-  >
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-      <span style={{ fontSize: 12.5, fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-        <Sparkles size={14} color="#ea580c" /> New Task in Chat
-      </span>
-      <button type="button" onClick={onClose} style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 2 }}>
-        <X size={15} />
-      </button>
-    </div>
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-      <input
-        type="text"
-        value={godown}
-        onChange={(e) => onGodownChange(e.target.value)}
-        placeholder="Godown / Location (e.g. MAIN GODOWN)"
-        className="task-input-compact"
-      />
-      <textarea
-        rows={3}
-        value={draftText}
-        onChange={(e) => onDraftTextChange(e.target.value)}
-        placeholder="Paste *Physcial / Received Stocks No.977* message or type task title..."
-        className="task-textarea"
-      />
-      {parsed && (
-        <div data-testid="inline-parsed-preview" style={{ maxHeight: 240, overflowY: 'auto' }}>
-          <IncomingStockTaskCard parsed={parsed} defaultExpanded={true} />
-        </div>
-      )}
-      {onToggleTag && availableTags.length > 0 && (
-        <TaskTagSelector
-          availableTags={availableTags}
-          selectedTags={selectedTags}
-          onToggleTag={onToggleTag}
-          compact={true}
-        />
-      )}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
-        <TaskMediaActions
-          onFilesAdded={onFilesAdded}
-          label={`Add Images (${photosCount})`}
-          testId="inline-add-images-btn"
-        />
-        <button type="submit" className="task-agent-primary-btn">
-          <Send size={13} /> Create Task
+    <form
+      onSubmit={onSubmit}
+      data-testid="inline-task-composer"
+      className="task-pending-panel task-inline-composer-shell"
+    >
+      <div className="task-inline-composer-header">
+        <span className="task-inline-composer-title">
+          <Sparkles size={14} /> New Group Ticket
+        </span>
+        <button type="button" onClick={onClose} aria-label="Close composer" className="task-icon-plain-btn">
+          <X size={15} />
         </button>
       </div>
-    </div>
-  </form>
+      <div className="task-inline-composer-fields">
+        <div className="task-inline-composer-row">
+          <input
+            type="text"
+            value={title}
+            onChange={(e) => onTitleChange(e.target.value)}
+            placeholder="Group Title (optional — auto-derived from 1st line)"
+            className="task-input-compact"
+            style={{ flex: 1, minWidth: 180 }}
+          />
+          <input
+            type="text"
+            value={godown}
+            onChange={(e) => onGodownChange(e.target.value)}
+            placeholder="Location / Godown (optional)"
+            className="task-input-compact"
+            style={{ width: 170 }}
+          />
+        </div>
+        <textarea
+          rows={4}
+          value={draftText}
+          onChange={(e) => onDraftTextChange(e.target.value)}
+          placeholder="Paste any stock update, supplier list, table, or notes..."
+          className="task-textarea"
+        />
+        {photos.length > 0 && (
+          <div data-testid="inline-photos-preview-strip" className="task-photo-strip">
+            {photos.map((pf) => (
+              <div key={pf.id} className="task-photo-thumb-wrap">
+                <img src={pf.previewUrl} alt={pf.file.name} className="task-photo-thumb" />
+                <button
+                  type="button"
+                  onClick={() => onRemovePhoto(pf.id)}
+                  aria-label={`Remove photo ${pf.file.name}`}
+                  className="task-photo-remove"
+                >
+                  <X size={11} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+        {onToggleTag && availableTags.length > 0 && (
+          <TaskTagSelector
+            availableTags={availableTags}
+            selectedTags={selectedTags}
+            onToggleTag={onToggleTag}
+            compact={true}
+          />
+        )}
+        <div className="task-inline-composer-footer">
+          <TaskMediaActions
+            onFilesAdded={onFilesAdded}
+            label={`Add Images (${photos.length})`}
+            testId="inline-add-images-btn"
+          />
+          <button type="submit" disabled={!canSubmit} className="task-agent-primary-btn">
+            <Send size={13} /> Create Group Ticket
+          </button>
+        </div>
+      </div>
+    </form>
   );
 };

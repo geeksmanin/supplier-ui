@@ -2,30 +2,13 @@ import React, { useState } from 'react';
 import { CheckCircle2, Clock } from 'lucide-react';
 import { getCurrentUser, ImageLightboxModal, resolveMediaUrl } from '@geeksman/core-ui';
 import { WhatsAppMessageBubble } from '@geeksman/comments';
-import { TaskTicketItem, TaskUpdateEntry } from '../hooks/useStaffTaskAgent';
+import { TaskUpdateEntry } from '../hooks/useStaffTaskAgent';
 import { ParsedTaskItem } from '../../utils/incomingStockParser';
 import { parseTaskMessageWithRegistry } from '../../utils/taskMessageParserRegistry';
 import { IncomingStockTaskCard } from '../../components/IncomingStockTaskCard';
+import { formatTaskDateTime, resolveTaskUserName } from '../../utils/taskFormatting';
 
-export function resolveTaskUserName(val: any): string {
-  if (!val) return '';
-  if (typeof val === 'string') return val;
-  if (typeof val === 'object' && typeof val.name === 'string') return val.name;
-  return '';
-}
-
-export function formatTaskDateTime(iso?: string): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  return d.toLocaleString(undefined, {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
+export { formatTaskDateTime, resolveTaskUserName };
 
 interface TaskChatUpdateBubbleProps {
   update: TaskUpdateEntry;
@@ -34,7 +17,7 @@ interface TaskChatUpdateBubbleProps {
   onReply?: (update: TaskUpdateEntry) => void;
   onImageClick?: (url: string, caption?: string, images?: Array<{ url: string; caption?: string }>) => void;
   interactive?: boolean;
-  liveItems?: TaskTicketItem[];
+  liveItems?: ParsedTaskItem[];
   onSetItemQty?: (itemId: string, qty: number, qtyText?: string) => void;
   onToggleItemDone?: (itemId: string) => void;
   onRepostUpdate?: (formattedText: string, items: ParsedTaskItem[], checkedBy: string) => void;

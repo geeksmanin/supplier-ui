@@ -63,6 +63,32 @@ async function writeFallbackStore(storeName: 'threads' | 'tasks', items: any[], 
   });
 }
 
+async function deleteFromFallbackStore(storeName: 'threads' | 'tasks', id: string): Promise<void> {
+  const db = await openFallbackIDB();
+  if (!db || !id) return;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(storeName, 'readwrite');
+      const store = tx.objectStore(storeName);
+      store.delete(id);
+      const cursorReq = store.openCursor();
+      cursorReq.onsuccess = () => {
+        const cursor = cursorReq.result;
+        if (!cursor) return;
+        const val = cursor.value;
+        if (val && (String(val.id) === id || String(val.entity_id || '') === id)) {
+          cursor.delete();
+        }
+        cursor.continue();
+      };
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => resolve();
+    } catch {
+      resolve();
+    }
+  });
+}
+
 function getUserSQLiteDB() {
   if (typeof window === 'undefined') return null;
   try {
@@ -193,8 +219,13 @@ export async function upsertTicketThreadsToSQLite(threads: any[], pruneStale = f
 }
 
 export async function deleteTicketThreadFromSQLite(threadId: string): Promise<void> {
+  if (!threadId) return;
+  await Promise.all([
+    deleteFromFallbackStore('threads', threadId),
+    deleteFromFallbackStore('tasks', threadId),
+  ]).catch(() => {});
   const db = getUserSQLiteDB();
-  if (!db || db.platform === 'indexeddb' || !threadId) return;
+  if (!db || db.platform === 'indexeddb') return;
   try {
     await withTimeout(db.execute(`DELETE FROM samwad_threads WHERE id = ? OR entity_id = ?`, [threadId, threadId]), undefined);
   } catch (err) {

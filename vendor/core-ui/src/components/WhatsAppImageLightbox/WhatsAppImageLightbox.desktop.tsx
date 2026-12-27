@@ -5,6 +5,7 @@ import { useCachedMediaUrl } from '../../utils/mediaCache';
 import { ImageEditorModal, ImageEditorResult, EditorToolMode } from '../ImageEditor';
 import { WhatsAppImageLightboxProps, LightboxImageItem } from './WhatsAppImageLightbox.types';
 import { lightboxDesktopStyles as styles } from './WhatsAppImageLightbox.desktop.styles';
+import { useShortcutAction, useShortcutScope } from '../../shortcuts';
 
 export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> = ({
   isOpen,
@@ -87,22 +88,30 @@ export const WhatsAppImageLightboxDesktop: React.FC<WhatsAppImageLightboxProps> 
     setActiveIndex((prev) => (prev < imageList.length - 1 ? prev + 1 : 0));
   }, [imageList.length]);
 
-  useEffect(() => {
-    if (!isOpen || isEditorOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeTag = (document.activeElement as HTMLElement | null)?.tagName?.toLowerCase();
-      const isTypingInInput = activeTag === 'input' || activeTag === 'textarea';
-      if (e.key === 'Escape') {
-        onCloseRef.current();
-      } else if (!isTypingInInput && e.key === 'ArrowLeft') {
-        handlePrev();
-      } else if (!isTypingInInput && e.key === 'ArrowRight') {
-        handleNext();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isEditorOpen, handlePrev, handleNext]);
+  const lightboxActive = isOpen && !isEditorOpen;
+  useShortcutScope('modal:wa-image-lightbox', lightboxActive);
+
+  useShortcutAction('modal.wa_lightbox.close', () => onCloseRef.current(), {
+    scope: 'modal:wa-image-lightbox',
+    defaultShortcut: 'escape',
+    label: 'Close Image Lightbox',
+    allowInInput: true,
+    enabled: lightboxActive,
+  });
+  useShortcutAction('modal.wa_lightbox.prev', handlePrev, {
+    scope: 'modal:wa-image-lightbox',
+    defaultShortcut: 'arrowleft',
+    label: 'Previous Image',
+    allowInInput: false,
+    enabled: lightboxActive,
+  });
+  useShortcutAction('modal.wa_lightbox.next', handleNext, {
+    scope: 'modal:wa-image-lightbox',
+    defaultShortcut: 'arrowright',
+    label: 'Next Image',
+    allowInInput: false,
+    enabled: lightboxActive,
+  });
 
   useEffect(() => {
     const el = captionRef.current;
