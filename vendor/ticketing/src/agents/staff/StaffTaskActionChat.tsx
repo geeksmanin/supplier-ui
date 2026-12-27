@@ -68,6 +68,7 @@ export const StaffTaskActionChat: React.FC<StaffTaskActionChatProps> = ({
   const [inlineGodown, setInlineGodown] = useState('');
   const [inlineDraftText, setInlineDraftText] = useState('');
   const [inlineSelectedTags, setInlineSelectedTags] = useState<TaskTag[]>([]);
+  const submittingInlineRef = useRef(false);
 
   useEffect(() => {
     return () => {
@@ -146,6 +147,7 @@ export const StaffTaskActionChat: React.FC<StaffTaskActionChatProps> = ({
 
   const handleInlineCreateSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (submittingInlineRef.current) return;
     const raw = inlineDraftText.trim();
     const title = inlineTitle.trim();
     if (!raw && !title && pendingPhotos.length === 0) return;
@@ -154,21 +156,30 @@ export const StaffTaskActionChat: React.FC<StaffTaskActionChatProps> = ({
     const tags = [...inlineSelectedTags];
     const recAt = inlineGodown.trim();
 
-    pendingPhotos.forEach((p) => URL.revokeObjectURL(p.previewUrl));
-    setInlineTitle('');
-    setInlineGodown('');
-    setInlineDraftText('');
-    setPendingPhotos([]);
-    setInlineSelectedTags([]);
-    onSetInlineCreateOpen?.(false);
-
-    await onCreateQuickTask({
-      title: title || undefined,
-      recAt: recAt || undefined,
-      rawText: raw || undefined,
-      files,
-      tags,
-    });
+    submittingInlineRef.current = true;
+    try {
+      const created = await onCreateQuickTask({
+        title: title || undefined,
+        recAt: recAt || undefined,
+        rawText: raw || undefined,
+        files,
+        tags,
+      });
+      if (created) {
+        pendingPhotos.forEach((p) => {
+          URL.revokeObjectURL(p.previewUrl);
+          createdUrlsRef.current = createdUrlsRef.current.filter((u) => u !== p.previewUrl);
+        });
+        setInlineTitle('');
+        setInlineGodown('');
+        setInlineDraftText('');
+        setPendingPhotos([]);
+        setInlineSelectedTags([]);
+        onSetInlineCreateOpen?.(false);
+      }
+    } finally {
+      submittingInlineRef.current = false;
+    }
   };
 
   const handleActionSubmit = () => {

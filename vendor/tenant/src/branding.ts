@@ -3,9 +3,13 @@ import { getWorkspaceFromUrl, resolveTenantFromUrl, isBusinessWorkspace } from '
 import { fetchTenantResolution, normalizePortalDisplayName } from './hooks/usePortalSettings';
 
 export interface DynamicBrandingOptions {
-  target: 'staff' | 'customer';
+  target: 'admin' | 'staff' | 'customer';
   apiBaseUrl?: string;
 }
+
+let activeBrandingTarget: 'admin' | 'staff' | 'customer' = 'customer';
+
+export const getActiveBrandingTarget = (): 'admin' | 'staff' | 'customer' => activeBrandingTarget;
 
 export interface TenantBranding {
   appName: string;
@@ -30,11 +34,12 @@ export const isEmbedMode = (): boolean => {
 };
 
 export const applyDynamicBranding = async (
-  targetOrOptions: 'staff' | 'customer' | DynamicBrandingOptions = 'customer'
+  targetOrOptions: 'admin' | 'staff' | 'customer' | DynamicBrandingOptions = 'customer'
 ) => {
   if (typeof window === 'undefined') return;
 
   const target = typeof targetOrOptions === 'string' ? targetOrOptions : targetOrOptions.target;
+  activeBrandingTarget = target;
   let backendBase = typeof targetOrOptions === 'object' && targetOrOptions.apiBaseUrl ? targetOrOptions.apiBaseUrl : '';
 
   if (!backendBase) {
@@ -91,11 +96,19 @@ export const applyDynamicBranding = async (
       if (info.name) {
         localStorage.setItem('tenant_name', info.name);
       }
-      const rawAppName = target === 'staff'
-        ? (info.staff_app_name || 'Staff Portal')
-        : (info.customer_app_name || 'Customer Portal');
+      const rawAppName = target === 'admin'
+        ? (info.name || info.staff_app_name || 'Geeksman OS')
+        : target === 'staff'
+          ? (info.staff_app_name || 'Staff Portal')
+          : (info.customer_app_name || 'Customer Portal');
       const appName = normalizePortalDisplayName(rawAppName) || rawAppName;
-      const logoUrl = getAbsoluteLogoUrl(target === 'staff' ? info.staff_logo_url : info.customer_logo_url);
+      const logoUrl = getAbsoluteLogoUrl(
+        target === 'admin'
+          ? (info.logo_url || info.staff_logo_url)
+          : target === 'staff'
+            ? info.staff_logo_url
+            : info.customer_logo_url
+      );
       const rawFavicon = info.favicon_url || (target === 'staff' ? info.staff_logo_url : info.customer_logo_url) || info.logo_url || '';
       const faviconUrl = rawFavicon ? getAbsoluteLogoUrl(rawFavicon) : '/favicon.png';
       const themeColor = info.theme_color || '';

@@ -1,7 +1,7 @@
 import React from 'react';
 import { theme } from '../tokens';
 
-export const styles: Record<string, React.CSSProperties> = {
+export const styles = {
   container: {
     padding: '1rem 1rem 90px 1rem',
     fontFamily: '"Outfit", "Inter", sans-serif',
@@ -101,4 +101,4 @@ export const styles: Record<string, React.CSSProperties> = {
     textAlign: 'center',
     gap: '0.75rem',
   },
-};
+} satisfies Record<string, React.CSSProperties>;
