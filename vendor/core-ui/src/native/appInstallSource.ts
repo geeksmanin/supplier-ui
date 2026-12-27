@@ -97,6 +97,67 @@ export async function checkPlayStoreUpdate(): Promise<PlayStoreUpdateStatus> {
   }
 }
 
+export interface FlexibleUpdateState {
+  installStatus: number;
+  bytesDownloaded?: number;
+  totalBytesToDownload?: number;
+}
+
+export async function startFlexiblePlayStoreUpdate(): Promise<'started' | 'downloaded' | 'unavailable'> {
+  if (!isNativePlatform()) return 'unavailable';
+  try {
+    const capMod = await loadAppUpdatePlugin();
+    if (!capMod?.AppUpdate) return 'unavailable';
+    const { AppUpdate, AppUpdateAvailability } = capMod;
+    const info = await AppUpdate.getAppUpdateInfo();
+    if (info?.installStatus === 11) {
+      return 'downloaded';
+    }
+    const availableCode = AppUpdateAvailability?.UPDATE_AVAILABLE ?? 2;
+    if (info?.updateAvailability === availableCode && info?.flexibleUpdateAllowed) {
+      await AppUpdate.startFlexibleUpdate();
+      return 'started';
+    }
+    return 'unavailable';
+  } catch {
+    return 'unavailable';
+  }
+}
+
+export async function completePlayStoreFlexibleUpdate(): Promise<void> {
+  if (!isNativePlatform()) return;
+  try {
+    const capMod = await loadAppUpdatePlugin();
+    if (capMod?.AppUpdate && typeof capMod.AppUpdate.completeFlexibleUpdate === 'function') {
+      await capMod.AppUpdate.completeFlexibleUpdate();
+    }
+  } catch {
+    // ignore
+  }
+}
+
+export async function onFlexiblePlayStoreUpdateStateChange(
+  listener: (state: FlexibleUpdateState) => void
+): Promise<() => void> {
+  if (!isNativePlatform()) return () => {};
+  try {
+    const capMod = await loadAppUpdatePlugin();
+    if (!capMod?.AppUpdate || typeof capMod.AppUpdate.addListener !== 'function') {
+      return () => {};
+    }
+    const handle = await capMod.AppUpdate.addListener('onFlexibleUpdateStateChange', listener);
+    return () => {
+      try {
+        void handle?.remove?.();
+      } catch {
+        // ignore
+      }
+    };
+  } catch {
+    return () => {};
+  }
+}
+
 export async function triggerPlayStoreUpdate(): Promise<'started' | 'opened_store' | 'unavailable'> {
   if (!isNativePlatform()) return 'unavailable';
   try {
@@ -106,12 +167,12 @@ export async function triggerPlayStoreUpdate(): Promise<'started' | 'opened_stor
     const info = await AppUpdate.getAppUpdateInfo();
     const availableCode = AppUpdateAvailability?.UPDATE_AVAILABLE ?? 2;
     if (info?.updateAvailability === availableCode) {
-      if (info.immediateUpdateAllowed) {
-        await AppUpdate.performImmediateUpdate();
-        return 'started';
-      }
       if (info.flexibleUpdateAllowed) {
         await AppUpdate.startFlexibleUpdate();
+        return 'started';
+      }
+      if (info.immediateUpdateAllowed) {
+        await AppUpdate.performImmediateUpdate();
         return 'started';
       }
     }

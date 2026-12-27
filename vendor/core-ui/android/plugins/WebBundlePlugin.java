@@ -2,6 +2,8 @@ package com.geeksmanos.samvad;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageInfo;
+import android.os.Build;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
@@ -37,9 +39,24 @@ public class WebBundlePlugin extends Plugin {
     private static final String KEY_PREV_PATH = "prev_path";
     private static final String KEY_PENDING_SHA = "pending_sha";
     private static final String KEY_BOOT_VERIFIED = "boot_verified";
+    private static final String KEY_APK_VERSION_CODE = "apk_version_code";
     private static final String BUNDLES_DIR = "web-bundles";
 
     private static final ExecutorService executor = Executors.newSingleThreadExecutor();
+
+    private static long getInstalledVersionCode(Context context) {
+        try {
+            PackageInfo pInfo = context.getPackageManager().getPackageInfo(context.getPackageName(), 0);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                return pInfo.getLongVersionCode();
+            }
+            @SuppressWarnings("deprecation")
+            long code = pInfo.versionCode;
+            return code;
+        } catch (Exception ignored) {
+            return -1L;
+        }
+    }
 
     /**
      * Resolves the local filesystem directory for the active OTA web bundle,
@@ -47,6 +64,20 @@ public class WebBundlePlugin extends Plugin {
      */
     public static String resolveActiveBundlePath(Context context) {
         SharedPreferences prefs = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+        long currentVersionCode = getInstalledVersionCode(context);
+        long savedVersionCode = prefs.getLong(KEY_APK_VERSION_CODE, -1L);
+        if (currentVersionCode > 0 && savedVersionCode != currentVersionCode) {
+            prefs.edit()
+                .remove(KEY_ACTIVE_PATH)
+                .remove(KEY_ACTIVE_SHA)
+                .remove(KEY_PREV_PATH)
+                .remove(KEY_PREV_SHA)
+                .remove(KEY_PENDING_SHA)
+                .putBoolean(KEY_BOOT_VERIFIED, true)
+                .putLong(KEY_APK_VERSION_CODE, currentVersionCode)
+                .apply();
+            return null;
+        }
         String activePath = prefs.getString(KEY_ACTIVE_PATH, null);
         String pendingSha = prefs.getString(KEY_PENDING_SHA, null);
         boolean bootVerified = prefs.getBoolean(KEY_BOOT_VERIFIED, true);

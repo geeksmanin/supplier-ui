@@ -1,4 +1,5 @@
-import { useEffect, RefObject } from 'react';
+import { RefObject } from 'react';
+import { useShortcutAction, useShortcutScope } from '../../shortcuts';
 
 interface UseVoucherKeyboardProps {
   partyInputRef?: RefObject<HTMLInputElement | HTMLElement | null>;
@@ -34,7 +35,6 @@ export const useVoucherKeyboard = ({
   searchInputRef,
   discountInputRef,
   freightInputRef,
-  tableRef,
   isStepperOpen = false,
   isDrawerOpen = false,
   isModalOpen = false,
@@ -57,201 +57,302 @@ export const useVoucherKeyboard = ({
   onCreateProduct,
   onCancel,
 }: UseVoucherKeyboardProps) => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // 1. If any blocking modal is open, do not intercept voucher shortcuts
-      if (
-        isModalOpen ||
-        (typeof document !== 'undefined' && document.querySelector('[role="dialog"][aria-modal="true"]'))
-      ) {
+  const active = !isModalOpen;
+  useShortcutScope('voucher', active);
+
+  const focusParty = () => {
+    if (onFocusParty) onFocusParty();
+    else partyInputRef?.current?.focus();
+  };
+
+  useShortcutAction('voucher.focus_party', focusParty, {
+    scope: 'voucher',
+    defaultShortcut: 'f2',
+    label: 'Focus Party',
+    category: 'Voucher',
+    allowInInput: true,
+    enabled: active,
+  });
+
+  useShortcutAction('voucher.focus_party_alt', focusParty, {
+    scope: 'voucher',
+    defaultShortcut: 'alt+c',
+    label: 'Focus Party (Alt+C)',
+    category: 'Voucher',
+    allowInInput: true,
+    enabled: active,
+  });
+
+  useShortcutAction(
+    'voucher.create_product',
+    onCreateProduct ? () => onCreateProduct() : undefined,
+    {
+      scope: 'voucher',
+      defaultShortcut: 'alt+n',
+      label: 'New Product',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.toggle_drawer',
+    onToggleDrawer ? () => onToggleDrawer() : undefined,
+    {
+      scope: 'voucher',
+      defaultShortcut: 'f3',
+      label: 'Toggle Details Drawer',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.focus_search',
+    () => {
+      if (onFocusSearch) onFocusSearch();
+      else searchInputRef?.current?.focus();
+      setFocusedRowIndex(null);
+    },
+    {
+      scope: 'voucher',
+      defaultShortcut: 'f4',
+      label: 'Focus Product Search',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.park_bill',
+    onParkBill ? () => onParkBill() : undefined,
+    {
+      scope: 'voucher',
+      defaultShortcut: 'f6',
+      label: 'Park / Hold Bill',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.recall_bill',
+    onRecallBillModal ? () => onRecallBillModal() : undefined,
+    {
+      scope: 'voucher',
+      defaultShortcut: 'f7',
+      label: 'Recall Parked Bills',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.focus_discount',
+    () => {
+      if (onFocusDiscount) onFocusDiscount();
+      else if (discountInputRef?.current) {
+        discountInputRef.current.focus();
+        discountInputRef.current.select();
+      }
+    },
+    {
+      scope: 'voucher',
+      defaultShortcut: 'alt+d',
+      label: 'Focus Discount',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.focus_freight',
+    () => {
+      if (onFocusFreight) onFocusFreight();
+      else if (freightInputRef?.current) {
+        freightInputRef.current.focus();
+        freightInputRef.current.select();
+      }
+    },
+    {
+      scope: 'voucher',
+      defaultShortcut: 'alt+f',
+      label: 'Focus Freight',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.submit_f10',
+    onSubmit ? () => onSubmit() : undefined,
+    {
+      scope: 'voucher',
+      defaultShortcut: 'f10',
+      label: 'Submit Voucher',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.submit_mod_enter',
+    onSubmit ? () => onSubmit() : undefined,
+    {
+      scope: 'voucher',
+      defaultShortcut: 'mod+enter',
+      label: 'Submit Voucher (Ctrl/Cmd+Enter)',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
+
+  useShortcutAction(
+    'voucher.escape',
+    () => {
+      if (isStepperOpen) {
+        onCloseStepper?.();
+        searchInputRef?.current?.focus();
         return;
       }
-
-      // 2. Global Hotkey: F2 or Alt+C (Party Selection)
-      if (e.key === 'F2' || (e.altKey && e.key.toLowerCase() === 'c')) {
-        e.preventDefault();
-        if (onFocusParty) {
-          onFocusParty();
-        } else if (partyInputRef?.current) {
-          partyInputRef.current.focus();
-        }
+      if (isDrawerOpen) {
+        onCloseDrawer?.();
+        searchInputRef?.current?.focus();
         return;
       }
-
-      // 2b. Global Hotkey: Alt+N (New Product Creation)
-      if (e.altKey && e.key.toLowerCase() === 'n') {
-        e.preventDefault();
-        onCreateProduct?.();
-        return;
-      }
-
-      // 3. Global Hotkey: F3 (Toggle Details Drawer)
-      if (e.key === 'F3') {
-        e.preventDefault();
-        onToggleDrawer?.();
-        return;
-      }
-
-      // 4. Hotkey: F4 (Product Search)
-      if (e.key === 'F4') {
-        e.preventDefault();
-        if (onFocusSearch) {
-          onFocusSearch();
-        } else if (searchInputRef?.current) {
-          searchInputRef.current.focus();
-        }
+      if (focusedRowIndex !== null) {
         setFocusedRowIndex(null);
+        searchInputRef?.current?.focus();
         return;
       }
-
-      // 5. Global Hotkey: F6 (Park / Hold Bill)
-      if (e.key === 'F6') {
-        e.preventDefault();
-        onParkBill?.();
+      if (!isSearchOpen && onCancel) {
+        onCancel();
         return;
       }
+      return false;
+    },
+    {
+      scope: 'voucher',
+      defaultShortcut: 'escape',
+      label: 'Dismiss / Cancel Voucher',
+      category: 'Voucher',
+      allowInInput: true,
+      enabled: active,
+    }
+  );
 
-      // 6. Global Hotkey: F7 (Recall Parked Bills)
-      if (e.key === 'F7') {
-        e.preventDefault();
-        onRecallBillModal?.();
-        return;
-      }
-
-      // 6a. Hotkey: Alt+D (Focus Document Discount)
-      if (e.altKey && e.key.toLowerCase() === 'd') {
-        e.preventDefault();
-        if (onFocusDiscount) {
-          onFocusDiscount();
-        } else if (discountInputRef?.current) {
-          discountInputRef.current.focus();
-          discountInputRef.current.select();
-        }
-        return;
-      }
-
-      // 6b. Hotkey: Alt+F (Focus Freight / Shipping)
-      if (e.altKey && e.key.toLowerCase() === 'f') {
-        e.preventDefault();
-        if (onFocusFreight) {
-          onFocusFreight();
-        } else if (freightInputRef?.current) {
-          freightInputRef.current.focus();
-          freightInputRef.current.select();
-        }
-        return;
-      }
-
-      // 7. Global Hotkey: F10 or Ctrl+Enter / Cmd+Enter (Submit / Post Document)
-      if (e.key === 'F10' || ((e.ctrlKey || e.metaKey) && e.key === 'Enter')) {
-        e.preventDefault();
-        onSubmit?.();
-        return;
-      }
-
-      // 8. Escape: Dismiss Stepper or Drawer, return focus to Product Search
-      if (e.key === 'Escape') {
-        if (isStepperOpen) {
-          e.preventDefault();
-          onCloseStepper?.();
-          searchInputRef?.current?.focus();
-          return;
-        }
-        if (isDrawerOpen) {
-          e.preventDefault();
-          onCloseDrawer?.();
-          searchInputRef?.current?.focus();
-          return;
-        }
-        if (focusedRowIndex !== null) {
-          e.preventDefault();
-          setFocusedRowIndex(null);
-          searchInputRef?.current?.focus();
-          return;
-        }
-        if (!isSearchOpen && onCancel) {
-          e.preventDefault();
-          onCancel();
-          return;
-        }
-      }
-
-      // 9. Navigation from Product Search to Items Table (ArrowDown when empty and dropdown closed)
+  useShortcutAction(
+    'voucher.row_down',
+    () => {
       const isSearchFocused = document.activeElement === searchInputRef?.current;
-      if (isSearchFocused && e.key === 'ArrowDown' && !isStepperOpen && !isSearchOpen) {
+      if (isSearchFocused && !isStepperOpen && !isSearchOpen) {
         const searchVal = searchInputRef?.current?.value || '';
         if (searchVal.trim() === '' && itemsCount > 0) {
-          e.preventDefault();
           searchInputRef?.current?.blur();
           setFocusedRowIndex(0);
           return;
         }
       }
-
-      // 10. Table Row Navigation & Actions (When focusedRowIndex is active)
       if (focusedRowIndex !== null && !isStepperOpen && !isDrawerOpen) {
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          setFocusedRowIndex((prev) => (prev !== null && prev < itemsCount - 1 ? prev + 1 : prev));
-          return;
-        }
-        if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (focusedRowIndex === 0) {
-            setFocusedRowIndex(null);
-            searchInputRef?.current?.focus();
-          } else {
-            setFocusedRowIndex((prev) => (prev !== null ? prev - 1 : 0));
-          }
-          return;
-        }
-        if (e.key === 'Enter' || e.key.toLowerCase() === 'e') {
-          e.preventDefault();
-          onEditRow?.(focusedRowIndex);
-          return;
-        }
-        if (e.key === 'Delete' || e.key === 'Backspace') {
-          e.preventDefault();
-          onDeleteRow?.(focusedRowIndex);
-          if (itemsCount <= 1) {
-            setFocusedRowIndex(null);
-            searchInputRef?.current?.focus();
-          } else if (focusedRowIndex >= itemsCount - 1) {
-            setFocusedRowIndex(itemsCount - 2);
-          }
-          return;
-        }
+        setFocusedRowIndex((prev) => (prev !== null && prev < itemsCount - 1 ? prev + 1 : prev));
+        return;
       }
-    };
+      return false;
+    },
+    {
+      scope: 'voucher',
+      defaultShortcut: 'arrowdown',
+      label: 'Next Voucher Row',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: active,
+    }
+  );
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [
-    isStepperOpen,
-    isDrawerOpen,
-    isModalOpen,
-    itemsCount,
-    focusedRowIndex,
-    partyInputRef,
-    searchInputRef,
-    discountInputRef,
-    freightInputRef,
-    tableRef,
-    onFocusParty,
-    onFocusSearch,
-    onFocusDiscount,
-    onFocusFreight,
-    onToggleDrawer,
-    onParkBill,
-    onRecallBillModal,
-    onSubmit,
-    onEditRow,
-    onDeleteRow,
-    onCloseStepper,
-    onCloseDrawer,
-    onCreateProduct,
-    onCancel,
-    setFocusedRowIndex,
-    isSearchOpen,
-  ]);
+  useShortcutAction(
+    'voucher.row_up',
+    () => {
+      if (focusedRowIndex !== null && !isStepperOpen && !isDrawerOpen) {
+        if (focusedRowIndex === 0) {
+          setFocusedRowIndex(null);
+          searchInputRef?.current?.focus();
+        } else {
+          setFocusedRowIndex((prev) => (prev !== null ? prev - 1 : 0));
+        }
+        return;
+      }
+      return false;
+    },
+    {
+      scope: 'voucher',
+      defaultShortcut: 'arrowup',
+      label: 'Previous Voucher Row',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: active,
+    }
+  );
+
+  const editRowHandler = () => {
+    if (focusedRowIndex !== null && !isStepperOpen && !isDrawerOpen) {
+      onEditRow?.(focusedRowIndex);
+      return;
+    }
+    return false;
+  };
+
+  useShortcutAction('voucher.row_edit_enter', editRowHandler, {
+    scope: 'voucher',
+    defaultShortcut: 'enter',
+    label: 'Edit Focused Row',
+    allowInInput: true,
+    enabled: active && focusedRowIndex !== null,
+  });
+
+  useShortcutAction('voucher.row_edit_e', editRowHandler, {
+    scope: 'voucher',
+    defaultShortcut: 'e',
+    label: 'Edit Focused Row (E)',
+    allowInInput: false,
+    enabled: active && focusedRowIndex !== null,
+  });
+
+  const deleteRowHandler = () => {
+    if (focusedRowIndex !== null && !isStepperOpen && !isDrawerOpen) {
+      onDeleteRow?.(focusedRowIndex);
+      if (itemsCount <= 1) {
+        setFocusedRowIndex(null);
+        searchInputRef?.current?.focus();
+      } else if (focusedRowIndex >= itemsCount - 1) {
+        setFocusedRowIndex(itemsCount - 2);
+      }
+      return;
+    }
+    return false;
+  };
+
+  useShortcutAction('voucher.row_delete', deleteRowHandler, {
+    scope: 'voucher',
+    defaultShortcut: 'delete',
+    label: 'Delete Focused Row',
+    allowInInput: false,
+    enabled: active && focusedRowIndex !== null,
+  });
+
+  useShortcutAction('voucher.row_backspace', deleteRowHandler, {
+    scope: 'voucher',
+    defaultShortcut: 'backspace',
+    label: 'Delete Focused Row (Backspace)',
+    allowInInput: false,
+    enabled: active && focusedRowIndex !== null,
+  });
 };

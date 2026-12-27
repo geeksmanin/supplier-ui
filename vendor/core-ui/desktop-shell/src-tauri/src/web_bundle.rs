@@ -387,7 +387,15 @@ pub async fn web_bundle_download_and_stage(
 #[tauri::command]
 pub fn web_bundle_apply_and_reload(app: AppHandle) -> Result<(), String> {
     if let Some(win) = app.get_webview_window("main") {
-        let _ = win.eval("window.location.reload()");
+        #[cfg(target_os = "windows")]
+        let target_url = "http://appbundle.localhost/";
+        #[cfg(not(target_os = "windows"))]
+        let target_url = "appbundle://localhost/";
+        let script = format!(
+            "if (window.location.hostname !== 'appbundle.localhost') {{ window.location.replace('{}' + (window.location.hash || '')); }} else {{ window.location.reload(); }}",
+            target_url
+        );
+        let _ = win.eval(&script);
     }
     Ok(())
 }

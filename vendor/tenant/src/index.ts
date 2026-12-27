@@ -23,6 +23,8 @@ export { useTenantsList } from './hooks/useTenantsList';
 export { useTenantSettings } from './hooks/useTenantSettings';
 export { useTenantOnboarding } from './hooks/useTenantOnboarding';
 export { usePortalManagement } from './hooks/usePortalManagement';
+export { useTenantWorkspaceInit } from './hooks/useTenantWorkspaceInit';
+export type { UseTenantWorkspaceInitOptions, UseTenantWorkspaceInitResult } from './hooks/useTenantWorkspaceInit';
 export {
   PORTAL_CONFIG_STORAGE_PREFIX,
   PORTAL_CONFIG_UPDATED_EVENT,

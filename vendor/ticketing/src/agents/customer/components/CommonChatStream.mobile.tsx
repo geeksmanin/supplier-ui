@@ -1,7 +1,6 @@
 import React from 'react';
 import { Send, Plus, ArrowLeft, CheckCheck } from 'lucide-react';
-import { VerifiedBlueTick } from '@geeksman/core-ui';
-import { ModernTicketIcon } from '../../../components/icons/ModernTicketIcon';
+import { HelpDeskIcon, VerifiedBlueTick } from '@geeksman/core-ui';
 import { CommonChatStreamViewProps } from './CommonChatStream.types';
 import { ConfirmedTicketCard } from './ConfirmedTicketCard';
 import { TicketOperationCard } from './TicketOperationCard';
@@ -20,6 +19,8 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
   onOpenOpCard,
   onSubmitTicket,
   isSubmittingTicket,
+  organisations = [],
+  portalPolicy,
   orders,
   subscriptions,
   invoices,
@@ -73,7 +74,7 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
               <ArrowLeft size={18} />
             </button>
           )}
-          <ModernTicketIcon size={32} style={{ flexShrink: 0 }} />
+          <HelpDeskIcon size={32} style={{ flexShrink: 0 }} />
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <span style={{ fontSize: '14px', fontWeight: 700 }}>Support</span>
@@ -208,6 +209,8 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
               isOpen={isOpCardOpen}
               onClose={onCloseOpCard}
               prefill={opCardPrefill}
+              organisations={organisations}
+              portalPolicy={portalPolicy}
               orders={orders}
               subscriptions={subscriptions}
               invoices={invoices}
@@ -224,7 +227,11 @@ export const CommonChatStreamMobile: React.FC<CommonChatStreamViewProps> = ({
       {/* 4. 2-Tier Mobile Bottom Bar: Action Pills Row + Message Input */}
       <div style={{ display: 'flex', flexDirection: 'column', flexShrink: 0 }}>
         {/* Tier 1: Mobile Operational Action Bar */}
-        <CustomerTicketActionBar onOpenOpCard={onOpenOpCard} disabled={sending} />
+        <CustomerTicketActionBar
+          onOpenOpCard={onOpenOpCard}
+          disabled={sending}
+          subscriptionOnly={portalPolicy?.ticket_category_mode === 'subscription_only'}
+        />
 
         {/* Tier 2: Input Bar */}
         <form

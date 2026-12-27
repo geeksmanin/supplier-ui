@@ -1,4 +1,6 @@
 import React from 'react';
+import { shortcutManager } from '../shortcuts/ShortcutManager';
+import type { ActionDefinition } from '../shortcuts/types';
 
 export interface RouteConfig {
   path: string;
@@ -176,6 +178,24 @@ class UIRegistryClass {
 
   getPartyDataBridge(): PartyDataBridge {
     return this.partyDataBridge;
+  }
+
+  registerAction(action: ActionDefinition): () => void {
+    const unregister = shortcutManager.registerAction(action);
+    this.notify();
+    return () => {
+      unregister();
+      this.notify();
+    };
+  }
+
+  unregisterAction(actionId: string) {
+    shortcutManager.unregisterAction(actionId);
+    this.notify();
+  }
+
+  getActions(): ActionDefinition[] {
+    return shortcutManager.getActions();
   }
 }
 

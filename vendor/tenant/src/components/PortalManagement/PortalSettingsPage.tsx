@@ -1,9 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   ConfirmModal,
   Select,
 } from '@geeksman/core-ui';
-import type { PortalLandingMode, TenantPortalRecord } from '../../types/portal';
+import type { NotificationCapabilities, PortalLandingMode, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { PortalSettingsSections } from './PortalSettingsSections';
 import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
@@ -18,6 +18,7 @@ const LANDING_MODE_OPTIONS = [
 export interface PortalSettingsPageProps {
   selectedPortal: TenantPortalRecord;
   formData: PortalFormState;
+  authCapabilities?: NotificationCapabilities | null;
   saving: boolean;
   isResetConfirmOpen: boolean;
   onBack: () => void;
@@ -33,6 +34,7 @@ export interface PortalSettingsPageProps {
 export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
   selectedPortal,
   formData,
+  authCapabilities = null,
   saving,
   isResetConfirmOpen,
   onBack,
@@ -44,6 +46,13 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
   onCloseResetConfirm,
   onConfirmReset,
 }) => {
+  const [editingRouting, setEditingRouting] = useState(false);
+
+  const handleCardSave = async (done: () => void) => {
+    await Promise.resolve(onSave());
+    done();
+  };
+
   const agentOptions = (selectedPortal?.available_agents || []).map((a) => ({
     value: a.id,
     label: `${a.name} (${a.route})`,
@@ -123,13 +132,46 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
         <div className="ptl-card">
           <div className="ptl-card-head">
             <div>
-              <h3 className="ptl-card-title">Landing Experience & Dynamic Route Configuration</h3>
+              <h3 className="ptl-card-title">Landing Experience &amp; Route</h3>
               <p className="ptl-card-sub">
-                Controls which screen users land on upon login. Configured canonical routes like /agent/ticket sync in real time.
+                Controls login landing screen and canonical routes.
               </p>
+            </div>
+            <div className="ptl-card-actions">
+              {!editingRouting ? (
+                <button
+                  type="button"
+                  className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                  data-testid="edit-routing-card-btn"
+                  onClick={() => setEditingRouting(true)}
+                >
+                  Edit
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                    disabled={saving}
+                    onClick={() => setEditingRouting(false)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    className="ptl-btn ptl-btn-primary ptl-btn-sm"
+                    data-testid="save-routing-card-btn"
+                    disabled={saving}
+                    onClick={() => void handleCardSave(() => setEditingRouting(false))}
+                  >
+                    {saving ? 'Saving...' : 'Save'}
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
+          <fieldset className="ptl-card-fieldset" disabled={!editingRouting}>
           <div className="ptl-field-grid">
             <div className="ptl-field">
               <label className="ptl-label">Landing Mode</label>
@@ -191,7 +233,7 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
             </div>
           </div>
 
-          <div className="ptl-toggle-row" style={{ marginTop: '1rem', paddingTop: '1rem', borderTop: '1px solid #f1f5f9' }}>
+          <div className="ptl-toggle-row" style={{ marginTop: '0.65rem' }}>
             <div>
               <div className="ptl-toggle-title">Portal Active Status</div>
               <div className="ptl-toggle-desc">Enable or pause access to this portal for your tenant.</div>
@@ -203,12 +245,16 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
               onChange={(e) => onFieldChange('is_enabled', e.target.checked)}
             />
           </div>
+          </fieldset>
         </div>
 
         {/* Common Portal Settings & Agent-Wise Settings */}
         <PortalSettingsSections
           selectedPortal={selectedPortal}
           formData={formData}
+          authCapabilities={authCapabilities}
+          saving={saving}
+          onSave={onSave}
           idPrefix="ptl-page"
           showAppNameInput={true}
           onFieldChange={onFieldChange}

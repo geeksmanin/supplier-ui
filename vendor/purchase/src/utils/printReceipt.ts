@@ -103,15 +103,18 @@ export function generatePurchaseThermalReceiptHtml(options: PrintPurchaseInvoice
 
   const lines = invoice.lines || [];
   let totalQty = 0;
+  let totalFreeQty = 0;
   let totalGross = 0;
 
   const rowsHtml = lines.map((l: any, idx: number) => {
     const qty = Number(l.quantity || 1);
+    const freeQty = Number(l.free_qty || 0);
     const rate = Number(l.unit_price || 0);
     const lineTotal = Number(l.line_total || (qty * rate));
     const mrp = Number(l.mrp || rate);
 
     totalQty += qty;
+    totalFreeQty += freeQty;
     totalGross += lineTotal;
 
     const displayName = l.item_name || `Item #${idx + 1}`;
@@ -125,11 +128,12 @@ export function generatePurchaseThermalReceiptHtml(options: PrintPurchaseInvoice
       <tr>
         <td class="item-name bold">${displayName}</td>
         <td class="text-center">${qty}</td>
+        <td class="text-center">${freeQty}</td>
         <td class="text-right">${formatAmount(mrp)}</td>
         <td class="text-right">${formatAmount(rate)}</td>
         <td class="text-right bold">${formatAmount(lineTotal)}</td>
       </tr>
-      ${metaParts.length > 0 ? `<tr><td colspan="5" class="item-meta">${metaParts.join(' | ')}</td></tr>` : ''}
+      ${metaParts.length > 0 ? `<tr><td colspan="6" class="item-meta">${metaParts.join(' | ')}</td></tr>` : ''}
     `;
   }).join('');
 
@@ -205,10 +209,11 @@ export function generatePurchaseThermalReceiptHtml(options: PrintPurchaseInvoice
   <table class="items-table">
     <thead>
       <tr>
-        <th class="text-left" style="width: 40%;">Particulars</th>
-        <th class="text-center" style="width: 10%;">Qty</th>
-        <th class="text-right" style="width: 16%;">MRP</th>
-        <th class="text-right" style="width: 16%;">Rate</th>
+        <th class="text-left" style="width: 34%;">Particulars</th>
+        <th class="text-center" style="width: 9%;">Qty</th>
+        <th class="text-center" style="width: 9%;">Free</th>
+        <th class="text-right" style="width: 15%;">MRP</th>
+        <th class="text-right" style="width: 15%;">Rate</th>
         <th class="text-right" style="width: 18%;">Amount</th>
       </tr>
     </thead>
@@ -222,7 +227,7 @@ export function generatePurchaseThermalReceiptHtml(options: PrintPurchaseInvoice
   <div class="totals-summary">
     <div style="width: 45%;">
       <div>Tot Items: <span class="bold">${lines.length}</span></div>
-      <div>Tot Qty: <span class="bold">${totalQty}</span></div>
+      <div>Tot Qty: <span class="bold">${totalQty}</span>${totalFreeQty > 0 ? ` (+${totalFreeQty} Free)` : ''}</div>
       <div>Status: <span class="bold">${invoice.status || 'PAID'}</span></div>
     </div>
     <div style="width: 55%;" class="text-right">

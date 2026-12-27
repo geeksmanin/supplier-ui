@@ -52,6 +52,9 @@ export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
     dismissUpdate,
     storeUpdateAvailable,
     storeNewVersion,
+    playStoreUpdateReady,
+    completePlayStoreUpdate,
+    dismissPlayStoreUpdate,
     openStoreUpdate,
     dismissStoreUpdate,
   } = useWebAppUpdater(updaterOptions);
@@ -112,6 +115,42 @@ export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
           />
         </div>
       </div>
+    );
+  }
+
+  if (playStoreUpdateReady) {
+    return (
+      <MobileBottomBanner
+        isOpen={true}
+        onClose={dismissPlayStoreUpdate}
+        title="App Update Downloaded"
+        subtitle="A new Google Play update is ready to install"
+      >
+        <div style={{ padding: '0.5rem 0 1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <button
+            type="button"
+            onClick={completePlayStoreUpdate}
+            style={{
+              width: '100%',
+              padding: '0.75rem 1rem',
+              borderRadius: '10px',
+              border: 'none',
+              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+              color: 'var(--text-inverse, #ffffff)',
+              fontWeight: 600,
+              fontSize: '0.9rem',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '0.5rem',
+              cursor: 'pointer',
+            }}
+          >
+            <RefreshCw size={16} />
+            Restart to Install Update
+          </button>
+        </div>
+      </MobileBottomBanner>
     );
   }
 

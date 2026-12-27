@@ -1,5 +1,10 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { isNativePlatform } from '../native/platform';
+import {
+  startFlexiblePlayStoreUpdate,
+  completePlayStoreFlexibleUpdate,
+  onFlexiblePlayStoreUpdateStateChange,
+} from '../native/appInstallSource';
 
 declare const __APP_VERSION__: string | undefined;
 
@@ -37,6 +42,9 @@ export interface WebAppUpdaterState {
   storeUpdateAvailable: boolean;
   storeNewVersion: string | null;
   storeDeepLink: string | null;
+  playStoreUpdateReady: boolean;
+  completePlayStoreUpdate: () => void;
+  dismissPlayStoreUpdate: () => void;
   openStoreUpdate: () => void;
   dismissStoreUpdate: () => void;
   checkForUpdates: (silent?: boolean, forceManual?: boolean) => Promise<boolean>;
@@ -104,6 +112,9 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
     typeof document !== 'undefined'
       ? document.querySelector('meta[name="app-bundle-version"]')?.getAttribute('content')?.trim() || ''
       : '';
+  const hasExplicitVersion = Boolean(
+    options.currentVersion || metaBundleVersion || typeof __APP_VERSION__ !== 'undefined'
+  );
   const fallbackVersion =
     metaBundleVersion ||
     (typeof __APP_VERSION__ !== 'undefined'
@@ -121,6 +132,9 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
   const [storeNewVersion, setStoreNewVersion] = useState<string | null>(null);
   const [storeDeepLink, setStoreDeepLink] = useState<string | null>(null);
   const [storeDismissed, setStoreDismissed] = useState<boolean>(false);
+  const [playStoreUpdateReady, setPlayStoreUpdateReady] = useState<boolean>(false);
+  const [playStoreDismissed, setPlayStoreDismissed] = useState<boolean>(false);
+  const playStoreCheckedRef = useRef<boolean>(false);
   const swRegistrationRef = useRef<ServiceWorkerRegistration | null>(null);
 
   const resolveRemoteBase = useCallback((): string => {
@@ -221,6 +235,16 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
             const fullBundleUrl = bundleUrlPath.startsWith('http') ? bundleUrlPath : `${base}${bundleUrlPath}`;
             let activeSha = '';
             if (capBundle) {
+              if (!playStoreCheckedRef.current || forceManual) {
+                playStoreCheckedRef.current = true;
+                startFlexiblePlayStoreUpdate()
+                  .then((playRes) => {
+                    if (playRes === 'downloaded') {
+                      setPlayStoreUpdateReady(true);
+                    }
+                  })
+                  .catch(() => {});
+              }
               const st = await capBundle.getStatus();
               activeSha = String(st?.activeSha || '').trim().toLowerCase();
               if (activeSha !== remoteSha) {
@@ -252,6 +276,18 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
                   }
                 }
               }
+            }
+            const remoteWebVer = String(vMeta?.web_version || '').trim();
+            const isStagedNotReloaded =
+              activeSha === remoteSha &&
+              Boolean(remoteWebVer) &&
+              ((Boolean(metaBundleVersion) && metaBundleVersion !== remoteWebVer) ||
+                compareSemver(remoteWebVer.split('-')[0], currentVersion.split('-')[0]) > 0);
+            if (isStagedNotReloaded) {
+              setBundleReady(true);
+              setUpdateAvailable(true);
+              setNewVersion(remoteWebVer);
+              return true;
             }
           }
           setUpdateAvailable(false);
@@ -294,13 +330,19 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
           }
         }
 
-        const hasUpdate = (Boolean(remoteVersion) && remoteVersion !== currentVersion) || swWaiting;
+        const isNewerRemoteVersion =
+          Boolean(remoteVersion) &&
+          hasExplicitVersion &&
+          compareSemver(remoteVersion, currentVersion) > 0;
+        const hasUpdate = isNewerRemoteVersion || swWaiting;
         if (hasUpdate) {
           setUpdateAvailable(true);
           setNewVersion(remoteVersion || 'new');
           return true;
         }
 
+        setBundleReady(false);
+        setNewVersion('');
         setUpdateAvailable(false);
         return false;
       } catch (err) {
@@ -312,7 +354,7 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
         setIsChecking(false);
       }
     },
-    [appPrefix, currentVersion, fetchServiceWorkerText, fetchVersionJson, suppressAutoOnNative]
+    [appPrefix, currentVersion, hasExplicitVersion, fetchServiceWorkerText, fetchVersionJson, suppressAutoOnNative]
   );
 
   const applyUpdate = useCallback(() => {
@@ -378,6 +420,23 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
     }
 
     if (capBundle || tauriInvoke) {
+      if (
+        typeof navigator !== 'undefined' &&
+        'serviceWorker' in navigator &&
+        (tauriInvoke || window.location.hostname.toLowerCase().endsWith('.localhost'))
+      ) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then((regs) => Promise.all(regs.map((r) => r.unregister().catch(() => false))))
+          .catch(() => {});
+        if ('caches' in window) {
+          window.caches
+            .keys()
+            .then((keys) => Promise.all(keys.map((k) => window.caches.delete(k).catch(() => false))))
+            .catch(() => {});
+        }
+      }
+
       let removeCapListener: (() => void) | null = null;
       let unlistenTauri: (() => void) | null = null;
 
@@ -421,9 +480,30 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
         checkForUpdates(true);
       }, checkIntervalMs);
       checkForUpdates(true);
+      let removePlayListener: (() => void) | undefined;
+      onFlexiblePlayStoreUpdateStateChange((state) => {
+        if (state.installStatus === 11) {
+          setDownloadProgress(null);
+          setPlayStoreUpdateReady(true);
+        } else if (state.installStatus === 2 && state.totalBytesToDownload && state.totalBytesToDownload > 0) {
+          const done = Number(state.bytesDownloaded || 0);
+          const total = Number(state.totalBytesToDownload);
+          setDownloadProgress({
+            stage: 'downloading',
+            downloadedBytes: done,
+            totalBytes: total,
+            percent: Math.min(100, Math.round((done / total) * 100)),
+          });
+        }
+      })
+        .then((unsub) => {
+          removePlayListener = unsub;
+        })
+        .catch(() => {});
       return () => {
         clearInterval(interval);
         removeCapListener?.();
+        removePlayListener?.();
         unlistenTauri?.();
       };
     }
@@ -530,6 +610,11 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
     storeUpdateAvailable: storeUpdateAvailable && !storeDismissed,
     storeNewVersion,
     storeDeepLink,
+    playStoreUpdateReady: playStoreUpdateReady && !playStoreDismissed,
+    completePlayStoreUpdate: () => {
+      void completePlayStoreFlexibleUpdate();
+    },
+    dismissPlayStoreUpdate: () => setPlayStoreDismissed(true),
     openStoreUpdate,
     dismissStoreUpdate,
     checkForUpdates,

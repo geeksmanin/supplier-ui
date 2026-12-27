@@ -8,6 +8,7 @@ import {
 
 export interface ProfileFieldDescriptor {
   id: string;
+  testId?: string;
   key: keyof Pick<
     SelfProfileFormState,
     | 'display_name'
@@ -25,15 +26,47 @@ export interface ProfileFieldDescriptor {
   required?: boolean;
 }
 
-export const SELF_PROFILE_CONTACT_FIELDS: ProfileFieldDescriptor[] = [
-  { id: 'self-display-name', key: 'display_name', label: 'Display Name *', type: 'text', placeholder: 'Enter your full name', required: true },
+export const SELF_PROFILE_ESSENTIAL_FIELDS: ProfileFieldDescriptor[] = [
+  {
+    id: 'self-display-name',
+    testId: 'self-profile-name-input',
+    key: 'display_name',
+    label: 'Name *',
+    type: 'text',
+    placeholder: 'Enter your full name',
+    required: true,
+  },
+  {
+    id: 'self-mobile',
+    testId: 'self-profile-mobile-input',
+    key: 'mobile',
+    label: 'Mobile Number *',
+    type: 'tel',
+    placeholder: '+91 98765 43210',
+    required: true,
+  },
+  {
+    id: 'self-email',
+    testId: 'self-profile-email-input',
+    key: 'email',
+    label: 'Email ID *',
+    type: 'email',
+    placeholder: 'name@company.com',
+    required: true,
+  },
+];
+
+export const SELF_PROFILE_OPTIONAL_CONTACT_FIELDS: ProfileFieldDescriptor[] = [
   { id: 'self-legal-name', key: 'legal_name', label: 'Full / Legal Name', type: 'text', placeholder: 'Optional legal name' },
   { id: 'self-first-name', key: 'first_name', label: 'First Name', type: 'text', placeholder: 'First name' },
   { id: 'self-last-name', key: 'last_name', label: 'Last Name', type: 'text', placeholder: 'Last name' },
-  { id: 'self-email', key: 'email', label: 'Primary Email Address', type: 'email', placeholder: 'name@company.com' },
-  { id: 'self-mobile', key: 'mobile', label: 'Mobile Number', type: 'tel', placeholder: '+91 98765 43210' },
   { id: 'self-phone', key: 'phone', label: 'Primary / Alternate Phone', type: 'tel', placeholder: 'Landline or alternate phone' },
   { id: 'self-website', key: 'website', label: 'Website', type: 'url', placeholder: 'https://example.com' },
+];
+
+export const SELF_PROFILE_CONTACT_FIELDS: ProfileFieldDescriptor[] = [
+  ...SELF_PROFILE_ESSENTIAL_FIELDS,
+  ...SELF_PROFILE_OPTIONAL_CONTACT_FIELDS,
 ];
 
 export interface PicklistOption {
@@ -89,6 +122,11 @@ export interface CustomerSelfProfileTabViewProps {
   handleAttachDocument: () => Promise<void>;
   handleConfirmDeleteDocument: () => void;
   handleBankAccountsChange: (accounts: CustomerBankAccount[]) => void;
+  isEditing: boolean;
+  handleStartEdit: () => void;
+  handleCancelEdit: () => void;
+  isMoreDetailsOpen: boolean;
+  toggleMoreDetails: () => void;
   handleResetProfile: () => void;
   handleSaveProfile: (e?: React.FormEvent) => void | Promise<void>;
   refreshProfile: () => void | Promise<void>;

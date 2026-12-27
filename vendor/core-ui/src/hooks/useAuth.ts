@@ -237,7 +237,14 @@ export function useLogin(): UseLoginReturn {
       );
       return res.data?.data || res.data;
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Failed to send OTP.';
+      const apiErr = err.response?.data?.error;
+      const apiMsg = err.response?.data?.message;
+      const errMsg =
+        (typeof apiErr === 'object' && apiErr?.message) ||
+        (typeof apiErr === 'string' ? apiErr : '') ||
+        (apiMsg && apiMsg !== 'Error' ? apiMsg : '') ||
+        err.message ||
+        'Failed to send OTP.';
       setError(errMsg);
       throw new Error(errMsg);
     } finally {
@@ -285,7 +292,14 @@ export function useLogin(): UseLoginReturn {
       }
       return finalizeAuthSession(token, responseData, params.phone, targetWorkspace, targetRole);
     } catch (err: any) {
-      const errMsg = err.response?.data?.message || err.response?.data?.error || err.message || 'Invalid or expired OTP.';
+      const apiErr = err.response?.data?.error;
+      const apiMsg = err.response?.data?.message;
+      const errMsg =
+        (typeof apiErr === 'object' && apiErr?.message) ||
+        (typeof apiErr === 'string' ? apiErr : '') ||
+        (apiMsg && apiMsg !== 'Error' ? apiMsg : '') ||
+        err.message ||
+        'Invalid or expired OTP.';
       setError(errMsg);
       throw new Error(errMsg);
     } finally {

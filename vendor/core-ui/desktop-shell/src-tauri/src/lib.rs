@@ -65,6 +65,18 @@ pub fn run() {
             // Run startup rollback check for staged OTA bundles before navigating WebView
             let _ = web_bundle::resolve_active_bundle_dir(app.handle());
 
+            #[cfg(target_os = "windows")]
+            let appbundle_origin = "http://appbundle.localhost/";
+            #[cfg(not(target_os = "windows"))]
+            let appbundle_origin = "appbundle://localhost/";
+
+            #[cfg(not(dev))]
+            let init_script = format!(
+                "window.__GEEKSMAN_DESKTOP_CONFIG__ = {};\n(function(){{try{{var h=(window.location.hostname||'').toLowerCase();if(h==='tauri.localhost'||window.location.protocol==='tauri:'){{window.location.replace('{}'+(window.location.hash||''));}}}}catch(e){{}}}})();",
+                DESKTOP_RUNTIME_CONFIG_JSON.trim(),
+                appbundle_origin
+            );
+            #[cfg(dev)]
             let init_script = format!(
                 "window.__GEEKSMAN_DESKTOP_CONFIG__ = {};",
                 DESKTOP_RUNTIME_CONFIG_JSON.trim()
