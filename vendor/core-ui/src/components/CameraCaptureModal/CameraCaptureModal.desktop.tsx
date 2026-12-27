@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { X, Camera, RefreshCw, AlertCircle, Image as ImageIcon } from 'lucide-react';
 import { CameraCaptureModalProps } from './CameraCaptureModal.types';
 import { ImageEditorModalDesktop } from '../ImageEditor/ImageEditorModal.desktop';
+import { useShortcutAction, useShortcutScope } from '../../shortcuts';
 
 export const CameraCaptureModalDesktop: React.FC<CameraCaptureModalProps> = ({
   isOpen,
@@ -111,19 +112,15 @@ export const CameraCaptureModalDesktop: React.FC<CameraCaptureModalProps> = ({
     };
   }, [isOpen, initialSource, startCamera, stopStream]);
 
-  // Desktop keyboard accessibility (Escape to close)
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => {
-      window.removeEventListener('keydown', handleKeyDown);
-    };
-  }, [isOpen, onClose]);
+  // Desktop keyboard accessibility (Escape to close, isolated in modal scope)
+  useShortcutScope('modal:camera-capture', isOpen);
+  useShortcutAction('modal.camera_capture.close', onClose, {
+    scope: 'modal:camera-capture',
+    defaultShortcut: 'escape',
+    label: 'Close Camera Modal',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   const handleProcessFile = (file: File) => {
     stopStream();

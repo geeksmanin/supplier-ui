@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { fetchSelectOptions } from '../api/selectService';
 import type { SelectAsyncConfig, SelectOption } from './Select.types';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 export interface UseSelectControllerParams {
   value: string | string[];
@@ -134,55 +135,95 @@ export function useSelectController({
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
+  const isSelectFocused = useCallback(() => {
+    const activeEl = document.activeElement;
+    return Boolean(
+      isOpen &&
+        (containerRef.current?.contains(activeEl) ||
+          activeEl === searchRef.current ||
+          activeEl?.closest('[data-select-dropdown]'))
+    );
+  }, [isOpen]);
 
-    const windowKeyDownHandler = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      if (
-        containerRef.current?.contains(activeEl) ||
-        activeEl === searchRef.current ||
-        activeEl?.closest('[data-select-dropdown]')
-      ) {
-        const hasCreateNew = Boolean(onCreateOption);
-        const totalCount = displayOptions.length + (hasCreateNew ? 1 : 0);
+  useShortcutScope('dropdown:select', isOpen);
 
-        if (e.key === 'ArrowDown') {
-          setHighlightedIndex((prev) => (prev < totalCount - 1 ? prev + 1 : 0));
-          e.preventDefault();
-          e.stopPropagation();
-        } else if (e.key === 'ArrowUp') {
-          setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : totalCount - 1));
-          e.preventDefault();
-          e.stopPropagation();
-        } else if (e.key === 'Enter') {
-          setHighlightedIndex((currentHighlight) => {
-            if (currentHighlight >= 0 && currentHighlight < displayOptions.length) {
-              const selectedValue = displayOptions[currentHighlight].value;
-              queueMicrotask(() => {
-                handleSelect(selectedValue);
-              });
-            } else if (hasCreateNew && currentHighlight === displayOptions.length && onCreateOption) {
-              queueMicrotask(() => {
-                onCreateOption(searchTerm);
-                setIsOpen(false);
-              });
-            }
-            return currentHighlight;
+  const hasCreateNew = Boolean(onCreateOption);
+  const totalCount = displayOptions.length + (hasCreateNew ? 1 : 0);
+
+  useShortcutAction(
+    'dropdown.select.next',
+    () => {
+      if (!isSelectFocused()) return false;
+      setHighlightedIndex((prev) => (prev < totalCount - 1 ? prev + 1 : 0));
+    },
+    {
+      scope: 'dropdown:select',
+      defaultShortcut: 'arrowdown',
+      label: 'Next Option',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: isOpen,
+    }
+  );
+
+  useShortcutAction(
+    'dropdown.select.prev',
+    () => {
+      if (!isSelectFocused()) return false;
+      setHighlightedIndex((prev) => (prev > 0 ? prev - 1 : totalCount - 1));
+    },
+    {
+      scope: 'dropdown:select',
+      defaultShortcut: 'arrowup',
+      label: 'Previous Option',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: isOpen,
+    }
+  );
+
+  useShortcutAction(
+    'dropdown.select.confirm',
+    () => {
+      if (!isSelectFocused()) return false;
+      setHighlightedIndex((currentHighlight) => {
+        if (currentHighlight >= 0 && currentHighlight < displayOptions.length) {
+          const selectedValue = displayOptions[currentHighlight].value;
+          queueMicrotask(() => {
+            handleSelect(selectedValue);
           });
-          e.preventDefault();
-          e.stopPropagation();
-        } else if (e.key === 'Escape') {
-          setIsOpen(false);
-          e.preventDefault();
-          e.stopPropagation();
+        } else if (hasCreateNew && currentHighlight === displayOptions.length && onCreateOption) {
+          queueMicrotask(() => {
+            onCreateOption(searchTerm);
+            setIsOpen(false);
+          });
         }
-      }
-    };
+        return currentHighlight;
+      });
+    },
+    {
+      scope: 'dropdown:select',
+      defaultShortcut: 'enter',
+      label: 'Select Option',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
 
-    window.addEventListener('keydown', windowKeyDownHandler, true);
-    return () => window.removeEventListener('keydown', windowKeyDownHandler, true);
-  }, [isOpen, displayOptions, onCreateOption, searchTerm]);
+  useShortcutAction(
+    'dropdown.select.close',
+    () => {
+      if (!isSelectFocused()) return false;
+      setIsOpen(false);
+    },
+    {
+      scope: 'dropdown:select',
+      defaultShortcut: 'escape',
+      label: 'Close Dropdown',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
 
   useEffect(() => {
     if (!isOpen) return;

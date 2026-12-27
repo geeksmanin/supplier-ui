@@ -3,6 +3,7 @@ import * as XLSX from 'xlsx';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
+import { useShortcutAction } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;
@@ -106,7 +107,6 @@ interface DataTableProps<T = any> {
   subToolbar?: React.ReactNode;
   seamless?: boolean;
   selectedRowId?: any;
-  disableDefaultStatusFilter?: boolean;
 
   // Row selection (opt-in)
   selectable?: boolean;
@@ -153,7 +153,6 @@ export const DataTable: React.FC<DataTableProps> = ({
   subToolbar,
   seamless = false,
   selectedRowId,
-  disableDefaultStatusFilter = false,
   selectable = false,
   selectedIds: controlledSelectedIds,
   onSelectChange,
@@ -354,27 +353,20 @@ export const DataTable: React.FC<DataTableProps> = ({
   }, []);
 
   // Focus input on shortcut keydown (e.g. Cmd+/ or Ctrl+/)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return;
-      const activeEl = document.activeElement as HTMLElement | null;
-      const activeTag = activeEl?.tagName;
-      if (
-        activeTag === 'INPUT' ||
-        activeTag === 'TEXTAREA' ||
-        activeTag === 'SELECT' ||
-        activeEl?.isContentEditable
-      ) {
-        return;
-      }
-      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
-        e.preventDefault();
-        localSearchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useShortcutAction(
+    'datatable.focus_search_mod',
+    () => {
+      if (!localSearchInputRef.current) return false;
+      localSearchInputRef.current.focus();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'mod+/',
+      label: 'Focus Table Search (Cmd/Ctrl+/)',
+      category: 'List',
+      allowInInput: true,
+    }
+  );
 
   const processedColumns = React.useMemo(() => {
     let result = [...columns];
@@ -435,9 +427,8 @@ export const DataTable: React.FC<DataTableProps> = ({
     return result;
   }, [columns, effectivePage, effectivePageSize, hideAutoActionColumn, hideSerialNumberColumn, infiniteScroll]);
 
-  // Detect default Active filters for status columns unless explicitly disabled
+  // Detect default Active filters for status columns
   const defaultStatusFilters = React.useMemo(() => {
-    if (disableDefaultStatusFilter) return {};
     const defaults: Record<string, string> = {};
     for (const col of columns) {
       const keyLower = (col.key || '').toLowerCase();
@@ -459,11 +450,10 @@ export const DataTable: React.FC<DataTableProps> = ({
       }
     }
     return defaults;
-  }, [columns, disableDefaultStatusFilter]);
+  }, [columns]);
 
   // Lift or declare state for filters
   const [internalColumnFilters, setInternalColumnFilters] = useState<Record<string, string>>(() => ({ ...defaultStatusFilters }));
-  const [suppressedDefaultFilterKeys, setSuppressedDefaultFilterKeys] = useState<Record<string, boolean>>({});
 
   const defaultStatusSyncRef = useRef(false);
   useEffect(() => {
@@ -477,14 +467,14 @@ export const DataTable: React.FC<DataTableProps> = ({
     if (propColumnFilters !== undefined) {
       const merged = { ...propColumnFilters };
       for (const [k, v] of Object.entries(defaultStatusFilters)) {
-        if (merged[k] === undefined && !suppressedDefaultFilterKeys[k]) {
+        if (merged[k] === undefined) {
           merged[k] = v;
         }
       }
       return merged;
     }
     return internalColumnFilters;
-  }, [propColumnFilters, internalColumnFilters, defaultStatusFilters, suppressedDefaultFilterKeys]);
+  }, [propColumnFilters, internalColumnFilters, defaultStatusFilters]);
 
   const setColumnFilters = propSetColumnFilters !== undefined ? propSetColumnFilters : setInternalColumnFilters;
 
@@ -611,12 +601,6 @@ export const DataTable: React.FC<DataTableProps> = ({
   };
 
   const handleResetAll = () => {
-    setSuppressedDefaultFilterKeys(
-      Object.keys(defaultStatusFilters).reduce<Record<string, boolean>>((acc, key) => {
-        acc[key] = true;
-        return acc;
-      }, {})
-    );
     if (onResetAll) {
       onResetAll();
     } else {
@@ -679,61 +663,101 @@ export const DataTable: React.FC<DataTableProps> = ({
   }, [displayData]);
 
   // Handle j/k navigation, / search focus, Enter to select row, and Esc to blur
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      const isInputFocused = activeEl && (
-        activeEl.tagName === 'INPUT' ||
-        activeEl.tagName === 'TEXTAREA' ||
-        activeEl.tagName === 'SELECT' ||
-        (activeEl as HTMLElement).isContentEditable
-      );
+  useShortcutAction(
+    'datatable.focus_search_slash',
+    () => {
+      if (!localSearchInputRef.current) return false;
+      localSearchInputRef.current.focus();
+      localSearchInputRef.current.select();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: '/',
+      label: 'Focus Table Search',
+      category: 'List',
+      allowInInput: false,
+    }
+  );
 
-      // Focus search input on '/' when not in input
-      if (e.key === '/' && !isInputFocused) {
-        e.preventDefault();
-        localSearchInputRef.current?.focus();
-        localSearchInputRef.current?.select();
+  useShortcutAction(
+    'datatable.blur_search',
+    () => {
+      if (document.activeElement !== localSearchInputRef.current) return false;
+      localSearchInputRef.current?.blur();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'escape',
+      label: 'Blur Table Search',
+      category: 'List',
+      allowInInput: true,
+    }
+  );
+
+  const moveRowDown = () => {
+    if (displayData.length === 0) return false;
+    setHighlightedIndex(prev => {
+      const next = prev + 1;
+      return next >= displayData.length ? displayData.length - 1 : next;
+    });
+  };
+
+  const moveRowUp = () => {
+    if (displayData.length === 0) return false;
+    setHighlightedIndex(prev => {
+      const next = prev - 1;
+      return next < 0 ? 0 : next;
+    });
+  };
+
+  useShortcutAction('datatable.row_down_arrow', moveRowDown, {
+    scope: 'list',
+    defaultShortcut: 'arrowdown',
+    label: 'Next Table Row',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_down_j', moveRowDown, {
+    scope: 'list',
+    defaultShortcut: 'j',
+    label: 'Next Table Row (J)',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_up_arrow', moveRowUp, {
+    scope: 'list',
+    defaultShortcut: 'arrowup',
+    label: 'Previous Table Row',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_up_k', moveRowUp, {
+    scope: 'list',
+    defaultShortcut: 'k',
+    label: 'Previous Table Row (K)',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction(
+    'datatable.row_open',
+    () => {
+      if (highlightedIndex >= 0 && highlightedIndex < displayData.length && onRowClick) {
+        onRowClick(displayData[highlightedIndex]);
         return;
       }
-
-      // Escape key to blur search input
-      if (e.key === 'Escape' && activeEl === localSearchInputRef.current) {
-        localSearchInputRef.current?.blur();
-        return;
-      }
-
-      if (isInputFocused) return;
-
-      if (e.key === 'j' || e.key === 'ArrowDown') {
-        if (displayData.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex(prev => {
-            const next = prev + 1;
-            return next >= displayData.length ? displayData.length - 1 : next;
-          });
-        }
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
-        if (displayData.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex(prev => {
-            const next = prev - 1;
-            return next < 0 ? 0 : next;
-          });
-        }
-      } else if (e.key === 'Enter') {
-        if (highlightedIndex >= 0 && highlightedIndex < displayData.length) {
-          if (onRowClick) {
-            e.preventDefault();
-            onRowClick(displayData[highlightedIndex]);
-          }
-        }
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [displayData, highlightedIndex, onRowClick]);
+      return false;
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'enter',
+      label: 'Open Highlighted Row',
+      enabled: highlightedIndex >= 0 && highlightedIndex < displayData.length && Boolean(onRowClick),
+    }
+  );
 
   const activeShortcutLabel = searchShortcutLabel !== undefined ? searchShortcutLabel : detectedShortcut;
 
@@ -1198,7 +1222,6 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   {(!selectQuery || `all ${col.label}`.toLowerCase().includes(selectQuery.toLowerCase())) && (
                                     <div
                                       onClick={() => {
-                                        setSuppressedDefaultFilterKeys(prev => ({ ...prev, [col.key]: true }));
                                         setColumnFilters({ ...columnFilters, [col.key]: '' });
                                         setOpenSelectCol(null);
                                       }}
@@ -1233,7 +1256,6 @@ export const DataTable: React.FC<DataTableProps> = ({
                                         <div
                                           key={val}
                                           onClick={() => {
-                                            setSuppressedDefaultFilterKeys(prev => ({ ...prev, [col.key]: false }));
                                             setColumnFilters({ ...columnFilters, [col.key]: val });
                                             setOpenSelectCol(null);
                                           }}
