@@ -22,6 +22,7 @@ export const PicklistManagerFormModalDesktop: React.FC<PicklistManagerFormModalP
 }) => {
   if (!showModal) return null;
   return (
+        <div
           style={{
             position: 'fixed',
             inset: 0,
@@ -78,10 +79,10 @@ export const PicklistManagerFormModalDesktop: React.FC<PicklistManagerFormModalP
                 <div>
                   <h3 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
                     {isViewOnly
-                      ? `View ${getSingular(selectedType.label)}`
+                      ? `View ${singularLabel}`
                       : selectedItem
-                      ? `Edit ${getSingular(selectedType.label)}`
-                      : `New ${getSingular(selectedType.label)}`}
+                      ? `Edit ${singularLabel}`
+                      : `New ${singularLabel}`}
                   </h3>
                   <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.72rem', color: '#64748b' }}>
                     {isViewOnly ? `Details for ${selectedType.label}` : `Master configuration option`}
@@ -140,7 +141,7 @@ export const PicklistManagerFormModalDesktop: React.FC<PicklistManagerFormModalP
                     onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                     required
                     disabled={isViewOnly}
-                    placeholder={`e.g. ${getSingular(selectedType.label)} name`}
+                    placeholder={`e.g. ${singularLabel} name`}
                     style={{
                       width: '100%',
                       padding: '0.55rem 0.75rem',
@@ -405,7 +406,5 @@ export const PicklistManagerFormModalDesktop: React.FC<PicklistManagerFormModalP
             </form>
           </div>
         </div>
-      )}
-
   );
 };
