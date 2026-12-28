@@ -8,6 +8,7 @@ import {
   CustomerSubscriptionsAgentProps,
   resolveParam,
   getEffectiveSubscriptionStatus,
+  usePortalRenewButtonMode,
 } from './CustomerSubscriptionsAgent.types';
 import { CustomerSubscriptionsAgentDesktop } from './CustomerSubscriptionsAgent.desktop';
 import { CustomerSubscriptionsAgentMobile } from './CustomerSubscriptionsAgent.mobile';
@@ -30,6 +31,7 @@ export const CustomerSubscriptionsAgent: React.FC<CustomerSubscriptionsAgentProp
   const [isBuyOpen, setIsBuyOpen] = useState(false);
   const [selectedSubForRenew, setSelectedSubForRenew] = useState<SubscriptionItem | null>(null);
   const [buyOrgId, setBuyOrgId] = useState<string | undefined>();
+  const renewButtonMode = usePortalRenewButtonMode(props.renewButtonMode);
 
   const customerId = resolveParam('customer_id', props.customerId);
   const fetchSubs = () => fetchCustomerSubscriptions({ customer_id: customerId, limit: 100 });
@@ -72,6 +74,7 @@ export const CustomerSubscriptionsAgent: React.FC<CustomerSubscriptionsAgentProp
     statusFilter,
     selectedSubId,
     organisations: organisations || [],
+    renewButtonMode,
     onSelectSub: setSelectedSubId,
     onSearchChange: (e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value),
     onFilterClick: setStatusFilter,

@@ -1,7 +1,10 @@
 import React, { useMemo } from 'react';
 import { Search, Loader2, RefreshCw, Sparkles, X, Building2, Plus } from 'lucide-react';
 import { Subscription3DIcon } from '@geeksman/core-ui';
-import { CustomerSubscriptionsAgentViewProps } from './CustomerSubscriptionsAgent.types';
+import {
+  CustomerSubscriptionsAgentViewProps,
+  shouldShowRenewButton,
+} from './CustomerSubscriptionsAgent.types';
 import { SubscriptionListItem, SubscriptionDetailCanvas } from './components/CustomerSubscriptionCard';
 import './CustomerSubscriptionsWorkspace.css';
 
@@ -13,6 +16,7 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
   statusFilter,
   selectedSubId,
   organisations,
+  renewButtonMode,
   onSelectSub,
   onSearchChange,
   onFilterClick,
@@ -205,9 +209,8 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
           {/* List Stream with Organisation Sections */}
           <div className="customer-sub-list">
             {loading && subscriptions.length === 0 ? (
-              <div className="customer-sub-loading-wrap">
+              <div className="customer-sub-loading-wrap" aria-busy="true" aria-label="Loading subscriptions">
                 <Loader2 className="animate-spin" size={24} color="#008069" />
-                <span className="customer-sub-loading-text">Loading subscriptions...</span>
               </div>
             ) : subscriptions.length === 0 ? (
               <div className="customer-sub-empty-text">
@@ -276,7 +279,7 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
               <SubscriptionDetailCanvas
                 subscription={activeSubscription}
                 organisations={organisations}
-                onRenew={onRenew}
+                onRenew={shouldShowRenewButton(activeSubscription, renewButtonMode) ? onRenew : undefined}
               />
             ) : (
               <div className="customer-sub-empty-box">

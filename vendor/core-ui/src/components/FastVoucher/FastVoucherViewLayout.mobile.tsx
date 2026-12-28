@@ -290,6 +290,12 @@ export const FastVoucherViewLayoutMobile: React.FC<FastVoucherViewLayoutProps> =
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#64748b' }}>
                   <span>Qty: <strong style={{ color: '#1e293b' }}>{line.quantity} {line.uom || ''}</strong></span>
+                  {Number(line.freeQty || 0) > 0 && (
+                    <>
+                      <span>•</span>
+                      <span>Free: <strong style={{ color: '#059669' }}>{line.freeQty}</strong></span>
+                    </>
+                  )}
                   <span>•</span>
                   <span>Rate: {formatCurr(line.unitPrice)}</span>
                   {line.sku && (

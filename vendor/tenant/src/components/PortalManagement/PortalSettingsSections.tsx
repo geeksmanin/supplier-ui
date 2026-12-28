@@ -31,6 +31,13 @@ const TICKET_REFERENCE_TYPE_OPTIONS = [
   { value: 'general', label: 'General (No Document)' },
 ];
 
+const RENEW_BUTTON_MODE_OPTIONS = [
+  { value: 'expiring_or_expired', label: 'When Expiring or Expired' },
+  { value: 'expired_only', label: 'When Expired Only' },
+  { value: 'always', label: 'Always' },
+  { value: 'never', label: 'Never' },
+];
+
 const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
   customer: [
     { id: 'agent-ticket', slug: 'ticket', name: 'Support Agent (Create Ticket)', route: '/agent/ticket', description: 'Raise support tickets and chat with help desk' },
@@ -78,6 +85,16 @@ const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
   },
   'agent-catalog': {
     toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
+  },
+  'agent-customer-subscriptions': {
+    selects: [
+      {
+        key: 'renew_button_mode',
+        label: 'Renew Button Visibility',
+        defaultValue: 'expiring_or_expired',
+        options: RENEW_BUTTON_MODE_OPTIONS,
+      },
+    ],
   },
   'agent-system': {
     selects: [
