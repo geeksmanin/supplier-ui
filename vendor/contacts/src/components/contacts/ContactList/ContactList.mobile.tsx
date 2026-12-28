@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, PhoneCall, Filter, Plus, X, Phone, Mail, MapPin, FileText, UserCheck, Trash2, Edit3, Eye, ChevronRight } from 'lucide-react';
+import { Download, PhoneCall, Filter, Plus, X, Phone, Trash2, Edit3, Eye, KeyRound } from 'lucide-react';
 import { Button, Input, Select, WhatsAppListItem, WhatsAppRecordChatView } from '@geeksman/core-ui';
 import { Contact, formatContactPhones, formatContactEmails } from './ContactList';
 import { AutoLinkByPhoneModal } from '../AutoLinkByPhoneModal';
@@ -50,6 +50,7 @@ export const ContactListMobile: React.FC<Props> = ({
   columnFilters = {},
   setColumnFilters,
   onResetAll,
+  onOpenPortalLogin,
   ...rest
 }) => {
   const [showAutoLinkModal, setShowAutoLinkModal] = useState(false);
@@ -362,6 +363,20 @@ export const ContactListMobile: React.FC<Props> = ({
                     : []),
                 ],
                 actions: [
+                  ...(onOpenPortalLogin
+                    ? [
+                        {
+                          label: 'Setup Portal Login',
+                          icon: <KeyRound size={15} />,
+                          variant: 'secondary' as const,
+                          onClick: () => {
+                            const item = selectedDetailContact;
+                            setSelectedDetailContact(null);
+                            onOpenPortalLogin(item);
+                          },
+                        },
+                      ]
+                    : []),
                   ...(handleOpenView
                     ? [
                         {

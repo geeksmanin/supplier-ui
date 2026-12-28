@@ -1,0 +1,112 @@
+.setup-portal-login-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.55);
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.setup-portal-login-backdrop--mobile {
+  align-items: flex-end;
+  padding: 0;
+}
+
+.setup-portal-login-dialog {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-surface, white);
+  color: var(--color-text-primary, inherit);
+  border: 1px solid var(--color-border, rgba(15, 23, 42, 0.12));
+  border-radius: 12px;
+  box-shadow: 0 20px 25px -5px rgba(15, 23, 42, 0.18);
+  padding: 20px;
+  box-sizing: border-box;
+}
+
+.setup-portal-login-dialog--mobile {
+  max-width: 100%;
+  border-radius: 18px 18px 0 0;
+  padding: 16px 18px 28px;
+}
+
+.setup-portal-login-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.setup-portal-login-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-text-primary, inherit);
+}
+
+.setup-portal-login-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary, rgba(15, 23, 42, 0.65));
+}
+
+.setup-portal-login-close {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 4px;
+  color: var(--color-text-secondary, inherit);
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.setup-portal-login-summary {
+  background-color: var(--color-surface-secondary, rgba(15, 23, 42, 0.04));
+  border: 1px solid var(--color-border, rgba(15, 23, 42, 0.1));
+  border-radius: 8px;
+  padding: 10px 12px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.setup-portal-login-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.setup-portal-login-label {
+  font-weight: 600;
+  min-width: 58px;
+}
+
+.setup-portal-login-hint {
+  margin: 6px 0 0;
+  font-size: 12px;
+  color: var(--color-text-secondary, rgba(15, 23, 42, 0.65));
+}
+
+.setup-portal-login-error {
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+  color: var(--color-danger, crimson);
+  background-color: var(--color-danger-bg, rgba(220, 38, 38, 0.08));
+  border: 1px solid var(--color-danger-border, rgba(220, 38, 38, 0.28));
+}
+
+.setup-portal-login-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 16px;
+}
