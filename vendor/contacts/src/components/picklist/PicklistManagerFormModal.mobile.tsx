@@ -14,7 +14,6 @@ export const PicklistManagerFormModalMobile: React.FC<PicklistManagerFormModalPr
   isIndustry,
   isOwnerSpecific,
   singularLabel,
-  nameInputRef,
 }) => {
   if (!showModal) return null;
 
@@ -26,7 +25,7 @@ export const PicklistManagerFormModalMobile: React.FC<PicklistManagerFormModalPr
           <button type="button" onClick={() => setShowModal(false)} style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}><X size={18} /></button>
         </div>
         <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <Input ref={nameInputRef} value={formData.name || ''} disabled={isViewOnly} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Name *" />
+          <Input value={formData.name || ''} disabled={isViewOnly} onChange={(e) => setFormData({ ...formData, name: e.target.value })} placeholder="Name *" />
           {!isIndustry && !isOwnerSpecific && (
             <Input value={formData.code || ''} disabled={isViewOnly} onChange={(e) => setFormData({ ...formData, code: e.target.value })} placeholder="Code" />
           )}
