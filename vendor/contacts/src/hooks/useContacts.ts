@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
+import { extractCredentialErrorMessage } from '../utils/portalCredentials';
 
 export interface ContactFetchParams {
   page?: number;
@@ -115,8 +116,8 @@ export function useContacts() {
     setLoading(true);
     setError(null);
     try {
-      const base = endpoint.replace(/\/+$/, '');
-      const res = await apiClient.put(`${base}/${id}`, payload);
+      const subpath = endpoint.replace(/^\/+contacts\/?/, '').replace(/\/+$/, '') || 'contacts';
+      const res = await apiClient.put(`/contacts/${subpath}/${id}`, payload);
       return res.data?.data || res.data;
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to update contact';
@@ -132,8 +133,8 @@ export function useContacts() {
     setLoading(true);
     setError(null);
     try {
-      const base = endpoint.replace(/\/+$/, '');
-      const res = await apiClient.delete(`${base}/${id}`);
+      const subpath = endpoint.replace(/^\/+contacts\/?/, '').replace(/\/+$/, '') || 'contacts';
+      const res = await apiClient.delete(`/contacts/${subpath}/${id}`);
       return res.data?.data || res.data;
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to delete contact';
@@ -150,7 +151,7 @@ export function useContacts() {
       const data = await updatePersonCredentials(personId, payload);
       return data;
     } catch (err: any) {
-      const msg = err.response?.data?.message || err.message || 'Failed to update credentials';
+      const msg = extractCredentialErrorMessage(err);
       showToast(msg, 'error');
       throw err;
     }
