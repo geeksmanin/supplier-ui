@@ -93,7 +93,6 @@ export const PurchaseOrderList: React.FC = () => {
     }
   }, [highlightedId, data, setSearchParams]);
 
-  const [showModal, setShowModal] = useState(false);
   const [formData, setFormData] = useState({
     purchase_order_number: '',
     company_id: 1,
@@ -193,7 +192,6 @@ export const PurchaseOrderList: React.FC = () => {
         supplier_id: Number(formData.supplier_id),
         status: formData.status
       });
-      setShowModal(false);
       setFormData({
         purchase_order_number: '',
         company_id: 1,
