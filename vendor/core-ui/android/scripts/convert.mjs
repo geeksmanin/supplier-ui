@@ -253,9 +253,15 @@ async function main() {
         showSpinner: false,
       },
       StatusBar: {
-        overlaysWebView: false,
-        style: 'LIGHT',
-        backgroundColor: opts.themeColor || opts.splashBackground || '#008069',
+        style: 'DARK',
+        backgroundColor: '#00000000',
+        overlaysWebView: true,
+        animated: true,
+      },
+      SystemBars: {
+        insetsHandling: 'css',
+        style: 'DARK',
+        initialViewportFitValueHint: 'cover',
       },
     },
   };
