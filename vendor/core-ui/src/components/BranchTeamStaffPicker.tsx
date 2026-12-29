@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useBranch } from '../context/BranchContext';
-import { apiClient } from '../api/client';
+import { UIRegistry } from '../registry/registry';
 import { Select, SelectOption } from './Select';
+import { LockIcon } from '../icons';
 
 export interface BranchTeamStaffPickerProps {
   // Controlled values
@@ -104,16 +105,17 @@ export const BranchTeamStaffPicker: React.FC<BranchTeamStaffPickerProps> = ({
     }
   }, [branchCode, effectiveBranch, onBranchChange]);
 
-  // Load Teams from HR API
+  // Load Teams via registered domain bridge
   useEffect(() => {
     let isMounted = true;
     const loadTeams = async () => {
+      const fetchTeams = UIRegistry.getCoreDataBridge().fetchTeams;
+      if (!fetchTeams) return;
       setLoadingTeams(true);
       try {
-        const res = await apiClient.get('/hr/teams');
+        const list = await fetchTeams();
         if (isMounted) {
-          const list = res.data?.data || [];
-          setTeams(list);
+          setTeams(list || []);
         }
       } catch (err) {
         console.warn('BranchTeamStaffPicker: Failed to fetch teams', err);
@@ -128,25 +130,30 @@ export const BranchTeamStaffPicker: React.FC<BranchTeamStaffPickerProps> = ({
     };
   }, []);
 
-  // Load Staff from tenant/users or /hr/staff
+  // Load Staff via registered domain bridges
   useEffect(() => {
     let isMounted = true;
     const loadStaff = async () => {
+      const bridge = UIRegistry.getCoreDataBridge();
+      if (!bridge.fetchUsers && !bridge.fetchStaff) return;
       setLoadingStaff(true);
       try {
-        const res = await apiClient.get('/tenant/users');
-        if (isMounted) {
-          const list = res.data?.data || [];
-          setStaffList(list);
-        }
-      } catch (err) {
-        // Fallback to /hr/staff
-        try {
-          const resFallback = await apiClient.get('/hr/staff');
+        if (bridge.fetchUsers) {
+          const list = await bridge.fetchUsers();
           if (isMounted) {
-            const list = resFallback.data?.data || [];
+            setStaffList(list || []);
+            return;
+          }
+        }
+      } catch {
+        // Fallback to HR staff bridge
+      }
+      try {
+        if (bridge.fetchStaff) {
+          const list = await bridge.fetchStaff();
+          if (isMounted) {
             setStaffList(
-              list.map((s: any) => ({
+              (list || []).map((s: any) => ({
                 id: s.id,
                 name: s.display_name || s.name || s.email,
                 email: s.email,
@@ -155,9 +162,9 @@ export const BranchTeamStaffPicker: React.FC<BranchTeamStaffPickerProps> = ({
               }))
             );
           }
-        } catch (fallbackErr) {
-          console.warn('BranchTeamStaffPicker: Failed to fetch staff', fallbackErr);
         }
+      } catch (fallbackErr) {
+        console.warn('BranchTeamStaffPicker: Failed to fetch staff', fallbackErr);
       } finally {
         if (isMounted) setLoadingStaff(false);
       }
@@ -347,10 +354,7 @@ export const BranchTeamStaffPicker: React.FC<BranchTeamStaffPickerProps> = ({
                 fontWeight: 500,
               }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#64748b" strokeWidth="2">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+              <LockIcon size={14} color="#64748b" />
               <span>{effectiveBranch || 'HQ'}</span>
               <span style={{ fontSize: '0.75rem', color: '#94a3b8', marginLeft: 'auto' }}>Fixed</span>
             </div>

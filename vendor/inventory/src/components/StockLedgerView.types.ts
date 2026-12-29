@@ -4,8 +4,11 @@ export type StockLedgerSubView = 'summary' | 'journal';
 export interface LedgerSummaryRow {
   variant_id: string;
   variant_name?: string;
+  product_name?: string;
   sku_code?: string;
+  unit?: string;
   batch_code: string;
+  batch_display_name?: string;
   batch_id?: number;
   debit_qty: number;
   credit_qty: number;
@@ -24,6 +27,9 @@ export interface LedgerJournalEntry {
   account_code: string;
   variant_id: string;
   variant_name?: string;
+  product_name?: string;
+  sku_code?: string;
+  unit?: string;
   batch_code?: string;
   quantity: number;
   running_balance?: number;
@@ -36,6 +42,7 @@ export interface StockSummaryKPIs {
   totalInward: number;
   totalOutward: number;
   activeBatches: number;
+  unitLabel?: string;
 }
 
 export interface SerialInspectionTarget {
@@ -43,4 +50,11 @@ export interface SerialInspectionTarget {
   variant_name?: string;
   batch_code?: string;
   account_code?: string;
+}
+
+export interface StockLedgerSerialModalViewProps {
+  row: LedgerSummaryRow;
+  totalCount: number;
+  onClose: () => void;
+  onNavigateToPassport: (serialNo: string) => void;
 }

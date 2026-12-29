@@ -63,7 +63,6 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
   const [draftDepartment, setDraftDepartment] = useState('');
   const [draftPhone, setDraftPhone] = useState('');
   const [draftEmail, setDraftEmail] = useState('');
-  const [draftIsPrimary, setDraftIsPrimary] = useState(false);
   const [draftCreateNewContact, setDraftCreateNewContact] = useState(true);
 
   // Inline Master Creation Modal States
@@ -74,34 +73,6 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
   const [showAddDocTypeModal, setShowAddDocTypeModal] = useState(false);
   const [newDocTypeName, setNewDocTypeName] = useState('');
   const [addingDocType, setAddingDocType] = useState(false);
-
-  const [showAddContactModal, setShowAddContactModal] = useState(false);
-  const [newContactName, setNewContactName] = useState('');
-  const [newContactPhone, setNewContactPhone] = useState('');
-  const [newContactEmail, setNewContactEmail] = useState('');
-  const [newContactDesignation, setNewContactDesignation] = useState('');
-  const [newContactDepartment, setNewContactDepartment] = useState('');
-  const [addingContact, setAddingContact] = useState(false);
-
-  const handleCreateBasicContact = () => {
-    if (!newContactName.trim()) return;
-    const newContactItem: LinkedContactItem = {
-      name: newContactName.trim(),
-      designation: newContactDesignation.trim() || 'Key Contact',
-      department: newContactDepartment.trim() || 'General',
-      phone: newContactPhone.trim(),
-      email: newContactEmail.trim(),
-      is_primary: false,
-      create_new_contact: true
-    };
-    setLinkedContacts(prev => [...prev, newContactItem]);
-    setShowAddContactModal(false);
-    setNewContactName('');
-    setNewContactPhone('');
-    setNewContactEmail('');
-    setNewContactDesignation('');
-    setNewContactDepartment('');
-  };
 
   const handleCreateAddrType = async () => {
     if (!newAddrTypeName.trim()) return;
@@ -350,7 +321,7 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
       department: draftDepartment.trim() || 'General',
       phone: draftPhone.trim(),
       email: draftEmail.trim(),
-      is_primary: draftIsPrimary,
+      is_primary: false,
       create_new_contact: draftCreateNewContact
     };
 
@@ -360,7 +331,6 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
     setDraftDepartment('');
     setDraftPhone('');
     setDraftEmail('');
-    setDraftIsPrimary(false);
     setDraftCreateNewContact(true);
   };
 
@@ -376,33 +346,6 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
     if (found) {
       if (found.phone) setDraftPhone(found.phone);
       if (found.email) setDraftEmail(found.email);
-    }
-  };
-
-  const [highlightedIndex, setHighlightedIndex] = useState<number>(-1);
-  const [showDropdown, setShowDropdown] = useState<boolean>(false);
-
-  const handleKeyDownContactSearch = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (!existingContactsOptions.length || !showDropdown) return;
-
-    if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      setHighlightedIndex(prev => (prev < existingContactsOptions.length - 1 ? prev + 1 : 0));
-    } else if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      setHighlightedIndex(prev => (prev > 0 ? prev - 1 : existingContactsOptions.length - 1));
-    } else if (e.key === 'Enter') {
-      if (highlightedIndex >= 0 && highlightedIndex < existingContactsOptions.length) {
-        e.preventDefault();
-        const selected = existingContactsOptions[highlightedIndex];
-        handleSelectExistingContact(selected.value);
-        setDraftContactName(selected.value);
-        setShowDropdown(false);
-        setHighlightedIndex(-1);
-      }
-    } else if (e.key === 'Escape') {
-      setShowDropdown(false);
-      setHighlightedIndex(-1);
     }
   };
 
@@ -1109,75 +1052,6 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
               <Button variant="secondary" onClick={() => setShowAddDocTypeModal(false)}>Cancel</Button>
               <Button variant="primary" onClick={handleCreateDocType} disabled={addingDocType || !newDocTypeName.trim()}>
                 {addingDocType ? 'Saving...' : 'Save & Select'}
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Inline Modal: Create New Basic Contact */}
-      {showAddContactModal && (
-        <div style={orgFormStyles.modalDarkOverlay}>
-          <div style={orgFormStyles.modalWideCard}>
-            <h3 style={orgFormStyles.modalCardTitle}>+ Create New Basic Contact</h3>
-            
-            <div style={orgFormStyles.contactModalGrid}>
-              <div>
-                <label style={orgFormStyles.modalLabel}>Full Name *</label>
-                <input
-                  type="text"
-                  value={newContactName}
-                  onChange={e => setNewContactName(e.target.value)}
-                  placeholder="Full Name (e.g. Priya Sharma)"
-                  style={orgFormStyles.modalFieldInput}
-                />
-              </div>
-              <div>
-                <label style={orgFormStyles.modalLabel}>Phone Number</label>
-                <input
-                  type="tel"
-                  value={newContactPhone}
-                  onChange={e => setNewContactPhone(e.target.value)}
-                  placeholder="+91 98765 43210"
-                  style={orgFormStyles.modalFieldInput}
-                />
-              </div>
-              <div>
-                <label style={orgFormStyles.modalLabel}>Email ID</label>
-                <input
-                  type="email"
-                  value={newContactEmail}
-                  onChange={e => setNewContactEmail(e.target.value)}
-                  placeholder="priya@domain.com"
-                  style={orgFormStyles.modalFieldInput}
-                />
-              </div>
-              <div>
-                <label style={orgFormStyles.modalLabel}>Designation</label>
-                <input
-                  type="text"
-                  value={newContactDesignation}
-                  onChange={e => setNewContactDesignation(e.target.value)}
-                  placeholder="Head of Operations"
-                  style={orgFormStyles.modalFieldInput}
-                />
-              </div>
-            </div>
-
-            <div style={orgFormStyles.contactModalFieldWrap}>
-              <label style={orgFormStyles.modalLabel}>Department</label>
-              <input
-                type="text"
-                value={newContactDepartment}
-                onChange={e => setNewContactDepartment(e.target.value)}
-                placeholder="Supply Chain / Operations"
-                style={orgFormStyles.modalFieldInput}
-              />
-            </div>
-
-            <div style={orgFormStyles.modalFooter}>
-              <Button variant="secondary" onClick={() => setShowAddContactModal(false)}>Cancel</Button>
-              <Button variant="primary" onClick={handleCreateBasicContact} disabled={addingContact || !newContactName.trim()}>
-                {addingContact ? 'Creating...' : 'Create & Link Contact'}
               </Button>
             </div>
           </div>

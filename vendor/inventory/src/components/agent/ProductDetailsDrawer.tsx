@@ -1,6 +1,7 @@
 import React from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { AgentProductItem, AgentStockSettings } from '../../hooks/useInventoryAgent';
+import { useProductDetailsDrawer } from '../../hooks/useProductDetailsDrawer';
 import { ProductDetailsFullscreenMobile } from './ProductDetailsFullscreen.mobile';
 import { ProductDetailsInspectorDesktop } from './ProductDetailsInspector.desktop';
 
@@ -24,11 +25,17 @@ export type ItemProfileDrawerProps = ProductDetailsDrawerProps;
 export const ProductDetailsDrawer: React.FC<ProductDetailsDrawerProps> = (props) => {
   const mediaQueryIsMobile = useMediaQuery('(max-width: 768px)');
   const isMobile = props.isMobile !== undefined ? props.isMobile : mediaQueryIsMobile;
+  const state = useProductDetailsDrawer({
+    isOpen: props.isOpen,
+    onClose: props.onClose,
+    product: props.product,
+    isMobile,
+  });
 
   return isMobile ? (
-    <ProductDetailsFullscreenMobile {...props} />
+    <ProductDetailsFullscreenMobile {...props} {...state} />
   ) : (
-    <ProductDetailsInspectorDesktop {...props} />
+    <ProductDetailsInspectorDesktop {...props} {...state} />
   );
 };
 

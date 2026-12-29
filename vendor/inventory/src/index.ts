@@ -28,6 +28,12 @@ export { ItemSlottingPage, ItemSlottingPageDesktop, ItemSlottingPageMobile, Item
 export type { ItemSlottingModalProps } from './components/ItemSlotting';
 export { useLiveInventory } from './hooks/useLiveInventory';
 export type { UseLiveInventoryOptions, UseLiveInventoryResult } from './hooks/useLiveInventory';
+export { useSalespersonDamages } from './hooks/useSalespersonDamages';
+export type {
+  SalespersonDamageItem,
+  ProductDamageAnalysisRow,
+  RecordSalespersonDamageInput,
+} from './hooks/useSalespersonDamages';
 export { useInventoryStock, fetchStockBreakdown } from './hooks/useInventoryStock';
 export type {
   StockSummaryRecord,
@@ -151,8 +157,8 @@ export {
   getLiveStocksByVariant,
   clearLiveInventoryCache,
   buildLiveStockKey,
-} from './utils/inventoryIndexedDB';
-export type { LiveInventoryRecord } from './utils/inventoryIndexedDB';
+} from './utils/inventoryDB';
+export type { LiveInventoryRecord } from './utils/inventoryDB';
 
 export {
   initInventorySSE,
@@ -174,6 +180,7 @@ export {
   dispatchInventoryBatchRequest,
   dispatchInventorySerialRequest,
   lookupAvailableSerialUnit,
+  lookupAvailableBatches,
   fetchInventorySettings,
   requestInventoryEndpoint,
   subscribeVariantStock,
@@ -187,6 +194,7 @@ export type {
   InventoryBatchRequestDetail,
   InventorySerialRequestDetail,
   SerialUnitLookupMatch,
+  BatchLookupMatch,
 } from './utils/inventoryStockQueue';
 
 export {

@@ -1,35 +1,14 @@
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useBranch } from '@geeksman/core-ui';
 import { SalesOrderListDesktop } from './SalesOrderList.desktop';
 import { SalesOrderListMobile } from './SalesOrderList.mobile';
 import { SalesOrderListModals } from './SalesOrderListModals';
 import { useSalesOrderList } from '../hooks/useSalesOrderList';
 import './SalesOrderFormPage.css';
 
-export interface SalesOrder {
-  id: number;
-  order_number: string;
-  company_id: string;
-  branch_id: string;
-  business_code?: string;
-  customer_id: string;
-  customer_name_snapshot: string;
-  status: string;
-  fulfillment_status?: string;
-  payment_status?: string;
-  hold_reason?: string;
-  hold_notes?: string;
-  hold_placed_at?: string;
-  hold_placed_by?: string;
-  currency_code: string;
-  exchange_rate: number;
-  subtotal: number;
-  discount_amount: number;
-  tax_amount: number;
-  shipping_amount: number;
-  total_amount: number;
-  notes?: string;
-  order_date: string;
-}
+import type { SalesOrder } from './SalesOrderList.types';
+export type { SalesOrder };
 
 export interface SalesOrderLine {
   line_no: number;
@@ -46,6 +25,8 @@ export interface SalesOrderLine {
 }
 
 export const SalesOrderList: React.FC = () => {
+  const navigate = useNavigate();
+  const branchCtx = useBranch();
   const {
     isDesktop,
     confirmConfig,
@@ -89,7 +70,7 @@ export const SalesOrderList: React.FC = () => {
         onRefresh={sharedProps.onRefresh}
       />
       {isDesktop ? (
-        <SalesOrderListDesktop {...sharedProps} />
+        <SalesOrderListDesktop {...sharedProps} onNavigate={navigate} {...branchCtx} />
       ) : (
         <SalesOrderListMobile {...sharedProps} />
       )}

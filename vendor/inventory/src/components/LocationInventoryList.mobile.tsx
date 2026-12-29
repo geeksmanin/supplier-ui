@@ -1,19 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
-import { Select, SelectOption } from '@geeksman/core-ui';
-
-type NullableString = string | { String: string; Valid: boolean } | null;
-type NullableInt = number | { Int64: number; Valid: boolean } | null;
-
-interface LocationInventoryRow {
-  id: number;
-  variant_id: string;
-  sku_code: NullableString;
-  batch_id: NullableInt;
-  location_id: string;
-  passed_quantity: number;
-  failed_quantity: number;
-}
+import { Select, SelectOption, EmptyBoxIllustration, SpinnerIcon, ChevronUpIcon } from '@geeksman/core-ui';
+import type { LocationInventoryRow, NullableString, NullableInt } from './LocationInventoryList.types';
 
 interface LocationInventoryListMobileProps {
   data: LocationInventoryRow[];
@@ -43,15 +31,7 @@ interface LocationInventoryListMobileProps {
 
 const NoRecordsView: React.FC<{ message?: string }> = ({ message = 'No inventory records.' }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', textAlign: 'center' }}>
-    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" style={{ marginBottom: '1.25rem' }}>
-      <circle cx="60" cy="60" r="50" fill="#f8fafc" />
-      <path d="M35 45 L60 30 L85 45 L85 75 L60 90 L35 75 Z" fill="#ebf2ff" stroke="#bfdbfe" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M35 45 L60 60 L85 45" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M60 60 L60 90" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx="75" cy="75" r="14" fill="#ffffff" stroke="#2563eb" strokeWidth="3" />
-      <path d="M85 85 L98 98" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" />
-      <line x1="71" y1="75" x2="79" y2="75" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <EmptyBoxIllustration size={120} style={{ marginBottom: '1.25rem' }} />
     <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>{message}</span>
     <span style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '0.25rem' }}>Try clearing filters or checking another search keyword</span>
   </div>
@@ -73,21 +53,8 @@ export const LocationInventoryListMobile: React.FC<LocationInventoryListMobilePr
   locations,
   batchNamesById,
 }) => {
-  const [showB2T, setShowB2T] = useState(false);
+  const showB2T = data.length > 5;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-
-  useEffect(() => {
-    const handleScroll = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (target && target.scrollTop > 300) {
-        setShowB2T(true);
-      } else {
-        setShowB2T(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, []);
 
   const scrollToTop = () => {
     const container = document.querySelector('main > div');
@@ -178,7 +145,7 @@ export const LocationInventoryListMobile: React.FC<LocationInventoryListMobilePr
       </div>
 
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: '#64748b' }}>Loading…</div>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: '#64748b' }}><SpinnerIcon size={20} /></div>
       ) : data.length === 0 ? (
         <NoRecordsView message="No inventory records found." />
       ) : (
@@ -283,9 +250,7 @@ export const LocationInventoryListMobile: React.FC<LocationInventoryListMobilePr
             color: '#3b82f6'
           }}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="18 15 12 9 6 15" />
-          </svg>
+          <ChevronUpIcon size={20} strokeWidth={3} />
         </button>,
         document.body
       )}

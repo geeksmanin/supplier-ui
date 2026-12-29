@@ -38,99 +38,130 @@ const formatRelativeTime = (isoDate: string) => {
 
 export const TicketListItem: React.FC<TicketListItemProps> = ({ ticket, isSelected, onSelect }) => {
   const badge = getBadgeStyle(ticket.status);
+  const subtitleText = ticket.reference_name || ticket.last_message?.body || ticket.category || 'Support ticket';
+
   return (
     <div
       onClick={onSelect}
       style={{
         display: 'flex',
         alignItems: 'center',
-        justifyContent: 'space-between',
-        padding: '12px 14px',
-        backgroundColor: '#ffffff',
-        borderRadius: '12px',
-        border: isSelected ? '1.5px solid #008069' : '1px solid #e9edef',
+        gap: '10px',
+        padding: '9px 12px',
+        backgroundColor: isSelected ? '#f0fdf4' : '#ffffff',
+        borderBottom: '1px solid #f1f5f9',
+        borderLeft: isSelected ? '3px solid #008069' : '3px solid transparent',
         cursor: 'pointer',
-        boxShadow: isSelected ? '0 2px 6px rgba(0, 128, 105, 0.12)' : '0 1px 3px rgba(0, 0, 0, 0.04)',
-        transition: 'transform 0.15s ease, box-shadow 0.15s ease',
+        transition: 'background-color 0.15s ease',
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, flex: 1 }}>
-        <div
-          style={{
-            width: 44,
-            height: 44,
-            borderRadius: 10,
-            background: 'linear-gradient(135deg, #e7f7ed 0%, #c6f6d5 100%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: '#008069',
-            flexShrink: 0,
-          }}
-        >
-          <TicketCategoryIcon category={ticket.category} size={24} />
-        </div>
+      <div
+        style={{
+          width: 36,
+          height: 36,
+          borderRadius: 9,
+          background: 'linear-gradient(135deg, #e7f7ed 0%, #c6f6d5 100%)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          color: '#008069',
+          flexShrink: 0,
+        }}
+      >
+        <TicketCategoryIcon category={ticket.category} size={20} />
+      </div>
 
-        <div style={{ flex: 1, minWidth: 0, marginRight: '8px' }}>
-          <div
+      <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: '2px' }}>
+        {/* Row 1: Single-line subject + timestamp */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', minWidth: 0 }}>
+          <span
             style={{
-              fontSize: '14px',
-              fontWeight: 700,
+              fontSize: '13.5px',
+              fontWeight: 600,
               color: '#111b21',
-              lineHeight: 1.35,
-              wordBreak: 'break-word',
-              display: '-webkit-box',
-              WebkitLineClamp: 2,
-              WebkitBoxOrient: 'vertical',
+              whiteSpace: 'nowrap',
               overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              minWidth: 0,
+              flex: 1,
             }}
             title={ticket.subject || 'Support Ticket'}
           >
             {ticket.subject || 'Support Ticket'}
-          </div>
-          <div style={{ fontSize: '12px', color: '#667781', marginTop: '3px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <span>#{ticket.ticket_number || ticket.id.slice(0, 8).toUpperCase()}</span>
-            <span>•</span>
-            <span>{formatRelativeTime(ticket.created_at)}</span>
-            {ticket.reference_name && (
-              <>
-                <span>•</span>
-                <span style={{ color: '#008069', fontWeight: 600 }}>{ticket.reference_name}</span>
-              </>
-            )}
-          </div>
+          </span>
+          <span style={{ fontSize: '11px', color: '#667781', whiteSpace: 'nowrap', flexShrink: 0 }}>
+            {formatRelativeTime(ticket.created_at)}
+          </span>
         </div>
-      </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px', flexShrink: 0 }}>
-        <span
-          style={{
-            fontSize: '11px',
-            fontWeight: 600,
-            padding: '2px 8px',
-            borderRadius: '12px',
-            backgroundColor: badge.bg,
-            color: badge.text,
-            border: `1px solid ${badge.border}`,
-          }}
-        >
-          {ticket.status}
-        </span>
-        {ticket.priority === 'URGENT' && (
+        {/* Row 2: Single-line subtitle + compact badges */}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', minWidth: 0 }}>
           <span
             style={{
-              fontSize: '10px',
-              fontWeight: 700,
-              padding: '1px 6px',
-              borderRadius: '8px',
-              backgroundColor: '#fde8e8',
-              color: '#9b1c1c',
-              border: '1px solid #f8b4b4',
+              fontSize: '12px',
+              color: ticket.reference_name ? '#008069' : '#64748b',
+              fontWeight: ticket.reference_name ? 500 : 400,
+              whiteSpace: 'nowrap',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              minWidth: 0,
+              flex: 1,
             }}
+            title={subtitleText}
           >
-            ⚡ Urgent
+            {subtitleText}
           </span>
-        )}
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+            {ticket.priority === 'URGENT' && (
+              <span
+                style={{
+                  fontSize: '9.5px',
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: '8px',
+                  backgroundColor: '#fde8e8',
+                  color: '#9b1c1c',
+                  border: '1px solid #f8b4b4',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                ⚡ Urgent
+              </span>
+            )}
+            {ticket.visit_required && (
+              <span
+                data-testid="ticket-list-visit-badge"
+                style={{
+                  fontSize: '9.5px',
+                  fontWeight: 700,
+                  padding: '1px 5px',
+                  borderRadius: '8px',
+                  backgroundColor: '#e0f2fe',
+                  color: '#0369a1',
+                  border: '1px solid #7dd3fc',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                🏠 Visit
+              </span>
+            )}
+            <span
+              style={{
+                fontSize: '9.5px',
+                fontWeight: 600,
+                padding: '1px 6px',
+                borderRadius: '10px',
+                backgroundColor: badge.bg,
+                color: badge.text,
+                border: `1px solid ${badge.border}`,
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {ticket.status}
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

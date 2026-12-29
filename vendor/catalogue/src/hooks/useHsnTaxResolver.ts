@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import { apiClient } from '@geeksman/core-ui';
-import { lookupHSNReference, HSNRecord } from './useHSNReference';
+import { lookupHSNReference, invalidateHSNReferenceCache, HSNRecord } from './useHSNReference';
 
 export interface HSNTaxResolution {
   hsn: string;
@@ -15,6 +15,21 @@ export interface HSNTaxResolution {
 // Module-level in-memory cache and in-flight promise deduplication (Singleflight pattern)
 const taxRateCache = new Map<string, number>();
 const inFlightRequests = new Map<string, Promise<number>>();
+
+/**
+ * Invalidates cached HSN tax rates and underlying HSN reference records.
+ */
+export function invalidateHSNCache(code?: string): void {
+  if (code) {
+    const clean = String(code).trim();
+    taxRateCache.delete(clean);
+    inFlightRequests.delete(clean);
+  } else {
+    taxRateCache.clear();
+    inFlightRequests.clear();
+  }
+  invalidateHSNReferenceCache(code);
+}
 
 /**
  * Extracts normalized HSN code from any product or variant payload structure.

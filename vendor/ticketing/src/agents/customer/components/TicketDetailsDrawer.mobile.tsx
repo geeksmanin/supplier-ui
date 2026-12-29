@@ -164,6 +164,22 @@ export const TicketDetailsDrawerMobile: React.FC<TicketDetailsDrawerViewProps> =
                 ⚡ Urgent
               </span>
             )}
+            {ticket.visit_required && (
+              <span
+                data-testid="ticket-details-visit-badge"
+                style={{
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  padding: '2px 8px',
+                  borderRadius: '10px',
+                  backgroundColor: '#e0f2fe',
+                  color: '#0369a1',
+                  border: '1px solid #38bdf8',
+                }}
+              >
+                🏠 Visit Required
+              </span>
+            )}
           </div>
 
           {/* Subject */}

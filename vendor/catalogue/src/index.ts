@@ -53,16 +53,25 @@ export {
   setBaseCatalogueCurrency,
 } from './services/currencyService';
 export { useProductDetail } from './hooks/useProductDetail';
-export { useHSNReference, lookupHSNReference } from './hooks/useHSNReference';
+export { useHSNReference, lookupHSNReference, invalidateHSNReferenceCache } from './hooks/useHSNReference';
 export type { HSNRecord } from './hooks/useHSNReference';
-export { useHsnTaxResolver, useHSNTaxResolver, resolveHSNTaxRate, extractHSNCode } from './hooks/useHsnTaxResolver';
+export { useHsnTaxResolver, useHSNTaxResolver, resolveHSNTaxRate, extractHSNCode, invalidateHSNCache } from './hooks/useHsnTaxResolver';
 export type { HSNTaxResolution } from './hooks/useHsnTaxResolver';
 export { QuickVariantCreateModal } from './components/QuickVariantCreateModal';
 export type { QuickVariantCreateModalProps } from './components/QuickVariantCreateModal';
+export { QuickProductModal } from './components/QuickProductModal';
+export type {
+  QuickProductModalProps,
+  QuickProductFieldConfig,
+  QuickProductInitialValues,
+} from './components/QuickProductModal.types';
+export { useQuickProductCreate } from './hooks/useQuickProductCreate';
 
 import React from 'react';
-import { registerDefaultVariantMatrixRenderer } from '@geeksman/core-ui';
+import { registerDefaultVariantMatrixRenderer, registerQuickModalRenderer } from '@geeksman/core-ui';
 import { ProductVariantMatrixModal } from './components/ProductVariantMatrixModal';
+import { QuickProductModal } from './components/QuickProductModal';
+import { QuickVariantCreateModal } from './components/QuickVariantCreateModal';
 
 registerDefaultVariantMatrixRenderer((props) =>
   React.createElement(ProductVariantMatrixModal, {
@@ -70,6 +79,17 @@ registerDefaultVariantMatrixRenderer((props) =>
     ...props,
   })
 );
+
+try {
+  registerQuickModalRenderer('product', QuickProductModal as any);
+  registerQuickModalRenderer('variant', ((props: any) =>
+    React.createElement(QuickVariantCreateModal, {
+      ...props,
+      product: props?.initialValues?.product || props?.product,
+    })) as any);
+} catch {
+  // Graceful no-op in isolated test contexts
+}
 
 
 

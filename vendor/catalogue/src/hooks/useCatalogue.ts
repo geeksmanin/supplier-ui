@@ -1,5 +1,6 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { apiClient } from '@geeksman/core-ui';
+import { fetchCatalogueCategories, fetchCatalogueProducts } from './useCatalogueMasterApi';
 
 export interface CatalogueItem {
   id: string | number;
@@ -80,7 +81,7 @@ export function useCatalogue(options: UseCatalogueOptions = {}) {
   }, []);
 
   const requestProducts = useCallback(async (params: any) => {
-    return await apiClient.get('/catalogue/products', { params });
+    return await fetchCatalogueProducts(params);
   }, []);
 
   // Sub-second exact barcode resolution (CATALOGUE-03)
@@ -96,14 +97,29 @@ export function useCatalogue(options: UseCatalogueOptions = {}) {
     setLoading(true);
     setError(null);
     try {
-      // Query backend catalogue API by barcode
-      const res = await requestProducts({ barcode: cleanBarcode, limit: 1 });
+      // Query backend catalogue API via search and verify exact barcode match
+      const target = cleanBarcode.toLowerCase();
+      const res = await requestProducts({ search: cleanBarcode, limit: 15 });
       const data = res.data?.data;
       const list = Array.isArray(data) ? data : data?.items || [];
-      if (list.length > 0) {
-        const mapped = mapApiItem(list[0]);
-        cacheItem(mapped);
-        return mapped;
+      for (const raw of list) {
+        const mapped = mapApiItem(raw);
+        const mappedAny = mapped as any;
+        const topCodes: string[] = [
+          ...(mapped.barcode ? [String(mapped.barcode)] : []),
+          ...(Array.isArray(mappedAny.barcodes) ? mappedAny.barcodes.map(String) : []),
+          ...(Array.isArray(raw?.barcodes) ? raw.barcodes.map(String) : []),
+        ];
+        const variantCodes: string[] = Array.isArray(mapped.variants)
+          ? mapped.variants.flatMap((v: any) => [
+              ...(v?.barcode ? [String(v.barcode)] : []),
+              ...(Array.isArray(v?.barcodes) ? v.barcodes.map(String) : []),
+            ])
+          : [];
+        if ([...topCodes, ...variantCodes].some((c) => c.trim().toLowerCase() === target)) {
+          cacheItem(mapped);
+          return mapped;
+        }
       }
       return null;
     } catch (err: any) {
@@ -126,14 +142,20 @@ export function useCatalogue(options: UseCatalogueOptions = {}) {
     setLoading(true);
     setError(null);
     try {
-      const res = await requestProducts({ sku: cleanSKU, limit: 1 });
+      const res = await requestProducts({ search: cleanSKU, limit: 15 });
       const data = res.data?.data;
       const list = Array.isArray(data) ? data : data?.items || [];
-      if (list.length > 0) {
-        const mapped = mapApiItem(list[0]);
-        cacheItem(mapped);
-        return mapped;
+      for (const raw of list) {
+        const mapped = mapApiItem(raw);
+        const topSku = String(mapped.sku || (mapped as any).sku_code || '').trim().toLowerCase();
+        const hasVariantSku = Array.isArray(mapped.variants)
+          && mapped.variants.some((v: any) => String(v?.sku_code || v?.sku || '').trim().toLowerCase() === cleanSKU);
+        if (topSku === cleanSKU || hasVariantSku) {
+          cacheItem(mapped);
+          return mapped;
+        }
       }
+      return null;
       return null;
     } catch (err: any) {
       setError(err?.message || 'Failed to resolve SKU');
@@ -260,9 +282,7 @@ export function useCatalogue(options: UseCatalogueOptions = {}) {
 
   const fetchCategories = useCallback(async (params: any = {}): Promise<any[]> => {
     try {
-      const res = await apiClient.get('/catalogue/categories', {
-        params: { limit: 100, ...params },
-      });
+      const res = await fetchCatalogueCategories({ limit: 100, ...params });
       return res.data?.data || res.data || [];
     } catch (err) {
       console.error('[Catalogue] Failed to fetch categories:', err);

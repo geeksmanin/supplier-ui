@@ -1,19 +1,6 @@
 import React, { useState } from 'react';
-import { Button, Input } from '@geeksman/core-ui';
-
-type NullableString = string | { String: string; Valid: boolean } | null;
-
-interface HubInventoryRow {
-  id: number;
-  variant_id: string;
-  sku_code: NullableString;
-  variant_name?: string;
-  on_hand_quantity: number;
-  reserved_quantity: number;
-  pass_available_quantity: number;
-  fail_available_quantity: number;
-  incoming_quantity: number;
-}
+import { Button, Input, EmptyBoxIllustration, FilterIcon, SpinnerIcon } from '@geeksman/core-ui';
+import type { HubInventoryRow, NullableString } from './HubInventoryList.types';
 
 interface HubInventoryListMobileProps {
   data: HubInventoryRow[];
@@ -31,17 +18,7 @@ interface HubInventoryListMobileProps {
 // Inline premium empty state component
 const NoRecordsView: React.FC<{ message?: string }> = ({ message = 'No inventory records found.' }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', textAlign: 'center' }}>
-    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" style={{ marginBottom: '1.25rem' }}>
-      <circle cx="60" cy="60" r="50" fill="#f8fafc" />
-      {/* Soft geometric warehouse box icon */}
-      <path d="M35 45 L60 30 L85 45 L85 75 L60 90 L35 75 Z" fill="#ebf2ff" stroke="#bfdbfe" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M35 45 L60 60 L85 45" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M60 60 L60 90" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-      {/* Magnifying Glass search decoration */}
-      <circle cx="75" cy="75" r="14" fill="#ffffff" stroke="#2563eb" strokeWidth="3" />
-      <path d="M85 85 L98 98" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" />
-      <line x1="71" y1="75" x2="79" y2="75" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <EmptyBoxIllustration size={120} style={{ marginBottom: '1.25rem' }} />
     <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>{message}</span>
     <span style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '0.25rem' }}>Try clearing filters or checking another search keyword</span>
   </div>
@@ -94,15 +71,13 @@ export const HubInventoryListMobile: React.FC<HubInventoryListMobileProps> = ({
             gap: '4px'
           }}
         >
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
+          <FilterIcon size={14} />
           Filters {searchFilter ? '(Active)' : ''}
         </button>
       </div>
 
       {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: '#64748b' }}>Loading...</div>
+        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: '#64748b' }}><SpinnerIcon size={20} /></div>
       ) : data.length === 0 ? (
         <NoRecordsView message="No stocks loaded." />
       ) : (

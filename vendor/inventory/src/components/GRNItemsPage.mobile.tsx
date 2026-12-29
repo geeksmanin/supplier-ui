@@ -609,7 +609,7 @@ export const GRNItemsPageMobile: React.FC<GRNItemsPageMobileProps> = (p) => {
               </Button>
             )}
 
-            {p.isPendingApproval && !p.justSubmitted && (
+            {p.isPendingApproval && (
               <Button
                 variant="primary"
                 onClick={p.handleApprove}
@@ -618,20 +618,6 @@ export const GRNItemsPageMobile: React.FC<GRNItemsPageMobileProps> = (p) => {
               >
                 {p.completing ? 'Approving...' : 'Approve'}
               </Button>
-            )}
-
-            {p.isPendingApproval && p.justSubmitted && (
-              <div style={{
-                flex: 2,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                fontSize: '0.8rem',
-                color: '#64748b',
-                fontStyle: 'italic'
-              }}>
-                ✓ Sent for approval
-              </div>
             )}
           </div>
 

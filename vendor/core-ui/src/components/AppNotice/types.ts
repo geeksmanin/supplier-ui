@@ -1,6 +1,7 @@
 import React from 'react';
 
 export type DesktopInstallVariant = 'floating-top-right' | 'top-banner' | 'floating-bottom-right';
+export type ClientPlatform = 'windows' | 'macos' | 'linux' | 'android' | 'ios' | 'unknown';
 
 export interface AppNoticeProps {
   /** Name of the application (e.g. "Samvad", "संवाद", "Geeksman ERP") */
@@ -21,6 +22,12 @@ export interface AppNoticeProps {
 
   /** Download URL for the native APK (e.g. "/downloads/app.apk") */
   apkDownloadUrl?: string;
+
+  /** Platform-specific native installer download URLs */
+  nativeDownloadUrls?: Partial<Record<Exclude<ClientPlatform, 'ios' | 'unknown'>, string>>;
+
+  /** Custom URL scheme to open the installed native app (e.g. "geeksman://open") */
+  appProtocolUrl?: string;
 
   /** Current or latest application version (e.g. "v1.0.10") */
   version?: string;

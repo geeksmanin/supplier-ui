@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import ReactDOM from 'react-dom';
 import { resolveMediaUrl } from '../utils/media';
 import { ImageLightboxModalProps } from './ImageLightboxModal.types';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 export const ImageLightboxModalDesktop: React.FC<ImageLightboxModalProps> = ({
   isOpen,
@@ -49,23 +50,64 @@ export const ImageLightboxModalDesktop: React.FC<ImageLightboxModalProps> = ({
     }
   };
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === '+' || e.key === '=') setZoom((z) => Math.min(z + 0.25, 4));
-      if (e.key === '-' || e.key === '_') setZoom((z) => Math.max(z - 0.25, 0.5));
-      if (e.key === '0') setZoom(1);
-      if (e.key === 'ArrowRight' && imageList.length > 1) {
-        handleSelectIndex((currentIndex + 1) % imageList.length);
-      }
-      if (e.key === 'ArrowLeft' && imageList.length > 1) {
-        handleSelectIndex((currentIndex - 1 + imageList.length) % imageList.length);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, currentIndex, imageList]);
+  useShortcutScope('modal:image-lightbox', isOpen);
+  useShortcutAction('modal.lightbox.close', onClose, {
+    scope: 'modal:image-lightbox',
+    defaultShortcut: 'escape',
+    label: 'Close Lightbox',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+  useShortcutAction('modal.lightbox.zoom_in', () => setZoom((z) => Math.min(z + 0.25, 4)), {
+    scope: 'modal:image-lightbox',
+    defaultShortcut: '=',
+    label: 'Zoom In',
+    enabled: isOpen,
+  });
+  useShortcutAction('modal.lightbox.zoom_in_plus', () => setZoom((z) => Math.min(z + 0.25, 4)), {
+    scope: 'modal:image-lightbox',
+    defaultShortcut: '+',
+    label: 'Zoom In (+)',
+    enabled: isOpen,
+  });
+  useShortcutAction('modal.lightbox.zoom_out', () => setZoom((z) => Math.max(z - 0.25, 0.5)), {
+    scope: 'modal:image-lightbox',
+    defaultShortcut: '-',
+    label: 'Zoom Out',
+    enabled: isOpen,
+  });
+  useShortcutAction('modal.lightbox.zoom_reset', () => setZoom(1), {
+    scope: 'modal:image-lightbox',
+    defaultShortcut: '0',
+    label: 'Reset Zoom',
+    enabled: isOpen,
+  });
+  useShortcutAction(
+    'modal.lightbox.next',
+    () => {
+      if (imageList.length <= 1) return false;
+      handleSelectIndex((currentIndex + 1) % imageList.length);
+    },
+    {
+      scope: 'modal:image-lightbox',
+      defaultShortcut: 'arrowright',
+      label: 'Next Image',
+      enabled: isOpen && imageList.length > 1,
+    }
+  );
+  useShortcutAction(
+    'modal.lightbox.prev',
+    () => {
+      if (imageList.length <= 1) return false;
+      handleSelectIndex((currentIndex - 1 + imageList.length) % imageList.length);
+    },
+    {
+      scope: 'modal:image-lightbox',
+      defaultShortcut: 'arrowleft',
+      label: 'Previous Image',
+      enabled: isOpen && imageList.length > 1,
+    }
+  );
 
   if (!isOpen || !activeSrc || typeof document === 'undefined') return null;
 
