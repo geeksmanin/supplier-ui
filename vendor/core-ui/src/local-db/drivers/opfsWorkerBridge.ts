@@ -13,57 +13,123 @@ interface PromiserResponse {
 
 type PromiserFn = (msg: Record<string, unknown>) => Promise<PromiserResponse>;
 
+let sharedPromiserPromise: Promise<PromiserFn> | null = null;
+const sharedDbPromises = new Map<string, Promise<string>>();
+
+function getSharedPromiser(): Promise<PromiserFn> {
+  if (!sharedPromiserPromise) {
+    sharedPromiserPromise = (async () => {
+      const mod = await import('@sqlite.org/sqlite-wasm');
+      const factory = (mod as unknown as {
+        sqlite3Worker1Promiser?: ((cfg?: Record<string, unknown>) => Promise<PromiserFn>) & {
+          v2?: (cfg?: Record<string, unknown>) => Promise<PromiserFn>;
+        };
+      }).sqlite3Worker1Promiser;
+      const createPromiser = typeof factory?.v2 === 'function' ? factory.v2 : factory;
+      if (typeof createPromiser !== 'function') {
+        throw new Error('sqlite3Worker1Promiser is not available');
+      }
+      return createPromiser({});
+    })();
+  }
+  return sharedPromiserPromise;
+}
+
+function isRecoverableOpfsError(err: unknown): boolean {
+  const msg = typeof err === 'string'
+    ? err
+    : (err as { message?: string; result?: { message?: string } })?.message ||
+      (err as { result?: { message?: string } })?.result?.message ||
+      JSON.stringify(err || '');
+  return /NoModificationAllowedError|NotFoundError|SQLITE_CANTOPEN|GetSyncHandleError|createSyncAccessHandle/i.test(
+    String(msg)
+  );
+}
+
+async function openDatabaseWithFallback(dbName: string): Promise<string> {
+  const promiser = await getSharedPromiser();
+  const vfs = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated ? 'opfs' : 'opfs-sahpool';
+  try {
+    const res = await promiser({
+      type: 'open',
+      args: { filename: `file:${dbName}?vfs=${vfs}` },
+    });
+    if (res.result?.dbId) return res.result.dbId;
+  } catch (err) {
+    if (!isRecoverableOpfsError(err)) throw err;
+    console.warn(`[opfsWorkerBridge] OPFS unavailable for ${dbName} (${vfs}), falling back to :memory::`, err);
+  }
+  const memRes = await promiser({
+    type: 'open',
+    args: { filename: ':memory:' },
+  });
+  return memRes.result?.dbId || '';
+}
+
 /**
- * Creates an OpfsWorkerBridge backed by @sqlite.org/sqlite-wasm's
- * sqlite3Worker1Promiser. Uses OPFS VFS when crossOriginIsolated is true,
- * or opfs-sahpool otherwise.
+ * Creates an OpfsWorkerBridge backed by a shared @sqlite.org/sqlite-wasm
+ * sqlite3Worker1Promiser singleton, deduplicating per-DB opens in the same tab
+ * and falling back to :memory: when OPFS is locked by another tab or cleared.
  */
 export function createOpfsWorkerBridge(): OpfsWorkerBridge {
-  let promiserPromise: Promise<PromiserFn> | null = null;
   let dbId: string | undefined;
   let currentDbName = '';
 
-  const getPromiser = (): Promise<PromiserFn> => {
-    if (!promiserPromise) {
-      promiserPromise = (async () => {
-        const mod = await import('@sqlite.org/sqlite-wasm');
-        const factory = (mod as unknown as {
-          sqlite3Worker1Promiser?: ((cfg?: Record<string, unknown>) => Promise<PromiserFn>) & {
-            v2?: (cfg?: Record<string, unknown>) => Promise<PromiserFn>;
-          };
-        }).sqlite3Worker1Promiser;
-        const createPromiser = typeof factory?.v2 === 'function' ? factory.v2 : factory;
-        if (typeof createPromiser !== 'function') {
-          throw new Error('sqlite3Worker1Promiser is not available');
-        }
-        return createPromiser({});
-      })();
+  const ensureOpen = async (forceReopen = false): Promise<string> => {
+    if (!currentDbName) throw new Error('Database not opened');
+    if (forceReopen) {
+      sharedDbPromises.delete(currentDbName);
+      dbId = undefined;
     }
-    return promiserPromise;
+    if (dbId) return dbId;
+    let p = sharedDbPromises.get(currentDbName);
+    if (!p) {
+      p = openDatabaseWithFallback(currentDbName).catch((err) => {
+        sharedDbPromises.delete(currentDbName);
+        throw err;
+      });
+      sharedDbPromises.set(currentDbName, p);
+    }
+    dbId = await p;
+    return dbId;
+  };
+
+  const execWithRecovery = async (args: Record<string, unknown>): Promise<PromiserResponse> => {
+    const promiser = await getSharedPromiser();
+    const activeId = await ensureOpen();
+    try {
+      return await promiser({ type: 'exec', args: { ...args, dbId: activeId } });
+    } catch (err) {
+      if (!isRecoverableOpfsError(err)) throw err;
+      const recoveredId = await ensureOpen(true);
+      return await promiser({ type: 'exec', args: { ...args, dbId: recoveredId } });
+    }
   };
 
   return {
     async open(dbName: string): Promise<void> {
       currentDbName = dbName;
-      const promiser = await getPromiser();
-      const vfs = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated ? 'opfs' : 'opfs-sahpool';
-      const res = await promiser({
-        type: 'open',
-        args: { filename: `file:${dbName}?vfs=${vfs}` },
-      });
-      dbId = res.result?.dbId;
+      await ensureOpen();
     },
 
     async close(): Promise<void> {
-      if (!dbId) return;
-      const promiser = await getPromiser();
-      await promiser({ type: 'close', args: { dbId } });
       dbId = undefined;
     },
 
     async deleteDatabase(dbName: string): Promise<void> {
-      if (dbId && currentDbName === dbName) {
-        await this.close();
+      const existing = sharedDbPromises.get(dbName);
+      if (existing) {
+        sharedDbPromises.delete(dbName);
+        try {
+          const id = await existing;
+          const promiser = await getSharedPromiser();
+          await promiser({ type: 'close', args: { dbId: id } });
+        } catch {
+          // Ignore close errors during delete
+        }
+      }
+      if (currentDbName === dbName) {
+        dbId = undefined;
       }
       if (typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
         try {
@@ -76,15 +142,7 @@ export function createOpfsWorkerBridge(): OpfsWorkerBridge {
     },
 
     async execute(sql: string, params: unknown[] = []): Promise<QueryResult> {
-      const promiser = await getPromiser();
-      const res = await promiser({
-        type: 'exec',
-        args: {
-          dbId,
-          sql,
-          bind: params,
-        },
-      });
+      const res = await execWithRecovery({ sql, bind: params });
       return {
         rows: [],
         rowsAffected: res.result?.changeCount ?? 0,
@@ -93,16 +151,11 @@ export function createOpfsWorkerBridge(): OpfsWorkerBridge {
     },
 
     async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
-      const promiser = await getPromiser();
-      const res = await promiser({
-        type: 'exec',
-        args: {
-          dbId,
-          sql,
-          bind: params,
-          rowMode: 'object',
-          returnValue: 'resultRows',
-        },
+      const res = await execWithRecovery({
+        sql,
+        bind: params,
+        rowMode: 'object',
+        returnValue: 'resultRows',
       });
       return (res.result?.resultRows as T[]) ?? [];
     },
