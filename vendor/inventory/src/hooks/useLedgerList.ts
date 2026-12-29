@@ -50,10 +50,7 @@ export const useLedgerList = () => {
   const fetchLocations = async () => {
     try {
       const list = await fetchLocationsList({ limit: 1000 });
-      const res = { data: { data: Array.isArray(list) ? list : [] } };
-      const rawData = res.data?.data;
-      const list = Array.isArray(rawData?.items) ? rawData.items : (Array.isArray(rawData) ? rawData : []);
-      setLocations(list.map((l: any) => ({ value: l.id, label: `${l.name} (${l.code})` })));
+      setLocations((Array.isArray(list) ? list : []).map((l: any) => ({ value: l.id, label: `${l.name} (${l.code})` })));
     } catch (err) {
       console.error(err);
     }
