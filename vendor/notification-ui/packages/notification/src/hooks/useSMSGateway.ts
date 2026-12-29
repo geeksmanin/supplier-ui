@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
+import { apiClient, useToast, fetchAllPaginated } from '@geeksman/core-ui';
 import {
   SMSAccount,
   SMSTemplate,
@@ -39,6 +39,12 @@ export function useSMSGateway() {
   const [logs, setLogs] = useState<SMSMessageLog[]>([]);
   const [activeTab, setActiveTab] = useState<SMSActiveTab>('accounts');
   const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(10);
+  const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
+  const [accountsTotal, setAccountsTotal] = useState(0);
+  const [templatesTotal, setTemplatesTotal] = useState(0);
+  const [logsTotal, setLogsTotal] = useState(0);
 
   const [showAccountForm, setShowAccountForm] = useState(false);
   const [editingAccountId, setEditingAccountId] = useState<string | null>(null);
@@ -59,12 +65,28 @@ export function useSMSGateway() {
   );
   const [inspectLog, setInspectLog] = useState<SMSMessageLog | null>(null);
 
+  const buildQueryParams = useCallback(
+    (tab: SMSActiveTab) => {
+      const params = new URLSearchParams();
+      params.set('page', String(page));
+      params.set('limit', String(pageSize));
+      if (search.trim()) params.set('search', search.trim());
+      if (activeTab === tab) {
+        Object.entries(columnFilters).forEach(([k, v]) => {
+          if (v && v.trim()) params.set(k, v.trim());
+        });
+      }
+      return params.toString();
+    },
+    [activeTab, columnFilters, page, pageSize, search],
+  );
+
   const loadAll = useCallback(async () => {
     try {
       const [accRes, tmplRes, logRes] = await Promise.all([
-        apiClient.get('/notification/sms/accounts'),
-        apiClient.get('/notification/sms/templates'),
-        apiClient.get('/notification/sms/logs?limit=100'),
+        apiClient.get(`/notification/sms/accounts?${buildQueryParams('accounts')}`),
+        apiClient.get(`/notification/sms/templates?${buildQueryParams('templates')}`),
+        apiClient.get(`/notification/sms/logs?${buildQueryParams('send')}`),
       ]);
       const rawAccounts: SMSAccount[] = accRes.data?.data || [];
       setAccounts(
@@ -73,12 +95,17 @@ export function useSMSGateway() {
           status: acc.is_active ? (acc.is_default ? 'ACTIVE (DEFAULT)' : 'ACTIVE') : 'INACTIVE',
         })),
       );
-      setTemplates(tmplRes.data?.data || []);
-      setLogs(logRes.data?.data || []);
+      setAccountsTotal(accRes.data?.pagination_data?.total_results ?? rawAccounts.length);
+      const rawTemplates: SMSTemplate[] = tmplRes.data?.data || [];
+      setTemplates(rawTemplates);
+      setTemplatesTotal(tmplRes.data?.pagination_data?.total_results ?? rawTemplates.length);
+      const rawLogs: SMSMessageLog[] = logRes.data?.data || [];
+      setLogs(rawLogs);
+      setLogsTotal(logRes.data?.pagination_data?.total_results ?? rawLogs.length);
     } catch (err: any) {
       showToast(err?.response?.data?.message || 'Failed to load SMS gateway data', 'error');
     }
-  }, [showToast]);
+  }, [buildQueryParams, showToast]);
 
   useEffect(() => {
     void loadAll();
@@ -231,14 +258,76 @@ export function useSMSGateway() {
     void loadAll();
   }, [loadAll]);
 
+  const makeExportAll = useCallback(
+    (tab: SMSActiveTab, endpoint: string, mapRow?: (row: any) => any) =>
+      async (onProgress?: any) =>
+        fetchAllPaginated(
+          async (pg, lim) => {
+            const params = new URLSearchParams();
+            params.set('page', String(pg));
+            params.set('limit', String(lim));
+            if (search.trim()) params.set('search', search.trim());
+            if (activeTab === tab) {
+              Object.entries(columnFilters).forEach(([k, v]) => {
+                if (v && v.trim()) params.set(k, v.trim());
+              });
+            }
+            const res = await apiClient.get(`${endpoint}?${params.toString()}`);
+            const raw = res.data?.data || [];
+            return {
+              items: mapRow ? raw.map(mapRow) : raw,
+              total: res.data?.pagination_data?.total_results,
+            };
+          },
+          200,
+          50000,
+          onProgress,
+        ),
+    [activeTab, columnFilters, search],
+  );
+
+  const exportAllAccounts = useCallback(
+    (onProgress?: any) =>
+      makeExportAll('accounts', '/notification/sms/accounts', (acc: SMSAccount) => ({
+        ...acc,
+        status: acc.is_active ? (acc.is_default ? 'ACTIVE (DEFAULT)' : 'ACTIVE') : 'INACTIVE',
+      }))(onProgress),
+    [makeExportAll],
+  );
+
+  const exportAllTemplates = useCallback(
+    (onProgress?: any) => makeExportAll('templates', '/notification/sms/templates')(onProgress),
+    [makeExportAll],
+  );
+
+  const exportAllLogs = useCallback(
+    (onProgress?: any) => makeExportAll('send', '/notification/sms/logs')(onProgress),
+    [makeExportAll],
+  );
+
+  const handleTabChange = useCallback((tab: SMSActiveTab) => {
+    setActiveTab(tab);
+    setPage(1);
+    setColumnFilters({});
+  }, []);
+
   return {
     accounts,
     templates,
     logs,
+    accountsTotal,
+    templatesTotal,
+    logsTotal,
     activeTab,
-    setActiveTab,
+    setActiveTab: handleTabChange,
     search,
     setSearch,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    columnFilters,
+    setColumnFilters,
     showAccountForm,
     setShowAccountForm,
     editingAccountId,
@@ -273,6 +362,9 @@ export function useSMSGateway() {
     inspectLog,
     setInspectLog,
     refreshAll,
+    exportAllAccounts,
+    exportAllTemplates,
+    exportAllLogs,
   };
 }
 

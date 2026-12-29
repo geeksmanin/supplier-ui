@@ -37,10 +37,19 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
     accounts,
     templates,
     logs,
+    accountsTotal,
+    templatesTotal,
+    logsTotal,
     activeTab,
     setActiveTab,
     search,
     setSearch,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    columnFilters,
+    setColumnFilters,
     showAccountForm,
     openNewAccount,
     openEditAccount,
@@ -53,6 +62,9 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
     inspectLog,
     setInspectLog,
     refreshAll,
+    exportAllAccounts,
+    exportAllTemplates,
+    exportAllLogs,
   } = props;
 
   const tabButton = (tab: SMSActiveTab, label: string) => {
@@ -290,9 +302,9 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
   return (
     <div style={{ width: '100%', padding: '0.5rem 1.25rem 1.5rem', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--color-border)', marginBottom: '1rem' }}>
-        {tabButton('accounts', `SMS Gateways (${accounts.length})`)}
-        {tabButton('templates', `DLT Templates (${templates.length})`)}
-        {tabButton('send', `Send & Logs (${logs.length})`)}
+        {tabButton('accounts', `SMS Gateways (${accountsTotal})`)}
+        {tabButton('templates', `DLT Templates (${templatesTotal})`)}
+        {tabButton('send', `Send & Logs (${logsTotal})`)}
       </div>
 
       {activeTab === 'accounts' && (
@@ -304,8 +316,16 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
             rowId={(row) => row.id}
             searchVal={search}
             setSearchVal={setSearch}
+            currentPage={page}
+            setCurrentPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalItems={accountsTotal}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
             searchPlaceholder="Search connections, providers, sender IDs..."
             onRefresh={refreshAll}
+            onExportAll={exportAllAccounts}
             onRowClick={(row) => openEditAccount(row)}
             actionButton={
               <Button id="btn-new-sms-account" variant="primary" onClick={openNewAccount}>
@@ -325,8 +345,16 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
             rowId={(row) => row.id}
             searchVal={search}
             setSearchVal={setSearch}
+            currentPage={page}
+            setCurrentPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalItems={templatesTotal}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
             searchPlaceholder="Search DLT templates, IDs, content..."
             onRefresh={refreshAll}
+            onExportAll={exportAllTemplates}
             onRowClick={(row) => openEditTemplate(row)}
             actionButton={
               <Button id="btn-new-sms-template" variant="primary" onClick={openNewTemplate}>
@@ -346,8 +374,16 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
             rowId={(row) => row.id}
             searchVal={search}
             setSearchVal={setSearch}
+            currentPage={page}
+            setCurrentPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalItems={logsTotal}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
             searchPlaceholder="Search recipients, templates, messages..."
             onRefresh={refreshAll}
+            onExportAll={exportAllLogs}
             onRowClick={(row) => setInspectLog(row)}
           />
         </div>
