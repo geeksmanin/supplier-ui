@@ -1,4 +1,4 @@
-import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
+import { PackageIcon, PlusCircleIcon, TagIcon, HashIcon, LayersIcon, DollarSignIcon, CalendarIcon } from '@geeksman/core-ui';
 import React from 'react';
 import { Button } from '@geeksman/core-ui';
 import { InputWithIcon } from './ProductInputWithIcon';
@@ -94,7 +94,7 @@ export const ProductCreateTrackingSection: React.FC<ProductListDesktopProps & { 
                       </div>
                       
                       <div style={{ color: '#4b5563', display: 'flex', alignItems: 'center' }}>
-                        <PackageCubeIcon size={18} />
+                        <PackageIcon size={18} />
                       </div>
                       
                       <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151' }}>
@@ -178,7 +178,7 @@ export const ProductCreateTrackingSection: React.FC<ProductListDesktopProps & { 
                       </div>
 
                       <div style={{ color: '#4b5563', display: 'flex', alignItems: 'center' }}>
-                        <PackageCubeIcon size={18} />
+                        <PackageIcon size={18} />
                       </div>
 
                       <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151' }}>
@@ -230,7 +230,7 @@ export const ProductCreateTrackingSection: React.FC<ProductListDesktopProps & { 
                       </div>
                       
                       <div style={{ color: '#4b5563', display: 'flex', alignItems: 'center' }}>
-                        <PackageCubeIcon size={18} />
+                        <PackageIcon size={18} />
                       </div>
                       
                       <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#374151' }}>

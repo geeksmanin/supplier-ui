@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
+import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated, fetchLocationsList } from '@geeksman/core-ui';
 import { listEntityAttachments, syncEntityAttachmentUrls } from '../utils/entityAttachments';
-import { fetchLocationsList } from '@geeksman/locations';
 import {
   INVENTORY_ORDER_STATUS_CREATED,
   QC_TYPE_PASS,
@@ -56,13 +55,10 @@ export const useInventoryOrderList = () => {
   const fetchLocations = async () => {
     try {
       const list = await fetchLocationsList({ limit: 1000 });
-      if (Array.isArray(list)) {
-        const res = { data: { data: list } };
-        setLocations(res.data.data.map((l: { id: string; name: string; code: string }) => ({
-          value: l.id,
-          label: `${l.name} (${l.code})`
-        })));
-      }
+      setLocations((Array.isArray(list) ? list : []).map((l: { id: string; name?: string; code?: string }) => ({
+        value: l.id,
+        label: `${l.name || l.code || l.id} (${l.code || l.id})`
+      })));
     } catch (err) {
       console.error(err);
     }
@@ -108,7 +104,7 @@ export const useInventoryOrderList = () => {
     if (!activeOrder?.id) return;
     setSyncingAttachments(true);
     try {
-      const updated = await syncEntityAttachmentUrls(ENTITY_TYPE_INVENTORY_ORDER, activeOrder.id, urls, orderAttachments);
+      const updated = await syncEntityAttachmentUrls(ENTITY_TYPE_INVENTORY_ORDER, activeOrder.id, orderAttachments, urls);
       setOrderAttachments(updated);
     } finally {
       setSyncingAttachments(false);

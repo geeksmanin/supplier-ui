@@ -1,4 +1,4 @@
-import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
+import { PackageIcon, PlusCircleIcon, TagIcon, HashIcon, LayersIcon, DollarSignIcon, CalendarIcon } from '@geeksman/core-ui';
 import React from 'react';
 import { ProductFormBasicSection } from './ProductFormBasicSection';
 import { ProductFormPricingSection } from './ProductFormPricingSection';
@@ -91,7 +91,7 @@ export const ProductCreateForm: React.FC<ProductListDesktopProps & { createForm:
                   justifyContent: 'center',
                   boxShadow: '0 2px 8px rgba(99, 102, 241, 0.08)'
                 }}>
-                  <PackageCubeIcon size={18} />
+                  <PackageIcon size={18} />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '1.25rem', fontWeight: 800, color: '#1f2937' }}>
