@@ -416,8 +416,6 @@ export function useProductVariantMatrix({
     onClose();
   };
 
-  const [isCreateVariantOpen, setIsCreateVariantOpen] = useState(false);
-
   const handleAppendCreatedVariant = useCallback(
     (v: any) => {
       if (!v) return;

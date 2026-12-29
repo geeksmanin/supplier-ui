@@ -14,7 +14,6 @@ import {
 } from '@geeksman/core-ui';
 import { organisationService, Organisation, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { useHsnTaxResolver } from '@geeksman/catalogue';
-import { useVariantBatchPricing } from '@geeksman/pricing';
 import { usePurchaseInvoices, buildCreatePurchaseInvoicePayload, ImmediatePaymentInput } from './usePurchaseInvoices';
 
 export function usePurchaseInvoiceFastForm() {
@@ -32,11 +31,6 @@ export function usePurchaseInvoiceFastForm() {
   const [entryDate, setEntryDate] = useState<string>(() => new Date().toISOString().slice(0, 10));
   const [dueDate, setDueDate] = useState<string>('');
   const [vendorInvoiceNumber, setVendorInvoiceNumber] = useState<string>('');
-  const [expectedInvoiceAmount, setExpectedInvoiceAmount] = useState<string>('');
-  const [invMismatchConfirm, setInvMismatchConfirm] = useState<{
-    enteredAmount: number;
-    calculatedTotal: number;
-  } | null>(null);
   const [purchaseOrderId, setPurchaseOrderId] = useState<string>('');
   const [purchaseOrderNumber, setPurchaseOrderNumber] = useState<string>('');
   const [notes, setNotes] = useState<string>('');
@@ -75,76 +69,31 @@ export function usePurchaseInvoiceFastForm() {
         setDocumentDiscountAmount(Number(inv.discount_amount) || 0);
         setShippingCharges(Number(inv.shipping_amount) || 0);
         setOtherCharges(Number((inv as any).other_charges) || 0);
-        const invMeta = (inv as any).metadata;
-        if (invMeta && typeof invMeta.post_stock_entry === 'boolean') {
-          setAutoConfirm(invMeta.post_stock_entry);
-        } else {
-          setAutoConfirm(inv.commercial_status === 'CONFIRMED');
-        }
-        if (inv.rounding_amount !== undefined && inv.rounding_amount !== null) {
-          setIsRoundOffEnabled(Math.abs(Number(inv.rounding_amount)) > 0.0001);
-        }
         setSelectedSupplier({
           value: String(inv.supplier_id),
           label: inv.supplier_name || `Supplier #${inv.supplier_id}`,
         });
 
         if (inv.lines && inv.lines.length > 0) {
-          const mappedLines: VoucherLineItem[] = inv.lines.map((l: any, index: number) => {
-            const qty = Number(l.quantity) || 1;
-            const unitPrice = Number(l.unit_price) || 0;
-            const discAmt = Number(l.discount_amount) || 0;
-            const isPctDisc = l.discount_type === 'PERCENTAGE' && Number(l.discount_value) > 0;
-            const discPct = isPctDisc ? Number(l.discount_value) : 0;
-            const discType: 'PERCENTAGE' | 'FIXED' =
-              isPctDisc ? 'PERCENTAGE' : discAmt > 0 ? 'FIXED' : 'PERCENTAGE';
-            const discVal = isPctDisc ? discPct : discAmt;
-            const taxableBase =
-              Number(l.taxable_amount) > 0
-                ? Number(l.taxable_amount)
-                : Math.max(0, qty * unitPrice - discAmt);
-            const taxAmt = Number(l.tax_amount) || 0;
-            const taxRate =
-              Number(l.tax_rate) > 0
-                ? Number(l.tax_rate)
-                : taxableBase > 0 && taxAmt > 0
-                  ? Number(((taxAmt / taxableBase) * 100).toFixed(2))
-                  : 0;
-            const serials = Array.isArray(l.serial_numbers) ? l.serial_numbers : undefined;
-            const batchCode = l.batch_number || l.batch_code || undefined;
-            const expiryDate = l.expiry_date ? String(l.expiry_date).slice(0, 10) : undefined;
-            return {
-              id: l.id ? String(l.id) : `line-${index}-${l.product_id}`,
-              product_id: String(l.product_id),
-              variant_id: l.variant_id ? String(l.variant_id) : String(l.product_id),
-              sku_code: l.sku || l.item_code || '',
-              product_name: l.item_name || l.product_name_snapshot || 'Item',
-              hsn_code: l.hsn_code || l.hsn_code_snapshot || '',
-              packaging_name: l.uom || 'Unit',
-              packaging_size: Number(l.packaging_size) > 0 ? Number(l.packaging_size) : 1,
-              quantity: qty,
-              free_qty: Number(l.free_qty) || 0,
-              unit_price: unitPrice,
-              discount_type: discType,
-              discount_value: discVal,
-              discount_percent: discPct,
-              discount_amount: discAmt,
-              tax_percent: taxRate,
-              tax_amount: taxAmt,
-              tax_inclusive: Boolean(l.tax_inclusive),
-              line_total: Number(l.line_total) || Number((taxableBase + taxAmt).toFixed(2)),
-              batch_code: batchCode,
-              expiry_date: expiryDate,
-              serial_numbers: serials,
-              is_batch_tracking_enabled: Boolean(batchCode || expiryDate),
-              is_serial_tracking_enabled: Boolean(serials && serials.length > 0),
-              mrp: Number(l.mrp) || 0,
-              sales_price: Number(l.sales_price) || 0,
-              sale_discount: Number(l.sale_discount) || 0,
-              barcode: l.barcode || '',
-              remarks: l.remarks || l.notes || '',
-            };
-          });
+          const mappedLines: VoucherLineItem[] = inv.lines.map((l, index) => ({
+            id: `line-${index}-${Date.now()}`,
+            product_id: String(l.product_id),
+            variant_id: l.variant_id ? String(l.variant_id) : String(l.product_id),
+            sku_code: l.sku || l.item_code || '',
+            product_name: l.item_name || 'Item',
+            packaging_name: l.uom || 'Unit',
+            packaging_size: 1,
+            quantity: l.quantity,
+            unit_price: l.unit_price,
+            discount_type: Number(l.discount_amount) > 0 ? 'FIXED' : 'PERCENTAGE',
+            discount_value: Number(l.discount_amount) || 0,
+            discount_percent: 0,
+            discount_amount: Number(l.discount_amount) || 0,
+            tax_percent: Number((l as any).tax_rate ?? 0),
+            tax_amount: Number(l.tax_amount) || 0,
+            line_total: l.line_total || (l.quantity * l.unit_price),
+            batch_code: l.batch_number,
+          }));
           setItems(mappedLines);
         }
       });
@@ -189,26 +138,18 @@ export function usePurchaseInvoiceFastForm() {
     setOtherCharges(0);
     setNotes('');
     setVendorInvoiceNumber('');
-    setExpectedInvoiceAmount('');
-    setEntryDate(new Date().toISOString().slice(0, 10));
     setDueDate('');
     setPurchaseOrderId('');
     setPurchaseOrderNumber('');
   }, []);
 
-  const isValidDateStr = (val: string) => /^\d{4}-\d{2}-\d{2}$/.test(val) && !Number.isNaN(Date.parse(val));
-
-  const executeSave = useCallback(async () => {
+  const handleSave = useCallback(async () => {
     if (!selectedSupplier?.value) {
       showToast('Please select a supplier [F2]', 'error');
       return;
     }
     if (!vendorInvoiceNumber.trim()) {
       showToast('Please enter the Vendor Bill / Invoice Number in More Details [F3]', 'error');
-      return;
-    }
-    if (!isValidDateStr(entryDate)) {
-      showToast('Please enter a valid Entry Date', 'error');
       return;
     }
     if (items.length === 0) {
@@ -281,7 +222,6 @@ export function usePurchaseInvoiceFastForm() {
     vendorInvoiceNumber,
     items,
     invoiceDate,
-    entryDate,
     dueDate,
     purchaseOrderId,
     purchaseOrderNumber,
@@ -298,47 +238,6 @@ export function usePurchaseInvoiceFastForm() {
     navigate,
     showToast,
   ]);
-
-  const handleSave = useCallback(async () => {
-    if (!selectedSupplier?.value) {
-      showToast('Please select a supplier [F2]', 'error');
-      return;
-    }
-    if (!vendorInvoiceNumber.trim()) {
-      showToast('Please enter the Vendor Bill / Invoice Number in More Details [F3]', 'error');
-      return;
-    }
-    if (!isValidDateStr(entryDate)) {
-      showToast('Please enter a valid Entry Date', 'error');
-      return;
-    }
-    if (items.length === 0) {
-      showToast('Please add at least one line item [F4]', 'error');
-      return;
-    }
-
-    if (expectedInvoiceAmount.trim() !== '') {
-      const enteredAmount = Number(expectedInvoiceAmount);
-      if (!Number.isNaN(enteredAmount) && Math.abs(enteredAmount - computedSummary.grand_total) > 0.01) {
-        setInvMismatchConfirm({
-          enteredAmount,
-          calculatedTotal: computedSummary.grand_total,
-        });
-        return;
-      }
-    }
-
-    await executeSave();
-  }, [selectedSupplier, vendorInvoiceNumber, entryDate, items.length, expectedInvoiceAmount, computedSummary.grand_total, executeSave, showToast]);
-
-  const confirmInvMismatchSubmit = useCallback(async () => {
-    setInvMismatchConfirm(null);
-    await executeSave();
-  }, [executeSave]);
-
-  const cancelInvMismatchSubmit = useCallback(() => {
-    setInvMismatchConfirm(null);
-  }, []);
 
   const handleSearchSuppliers = useCallback(async (query: string): Promise<VoucherPartyOption[]> => {
     const orgs = await organisationService.searchOrganisations(
@@ -358,7 +257,6 @@ export function usePurchaseInvoiceFastForm() {
   }, []);
 
   const { resolveTaxRate } = useHsnTaxResolver();
-  const { checkDuplicateBarcode, fetchVariantPricing } = useVariantBatchPricing();
 
   const partyConfig: VoucherPartyConfig = useMemo(() => ({
     label: 'Supplier (F2)',
@@ -371,10 +269,7 @@ export function usePurchaseInvoiceFastForm() {
     searchParams: { is_active: true, limit: 40 },
     placeholder: 'Scan barcode or search purchasable items [F4]...',
     resolveTaxRate,
-    onCheckDuplicateBarcode: checkDuplicateBarcode,
-    onFetchVariantPricing: fetchVariantPricing,
     showStock: true,
-    productsFirst: typeof window !== 'undefined' && localStorage.getItem('purchase_voucher_search_products_first') === 'true',
     renderCreateVariant: (props) =>
       React.createElement(QuickVariantCreateModal, {
         key: props.product?.id || props.product?.product_id || 'quick-variant',
@@ -438,8 +333,6 @@ export function usePurchaseInvoiceFastForm() {
     setDueDate,
     vendorInvoiceNumber,
     setVendorInvoiceNumber,
-    expectedInvoiceAmount,
-    setExpectedInvoiceAmount,
     purchaseOrderId,
     setPurchaseOrderId,
     purchaseOrderNumber,
@@ -465,9 +358,6 @@ export function usePurchaseInvoiceFastForm() {
     handleRemoveItem,
     handleClearForm,
     handleSave,
-    invMismatchConfirm,
-    confirmInvMismatchSubmit,
-    cancelInvMismatchSubmit,
     partyConfig,
     catalogConfig,
     moreDetailsCount,

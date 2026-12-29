@@ -1,6 +1,6 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { Button, Input, WhatsAppListItem } from "@geeksman/core-ui";
+import { Button, Input, WhatsAppListItem, ChevronUpIcon, ChevronsDownIcon, EmptyBoxIllustration, PlusIcon, SpinnerIcon } from "@geeksman/core-ui";
 import type { InventoryItem, ItemListMobileProps } from "./ItemList.types";
 
 const NoRecordsView: React.FC<{ message?: string }> = ({ message = 'No items found.' }) => (

@@ -170,6 +170,7 @@ export const PurchaseOrderFormPageDesktop: React.FC<PurchaseOrderFormDesktopProp
                     disabled={isLocked}
                     placeholder="Select supplier..."
                     clearable
+                    onCreateNew={(term) => handleCreateSupplierInGeeksmanTab(term)}
                   />
                 </div>
 

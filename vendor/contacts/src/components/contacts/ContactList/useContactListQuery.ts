@@ -117,10 +117,7 @@ export function useContactListQuery(
 
   const fetchAllContacts = async (): Promise<Contact[]> => {
     const limit = total && total > 0 ? total : 5000;
-    const activeContactType =
-      columnFilters['contact_type'] ||
-      contactType ||
-      (role === 'CUSTOMER' ? 'CUSTOMER' : role === 'EMPLOYEE' ? 'STAFF' : role === 'SUPPLIER' ? 'SUPPLIER' : 'VENDOR');
+    const activeContactType = columnFilters['contact_type'] || contactType || '';
     const res = await fetchContacts(endpoint, {
       page: 1,
       limit,

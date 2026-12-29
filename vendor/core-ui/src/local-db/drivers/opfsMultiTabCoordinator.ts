@@ -92,7 +92,7 @@ export function startOpfsLeaderElection(handler: LocalHandler): void {
     leaderReadyResolve?.();
     leaderReadyResolve = null;
     // Hold the exclusive Web Lock until this tab closes or navigates away.
-    return new Promise<void>(() => { });
+    return new Promise<void>(() => {});
   });
 }
 
