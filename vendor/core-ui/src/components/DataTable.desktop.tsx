@@ -1,9 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { MoreVerticalIcon, DownloadIcon } from '../icons';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
-import { useShortcutAction } from '../shortcuts';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;
@@ -181,6 +182,15 @@ export const DataTable: React.FC<DataTableProps> = ({
   const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
   const exportDropdownRef = useRef<HTMLDivElement>(null);
 
+  useShortcutScope('dropdown:datatable-export', exportDropdownOpen);
+  useShortcutAction('dropdown.datatable_export.close', () => setExportDropdownOpen(false), {
+    scope: 'dropdown:datatable-export',
+    defaultShortcut: 'escape',
+    label: 'Close Export Menu',
+    allowInInput: true,
+    enabled: exportDropdownOpen,
+  });
+
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (exportDropdownOpen && exportDropdownRef.current && !exportDropdownRef.current.contains(e.target as Node)) {
@@ -245,7 +255,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   };
 
   const handleClientExport = () => {
-    exportDataList(data);
+    exportDataList(displayData);
   };
 
   const handleExportAll = async () => {
@@ -258,6 +268,14 @@ export const DataTable: React.FC<DataTableProps> = ({
       console.error('Failed to fetch all data for export:', err);
     } finally {
       setExportingAll(false);
+    }
+  };
+
+  const handleExportAllPages = () => {
+    if (onExportAll) {
+      handleExportAll();
+    } else if (!isServerPaged) {
+      exportDataList(sortedData);
     }
   };
   const [selectQuery, setSelectQuery] = useState('');
@@ -994,7 +1012,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               })}
             </tr>
             {/* Inline Column Filters & Sorting Row */}
-            {!hideFilterRow && processedColumns.some(col => (col.filterType && col.filterType !== 'none') || col.sortable) && (
+            {!hideFilterRow && processedColumns.some(col => (col.filterType && col.filterType !== 'none') || col.sortable || col.key === 'action' || col.key === 'actions') && (
               <tr style={{ backgroundColor: '#f1f5f9' }}>
                 {processedColumns.map((col) => {
                   const isAction = col.key === 'action' || col.key === 'actions';
@@ -1334,41 +1352,40 @@ export const DataTable: React.FC<DataTableProps> = ({
                             >
                               Reset
                             </button>
-                            <div ref={exportDropdownRef} style={{ position: 'relative', display: 'inline-flex' }}>
+                            <div
+                              ref={exportDropdownRef}
+                              data-actions-open={exportDropdownOpen ? 'true' : undefined}
+                              style={{ position: 'relative', display: 'inline-flex', zIndex: exportDropdownOpen ? 1050 : undefined }}
+                            >
                               <button
-                                onClick={() => {
-                                  if (onExportAll) {
-                                    setExportDropdownOpen(!exportDropdownOpen);
-                                  } else {
-                                    handleClientExport();
-                                  }
-                                }}
+                                type="button"
+                                onClick={() => setExportDropdownOpen(!exportDropdownOpen)}
                                 disabled={exportingAll}
+                                aria-label="Export options"
                                 style={{
-                                  padding: '4px 8px',
+                                  padding: '4px',
                                   fontSize: '0.7rem',
                                   fontWeight: 600,
-                                  color: '#ffffff',
-                                  backgroundColor: '#10b981',
-                                  border: 'none',
+                                  color: exportDropdownOpen ? '#2563eb' : '#475569',
+                                  backgroundColor: exportDropdownOpen ? '#eff6ff' : '#ffffff',
+                                  border: '1px solid #cbd5e1',
                                   borderRadius: '6px',
-                                  cursor: 'pointer',
+                                  cursor: exportingAll ? 'wait' : 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  width: 'auto',
-                                  minHeight: '24px',
+                                  width: '26px',
+                                  height: '24px',
                                   boxSizing: 'border-box',
                                   transition: 'all 0.15s ease',
                                   margin: '0',
-                                  boxShadow: '0 1px 2px rgba(16, 185, 129, 0.2)'
                                 }}
-                                title={onExportAll ? "Export Options" : "Export to Excel"}
+                                title={exportingAll ? 'Exporting...' : 'Export options'}
                               >
-                                {exportingAll ? 'Exporting...' : 'Export'}
+                                <MoreVerticalIcon size={14} />
                               </button>
-                              
-                              {exportDropdownOpen && onExportAll && (
+
+                              {exportDropdownOpen && (
                                 <div style={{
                                   position: 'absolute',
                                   top: '100%',
@@ -1376,25 +1393,31 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   marginTop: '4px',
                                   backgroundColor: '#ffffff',
                                   border: '1px solid #cbd5e1',
-                                  borderRadius: '6px',
-                                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                                  zIndex: 50,
-                                  minWidth: '120px',
+                                  borderRadius: '8px',
+                                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
+                                  zIndex: 9999,
+                                  minWidth: '170px',
                                   display: 'flex',
                                   flexDirection: 'column',
-                                  padding: '4px 0'
+                                  padding: '4px'
                                 }}>
                                   <button
+                                    type="button"
                                     onClick={() => {
                                       setExportDropdownOpen(false);
                                       handleClientExport();
                                     }}
                                     style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                      padding: '7px 10px',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 500,
                                       color: '#374151',
                                       backgroundColor: 'transparent',
                                       border: 'none',
+                                      borderRadius: '6px',
                                       textAlign: 'left',
                                       cursor: 'pointer',
                                       width: '100%',
@@ -1403,28 +1426,42 @@ export const DataTable: React.FC<DataTableProps> = ({
                                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                                   >
-                                    Current Page
+                                    <DownloadIcon size={13} color="#10b981" />
+                                    <span>Export Current Page</span>
                                   </button>
                                   <button
+                                    type="button"
+                                    disabled={isServerPaged && !onExportAll}
+                                    title={isServerPaged && !onExportAll ? 'Export All Pages is not available for this table' : 'Export all pages to Excel'}
                                     onClick={() => {
                                       setExportDropdownOpen(false);
-                                      handleExportAll();
+                                      handleExportAllPages();
                                     }}
                                     style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
-                                      color: '#374151',
+                                      display: 'flex',
+                                      alignItems: 'center',
+                                      gap: '8px',
+                                      padding: '7px 10px',
+                                      fontSize: '0.78rem',
+                                      fontWeight: 500,
+                                      color: isServerPaged && !onExportAll ? '#9ca3af' : '#374151',
                                       backgroundColor: 'transparent',
                                       border: 'none',
+                                      borderRadius: '6px',
                                       textAlign: 'left',
-                                      cursor: 'pointer',
+                                      cursor: isServerPaged && !onExportAll ? 'not-allowed' : 'pointer',
                                       width: '100%',
                                       transition: 'background-color 0.15s ease'
                                     }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                    onMouseEnter={(e) => {
+                                      if (!(isServerPaged && !onExportAll)) {
+                                        e.currentTarget.style.backgroundColor = '#f1f5f9';
+                                      }
+                                    }}
                                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                                   >
-                                    All Pages
+                                    <DownloadIcon size={13} color={isServerPaged && !onExportAll ? '#9ca3af' : '#2563eb'} />
+                                    <span>Export All Pages</span>
                                   </button>
                                 </div>
                               )}

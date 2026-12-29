@@ -48,6 +48,10 @@ export type { CoreOutboxRow } from './repositories/OutboxRepository';
 
 // Native Bridge & Push Notifications (Capacitor)
 export { usePushNotifications, unregisterPushNotifications, isNativePlatform, getNativePlatform, getCapacitor, checkNotificationPermission, useNotificationPermission } from './native/usePushNotifications';
+export { shouldDisableServiceWorker } from './native/platform';
+export { SystemDiagnosticsModal } from './components/SystemDiagnostics';
+export type { SystemDiagnosticsModalProps } from './components/SystemDiagnostics';
+export { useSystemDiagnostics } from './hooks/useSystemDiagnostics';
 export { syncNativePushConfig, clearNativePushConfig } from './native/pushSyncBridge';
 export type { NotificationPermissionState, UsePushNotificationsOptions } from './native/usePushNotifications';
 export { useNativeDevice } from './native/useNativeDevice';
@@ -105,7 +109,7 @@ export { Select } from './components/Select';
 export type { SelectProps, SelectOption, SelectAsyncConfig } from './components/Select';
 export { SearchableEntitySelect, normalizeSearchToken } from './components/SearchableEntitySelect';
 export type { SearchableEntitySelectProps } from './components/SearchableEntitySelect';
-export { ViewIcon, EditIcon, DeleteIcon } from './components/ActionIcons';
+export * from './icons';
 export { TableRowActions } from './components/TableRowActions';
 export type { TableRowActionsProps } from './components/TableRowActions';
 export { ConfirmModal } from './components/ConfirmModal';

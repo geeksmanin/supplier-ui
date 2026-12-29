@@ -361,7 +361,7 @@ export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDes
                       gap: 6,
                     }}
                   >
-                    <ArrowLeftRight size={16} />
+                    <ArrowRightLeft size={16} />
                     <span>Transfer</span>
                   </button>
                 )}
@@ -378,6 +378,7 @@ export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDes
           agentSettings={agentSettings}
           isOnlyDefaultLocationAllowed={isOnlyDefaultLocationAllowed}
         />
+        </div>
       </div>
     </div>
   );

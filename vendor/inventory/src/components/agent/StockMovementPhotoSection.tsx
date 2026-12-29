@@ -10,8 +10,8 @@ interface StockMovementPhotoSectionProps {
   handleRemovePhoto: (idx: number) => void;
   zoomPhoto: string | null;
   setZoomPhoto: (url: string | null) => void;
-  editingPhoto: { index: number; blobUrl: string } | null;
-  setEditingPhoto: (val: { index: number; blobUrl: string } | null) => void;
+  editingPhoto: { blobUrl: string; [key: string]: any } | null;
+  setEditingPhoto: (val: any) => void;
   handleApplyEditedPhoto: (blob: Blob) => void;
   isCameraModalOpen?: boolean;
   setIsCameraModalOpen?: (val: boolean) => void;
