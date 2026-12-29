@@ -11,7 +11,7 @@ import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
   { value: 'AGENT', label: 'Direct Conversational Agent UI' },
-  { value: 'DASHBOARD', label: 'Portal Dashboard' },
+  { value: 'DASHBOARD', label: 'App Dashboard' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
 ];
 
@@ -73,7 +73,7 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
             className="ptl-btn ptl-btn-secondary ptl-back-btn"
             onClick={onBack}
           >
-            &larr; Back to Portals
+            &larr; Back to Apps
           </button>
           <div className="ptl-page-header-branding">
             <div className="ptl-datacard-logo-wrap" style={{ width: '48px', height: '48px' }}>
@@ -121,7 +121,7 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
             onClick={onSave}
             disabled={saving}
           >
-            {saving ? 'Saving...' : 'Save Portal Settings'}
+            {saving ? 'Saving...' : 'Save App Settings'}
           </button>
         </div>
       </div>
@@ -235,12 +235,12 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
 
           <div className="ptl-toggle-row" style={{ marginTop: '0.65rem' }}>
             <div>
-              <div className="ptl-toggle-title">Portal Active Status</div>
-              <div className="ptl-toggle-desc">Enable or pause access to this portal for your tenant.</div>
+              <div className="ptl-toggle-title">App Active Status</div>
+              <div className="ptl-toggle-desc">Enable or pause access to this app for your tenant.</div>
             </div>
             <input
               type="checkbox"
-              aria-label="Enable portal"
+              aria-label="Enable app"
               checked={formData.is_enabled}
               onChange={(e) => onFieldChange('is_enabled', e.target.checked)}
             />
@@ -265,8 +265,8 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
 
       <ConfirmModal
         isOpen={isResetConfirmOpen}
-        title="Reset Portal Settings"
-        message={`Restore ${selectedPortal?.display_name || 'this portal'} back to canonical defaults?`}
+        title="Reset App Settings"
+        message={`Restore ${selectedPortal?.display_name || 'this app'} back to canonical defaults?`}
         confirmText="Reset"
         variant="danger"
         onConfirm={onConfirmReset}

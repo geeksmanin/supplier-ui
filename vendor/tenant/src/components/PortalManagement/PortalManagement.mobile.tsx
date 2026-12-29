@@ -19,7 +19,7 @@ import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
   { value: 'AGENT', label: 'Direct Agent UI' },
-  { value: 'DASHBOARD', label: 'Portal Dashboard' },
+  { value: 'DASHBOARD', label: 'App Dashboard' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
 ];
 
@@ -64,7 +64,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
       <MobileSearchBar
         value={searchQuery}
         onChange={onSearchChange}
-        placeholder="Search registered portals..."
+        placeholder="Search registered apps..."
       />
 
       <div className="ptl-mobile-cards-wrap">
@@ -122,14 +122,14 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
       <MobileBottomBanner
         isOpen={mobileEditorOpen && Boolean(selectedPortal)}
         onClose={onCloseMobileEditor}
-        title={selectedPortal?.display_name || 'Portal Settings'}
+        title={selectedPortal?.display_name || 'App Settings'}
       >
         <div className="ptl-mobile-drawer">
           {/* Card 1: Status */}
           <div className="ptl-toggle-row">
             <div>
-              <span className="ptl-toggle-title">Portal Active Status</span>
-              <div className="ptl-toggle-desc">Enable or pause access to this portal</div>
+              <span className="ptl-toggle-title">App Active Status</span>
+              <div className="ptl-toggle-desc">Enable or pause access to this app</div>
             </div>
             <input
               type="checkbox"
@@ -218,7 +218,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
 
           {/* Card 4: Branding */}
           <div className="ptl-field">
-            <label className="ptl-label">Portal App Name</label>
+            <label className="ptl-label">App Display Name</label>
             <input
               className="ptl-input"
               value={formData.app_name}
@@ -296,8 +296,8 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
 
       <ConfirmModal
         isOpen={isResetConfirmOpen}
-        title="Reset Portal Settings"
-        message={`Restore ${selectedPortal?.display_name || 'this portal'} back to canonical defaults?`}
+        title="Reset App Settings"
+        message={`Restore ${selectedPortal?.display_name || 'this app'} back to canonical defaults?`}
         confirmText="Reset"
         variant="danger"
         onConfirm={onConfirmReset}

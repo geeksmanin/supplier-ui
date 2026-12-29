@@ -27,6 +27,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
   onOpenBuyModal,
   showBuyLicense = true,
   showRenewPlan = true,
+  renewButtonMode = 'expiring_or_expired',
 }) => {
   const [viewMode, setViewMode] = useState<'list' | 'detail'>('list');
 
@@ -261,7 +262,13 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
               <SubscriptionDetailCanvas
                 subscription={activeSubscription}
                 organisations={organisations}
-                onRenew={onRenew}
+                onRenew={
+                  showRenewPlan &&
+                  onRenew &&
+                  isSubscriptionRenewalVisible(activeSubscription, renewButtonMode)
+                    ? onRenew
+                    : undefined
+                }
               />
             ) : (
               <div className="customer-sub-empty-text">
@@ -270,7 +277,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
             )}
           </div>
 
-          {showRenewPlan && onRenew && activeSubscription && isSubscriptionRenewalVisible(activeSubscription) && (
+          {showRenewPlan && onRenew && activeSubscription && isSubscriptionRenewalVisible(activeSubscription, renewButtonMode) && (
             <div className="customer-sub-mobile-footer-renew">
               <button
                 type="button"

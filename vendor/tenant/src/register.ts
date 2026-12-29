@@ -433,7 +433,7 @@ export function registerTenantModule(options?: {
 
     UIRegistry.registerNavItem({
       id: 'tenant-portals-config',
-      label: 'Portals Management',
+      label: 'Apps Management',
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon, { size: 18 }),
       section: 'extended',
@@ -442,23 +442,23 @@ export function registerTenantModule(options?: {
 
     UIRegistry.registerNavItem({
       id: 'portals-main',
-      label: 'Portals',
+      label: 'Apps',
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon),
       section: 'main',
       bgGradient: 'transparent',
-      sublabel: 'Portals & Routing Config',
+      sublabel: 'Apps & Routing Config',
       iconColor: '#ffffff',
     });
 
     UIRegistry.registerNavItem({
       id: 'portals-main',
-      label: 'Portals',
+      label: 'Apps',
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon),
       section: 'main',
       bgGradient: 'transparent',
-      sublabel: 'Portals & Routing Config',
+      sublabel: 'Apps & Routing Config',
       iconColor: '#ffffff'
     });
   }
@@ -504,10 +504,10 @@ export function registerTenantModule(options?: {
 
     UIRegistry.registerSearchItem({
       id: 'search-portals-management',
-      title: 'Portals Management',
-      description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, and Supplier portals',
+      title: 'Apps Management',
+      description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, Supplier, and POS apps',
       category: 'Settings',
-      keywords: ['portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
+      keywords: ['app', 'apps', 'pos', 'portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
       action: (navigate) => navigate('/settings/portals'),
     });
   }

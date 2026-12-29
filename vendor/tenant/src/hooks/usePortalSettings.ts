@@ -489,6 +489,8 @@ export function usePortalSettings(portalCode?: PortalCode) {
   };
 }
 
+export type RenewButtonMode = 'never' | 'expiring_or_expired' | 'expired_only' | 'always';
+
 export function useCustomerPortalSettings() {
   const base = usePortalSettings('customer');
   const settings = base.settings || {};
@@ -515,6 +517,9 @@ export function useCustomerPortalSettings() {
       | 'general'
       | 'subscription'
       | '') || 'subscription',
+    renewButtonMode:
+      (settings.renew_button_mode as RenewButtonMode) ||
+      (settings.show_renew_plan === false ? 'never' : 'expiring_or_expired'),
     enableTicketChat:
       settings.enable_ticket_chat !== undefined
         ? Boolean(settings.enable_ticket_chat)

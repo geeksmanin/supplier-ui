@@ -6,6 +6,8 @@ export interface StockMovementSheetProps {
   onClose: () => void;
   initialOperation?: 'STOCK_IN' | 'STOCK_OUT' | 'STOCK_TRANSFER';
   initialProduct?: AgentProductItem | null;
+  isProductLocked?: boolean;
+  freezeProductSelection?: boolean;
   productsList?: AgentProductItem[];
   locationsList: AgentLocation[];
   onSearchProducts?: (query: string, locationId?: string) => Promise<AgentProductItem[]>;

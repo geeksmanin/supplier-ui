@@ -204,13 +204,13 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
           defaultViewMode="grid"
           minCardWidth="340px"
           keyExtractor={(p) => p.portal_code}
-          searchPlaceholder="Search portals by name, code, description..."
+          searchPlaceholder="Search apps by name, code, description..."
           searchTerm={searchQuery}
           onSearchChange={onSearchChange}
           loading={loading}
           onRefresh={onRefresh}
-          title="Portals"
-          subtitle="Manage customer, staff, and supplier web portal entrypoints and landing experiences."
+          title="Apps"
+          subtitle="Manage customer, staff, supplier, and POS web app entrypoints and landing experiences."
           filterSlot={
             <div style={{ width: '160px' }}>
               <Select
@@ -232,15 +232,15 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
                 className="ptl-btn ptl-btn-primary"
                 onClick={onOpenRegisterModal}
               >
-                + Register Portal
+                + Register App
               </button>
             ) : null
           }
-          emptyTitle="No Portals Found"
+          emptyTitle="No Apps Found"
           emptyMessage={
             searchQuery || statusFilter !== 'ALL'
-              ? 'No portals match the specified filters. Try resetting search.'
-              : 'No registered portals found for this tenant.'
+              ? 'No apps match the specified filters. Try resetting search.'
+              : 'No registered apps found for this tenant.'
           }
         />
       )}

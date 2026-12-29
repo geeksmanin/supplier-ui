@@ -284,7 +284,8 @@ h1, h2, h3, h4, h5, h6 {
   z-index: 5;
 }
 
-.sticky-action-col:has([data-actions-open="true"]) {
+.sticky-action-col:has([data-actions-open="true"]),
+.sticky-action-header:has([data-actions-open="true"]) {
   z-index: 100 !important;
 }
 

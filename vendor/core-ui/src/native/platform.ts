@@ -54,3 +54,25 @@ export const getNativePlatform = (): 'android' | 'ios' | 'web' => {
   }
   return 'web';
 };
+
+/**
+ * Returns true when running in local dev or inside a native shell (Tauri/Capacitor)
+ * where Service Workers must not intercept OTA bundle assets.
+ */
+export const shouldDisableServiceWorker = (): boolean => {
+  if (typeof window === 'undefined') return true;
+  const host = window.location.hostname.toLowerCase();
+  const proto = window.location.protocol;
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.localhost') ||
+    proto === 'tauri:' ||
+    proto === 'appbundle:' ||
+    proto === 'capacitor:' ||
+    proto === 'ionic:' ||
+    proto === 'file:' ||
+    Boolean((window as any).__TAURI_INTERNALS__) ||
+    isNativePlatform()
+  );
+};

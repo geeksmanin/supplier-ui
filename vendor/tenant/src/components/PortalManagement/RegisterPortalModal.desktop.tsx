@@ -5,7 +5,7 @@ import type { RegisterPortalModalProps } from './RegisterPortalModal';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
-  { value: 'DASHBOARD', label: 'Portal Dashboard' },
+  { value: 'DASHBOARD', label: 'App Dashboard' },
   { value: 'AGENT', label: 'Direct Conversational Agent UI' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
 ];
@@ -21,7 +21,7 @@ export const RegisterPortalModalDesktop: React.FC<RegisterPortalModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="ptl-modal-backdrop" role="dialog" aria-modal="true" aria-label="Register Portal">
+    <div className="ptl-modal-backdrop" role="dialog" aria-modal="true" aria-label="Register App">
       <form
         className="ptl-modal-card"
         onSubmit={(e) => {
@@ -31,13 +31,13 @@ export const RegisterPortalModalDesktop: React.FC<RegisterPortalModalProps> = ({
       >
         <div className="ptl-card-head">
           <div>
-            <h3 className="ptl-card-title">Register New Portal</h3>
-            <p className="ptl-card-sub">Register a global portal definition for tenants to configure.</p>
+            <h3 className="ptl-card-title">Register New App</h3>
+            <p className="ptl-card-sub">Register a global app definition for tenants to configure.</p>
           </div>
         </div>
         <div className="ptl-editor-stack">
           <div className="ptl-field">
-            <label className="ptl-label" htmlFor="reg-portal-code">Portal Code *</label>
+            <label className="ptl-label" htmlFor="reg-portal-code">App Code *</label>
             <input
               id="reg-portal-code"
               className="ptl-input"
@@ -93,7 +93,7 @@ export const RegisterPortalModalDesktop: React.FC<RegisterPortalModalProps> = ({
             <input
               id="reg-description"
               className="ptl-input"
-              placeholder="Short portal purpose"
+              placeholder="Short app purpose"
               value={form.description}
               onChange={(e) => onFieldChange('description', e.target.value)}
             />
@@ -111,7 +111,7 @@ export const RegisterPortalModalDesktop: React.FC<RegisterPortalModalProps> = ({
               Cancel
             </button>
             <button type="submit" className="ptl-btn ptl-btn-primary" disabled={saving}>
-              {saving ? 'Registering...' : 'Register Portal'}
+              {saving ? 'Registering...' : 'Register App'}
             </button>
           </div>
         </div>
