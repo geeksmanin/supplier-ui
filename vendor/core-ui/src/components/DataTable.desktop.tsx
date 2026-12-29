@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { MoreVerticalIcon, DownloadIcon } from '../icons';
+import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon } from '../icons';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
@@ -799,15 +799,12 @@ export const DataTable: React.FC<DataTableProps> = ({
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: seamless ? 0 : '0.75rem', width: '100%', justifyContent: hideSearch ? 'flex-end' : 'space-between' }}>
               {!hideSearch && (
                 <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                  <svg
-                    style={{ position: 'absolute', left: '12px', width: '14px', height: '14px', color: '#9ca3af', pointerEvents: 'none' }}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
+                  <SearchIcon
+                    size={14}
+                    color="#9ca3af"
                     strokeWidth={2.5}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+                    style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }}
+                  />
                   <input
                     ref={localSearchInputRef}
                     type="text"
@@ -865,10 +862,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       title="Clear search and filters"
                       aria-label="Clear search"
                     >
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
+                      <WrongIcon size={10} strokeWidth={2.5} />
                     </button>
                   )}
                   {activeShortcutLabel && (
@@ -1064,9 +1058,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             </label>
                           ) : (
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', color: '#94a3b8' }} title="Filters">
-                              <svg style={{ width: '12px', height: '12px', color: '#94a3b8' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                              </svg>
+                              <FilterIcon size={12} color="#94a3b8" strokeWidth={2.5} />
                             </div>
                           )
                         )}
@@ -1082,15 +1074,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 });
                               }}
                             />
-                            <svg
-                              style={{ position: 'absolute', left: '8px', width: '10px', height: '10px', color: '#9ca3af', pointerEvents: 'none' }}
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
+                            <SearchIcon
+                              size={10}
+                              color="#9ca3af"
                               strokeWidth={3}
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+                              style={{ position: 'absolute', left: '8px', pointerEvents: 'none' }}
+                            />
                           </div>
                         ))
                         }

@@ -1,4 +1,5 @@
 import React from 'react';
+import { SearchIcon, FilterIcon } from '../../icons';
 import type { DataListDateFilterConfig, DataListFilterOption } from './DataListMobile.types';
 import { DEFAULT_DATE_PRESETS } from './DataListFilterBanner';
 
@@ -46,10 +47,7 @@ export const DataListSearchHeader: React.FC<DataListSearchHeaderProps> = ({
       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
         {onSearchChange && (
           <div style={{ flex: 1, display: 'flex', alignItems: 'center', gap: '8px', backgroundColor: '#F0F2F5', borderRadius: '24px', padding: '7px 12px' }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#667781" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+            <SearchIcon size={15} color="#667781" strokeWidth={2.3} />
             <input
               type="text"
               placeholder={searchPlaceholder}
@@ -85,9 +83,7 @@ export const DataListSearchHeader: React.FC<DataListSearchHeaderProps> = ({
               position: 'relative',
             }}
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-            </svg>
+            <FilterIcon size={16} strokeWidth={2.2} />
             {hasActiveFilter && (
               <span style={{ position: 'absolute', top: '5px', right: '5px', width: '6px', height: '6px', borderRadius: '50%', backgroundColor: '#008069' }} />
             )}

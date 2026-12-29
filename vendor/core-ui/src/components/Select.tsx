@@ -2,6 +2,7 @@ import React from 'react';
 import type { SelectProps } from './Select.types';
 import { useSelectController } from './useSelectController';
 import { SelectDropdown, SelectSpinner } from './SelectDropdown';
+import { RefreshIcon } from '../icons';
 
 export type { SelectOption, SelectAsyncConfig, SelectProps } from './Select.types';
 
@@ -257,11 +258,7 @@ export const Select: React.FC<SelectProps> = ({
                 padding: 0,
               }}
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ animation: ctrl.isRefreshing ? 'select-spin 0.8s linear infinite' : 'none' }}>
-                <path d="M23 4v6h-6" />
-                <path d="M1 20v-6h6" />
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-              </svg>
+              <RefreshIcon size={12} strokeWidth={3} style={{ animation: ctrl.isRefreshing ? 'select-spin 0.8s linear infinite' : 'none' }} />
             </button>
           )}
           {onScanClick && !disabled && (
