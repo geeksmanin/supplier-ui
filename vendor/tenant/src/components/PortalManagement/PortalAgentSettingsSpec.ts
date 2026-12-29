@@ -32,13 +32,6 @@ export const TICKET_CATEGORY_MODE_OPTIONS = [
   { value: 'subscription_only', label: 'Subscription Only' },
 ];
 
-export const RENEW_BUTTON_MODE_OPTIONS = [
-  { value: 'expiring_or_expired', label: 'When Expiring or Expired' },
-  { value: 'expired_only', label: 'When Expired Only' },
-  { value: 'always', label: 'Always' },
-  { value: 'never', label: 'Never' },
-];
-
 export const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
   customer: [
     { id: 'agent-ticket', slug: 'ticket', name: 'Support Agent (Create Ticket)', route: '/agent/ticket', description: 'Raise support tickets and chat with help desk' },
@@ -95,16 +88,9 @@ export const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
     toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
   },
   'agent-customer-subscriptions': {
-    selects: [
-      {
-        key: 'renew_button_mode',
-        label: 'Renew Button Visibility',
-        defaultValue: 'expiring_or_expired',
-        options: RENEW_BUTTON_MODE_OPTIONS,
-      },
-    ],
     toggles: [
       { key: 'show_buy_license', label: 'Show Buy License Button', defaultValue: true },
+      { key: 'show_renew_plan', label: 'Show Renew Plan Button', defaultValue: true },
     ],
   },
   'agent-system': {

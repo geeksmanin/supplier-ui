@@ -190,15 +190,6 @@ class UIRegistryClass {
     return this.partyDataBridge;
   }
 
-  registerCoreDataBridge(provider: Partial<CoreDataBridge>) {
-    this.coreDataBridge = { ...this.coreDataBridge, ...provider };
-    this.notify();
-  }
-
-  getCoreDataBridge(): CoreDataBridge {
-    return this.coreDataBridge;
-  }
-
   registerAction(action: ActionDefinition): () => void {
     const unregister = shortcutManager.registerAction(action);
     this.notify();

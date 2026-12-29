@@ -159,11 +159,7 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
     setSelectedSubId(valid ? selectedSubId : filteredSubscriptions[0]?.id || null);
   }, [filteredSubscriptions, selectedSubId]);
 
-  const {
-    show_buy_license: showBuyLicense,
-    show_renew_plan: showRenewPlan,
-    renew_button_mode: renewButtonMode,
-  } = subscriptionPolicy;
+  const { show_buy_license: showBuyLicense, show_renew_plan: showRenewPlan } = subscriptionPolicy;
 
   const viewProps: CustomerSubscriptionsAgentViewProps = {
     ...props,
@@ -180,7 +176,6 @@ export function useCustomerSubscriptionsAgent(props: CustomerSubscriptionsAgentP
     onRefresh: fetchSubs,
     showBuyLicense,
     showRenewPlan,
-    renewButtonMode,
     onRenew: showRenewPlan
       ? (sub: SubscriptionItem) => {
           setSelectedSubForRenew(sub);

@@ -3,10 +3,8 @@ import { LayoutProps } from './Layout';
 import { AppsDashboard } from './AppsDashboard';
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { VersionModal } from '../VersionModal';
-import { SystemDiagnosticsModal } from '../SystemDiagnostics';
 import { Dashboard3DIcon } from '../icons3d';
 import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
-import { DownloadIcon, RefreshIcon, SearchIcon } from '../../icons';
 
 export const LayoutMobile: React.FC<any> = ({
   navItems,
@@ -772,13 +770,6 @@ export const LayoutMobile: React.FC<any> = ({
         onCheckUpdates={checkForUpdates}
         onCopyInfo={copySystemInfo}
         updateReady={updateReady}
-      />
-      <SystemDiagnosticsModal
-        key={`erp-diag-m-${diagOpen ? 'open' : 'closed'}`}
-        isOpen={diagOpen}
-        onClose={() => setDiagOpen(false)}
-        appVersion={uiVersion}
-        cacheId={cacheId}
       />
       <ShortcutProvider>{null}</ShortcutProvider>
     </div>

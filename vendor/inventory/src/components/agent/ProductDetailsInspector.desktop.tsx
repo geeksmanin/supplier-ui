@@ -378,7 +378,6 @@ export const ProductDetailsInspectorDesktop: React.FC<ProductDetailsInspectorDes
           agentSettings={agentSettings}
           isOnlyDefaultLocationAllowed={isOnlyDefaultLocationAllowed}
         />
-        </div>
       </div>
     </div>
   );

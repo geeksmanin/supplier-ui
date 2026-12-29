@@ -5,7 +5,6 @@ import {
   CustomerSubscriptionsAgentViewProps,
   buildGroupedSubscriptionSections,
   getEffectiveSubscriptionStatus,
-  isSubscriptionRenewalVisible,
 } from './CustomerSubscriptionsAgent.types';
 import { SubscriptionListItem, SubscriptionDetailCanvas } from './components/CustomerSubscriptionCard';
 import './CustomerSubscriptionsWorkspace.css';
@@ -26,7 +25,6 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
   onOpenBuyModal,
   showBuyLicense = true,
   showRenewPlan = true,
-  renewButtonMode = 'expiring_or_expired',
   renewCardNode,
 }) => {
   const activeSubscription = useMemo(() => {
@@ -231,13 +229,7 @@ export const CustomerSubscriptionsAgentDesktop: React.FC<CustomerSubscriptionsAg
                 <SubscriptionDetailCanvas
                   subscription={activeSubscription}
                   organisations={organisations}
-                  onRenew={
-                    showRenewPlan &&
-                    onRenew &&
-                    isSubscriptionRenewalVisible(activeSubscription, renewButtonMode)
-                      ? onRenew
-                      : undefined
-                  }
+                  onRenew={onRenew}
                 />
                 {renewCardNode}
               </>

@@ -344,7 +344,6 @@ function useQuickDeskSearchAndShortcuts(
     itemQuery,
     setItemQuery,
     searchResults,
-    setSearchResults,
     isSearching,
     isDropdownOpen,
     setIsDropdownOpen,
