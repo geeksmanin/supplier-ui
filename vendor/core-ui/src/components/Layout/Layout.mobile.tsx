@@ -3,8 +3,10 @@ import { LayoutProps } from './Layout';
 import { AppsDashboard } from './AppsDashboard';
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { VersionModal } from '../VersionModal';
+import { SystemDiagnosticsModal } from '../SystemDiagnostics';
 import { Dashboard3DIcon } from '../icons3d';
 import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
+import { DownloadIcon, RefreshIcon, SearchIcon } from '../../icons';
 
 export const LayoutMobile: React.FC<any> = ({
   navItems,
@@ -67,6 +69,13 @@ export const LayoutMobile: React.FC<any> = ({
   } = useAppVersion();
 
   const [isOnline, setIsOnline] = useState(navigator.onLine);
+  const [diagOpen, setDiagOpen] = useState(false);
+
+  useEffect(() => {
+    const onOpenDiag = () => setDiagOpen(true);
+    window.addEventListener('geeksman:open-diagnostics', onOpenDiag);
+    return () => window.removeEventListener('geeksman:open-diagnostics', onOpenDiag);
+  }, []);
   const [connSpeed, setConnSpeed] = useState<string>('4g');
   const [downlink, setDownlink] = useState<number>(9.2);
 
@@ -313,15 +322,7 @@ export const LayoutMobile: React.FC<any> = ({
                 boxSizing: 'border-box',
               }}
             >
-              <svg
-                style={{ width: '13px', height: '13px', color: 'var(--text-secondary)' }}
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-                strokeWidth={2.5}
-              >
-                <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-              </svg>
+              <SearchIcon strokeWidth={2.5} style={{ width: '13px', height: '13px', color: 'var(--text-secondary)' }} />
               <input
                 ref={searchInputRef}
                 type="text"
@@ -392,10 +393,7 @@ export const LayoutMobile: React.FC<any> = ({
               }}
               title="Update Available! Click to reload."
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <polyline points="23 4 23 10 17 10"></polyline>
-                <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
-              </svg>
+              <RefreshIcon width="14" height="14" strokeWidth="3" />
             </div>
           )}
 
@@ -419,11 +417,7 @@ export const LayoutMobile: React.FC<any> = ({
               }}
               title="Install App"
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
+              <DownloadIcon width="14" height="14" strokeWidth="3" />
             </div>
           )}
         </header>
@@ -778,6 +772,13 @@ export const LayoutMobile: React.FC<any> = ({
         onCheckUpdates={checkForUpdates}
         onCopyInfo={copySystemInfo}
         updateReady={updateReady}
+      />
+      <SystemDiagnosticsModal
+        key={`erp-diag-m-${diagOpen ? 'open' : 'closed'}`}
+        isOpen={diagOpen}
+        onClose={() => setDiagOpen(false)}
+        appVersion={uiVersion}
+        cacheId={cacheId}
       />
       <ShortcutProvider>{null}</ShortcutProvider>
     </div>

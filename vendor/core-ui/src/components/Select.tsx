@@ -2,6 +2,7 @@ import React from 'react';
 import type { SelectProps } from './Select.types';
 import { useSelectController } from './useSelectController';
 import { SelectDropdown, SelectSpinner } from './SelectDropdown';
+import { RefreshIcon, BarcodeIcon, ChevronDownIcon } from '../icons';
 
 export type { SelectOption, SelectAsyncConfig, SelectProps } from './Select.types';
 
@@ -257,11 +258,7 @@ export const Select: React.FC<SelectProps> = ({
                 padding: 0,
               }}
             >
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ animation: ctrl.isRefreshing ? 'select-spin 0.8s linear infinite' : 'none' }}>
-                <path d="M23 4v6h-6" />
-                <path d="M1 20v-6h6" />
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-              </svg>
+              <RefreshIcon size={12} strokeWidth={3} style={{ animation: ctrl.isRefreshing ? 'select-spin 0.8s linear infinite' : 'none' }} />
             </button>
           )}
           {onScanClick && !disabled && (
@@ -290,12 +287,7 @@ export const Select: React.FC<SelectProps> = ({
                 transition: 'all 0.15s ease',
               }}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                <line x1="7" y1="7" x2="7" y2="17" />
-                <line x1="10" y1="7" x2="10" y2="17" />
-                <line x1="17" y1="7" x2="17" y2="17" />
-              </svg>
+              <BarcodeIcon width="15" height="15" strokeWidth="2.5" />
               <span>Scan</span>
             </button>
           )}
@@ -331,19 +323,7 @@ export const Select: React.FC<SelectProps> = ({
           {ctrl.isLoading ? (
             <SelectSpinner />
           ) : (
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="#4b5563"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              style={{ flexShrink: 0, transform: ctrl.isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease' }}
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
+            <ChevronDownIcon width="16" height="16" stroke="#4b5563" strokeWidth="2.5" style={{ flexShrink: 0, transform: ctrl.isOpen ? 'rotate(180deg)' : 'rotate(0deg)', transition: 'transform 0.15s ease' }} />
           )}
         </div>
 

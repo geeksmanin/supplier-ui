@@ -1,55 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { apiClient } from '../../api/client';
+import React from 'react';
 import { Button } from '../Button';
 import { Select } from '../Select';
-import { useToast } from '../Toast/Toast';
-import { useFormKeyboardShortcuts } from '../../hooks/useKeyboardShortcuts';
-import { saveStoredFormDefaults, getStoredFormDefaults } from '../../utils/defaultsStore';
 import { QuickMasterModal } from '../QuickMasterModal';
+import { SlidersIcon, RefreshIcon, CheckCircleIcon } from '../../icons';
 
-const SlidersIcon: React.FC<{ size?: number; className?: string; style?: React.CSSProperties }> = ({ size = 18, className, style }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
-    <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
-  </svg>
-);
-
-const RefreshIcon: React.FC<{ size?: number; className?: string; style?: React.CSSProperties }> = ({ size = 14, className, style }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
-    <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>
-  </svg>
-);
-
-const CheckCircleIcon: React.FC<{ size?: number; className?: string; style?: React.CSSProperties }> = ({ size = 12, className, style }) => (
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} style={style}>
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
-  </svg>
-);
-
-export interface FormDefaultFieldDefinition {
-  fieldKey: string;
-  label: string;
-  type?: 'select' | 'boolean' | 'toggle';
-  defaultValue?: any;
-  toggleLabels?: { on: string; off: string };
-  placeholder?: string;
-  description?: string;
-  picklistEndpoint?: string;
-  optionsLoader?: () => Promise<{ value: string; label: string }[]>;
-  options?: { value: string; label: string }[];
-  onCreateOption?: (searchTerm: string) => void;
-  createOptionText?: string | ((searchTerm: string) => string);
-  masterTabUrl?: string;
-  quickMasterEndpoint?: string;
-  quickMasterTitle?: string;
-}
-
-export interface FormDefaultsConfigProps {
-  formKey: string;
-  title?: string;
-  description?: string;
-  fields: FormDefaultFieldDefinition[];
-  onSaveSuccess?: () => void;
-}
+import { FormDefaultFieldDefinition, FormDefaultsConfigProps } from './FormDefaultsConfig.types';
+import { useFormDefaultsConfig } from './useFormDefaultsConfig';
+export type { FormDefaultFieldDefinition, FormDefaultsConfigProps } from './FormDefaultsConfig.types';
 
 export const FormDefaultsConfig: React.FC<FormDefaultsConfigProps> = ({
   formKey,
@@ -58,119 +15,20 @@ export const FormDefaultsConfig: React.FC<FormDefaultsConfigProps> = ({
   fields,
   onSaveSuccess,
 }) => {
-  const { showToast } = useToast();
-  const [formValues, setFormValues] = useState<Record<string, any>>({});
-  const [fieldOptions, setFieldOptions] = useState<Record<string, { value: string; label: string }[]>>({});
-  const [loading, setLoading] = useState<boolean>(true);
-  const [saving, setSaving] = useState<boolean>(false);
-  const [isDirty, setIsDirty] = useState<boolean>(false);
-
-  // Quick Master Modal state
-  const [activeModal, setActiveModal] = useState<{
-    isOpen: boolean;
-    title: string;
-    endpoint: string;
-    initialName: string;
-    masterTabUrl?: string;
-    fieldKey: string;
-    field: FormDefaultFieldDefinition;
-  } | null>(null);
-
-  // Fetch picklist options for a single field
-  const loadOptionsForField = useCallback(async (field: FormDefaultFieldDefinition) => {
-    if (field.options) {
-      setFieldOptions(prev => ({ ...prev, [field.fieldKey]: field.options || [] }));
-      return;
-    }
-    if (field.optionsLoader) {
-      try {
-        const opts = await field.optionsLoader();
-        setFieldOptions(prev => ({ ...prev, [field.fieldKey]: opts }));
-      } catch (err) {
-        console.error(`Failed to load options for ${field.fieldKey}:`, err);
-      }
-      return;
-    }
-    if (field.picklistEndpoint) {
-      try {
-        const res = await apiClient.get(field.picklistEndpoint);
-        const data = res.data?.data || [];
-        const opts = (Array.isArray(data) ? data : []).map((item: any) => ({
-          value: item.id || item.ID || item.code || item.name,
-          label: item.name || item.label || item.display_name || item.title || item.code || item.id,
-        }));
-        setFieldOptions(prev => ({ ...prev, [field.fieldKey]: opts }));
-      } catch (err) {
-        console.error(`Failed to fetch picklist from ${field.picklistEndpoint}:`, err);
-      }
-    }
-  }, []);
-
-  // Load all picklist options and saved configuration
-  const loadAllData = useCallback(async () => {
-    setLoading(true);
-    try {
-      // 1. Load options for all fields concurrently
-      await Promise.all(fields.map(f => loadOptionsForField(f)));
-
-      // 2. Check IndexedDB first for fast local config
-      const cached = await getStoredFormDefaults(formKey);
-      if (cached?.data) {
-        setFormValues(cached.data);
-      }
-
-      // 3. Fetch canonical saved config from backend
-      try {
-        const res = await apiClient.get(`/form-configurations/${formKey}`);
-        const serverConfig = res.data?.data?.config || {};
-        if (serverConfig && Object.keys(serverConfig).length > 0) {
-          setFormValues(serverConfig);
-          await saveStoredFormDefaults(formKey, serverConfig);
-        }
-      } catch (err: any) {
-        // 404 is normal for unconfigured forms
-        if (err.response?.status !== 404) {
-          console.warn(`Failed to load form configurations for ${formKey}:`, err);
-        }
-      }
-      setIsDirty(false);
-    } catch (err) {
-      console.error(`Failed to initialize form defaults for ${formKey}:`, err);
-    } finally {
-      setLoading(false);
-    }
-  }, [formKey, fields, loadOptionsForField, showToast]);
-
-  useEffect(() => {
-    loadAllData();
-  }, [loadAllData]);
-
-  const handleSave = async () => {
-    setSaving(true);
-    try {
-      await apiClient.put(`/form-configurations/${formKey}`, { config: formValues });
-      await saveStoredFormDefaults(formKey, formValues);
-
-      // Notify all listening components in the application
-      window.dispatchEvent(
-        new CustomEvent('form_defaults_updated', {
-          detail: { formKey, config: formValues },
-        })
-      );
-
-      setIsDirty(false);
-      showToast('Form defaults saved successfully', 'success');
-      onSaveSuccess?.();
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to save form defaults', 'error');
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  useFormKeyboardShortcuts({
-    onSave: handleSave,
-  });
+  const {
+    formValues,
+    setFormValues,
+    fieldOptions,
+    loading,
+    saving,
+    isDirty,
+    setIsDirty,
+    activeModal,
+    setActiveModal,
+    loadOptionsForField,
+    loadAllData,
+    handleSave,
+  } = useFormDefaultsConfig(formKey, fields, onSaveSuccess);
 
   return (
     <div style={{ width: '100%', boxSizing: 'border-box' }}>
