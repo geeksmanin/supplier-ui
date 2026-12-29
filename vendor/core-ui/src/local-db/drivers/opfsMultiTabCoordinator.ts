@@ -26,6 +26,21 @@ let rpcChannel: BroadcastChannel | null = null;
 let leaderReadyResolve: (() => void) | null = null;
 const pendingRpcs = new Map<string, { resolve: (v: unknown) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
 
+function formatRpcError(err: unknown): string {
+  if (typeof err === 'string') return err;
+  if (err && typeof err === 'object') {
+    const obj = err as { message?: unknown; result?: { message?: unknown } };
+    if (typeof obj.result?.message === 'string' && obj.result.message) return obj.result.message;
+    if (typeof obj.message === 'string' && obj.message) return obj.message;
+    try {
+      return JSON.stringify(err);
+    } catch {
+      return 'OPFS RPC failed';
+    }
+  }
+  return 'OPFS RPC failed';
+}
+
 function getChannel(): BroadcastChannel | null {
   if (typeof BroadcastChannel === 'undefined') return null;
   if (!rpcChannel) {
@@ -41,8 +56,10 @@ function getChannel(): BroadcastChannel | null {
             rpcChannel?.postMessage({ kind: 'res', payload: { id: req.id, result } satisfies OpfsRpcResponse });
           })
           .catch((err) => {
-            const msg = typeof err === 'string' ? err : err?.message || 'OPFS RPC failed';
-            rpcChannel?.postMessage({ kind: 'res', payload: { id: req.id, error: msg } satisfies OpfsRpcResponse });
+            rpcChannel?.postMessage({
+              kind: 'res',
+              payload: { id: req.id, error: formatRpcError(err) } satisfies OpfsRpcResponse,
+            });
           });
       } else if (data.kind === 'res') {
         const res = data.payload as OpfsRpcResponse;
