@@ -11,83 +11,38 @@ import {
   GridIcon,
   RefreshIcon,
 } from '@geeksman/core-ui';
-import { Product } from './ProductList';
+import { ALL_COLUMNS } from './ProductList.types';
+import type { Product, ProductListDesktopProps } from './ProductList.types';
 import { MaxxSyncButton } from '../MaxxSyncButton';
+import { ProductCreateForm } from './ProductCreateForm';
 
-interface ProductListDesktopProps {
-  products: Product[];
-  searchQuery: string;
-  setSearchQuery: (val: string) => void;
-  selectedBrand: string;
-  setSelectedBrand: (val: string) => void;
-  selectedCategory: string;
-  setSelectedCategory: (val: string) => void;
-  selectedGroup: string;
-  setSelectedGroup: (val: string) => void;
-  selectedTag: string;
-  setSelectedTag: (val: string) => void;
-  filterOptions: { brands: string[]; categories: string[]; groups: string[]; tags: string[] };
-  pageSize: number;
-  setPageSize: (size: number) => void;
-  currentPage: number;
-  setCurrentPage: (page: number) => void;
-  onDeleteProduct: (id: string) => Promise<void>;
-  loading?: boolean;
-  onRefresh?: () => void;
-  totalItems?: number;
-  columnFilters?: Record<string, string>;
-  setColumnFilters?: (filters: Record<string, string>) => void;
-  onNavigate?: (path: string) => void;
-}
+export const ProductListDesktop: React.FC<ProductListDesktopProps> = (props) => {
+  const {
+    products,
+    searchQuery,
+    setSearchQuery,
+    filterOptions,
+    pageSize,
+    setPageSize,
+    currentPage,
+    setCurrentPage,
+    onDeleteProduct,
+    loading = false,
+    onRefresh,
+    onExportAll,
+    totalItems = 0,
+    columnFilters,
+    setColumnFilters,
+    createForm,
+  } = props;
+  const { handleOpenCreate, handleOpenEdit, handleOpenDetail } = createForm;
 
-const ALL_COLUMNS = [
-  { key: 'index', label: '#' },
-  { key: 'image', label: 'Image' },
-  { key: 'name', label: 'Product Name' },
-  { key: 'skuCode', label: 'SKU Code' },
-  { key: 'brand', label: 'Brand' },
-  { key: 'category', label: 'Category' },
-  { key: 'group', label: 'Group' },
-  { key: 'tags', label: 'Tags' },
-  { key: 'status', label: 'Status' },
-  { key: 'action', label: 'Actions' },
-];
-
-export const ProductListDesktop: React.FC<ProductListDesktopProps> = ({
-  products,
-  searchQuery,
-  setSearchQuery,
-  filterOptions,
-  pageSize,
-  setPageSize,
-  currentPage,
-  setCurrentPage,
-  onDeleteProduct,
-  loading = false,
-  onRefresh,
-  totalItems = 0,
-  columnFilters,
-  setColumnFilters,
-  onNavigate,
-}) => {
   const [uiState, setUiState] = useState({
     isImportOpen: false,
     showFilters: true,
     showColumnDropdown: false,
   });
   const [visibleColumns, setVisibleColumns] = useState<string[]>(ALL_COLUMNS.map((c) => c.key));
-
-  const goTo = (path: string) => {
-    if (onNavigate) {
-      onNavigate(path);
-    } else {
-      window.location.hash = `#${path}`;
-    }
-  };
-
-  const handleOpenCreate = () => goTo(`/products/new${window.location.search}`);
-  const handleOpenDetail = (p: Product) => goTo(`/products/${p.id}${window.location.search}`);
-  const handleOpenEdit = (p: Product) => goTo(`/products/${p.id}/edit${window.location.search}`);
 
   const columns: Column<Product>[] = [
     { key: 'index', label: '#', width: '50px', align: 'center', render: (_, __, idx) => (currentPage - 1) * pageSize + idx + 1 },
@@ -361,6 +316,7 @@ export const ProductListDesktop: React.FC<ProductListDesktopProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={totalItems}
+        onExportAll={onExportAll}
         hideSearch={true}
         hideFilterRow={!uiState.showFilters}
         columnFilters={columnFilters}
@@ -374,6 +330,18 @@ export const ProductListDesktop: React.FC<ProductListDesktopProps> = ({
         entityType="catalogue"
         onImportComplete={onRefresh}
       />
+      <style>{`
+        @keyframes slideInRight {
+          from { transform: translateX(100%); }
+          to { transform: translateX(0); }
+        }
+        @keyframes spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+      `}</style>
+
+      <ProductCreateForm {...props} createForm={createForm} />
     </div>
   );
 };

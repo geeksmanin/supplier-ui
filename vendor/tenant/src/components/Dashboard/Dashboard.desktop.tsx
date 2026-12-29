@@ -241,6 +241,7 @@ export const DashboardDesktop: React.FC<DashboardViewProps> = ({
             currentPage={currentPage}
             setCurrentPage={setCurrentPage}
             totalItems={users.length}
+            onExportAll={() => users}
             columnFilters={columnFilters}
             setColumnFilters={setColumnFilters}
             sortConfig={sortConfig}
@@ -271,6 +272,7 @@ export const DashboardDesktop: React.FC<DashboardViewProps> = ({
             currentPage={currentPage}
             setCurrentPage={setCurrentPage}
             totalItems={roles.length}
+            onExportAll={() => roles}
             onRefresh={onRefresh}
             onRowClick={(r) => { setEditingRole(r); setRoleModalOpen(true); }}
             actionButton={

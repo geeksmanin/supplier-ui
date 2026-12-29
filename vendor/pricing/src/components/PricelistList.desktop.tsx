@@ -1,19 +1,6 @@
 import React from 'react';
 import { DataTable, Button, Input } from '@geeksman/core-ui';
-
-interface Pricelist {
-  id: number;
-  pricelist_code: string;
-  name: string;
-  type: string;
-  company_id: number;
-  currency_id: number;
-  is_default: boolean;
-  is_active: boolean;
-  priority: number;
-  valid_from: { Time: string; Valid: boolean } | string | null;
-  valid_to: { Time: string; Valid: boolean } | string | null;
-}
+import type { Pricelist } from './PricelistList.types';
 
 interface PricelistListDesktopProps {
   data: Pricelist[];
@@ -27,6 +14,7 @@ interface PricelistListDesktopProps {
   setSearchVal: (val: string) => void;
   onOpenCreateModal: () => void;
   onRowClick: (row: Pricelist) => void;
+  onExportAll?: () => Promise<any[]>;
 }
 
 export const PricelistListDesktop: React.FC<PricelistListDesktopProps> = ({
@@ -40,7 +28,8 @@ export const PricelistListDesktop: React.FC<PricelistListDesktopProps> = ({
   searchVal,
   setSearchVal,
   onOpenCreateModal,
-  onRowClick
+  onRowClick,
+  onExportAll
 }) => {
   const columns = [
     {
@@ -97,6 +86,7 @@ export const PricelistListDesktop: React.FC<PricelistListDesktopProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={total}
+        onExportAll={onExportAll}
         loading={loading}
         onRowClick={onRowClick}
       />

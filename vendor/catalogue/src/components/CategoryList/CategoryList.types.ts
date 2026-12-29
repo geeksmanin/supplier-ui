@@ -23,6 +23,7 @@ export interface CategoryListProps {
   setCurrentPage: (page: number) => void;
   totalItems: number;
   onRefresh: () => void;
+  onExportAll?: () => Promise<CategoryItem[]>;
   handleOpenCreate: () => void;
   handleOpenEdit: (cat: CategoryItem) => void;
   handleDelete: (id: number) => void;

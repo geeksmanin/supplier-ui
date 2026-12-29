@@ -84,6 +84,41 @@ export const GenericPicklistManager: React.FC<GenericPicklistProps> = ({ label, 
     }
   }, [endpoint, currentPage, pageSize, searchVal, columnFilters, fetchPicklist]);
 
+  const handleExportAll = useCallback(async () => {
+    const all: MasterItem[] = [];
+    let page = 1;
+    const lim = 200;
+    while (all.length < 50000) {
+      const res: any = await fetchPicklist(endpoint, {
+        page,
+        limit: lim,
+        search: searchVal,
+        status: columnFilters['status'] !== undefined ? columnFilters['status'] : 'ACTIVE',
+        code: columnFilters['code'] || '',
+        name: columnFilters['name'] || '',
+        description: columnFilters['description'] || '',
+        owner_entity: columnFilters['owner_entity'] || ''
+      });
+      const items = Array.isArray(res)
+        ? res
+        : Array.isArray(res?.data)
+        ? res.data
+        : Array.isArray(res?.items)
+        ? res.items
+        : [];
+      if (items.length === 0) break;
+      all.push(...items);
+      const totalCount = res?.total ?? res?.pagination?.total_results ?? res?.pagination?.totalResults;
+      if (totalCount !== undefined) {
+        if (all.length >= totalCount) break;
+      } else if (items.length < lim) {
+        break;
+      }
+      page++;
+    }
+    return all;
+  }, [endpoint, searchVal, columnFilters, fetchPicklist]);
+
   useEffect(() => {
     fetchData();
   }, [endpoint, currentPage, pageSize, searchVal, columnFilters]);
@@ -261,7 +296,8 @@ export const GenericPicklistManager: React.FC<GenericPicklistProps> = ({ label, 
     setSearchVal,
     columnFilters,
     setColumnFilters,
-    total
+    total,
+    onExportAll: handleExportAll
   };
 
   const itemToDelete = data.find(d => d.id === confirmDeleteId);

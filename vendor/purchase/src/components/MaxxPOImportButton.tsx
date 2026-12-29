@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { apiClient, Button, ImportWizard, ImportHistoryPage } from '@geeksman/core-ui';
+import { fetchMaxxSyncStatus } from '../hooks/usePurchaseOrderList';
 import { FileSpreadsheet, History, X } from 'lucide-react';
 
 export interface MaxxPOImportButtonProps {
@@ -25,7 +26,7 @@ export const MaxxPOImportButton: React.FC<MaxxPOImportButtonProps> = ({
     let isMounted = true;
     const checkMaxxStatus = async () => {
       try {
-        const res = await apiClient.get('/integrations/sync/maxxerp/status');
+        const res = await fetchMaxxSyncStatus();
         if (isMounted && res.data?.data?.enabled) {
           setIsMaxxEnabled(true);
         }

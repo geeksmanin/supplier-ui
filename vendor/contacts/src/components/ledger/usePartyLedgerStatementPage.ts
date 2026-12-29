@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { useBranch, useRefreshOnVisible } from '@geeksman/core-ui';
+import { useBranch, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import { usePartyLedger } from '../../hooks/usePartyLedger';
 import type { PartyStatementResponse, PartyVoucherType } from './partyLedger.types';
 
@@ -84,6 +84,21 @@ export function usePartyLedgerStatementPage() {
     setStatement(res);
   }, [organisationId, getPartyStatement, fromDate, toDate, voucherType, selectedBranch, page, limit]);
 
+  const handleExportAll = useCallback(async () => {
+    if (!organisationId) return [];
+    return fetchAllPaginated(async (p, lim) => {
+      const res = await getPartyStatement(organisationId, {
+        from_date: fromDate || undefined,
+        to_date: toDate || undefined,
+        voucher_type: voucherType || undefined,
+        branch_code: selectedBranch === 'ALL' ? undefined : selectedBranch,
+        page: p,
+        limit: lim,
+      });
+      return { items: res?.entries || [], total: (res as any)?.total_entries ?? (res as any)?.total };
+    });
+  }, [organisationId, getPartyStatement, fromDate, toDate, voucherType, selectedBranch]);
+
   useEffect(() => {
     fetchStatement();
   }, [fetchStatement]);
@@ -165,6 +180,7 @@ export function usePartyLedgerStatementPage() {
     setFilterDrawerOpen,
     updateParam,
     fetchStatement,
+    onExportAll: handleExportAll,
     handleConfirmVoid,
     goBackToList,
     openRecordEntry,

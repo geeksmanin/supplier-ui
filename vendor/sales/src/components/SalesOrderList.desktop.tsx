@@ -6,7 +6,6 @@ import { SALES_ORDER_STATUS_TABS as STATUS_TABS, getStatusBadgeStyle } from './S
 import { getCurrencySymbol } from '../utils/currency';
 import { CreateWithMaxxDesktopAction } from './CreateWithMaxxAction';
 import { SalesOrderRowActions } from './SalesOrderRowActions';
-
 interface SalesOrderListDesktopProps {
   data: SalesOrder[];
   total: number;
@@ -19,6 +18,7 @@ interface SalesOrderListDesktopProps {
   setSearchVal: (val: string) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<any[]>;
   customDateStart: string;
   setCustomDateStart: (val: string) => void;
   customDateEnd: string;
@@ -44,9 +44,7 @@ interface SalesOrderListDesktopProps {
   isMultiBranch?: boolean;
   availableBranches?: any[];
 }
-
 // Status tabs imported from SalesOrderList.types.ts
-
 export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   data,
   total,
@@ -59,6 +57,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   setSearchVal,
   columnFilters,
   setColumnFilters,
+  onExportAll,
   customDateStart,
   setCustomDateStart,
   customDateEnd,
@@ -86,7 +85,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   const navigate = onNavigate || ((path: string) => { window.location.hash = '#' + path; });
 
   // Badge helper imported from SalesOrderList.types.ts
-
   const getFulfillmentBadgeStyle = (status: string) => {
     switch (status) {
       case 'DELIVERED':
@@ -101,7 +99,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
         return { bg: '#f8fafc', color: '#64748b', border: '#e2e8f0' };
     }
   };
-
   const getPaymentBadgeStyle = (status: string) => {
     switch (status) {
       case 'PAID':
@@ -115,7 +112,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
         return { bg: '#fff1f2', color: '#be123c', border: '#fecdd3' };
     }
   };
-
   const columns = [
     {
       key: 'sno',
@@ -166,7 +162,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
             <span
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/contacts-organisations/${row.customer_id}/360`);
+                onNavigate?.(`/contacts-organisations/${row.customer_id}/360`);
               }}
               style={{
                 fontWeight: 600,
@@ -319,15 +315,14 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       )
     }
   ];
-
   // Render custom date pickers inline if custom date range is selected
   const customDateFilters = columnFilters.order_date === 'custom' && (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', border: '1px solid #e2e8f0', padding: '0.25rem 0.5rem', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
       <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Custom Date:</span>
       <input
         ref={startDateInputRef}
-        autoFocus
         type="date"
+        autoFocus
         value={customDateStart}
         onChange={(e) => setCustomDateStart(e.target.value)}
         style={{ padding: '0.25rem', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
@@ -341,7 +336,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       />
     </div>
   );
-
   return (
     <div style={{ padding: '0.5rem 0', fontFamily: 'Inter, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       <div style={{
@@ -400,7 +394,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
             );
           })}
         </div>
-
         <DataTable
           columns={columns}
           data={data}
@@ -411,12 +404,13 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
           filterDropdowns={customDateFilters}
           onRefresh={onRefresh || onRefreshData}
-          onRowClick={(row) => navigate(`/sales-orders/${row.id}${window.location.search}`)}
+          onRowClick={(row) => onNavigate?.(`/sales-orders/${row.id}${window.location.search}`)}
           actionButton={
             <CreateWithMaxxDesktopAction
               entityType="orders"

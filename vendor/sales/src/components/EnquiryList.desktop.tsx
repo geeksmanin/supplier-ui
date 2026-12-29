@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { DataTable, Button, Input, Select } from '@geeksman/core-ui';
 import { Enquiry } from './EnquiryList';
 
@@ -15,6 +14,7 @@ interface EnquiryListDesktopProps {
   setSearchVal: (val: string) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<any[]>;
   onOpenCreateModal: () => void;
   organisations: any[];
   variants: any[];
@@ -50,6 +50,7 @@ export const EnquiryListDesktop: React.FC<EnquiryListDesktopProps> = ({
   setSearchVal,
   columnFilters,
   setColumnFilters,
+  onExportAll,
   onOpenCreateModal,
   organisations,
   variants,
@@ -70,9 +71,9 @@ export const EnquiryListDesktop: React.FC<EnquiryListDesktopProps> = ({
   setNewUom,
   handleSubmit,
   showModal,
-  setShowModal
-}) => {
-  const navigate = useNavigate();
+  setShowModal,
+  onNavigate
+}: any) => {
   const columns = [
     { key: 'sno', label: 'S.No.', width: '80px', render: (_v: any, _r: any, idx: number) => (currentPage - 1) * pageSize + idx + 1 },
     { key: 'enquiry_number', label: 'Enquiry Number', sortable: true, filterType: 'text' as const, filterPlaceholder: 'Search number...' },
@@ -107,7 +108,7 @@ export const EnquiryListDesktop: React.FC<EnquiryListDesktopProps> = ({
         <div style={{ display: 'flex', gap: '0.5rem' }}>
           <Button
             variant="secondary"
-            onClick={() => navigate(`/sales-enquiries/${row.id}/edit${window.location.search}`)}
+            onClick={() => onNavigate?.(`/sales-enquiries/${row.id}/edit${window.location.search}`)}
             style={{ padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}
           >
             Edit
@@ -159,11 +160,12 @@ export const EnquiryListDesktop: React.FC<EnquiryListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
           filterDropdowns={filterDropdowns}
-          onRowClick={(row) => navigate(`/sales-enquiries/${row.id}/edit${window.location.search}`)}
+          onRowClick={(row) => onNavigate?.(`/sales-enquiries/${row.id}/edit${window.location.search}`)}
           actionButton={
             <Button onClick={onOpenCreateModal} variant="primary">
               + Create Enquiry

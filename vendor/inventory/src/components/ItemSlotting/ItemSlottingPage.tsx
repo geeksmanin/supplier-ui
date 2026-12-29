@@ -1,19 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMediaQuery } from '@geeksman/core-ui';
 import { useItemSlotting } from '../../hooks/useItemSlotting';
 import { ItemSlottingPageDesktop } from './ItemSlottingPage.desktop';
 import { ItemSlottingPageMobile } from './ItemSlottingPage.mobile';
 
 export const ItemSlottingPage: React.FC = () => {
-  const [isMobile, setIsMobile] = useState<boolean>(() => window.innerWidth < 768);
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const navigate = useNavigate();
   const slottingProps = useItemSlotting();
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth < 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  if (isMobile) {
+  if (!isDesktop) {
     return (
       <ItemSlottingPageMobile
         {...slottingProps}
@@ -30,9 +27,9 @@ export const ItemSlottingPage: React.FC = () => {
       onRefresh={slottingProps.refresh}
       onDeleteSlotting={slottingProps.deleteSlotting}
       onAssignSlotting={slottingProps.assignSlotting}
+      onNavigate={(path: string) => navigate(path)}
     />
   );
 };
 
 export default ItemSlottingPage;
-

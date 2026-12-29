@@ -1,9 +1,9 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState } from 'react';
 import { DataTable, Column, Select, SelectOption, Button, ConfirmModal } from '@geeksman/core-ui';
 import { RefreshCw, Search, Trash2, MapPin, Star, Plus, Edit2, X } from 'lucide-react';
 import { ItemSlottingRecord } from '../../hooks/useItemSlotting';
 import { ItemSlottingModal } from './ItemSlottingModal';
+import { getItemSlottingColumns } from './ItemSlottingPage.columns';
 
 export interface ItemSlottingPageDesktopProps {
   slottings: ItemSlottingRecord[];
@@ -22,6 +22,7 @@ export interface ItemSlottingPageDesktopProps {
   pageSize: number;
   setPageSize: (ps: number) => void;
   onRefresh: () => void;
+  onExportAll?: () => Promise<ItemSlottingRecord[]>;
   onDeleteSlotting: (variantId: string, locationId: string) => Promise<boolean>;
   onAssignSlotting: (
     variantId: string,
@@ -43,40 +44,24 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
   slotTypeFilter,
   setSlotTypeFilter,
   searchQuery,
+  onRefresh,
+  onExportAll,
   setSearchQuery,
   currentPage,
   setCurrentPage,
   pageSize,
   setPageSize,
-  onRefresh,
   onDeleteSlotting,
   onAssignSlotting,
-}) => {
-  const navigate = useNavigate();
+  onNavigate,
+}: any) => {
   const [deleteTarget, setDeleteTarget] = useState<ItemSlottingRecord | null>(null);
-  const [deleting, setDeleting] = useState<boolean>(false);
-
-  // Add / Edit Modal state
-  const [modalOpen, setModalOpen] = useState<boolean>(false);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
-  const [editingRecord, setEditingRecord] = useState<ItemSlottingRecord | null>(null);
-
-  // Debounced search state
-  const [localSearch, setLocalSearch] = useState<string>(searchQuery);
-
-  useEffect(() => {
-    setLocalSearch(searchQuery);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (localSearch !== searchQuery) {
-        setSearchQuery(localSearch);
-        setCurrentPage(1);
-      }
-    }, 280);
-    return () => clearTimeout(timer);
-  }, [localSearch, searchQuery, setSearchQuery, setCurrentPage]);
+  const [modalState, setModalState] = useState<{ modalOpen: boolean; modalMode: 'create' | 'edit'; editingRecord: ItemSlottingRecord | null }>({
+    modalOpen: false,
+    modalMode: 'create',
+    editingRecord: null,
+  });
+  const { modalOpen, modalMode, editingRecord } = modalState;
 
   const slotTypeOptions: SelectOption[] = [
     { value: '', label: 'All Slot Types' },
@@ -86,241 +71,13 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
     { value: 'STAGING', label: 'STAGING (Temporary Bay)' },
   ];
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = () => {
     if (!deleteTarget) return;
-    setDeleting(true);
-    await onDeleteSlotting(deleteTarget.variant_id, deleteTarget.location_id);
-    setDeleting(false);
+    void onDeleteSlotting(deleteTarget.variant_id, deleteTarget.location_id);
     setDeleteTarget(null);
   };
 
-  const columns: Column<ItemSlottingRecord>[] = [
-    {
-      key: 'index',
-      label: '#',
-      width: '52px',
-      align: 'center',
-      render: (_, __, idx) => (currentPage - 1) * pageSize + idx + 1,
-    },
-    {
-      key: 'sku_code',
-      label: 'SKU Code',
-      width: '140px',
-      render: (_, record) => {
-        const sku = record.sku_code || record.variant_id;
-        return (
-          <span
-            style={{
-              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
-              fontWeight: 700,
-              fontSize: '12.5px',
-              color: '#0284c7',
-              cursor: 'pointer',
-              textDecoration: 'none',
-            }}
-            onClick={() => navigate(`/variants/${encodeURIComponent(record.variant_id)}`)}
-            title="Click to view variant details"
-          >
-            {sku}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'variant_name',
-      label: 'Variant Name',
-      width: '320px',
-      render: (_, record) => (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-          <span
-            style={{
-              fontWeight: 600,
-              fontSize: '13px',
-              color: '#0f172a',
-              lineHeight: 1.35,
-              cursor: 'pointer',
-            }}
-            onClick={() => navigate(`/variants/${encodeURIComponent(record.variant_id)}`)}
-          >
-            {record.variant_name || `Variant #${record.variant_id}`}
-          </span>
-          {record.remarks && (
-            <span style={{ fontSize: '11px', color: '#64748b' }}>
-              {record.remarks}
-            </span>
-          )}
-        </div>
-      ),
-    },
-    {
-      key: 'location_name',
-      label: 'Storage Room / Bin',
-      width: '180px',
-      render: (_, record) => {
-        const displayName = record.location_name || record.location_code || record.location_id;
-        return (
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 5,
-              padding: '4px 10px',
-              backgroundColor: '#f0fdf4',
-              color: '#166534',
-              border: '1px solid #bbf7d0',
-              borderRadius: 8,
-              fontSize: '12.5px',
-              fontWeight: 600,
-            }}
-          >
-            <MapPin size={13} color="#16a34a" />
-            {displayName}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'slot_type',
-      label: 'Slot Type',
-      width: '130px',
-      render: (val) => {
-        const typeStr = String(val || 'PRIMARY');
-        const isPrimary = typeStr === 'PRIMARY';
-        return (
-          <span
-            style={{
-              padding: '3px 8px',
-              borderRadius: 6,
-              fontSize: '11.5px',
-              fontWeight: 700,
-              letterSpacing: '0.02em',
-              backgroundColor: isPrimary ? '#eff6ff' : '#fffbeb',
-              color: isPrimary ? '#1d4ed8' : '#b45309',
-              border: `1px solid ${isPrimary ? '#bfdbfe' : '#fde68a'}`,
-            }}
-          >
-            {typeStr}
-          </span>
-        );
-      },
-    },
-    {
-      key: 'is_default_putaway',
-      label: 'Default Putaway',
-      width: '140px',
-      align: 'center',
-      render: (val) =>
-        val ? (
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 4,
-              padding: '3px 8px',
-              backgroundColor: '#ecfdf5',
-              color: '#065f46',
-              border: '1px solid #a7f3d0',
-              borderRadius: 12,
-              fontSize: '11px',
-              fontWeight: 700,
-            }}
-          >
-            <Star size={12} fill="#10b981" color="#10b981" />
-            Default
-          </span>
-        ) : (
-          <span style={{ color: '#94a3b8', fontSize: '12px' }}>—</span>
-        ),
-    },
-    {
-      key: 'source_integration',
-      label: 'Source',
-      width: '130px',
-      render: (val) => (
-        <span
-          style={{
-            fontSize: '11.5px',
-            color: '#475569',
-            backgroundColor: '#f1f5f9',
-            padding: '2px 7px',
-            borderRadius: 4,
-          }}
-        >
-          {String(val || 'MANUAL')}
-        </span>
-      ),
-    },
-    {
-      key: 'actions',
-      label: 'Actions',
-      width: '90px',
-      align: 'center',
-      render: (_, record) => (
-        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setEditingRecord(record);
-              setModalMode('edit');
-              setModalOpen(true);
-            }}
-            title="Edit room allotment"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: '4px 6px',
-              color: '#0284c7',
-              borderRadius: 6,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'background-color 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#e0f2fe';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-          >
-            <Edit2 size={15} />
-          </button>
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              setDeleteTarget(record);
-            }}
-            title="Remove room assignment"
-            style={{
-              background: 'none',
-              border: 'none',
-              cursor: 'pointer',
-              padding: '4px 6px',
-              color: '#94a3b8',
-              borderRadius: 6,
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              transition: 'color 0.15s, background-color 0.15s',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = '#ef4444';
-              e.currentTarget.style.backgroundColor = '#fee2e2';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = '#94a3b8';
-              e.currentTarget.style.backgroundColor = 'transparent';
-            }}
-          >
-            <Trash2 size={15} />
-          </button>
-        </div>
-      ),
-    },
-  ];
+  const columns = getItemSlottingColumns({ currentPage, pageSize, onNavigate, setModalState, setDeleteTarget });
 
   return (
     <div
@@ -364,8 +121,8 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
             <input
               type="text"
               placeholder="Search SKU or Variant..."
-              value={localSearch}
-              onChange={(e) => setLocalSearch(e.target.value)}
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               style={{
                 width: '100%',
                 boxSizing: 'border-box',
@@ -377,11 +134,11 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
                 backgroundColor: '#ffffff',
               }}
             />
-            {localSearch && (
+            {searchQuery && (
               <button
                 type="button"
                 onClick={() => {
-                  setLocalSearch('');
+                  setSearchQuery('');
                   setSearchQuery('');
                   setCurrentPage(1);
                 }}
@@ -453,9 +210,7 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
           <Button
             variant="primary"
             onClick={() => {
-              setEditingRecord(null);
-              setModalMode('create');
-              setModalOpen(true);
+              setModalState({ modalOpen: true, modalMode: 'create', editingRecord: null });
             }}
             style={{
               display: 'inline-flex',
@@ -499,7 +254,9 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
         setPageSize={setPageSize}
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
-        totalItems={total}
+              totalItems={total}
+        onExportAll={onExportAll}
+        onRowClick={(row) => setModalState({ modalOpen: true, modalMode: 'edit', editingRecord: row })}
         loading={loading}
       />
 
@@ -507,8 +264,7 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
       <ItemSlottingModal
         isOpen={modalOpen}
         onClose={() => {
-          setModalOpen(false);
-          setEditingRecord(null);
+          setModalState((prev) => ({ ...prev, modalOpen: false, editingRecord: null }));
         }}
         mode={modalMode}
         initialRecord={editingRecord}
@@ -521,7 +277,7 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
         isOpen={Boolean(deleteTarget)}
         title="Remove Storage Room Allotment"
         message={`Are you sure you want to remove the slotting for "${deleteTarget?.variant_name || deleteTarget?.variant_id}" in ${deleteTarget?.location_name || deleteTarget?.location_id}?`}
-        confirmText={deleting ? 'Removing...' : 'Remove'}
+        confirmText="Remove"
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteTarget(null)}
       />

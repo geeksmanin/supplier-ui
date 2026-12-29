@@ -1,19 +1,7 @@
 import React from 'react';
 import { DataTable, Input } from '@geeksman/core-ui';
 
-type NullableString = string | { String: string; Valid: boolean } | null;
-
-interface HubInventoryRow {
-  id: number;
-  variant_id: string;
-  sku_code: NullableString;
-  variant_name?: string;
-  on_hand_quantity: number;
-  reserved_quantity: number;
-  pass_available_quantity: number;
-  fail_available_quantity: number;
-  incoming_quantity: number;
-}
+import type { HubInventoryRow, NullableString } from './HubInventoryList.types';
 
 interface HubInventoryListDesktopProps {
   data: HubInventoryRow[];
@@ -26,6 +14,7 @@ interface HubInventoryListDesktopProps {
   pageSize: number;
   setPageSize: (val: number) => void;
   fetchData: () => void;
+  onExportAll?: () => Promise<HubInventoryRow[]>;
 }
 
 export const HubInventoryListDesktop: React.FC<HubInventoryListDesktopProps> = ({
@@ -39,6 +28,7 @@ export const HubInventoryListDesktop: React.FC<HubInventoryListDesktopProps> = (
   pageSize,
   setPageSize,
   fetchData,
+  onExportAll,
 }) => {
   const formatNullableString = (val: NullableString): string => {
     if (!val) return '-';
@@ -122,6 +112,8 @@ export const HubInventoryListDesktop: React.FC<HubInventoryListDesktopProps> = (
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
+          onRowClick={() => {}}
           loading={loading}
           onRefresh={fetchData}
           hideFilterRow

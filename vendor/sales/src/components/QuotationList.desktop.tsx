@@ -1,5 +1,4 @@
-import React, { useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
 import { DataTable, Button, Contacts3DIcon, useBranch } from '@geeksman/core-ui';
 import { ExternalLink } from 'lucide-react';
 import { Quotation } from './QuotationList';
@@ -27,6 +26,7 @@ interface QuotationListDesktopProps {
   setSearchVal: (val: string) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<any[]>;
   customDateStart?: string;
   setCustomDateStart?: (val: string) => void;
   customDateEnd?: string;
@@ -57,6 +57,7 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
   setSearchVal,
   columnFilters,
   setColumnFilters,
+  onExportAll,
   customDateStart = '',
   setCustomDateStart,
   customDateEnd = '',
@@ -70,26 +71,13 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
   versionsList,
   onOpenCreateModal,
   onOpenConvertModal,
-  onRefresh
-}) => {
-  const navigate = useNavigate();
-  const startDateInputRef = useRef<HTMLInputElement>(null);
-  const { activeBranch, isMultiBranch, availableBranches } = useBranch();
+  onRefresh,
+  activeBranch,
+  isMultiBranch,
+  availableBranches,
+  onNavigate,
+}: any) => {
 
-  useEffect(() => {
-    if (columnFilters.quotation_date === 'custom') {
-      const timer = setTimeout(() => {
-        if (startDateInputRef.current && typeof startDateInputRef.current.showPicker === 'function') {
-          try {
-            startDateInputRef.current.showPicker();
-          } catch (e) {
-            console.error('Failed to trigger native showPicker:', e);
-          }
-        }
-      }, 50);
-      return () => clearTimeout(timer);
-    }
-  }, [columnFilters.quotation_date]);
 
   const columns = [
     { key: 'sno', label: 'S.No.', width: '70px', align: 'center' as const, render: (_v: any, _r: any, idx: number) => (currentPage - 1) * pageSize + idx + 1 },
@@ -130,7 +118,7 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
             <span
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/contacts-organisations/${row.customer_id}/360`);
+                onNavigate?.(`/contacts-organisations/${row.customer_id}/360`);
               }}
               style={{
                 fontWeight: 600,
@@ -216,8 +204,8 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
           row={row}
           onConvert={onOpenConvertModal}
           onViewVersions={handleViewVersions}
-          onView={(id) => navigate(`/sales-quotations/${id}${window.location.search}`)}
-          onEdit={(id) => navigate(`/sales-quotations/${id}/edit${window.location.search}`)}
+          onView={(id) => onNavigate?.(`/sales-quotations/${id}${window.location.search}`)}
+          onEdit={(id) => onNavigate?.(`/sales-quotations/${id}/edit${window.location.search}`)}
         />
       )
     }
@@ -227,7 +215,7 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', border: '1px solid #e2e8f0', padding: '0.25rem 0.5rem', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
       <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Custom Date:</span>
       <input
-        ref={startDateInputRef}
+        autoFocus
         type="date"
         value={customDateStart}
         onChange={(e) => setCustomDateStart(e.target.value)}
@@ -278,7 +266,7 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
                   backgroundColor: isActive ? (tab.bg || '#eff6ff') : '#ffffff',
                   color: isActive ? (tab.color || '#1d4ed8') : '#64748b',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease-in-out',
+                  transition: 'background-color 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
@@ -318,11 +306,12 @@ export const QuotationListDesktop: React.FC<QuotationListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
           filterDropdowns={customDateFilters}
-          onRowClick={(row) => navigate(`/sales-quotations/${row.id}${window.location.search}`)}
+          onRowClick={(row) => onNavigate?.(`/sales-quotations/${row.id}${window.location.search}`)}
           actionButton={
             <CreateWithMaxxDesktopAction
               entityType="quotations"

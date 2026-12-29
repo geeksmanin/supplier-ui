@@ -19,6 +19,7 @@ interface ItemListDesktopProps {
   onItemClick: (item: any) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<InventoryItem[]>;
 }
 
 export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
@@ -38,6 +39,7 @@ export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
   onItemClick,
   columnFilters,
   setColumnFilters,
+  onExportAll,
 }) => {
   const getSkuString = (sku: any) => {
     if (sku === null || sku === undefined || sku === '') return '-';
@@ -169,6 +171,7 @@ export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           onRefresh={fetchData}
           onRowClick={onItemClick}

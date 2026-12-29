@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useToast, UIRegistry } from '@geeksman/core-ui';
+import { useToast, UIRegistry, fetchAllPaginated } from '@geeksman/core-ui';
 import { notifAdminGet, notifAdminPost } from '../api/notifAdminApi';
 import {
   NotificationAdminStats,
@@ -159,6 +159,44 @@ export function useNotificationObservability(): NotificationObservabilityViewPro
     }
   }, [feedPage, feedLimit]);
 
+  const exportAllDevices = useCallback(async (): Promise<AdminDeviceItem[]> => {
+    const all = await fetchAllPaginated(async (page, limit) => {
+      const params: Record<string, any> = { page, limit };
+      if (userTypeFilter !== 'all') params.user_type = userTypeFilter;
+      if (platformFilter !== 'all') params.platform = platformFilter;
+      const resp = await notifAdminGet('/admin/devices', params);
+      const items = resp.data?.data || [];
+      const pagination = resp.data?.pagination_data || resp.data?.pagination;
+      const totalCount = pagination?.total_results ?? resp.data?.total ?? resp.data?.total_results;
+      return { items: Array.isArray(items) ? items : [], total: totalCount };
+    });
+    if (!deviceSearch.trim()) return all;
+    const q = deviceSearch.toLowerCase();
+    return all.filter((d: AdminDeviceItem) => {
+      const u = userDirectory[d.user_id];
+      return (
+        d.user_id.toLowerCase().includes(q) ||
+        (d.user_name && d.user_name.toLowerCase().includes(q)) ||
+        (d.user_email && d.user_email.toLowerCase().includes(q)) ||
+        (u?.name && u.name.toLowerCase().includes(q)) ||
+        (u?.email && u.email.toLowerCase().includes(q)) ||
+        (d.device_model && d.device_model.toLowerCase().includes(q)) ||
+        (d.app_version && d.app_version.toLowerCase().includes(q)) ||
+        (d.device_token && d.device_token.toLowerCase().includes(q))
+      );
+    });
+  }, [userTypeFilter, platformFilter, deviceSearch, userDirectory]);
+
+  const exportAllFeed = useCallback(async (): Promise<NotificationFeedItem[]> => {
+    return fetchAllPaginated(async (page, limit) => {
+      const resp = await notifAdminGet('/admin/feed', { page, limit });
+      const items = resp.data?.data || [];
+      const pagination = resp.data?.pagination_data || resp.data?.pagination;
+      const totalCount = pagination?.total_results ?? resp.data?.total ?? resp.data?.total_results;
+      return { items: Array.isArray(items) ? items : [], total: totalCount };
+    });
+  }, []);
+
   useEffect(() => {
     void fetchStats();
     void fetchUserDirectory();
@@ -181,7 +219,6 @@ export function useNotificationObservability(): NotificationObservabilityViewPro
       showToast('Title and body are required', 'warning');
       return;
     }
-
     setDispatching(true);
     setLastDispatchResult(null);
     const payload = {
@@ -290,6 +327,8 @@ export function useNotificationObservability(): NotificationObservabilityViewPro
     refreshAll,
     fetchDevices: () => { void fetchDevices(); },
     fetchFeed: () => { void fetchFeed(); },
+    exportAllDevices,
+    exportAllFeed,
     handleDispatchTest,
     copyToken,
     selectDeviceForTest,
