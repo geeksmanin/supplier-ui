@@ -1,5 +1,5 @@
 import React from 'react';
-import { UIRegistry, registerOperationalCard, registerAgent, Contacts3DIcon, Tenant3DIcon, Masters3DIcon, Settings3DIcon, CRM3DIcon } from '@geeksman/core-ui';
+import { UIRegistry, registerOperationalCard, registerAgent, Contacts3DIcon, Tenant3DIcon, Masters3DIcon, Settings3DIcon, CRM3DIcon, apiClient } from '@geeksman/core-ui';
 import { customerProfileAgentConfig, customerSelfProfileAgentConfig, staffProfileAgentConfig } from './agents';
 import { fetchContactTypes } from './hooks/useContacts';
 import {
@@ -792,6 +792,13 @@ export function registerContactsModule() {
   registerAgent(customerProfileAgentConfig);
   registerAgent(customerSelfProfileAgentConfig);
   registerAgent(staffProfileAgentConfig);
+
+  UIRegistry.registerCoreDataBridge({
+    fetchContacts: async () => {
+      const res = await apiClient.get('/contacts/contacts', { params: { limit: 1000 } });
+      return Array.isArray(res.data?.data) ? res.data.data : [];
+    },
+  });
 }
 
 let isLoaded = false;

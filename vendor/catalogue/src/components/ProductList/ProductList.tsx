@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useIsMobile, apiClient, useToast, ConfirmModal, useRefreshOnVisible } from '@geeksman/core-ui';
 import { ProductListDesktop } from './ProductList.desktop';
 import { ProductListMobile } from './ProductList.mobile';
@@ -73,6 +73,7 @@ export interface MetadataItem {
 
 export const ProductList: React.FC = () => {
   const isMobile = useIsMobile();
+  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -223,8 +224,7 @@ export const ProductList: React.FC = () => {
     }
   }, [highlightedId, products, setSearchParams]);
 
-  // Creation/Edit State
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  // Edit State
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   // Maps for resolving IDs to Names
@@ -421,7 +421,6 @@ export const ProductList: React.FC = () => {
         await apiClient.post('/catalogue/products', payload);
         showToast('Product created successfully', 'success');
       }
-      setIsCreateOpen(false);
       setEditingProduct(null);
       fetchProducts();
     } catch (err: any) {
@@ -488,8 +487,6 @@ export const ProductList: React.FC = () => {
     currentPage,
     setCurrentPage,
     totalItems,
-    isCreateOpen,
-    setIsCreateOpen,
     editingProduct,
     setEditingProduct,
     brandsList,
@@ -503,6 +500,7 @@ export const ProductList: React.FC = () => {
     onResetFilters: handleResetFilters,
     columnFilters,
     setColumnFilters,
+    onNavigate: navigate,
   };
 
   return (

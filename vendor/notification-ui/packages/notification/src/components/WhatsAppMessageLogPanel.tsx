@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { DataTable, Column, Button, useToast, Select } from '@geeksman/core-ui';
+import { DataTable, Column, Button, useToast, Select, PhoneIcon, UserIcon, RefreshIcon, FileTextIcon } from '@geeksman/core-ui';
 import { waApiGet, waApiPost } from './WhatsAppIntegrationPage.desktop';
 
 export interface WhatsAppMessageLog {
@@ -102,9 +102,7 @@ export const WhatsAppMessageLogPanel: React.FC<WhatsAppMessageLogPanelProps> = (
       label: 'Sender (From)',
       render: (_, row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2">
-            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-          </svg>
+          <PhoneIcon size={14} color="var(--color-primary, #2563eb)" />
           <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.82rem' }}>
             +{row.from_phone || row.connection_id}
           </span>
@@ -116,10 +114,7 @@ export const WhatsAppMessageLogPanel: React.FC<WhatsAppMessageLogPanelProps> = (
       label: 'Receiver (To)',
       render: (_, row) => (
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#16a34a" strokeWidth="2">
-            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-            <circle cx="12" cy="7" r="4" />
-          </svg>
+          <UserIcon size={14} color="var(--color-success, #16a34a)" />
           <span style={{ fontWeight: 600, color: '#0f172a', fontSize: '0.82rem' }}>
             +{row.to_phone}
           </span>
@@ -195,10 +190,7 @@ export const WhatsAppMessageLogPanel: React.FC<WhatsAppMessageLogPanelProps> = (
             onClick={() => handleRetry(row.id)}
             disabled={retryingId === row.id}
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-              <path d="M23 4v6h-6"/>
-              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-            </svg>
+            <RefreshIcon size={12} strokeWidth={2.2} />
             {retryingId === row.id ? 'Retrying...' : 'Retry'}
           </Button>
         );
@@ -211,10 +203,7 @@ export const WhatsAppMessageLogPanel: React.FC<WhatsAppMessageLogPanelProps> = (
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
           <h3 style={{ fontSize: '1rem', fontWeight: 700, margin: 0, color: '#0f172a', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2">
-              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-              <polyline points="14 2 14 8 20 8" />
-            </svg>
+            <FileTextIcon size={18} color="var(--color-primary, #2563eb)" />
             Outbound &amp; Inbound Message Audit Logs {defaultConnectionId ? `(${defaultConnectionId})` : ''}
           </h3>
           <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
@@ -222,10 +211,7 @@ export const WhatsAppMessageLogPanel: React.FC<WhatsAppMessageLogPanelProps> = (
           </span>
         </div>
         <Button variant="secondary" onClick={fetchLogs} disabled={loading} style={{ padding: '0.35rem 0.75rem', fontSize: '0.8rem', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
-            <path d="M23 4v6h-6"/>
-            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/>
-          </svg>
+          <RefreshIcon size={14} strokeWidth={2.2} />
           {loading ? 'Refreshing...' : 'Refresh Logs'}
         </Button>
       </div>
@@ -287,6 +273,11 @@ export const WhatsAppMessageLogPanel: React.FC<WhatsAppMessageLogPanelProps> = (
         data={logs}
         loading={loading}
         onRefresh={fetchLogs}
+        onRowClick={(row) => {
+          if (row.status === 'FAILED' || row.status === 'PERMANENTLY_FAILED') {
+            handleRetry(row.id);
+          }
+        }}
         rowId={(row) => row.id}
       />
     </div>

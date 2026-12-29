@@ -1,31 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { SpinnerIcon, ImageIcon } from '@geeksman/core-ui';
+import { Item360RenderProps, formatLedgerDirectionLabel } from './Item360View.types';
+import { item360DesktopStyles as s } from './Item360View.styles';
 
-const DelayBackdrop: React.FC<{ onClick: () => void; style: React.CSSProperties }> = ({ onClick, style }) => {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setActive(true), 400);
-    return () => clearTimeout(t);
-  }, []);
-  return <div style={style} onClick={() => active && onClick()} />;
-};
-
-export interface Item360RenderProps {
-  item: any;
-  onClose: () => void;
-  loading: boolean;
-  catalogueDetail: any;
-  hubInventory: any;
-  ledgerEntries: any[];
-  skuStr: string;
-  variantName: string;
-}
-
-export const formatLedgerDirectionLabel = (transactionType: string | undefined | null): string => {
-  const lower = String(transactionType || '').toLowerCase();
-  if (lower === 'add') return 'IN';
-  if (lower === 'subtract') return 'OUT';
-  return String(transactionType || '').toUpperCase();
-};
+export type { Item360RenderProps };
+export { formatLedgerDirectionLabel };
 
 export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
   item,
@@ -40,7 +19,7 @@ export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
   return (
     <>
       {/* Backdrop */}
-      <DelayBackdrop
+      <div
         onClick={onClose}
         style={{
           position: 'fixed',
@@ -91,12 +70,8 @@ export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
         </div>
 
         {loading ? (
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '4rem 0' }}>
-            <svg style={{ animation: 'spin360 1s linear infinite', color: '#3b82f6', marginBottom: '0.75rem' }} width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-              <circle cx="12" cy="12" r="10" stroke="rgba(59,130,246,0.2)" />
-              <path d="M12 2 A10 10 0 0 1 22 12" />
-            </svg>
-            <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Loading stock intelligence...</span>
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center', padding: '4rem 0', color: '#3b82f6' }}>
+            <SpinnerIcon size={32} />
           </div>
         ) : (
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
@@ -113,11 +88,7 @@ export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
                 </div>
               ) : (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100px', backgroundColor: '#f1f5f9', borderRadius: '12px', marginBottom: '1rem', border: '1px dashed #cbd5e1' }}>
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <polyline points="21 15 16 10 5 21" />
-                  </svg>
+                  <ImageIcon size={24} color="#94a3b8" />
                   <span style={{ fontSize: '0.7rem', color: '#94a3b8', marginTop: '4px' }}>No catalogue images resolved</span>
                 </div>
               )}
@@ -158,24 +129,24 @@ export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
               </div>
               {hubInventory ? (
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '0.5rem', fontSize: '0.75rem', textAlign: 'center' }}>
-                  <div style={{ backgroundColor: '#f8fafc', padding: '6px', borderRadius: '8px' }}>
-                    <span style={{ display: 'block', color: '#64748b', fontSize: '0.625rem' }}>On Hand</span>
+                  <div style={s.statBox}>
+                    <span style={s.statLabel}>On Hand</span>
                     <strong style={{ fontSize: '0.85rem', color: '#1e293b' }}>{hubInventory.on_hand_quantity}</strong>
                   </div>
-                  <div style={{ backgroundColor: '#f8fafc', padding: '6px', borderRadius: '8px' }}>
-                    <span style={{ display: 'block', color: '#64748b', fontSize: '0.625rem' }}>Reserved</span>
+                  <div style={s.statBox}>
+                    <span style={s.statLabel}>Reserved</span>
                     <strong style={{ fontSize: '0.85rem', color: '#d97706' }}>{hubInventory.reserved_quantity}</strong>
                   </div>
-                  <div style={{ backgroundColor: '#f8fafc', padding: '6px', borderRadius: '8px' }}>
-                    <span style={{ display: 'block', color: '#64748b', fontSize: '0.625rem' }}>Incoming</span>
+                  <div style={s.statBox}>
+                    <span style={s.statLabel}>Incoming</span>
                     <strong style={{ fontSize: '0.85rem', color: '#6366f1' }}>{hubInventory.incoming_quantity}</strong>
                   </div>
-                  <div style={{ backgroundColor: '#f0fdf4', padding: '6px', borderRadius: '8px' }}>
-                    <span style={{ display: 'block', color: '#166534', fontSize: '0.625rem' }}>Pass Available</span>
+                  <div style={s.statBox}>
+                    <span style={s.statLabel}>Pass Available</span>
                     <strong style={{ fontSize: '0.85rem', color: '#16a34a' }}>{hubInventory.pass_available_quantity}</strong>
                   </div>
-                  <div style={{ backgroundColor: '#fef2f2', padding: '6px', borderRadius: '8px' }}>
-                    <span style={{ display: 'block', color: '#991b1b', fontSize: '0.625rem' }}>Fail Available</span>
+                  <div style={s.statBox}>
+                    <span style={s.statLabel}>Fail Available</span>
                     <strong style={{ fontSize: '0.85rem', color: '#dc2626' }}>{hubInventory.fail_available_quantity}</strong>
                   </div>
                 </div>
@@ -185,17 +156,17 @@ export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
             </div>
 
             {/* Catalogue Details */}
-            <div style={{ backgroundColor: '#ffffff', padding: '1rem', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem' }}>
-              <span style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.85rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem', marginBottom: '0.25rem' }}>Catalogue Details</span>
+            <div style={{ ...s.card, borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '0.5rem', fontSize: '0.8rem' }}>
+              <span style={s.cardTitle}>Catalogue Details</span>
               {item.description || catalogueDetail?.description ? (
                 <div>
-                  <span style={{ color: '#64748b', fontSize: '0.675rem', display: 'block' }}>Description</span>
+                  <span style={s.statLabel}>Description</span>
                   <p style={{ margin: '2px 0 0 0', color: '#334155', lineHeight: '1.3' }}>{item.description || catalogueDetail?.description}</p>
                 </div>
               ) : null}
               {catalogueDetail?.packings?.length > 0 && (
                 <div style={{ marginTop: '0.25rem' }}>
-                  <span style={{ color: '#64748b', fontSize: '0.675rem', display: 'block', marginBottom: '2px' }}>Standard Packings</span>
+                  <span style={s.statLabel}>Standard Packings</span>
                   <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
                     {catalogueDetail.packings.map((pkg: any, idx: number) => (
                       <span key={idx} style={{ fontSize: '0.65rem', backgroundColor: '#f1f5f9', color: '#334155', padding: '2px 8px', borderRadius: '6px', border: '1px solid #e2e8f0' }}>
@@ -208,8 +179,8 @@ export const Item360ViewMobile: React.FC<Item360RenderProps> = ({
             </div>
 
             {/* Recent Ledger Entries */}
-            <div style={{ backgroundColor: '#ffffff', padding: '1rem', borderRadius: '16px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <span style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.85rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem', marginBottom: '0.25rem' }}>Recent Ledger Entries</span>
+            <div style={{ ...s.card, borderRadius: '16px', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <span style={s.cardTitle}>Recent Ledger Entries</span>
               {ledgerEntries.length > 0 ? (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
                   {ledgerEntries.map((row) => (

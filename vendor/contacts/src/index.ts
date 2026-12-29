@@ -41,8 +41,22 @@ export type {
   CustomerProfileUpdatePayload,
 } from './hooks/useCustomerContacts';
 export * from './components/contacts/CustomerSelfProfileAgent';
+export { UnifiedAuthCard } from './components/auth/UnifiedAuthCard';
+export type {
+  CustomerLoginViewProps,
+  CustomerAuthMode,
+  CustomerFlowStep,
+  CustomerLoginMethod,
+} from './components/auth/UnifiedAuthCard.types';
+export {
+  CustomerPasswordStep,
+  CustomerSwitchToPasswordBtn,
+  type CustomerPasswordStepProps,
+  type CustomerSwitchToPasswordBtnProps,
+} from './components/auth/CustomerPasswordStep';
 export {
   useContactsAuth,
+  identifyCustomer,
   loginCustomer,
   logoutCustomer,
   loginVendor,
@@ -50,7 +64,13 @@ export {
   loginSupplier,
   logoutSupplier,
 } from './hooks/useContactsAuth';
-export type { ContactsLoginPayload, ContactsLoginResult } from './hooks/useContactsAuth';
+export type {
+  ContactsLoginPayload,
+  ContactsLoginResult,
+  CustomerIdentifyPayload,
+  CustomerIdentifyResult,
+  CustomerAuthPolicy,
+} from './hooks/useContactsAuth';
 export * from './components/gst/GstCaptchaModal';
 export * from './agents';
 export { usePartyLedger } from './hooks/usePartyLedger';

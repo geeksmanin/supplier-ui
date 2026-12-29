@@ -132,11 +132,6 @@ export const TicketList: React.FC = () => {
     }
   }, [highlightedId, tickets, setSearchParams]);
 
-  // Sidebar Drawer State
-  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [drawerMode, setDrawerMode] = useState<'create' | 'edit'>('create');
-  const [activeTicketId, setActiveTicketId] = useState<string | undefined>(undefined);
-
   // Delete Confirm Modal State
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
   const [ticketToDelete, setTicketToDelete] = useState<string | null>(null);
@@ -531,44 +526,6 @@ export const TicketList: React.FC = () => {
           to { transform: translateX(0); }
         }
       `}</style>
-
-      {isDrawerOpen && (
-        <>
-          {isDesktop && <div style={backdropStyles} onClick={() => setIsDrawerOpen(false)} />}
-          <div style={sidebarStyles}>
-            <div style={{
-              padding: '1.25rem 1.5rem',
-              borderBottom: '1px solid var(--border-color)',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              backgroundColor: 'var(--bg-tertiary)'
-            }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, fontFamily: 'Outfit, sans-serif' }}>
-                {drawerMode === 'create' ? 'New Ticket' : 'Edit Ticket'}
-              </h3>
-              <button
-                onClick={() => setIsDrawerOpen(false)}
-                style={{ border: 'none', background: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-secondary)' }}
-              >
-                &times;
-              </button>
-            </div>
-            <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem' }}>
-              <TicketForm
-                mode={drawerMode}
-                ticketId={activeTicketId}
-                hideHeader
-                onSuccess={() => {
-                  setIsDrawerOpen(false);
-                  fetchTickets();
-                }}
-                onCancel={() => setIsDrawerOpen(false)}
-              />
-            </div>
-          </div>
-        </>
-      )}
 
       <ConfirmModal
         isOpen={isConfirmOpen}

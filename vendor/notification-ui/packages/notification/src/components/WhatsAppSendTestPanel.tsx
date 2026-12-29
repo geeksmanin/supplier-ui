@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Button, useToast, Select, SelectOption } from '@geeksman/core-ui';
+import { Button, useToast, Select, SendIcon, SearchIcon } from '@geeksman/core-ui';
 import { waApiGet, waApiPost } from './WhatsAppIntegrationPage.desktop';
+import { fileToBase64 } from '../utils/whatsappFile';
 
 interface WhatsAppConnectionInfo {
   connection_id: string;
@@ -27,16 +28,12 @@ export const WhatsAppSendTestPanel: React.FC<WhatsAppSendTestPanelProps> = ({ co
   const [sending, setSending] = useState<boolean>(false);
   const [lastResult, setLastResult] = useState<string | null>(null);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setMediaName(file.name);
-    const reader = new FileReader();
-    reader.onload = () => {
-      const base64Str = (reader.result as string).split(',')[1];
-      setMediaBase64(base64Str);
-    };
-    reader.readAsDataURL(file);
+    const base64Str = await fileToBase64(file);
+    setMediaBase64(base64Str);
   };
 
   const handleCheckNumber = async () => {
@@ -107,10 +104,7 @@ export const WhatsAppSendTestPanel: React.FC<WhatsAppSendTestPanelProps> = ({ co
     <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '20px', display: 'flex', flexDirection: 'column', gap: '16px' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '12px' }}>
         <h2 style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="22" y1="2" x2="11" y2="13"/>
-            <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-          </svg>
+          <SendIcon size={18} color="var(--color-primary, #2563eb)" />
           Outbound Message Test Console
         </h2>
         <span style={{ fontSize: '0.75rem', color: '#64748b' }}>Send live test text, images, or PDFs to any recipient</span>
@@ -150,10 +144,7 @@ export const WhatsAppSendTestPanel: React.FC<WhatsAppSendTestPanelProps> = ({ co
               disabled={checking}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}
             >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="11" cy="11" r="8"/>
-                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-              </svg>
+              <SearchIcon size={15} strokeWidth={2.2} />
               {checking ? 'Checking...' : 'Check Registered'}
             </Button>
           </div>
@@ -241,10 +232,7 @@ export const WhatsAppSendTestPanel: React.FC<WhatsAppSendTestPanelProps> = ({ co
         )}
         <div style={{ marginLeft: 'auto' }}>
           <Button variant="primary" onClick={handleSend} disabled={sending} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="22" y1="2" x2="11" y2="13"/>
-              <polygon points="22 2 15 22 11 13 2 9 22 2"/>
-            </svg>
+            <SendIcon size={15} strokeWidth={2.2} />
             {sending ? 'Sending Message...' : 'Send WhatsApp Message'}
           </Button>
         </div>

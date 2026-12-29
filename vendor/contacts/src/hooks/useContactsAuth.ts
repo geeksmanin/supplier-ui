@@ -21,6 +21,31 @@ export interface SendCustomerOTPResult {
   resend_after_seconds: number;
 }
 
+export interface CustomerIdentifyPayload {
+  identifier: string;
+  tenant_code?: string;
+}
+
+export interface CustomerAuthPolicy {
+  is_enabled: boolean;
+  allow_password_login: boolean;
+  allow_otp_login: boolean;
+  otp_channels: string[];
+  otp_primary_channel: string;
+  allow_signup: boolean;
+  require_otp_on_signup: boolean;
+}
+
+export interface CustomerIdentifyResult {
+  exists: boolean;
+  is_active: boolean;
+  has_password: boolean;
+  has_phone: boolean;
+  masked_phone?: string;
+  identifier_type: 'email' | 'mobile' | 'username';
+  auth_policy: CustomerAuthPolicy;
+}
+
 export interface CustomerOTPLoginPayload {
   challenge_id: string;
   phone: string;
@@ -210,6 +235,20 @@ function persistCustomerSession(responseData: any, targetTenant: string, fallbac
  * save credentials to localStorage, update last_used_workspace,
  * and emit app_login_event and customer_login_event.
  */
+export async function identifyCustomer(payload: CustomerIdentifyPayload): Promise<CustomerIdentifyResult> {
+  const { targetTenant, headers } = buildTenantHeaders(payload.tenant_code);
+  const res = await apiClient.post(
+    '/contacts/customer/identify',
+    {
+      tenant_code: targetTenant || undefined,
+      portal_code: 'customer',
+      identifier: payload.identifier.trim(),
+    },
+    { headers }
+  );
+  return res.data?.data || res.data;
+}
+
 export async function loginCustomer(payload: ContactsLoginPayload): Promise<ContactsLoginResult> {
   const { targetTenant, headers } = buildTenantHeaders(payload.tenant_code);
   const res = await apiClient.post('/contacts/customer/login', payload, { headers });
@@ -426,6 +465,11 @@ export function useContactsAuth() {
     }
   }, []);
 
+  const handleIdentifyCustomer = useCallback(
+    (payload: CustomerIdentifyPayload) => runWithAuthState(() => identifyCustomer(payload), 'Failed to check account'),
+    [runWithAuthState]
+  );
+
   const handleLoginCustomer = useCallback(
     (payload: ContactsLoginPayload) => runWithAuthState(() => loginCustomer(payload), 'Login failed'),
     [runWithAuthState]
@@ -465,6 +509,7 @@ export function useContactsAuth() {
     loading,
     error,
     setError,
+    identifyCustomer: handleIdentifyCustomer,
     loginCustomer: handleLoginCustomer,
     sendCustomerOTP: handleSendCustomerOTP,
     verifyCustomerOTPOnly: handleVerifyCustomerOTPOnly,
