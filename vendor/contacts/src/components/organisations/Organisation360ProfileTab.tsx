@@ -1,7 +1,7 @@
 import React from 'react';
 import { styles } from './OrganisationList.desktop.styles';
 import { STATES_MAP, Select } from '@geeksman/core-ui';
-import { CopyIcon, WhatsAppGlyphIcon } from '@geeksman/core-ui';
+import { CopyIcon, WhatsAppIcon } from '@geeksman/core-ui';
 import {
   Building2, MapPin, CreditCard, Users, Check, Edit2, ChevronDown, ChevronUp, Info,
   ExternalLink, UserCheck, Phone
@@ -248,7 +248,7 @@ export const Organisation360ProfileTab: React.FC<any> = (props) => {
                                     <Phone size={10} />
                                   </a>
                                   <a href={`https://wa.me/${contact.mobileNo.replace(/[^0-9]/g, '')}`} target="_blank" rel="noopener noreferrer" onClick={e => e.stopPropagation()} style={styles.waIconBtnSmall} onMouseEnter={e => e.currentTarget.style.backgroundColor = '#dcfce7'} onMouseLeave={e => e.currentTarget.style.backgroundColor = '#f0fdf4'} title="WhatsApp Contact">
-                                    <WhatsAppGlyphIcon size={10} />
+                                    <WhatsAppIcon size={10} />
                                   </a>
                                 </div>
                               </div>

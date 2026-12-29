@@ -1,7 +1,7 @@
 import React from 'react';
 import { Select, ImageUpload } from '@geeksman/core-ui';
 import { InputWithIcon } from './ProductInputWithIcon';
-import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
+import { PackageIcon, PlusCircleIcon, TagIcon, HashIcon, LayersIcon, DollarSignIcon, CalendarIcon } from '@geeksman/core-ui';
 import type { ProductListDesktopProps } from './ProductList.types';
 
 export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
@@ -62,7 +62,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                     <div style={{ flex: 1 }}>
                       <InputWithIcon
                         icon={
-                          <TagGlyphIcon size={18} />
+                          <TagIcon size={18} />
                         }
                         label="Product Name"
                         required
@@ -108,7 +108,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                   
                   <InputWithIcon
                     icon={
-                      <PackageCubeIcon size={18} />
+                      <PackageIcon size={18} />
                     }
                     label="Description"
                     isTextarea
@@ -143,7 +143,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                   <div style={{ display: 'flex', gap: '1rem' }}>
                     <InputWithIcon
                       icon={
-                        <PackageCubeIcon size={18} />
+                        <PackageIcon size={18} />
                       }
                       label="Type"
                     >
@@ -151,7 +151,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                         value={formData.product_type}
                         onChange={(val) => setFormData({ ...formData, product_type: String(val) })}
                         leftIcon={
-                          <PackageCubeIcon size={18} />
+                          <PackageIcon size={18} />
                         }
                         options={[
                           { value: 'product', label: 'Product' },
@@ -163,7 +163,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
 
                     <InputWithIcon
                       icon={
-                        <TagGlyphIcon size={18} />
+                        <TagIcon size={18} />
                       }
                       label="Brand"
                     >
@@ -172,7 +172,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                         onChange={(val) => setFormData({ ...formData, brand_id: String(val) })}
                         placeholder="None (Generic)"
                         leftIcon={
-                          <TagGlyphIcon size={18} />
+                          <TagIcon size={18} />
                         }
                         options={
                           formData.brand_id
@@ -196,7 +196,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                   <div style={{ display: 'flex', gap: '1rem' }}>
                     <InputWithIcon
                       icon={
-                        <PackageCubeIcon size={18} />
+                        <PackageIcon size={18} />
                       }
                       label="Category"
                     >
@@ -205,7 +205,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                         onChange={(val) => setFormData({ ...formData, category_id: String(val) })}
                         placeholder="None"
                         leftIcon={
-                          <PackageCubeIcon size={18} />
+                          <PackageIcon size={18} />
                         }
                         options={
                           formData.category_id
@@ -227,7 +227,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
 
                     <InputWithIcon
                       icon={
-                        <PackageCubeIcon size={18} />
+                        <PackageIcon size={18} />
                       }
                       label="Group"
                     >
@@ -236,7 +236,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                         onChange={(val) => setFormData({ ...formData, group_id: String(val) })}
                         placeholder="None"
                         leftIcon={
-                          <PackageCubeIcon size={18} />
+                          <PackageIcon size={18} />
                         }
                         options={
                           formData.group_id
@@ -259,7 +259,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
 
                   <InputWithIcon
                     icon={
-                      <HashGlyphIcon size={18} />
+                      <HashIcon size={18} />
                     }
                     label="Tags (comma separated)"
                   >
@@ -293,7 +293,7 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                     <div style={{ flex: 1 }}>
                       <InputWithIcon
                         icon={
-                          <PackageCubeIcon size={18} />
+                          <PackageIcon size={18} />
                         }
                         label="HSN Code"
                       >

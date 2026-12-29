@@ -1,4 +1,4 @@
-import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
+import { PackageIcon, PlusCircleIcon, TagIcon, HashIcon, LayersIcon, DollarSignIcon, CalendarIcon } from '@geeksman/core-ui';
 import React from 'react';
 import { InputWithIcon } from './ProductInputWithIcon';
 import type { ProductListDesktopProps } from './ProductList.types';
@@ -47,7 +47,7 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
                       <div style={{ flex: 1 }}>
                         <InputWithIcon
                           icon={
-                            <PackageCubeIcon size={18} />
+                            <PackageIcon size={18} />
                           }
                           label="SKU Code"
                         >
@@ -81,7 +81,7 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
 
                   <InputWithIcon
                     icon={
-                      <PackageCubeIcon size={18} />
+                      <PackageIcon size={18} />
                     }
                     label="Barcodes (comma separated)"
                   >

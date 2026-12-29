@@ -199,7 +199,7 @@ export const DevAssistantPanels: React.FC<{ state: DevAssistantState }> = ({ sta
                   <button
                     type="button"
                     className="gdev-btn-primary"
-                    onClick={executeSql}
+                    onClick={() => executeSql()}
                     disabled={isRunningQuery}
                   >
                     {isRunningQuery ? 'Running...' : 'Run SQL'}

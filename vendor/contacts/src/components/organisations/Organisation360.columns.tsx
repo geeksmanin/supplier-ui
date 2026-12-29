@@ -1,6 +1,6 @@
 import React from 'react';
 import { styles } from './OrganisationList.desktop.styles';
-import { WhatsAppGlyphIcon } from '@geeksman/core-ui';
+import { WhatsAppIcon } from '@geeksman/core-ui';
 import { getOrganisation360SalesColumns } from './Organisation360Sales.columns';
 import { getOrganisation360RelationColumns } from './Organisation360Relations.columns';
 import {
@@ -108,7 +108,7 @@ export const getOrganisation360Columns = (ctx: any) => {
               style={styles.waIconBtn}
               onClick={e => e.stopPropagation()}
             >
-              <WhatsAppGlyphIcon size={12} />
+              <WhatsAppIcon size={12} />
             </a>
           </div>
         );

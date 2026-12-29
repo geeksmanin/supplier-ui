@@ -1,7 +1,7 @@
 import { ProductCreateVariantsTable } from './ProductCreateVariantsTable';
 import React from 'react';
 import { Button, Select } from '@geeksman/core-ui';
-import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
+import { PackageIcon, PlusCircleIcon, TagIcon, HashIcon, LayersIcon, DollarSignIcon, CalendarIcon } from '@geeksman/core-ui';
 import type { ProductListDesktopProps } from './ProductList.types';
 
 export const ProductCreateVariantsSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {

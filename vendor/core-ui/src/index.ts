@@ -558,7 +558,6 @@ export type {
   IndexedDbInfo,
   SqliteTableInfo,
   SqliteQueryResult,
-  CachedMediaEntry,
   MediaCacheInspectionResult,
   ServiceWorkerInspection,
 } from './utils/devStorageInspector';
