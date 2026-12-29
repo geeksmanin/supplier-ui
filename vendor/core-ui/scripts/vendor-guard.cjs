@@ -96,4 +96,3 @@ module.exports = {
   assertPeerReposFresh,
   writeVendorManifest,
 };
-

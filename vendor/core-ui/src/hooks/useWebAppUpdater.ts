@@ -310,10 +310,12 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
         }
 
         let swWaiting = false;
+        let hasSwRegistration = false;
         if ('serviceWorker' in navigator) {
           try {
             const reg = await navigator.serviceWorker.getRegistration();
             if (reg) {
+              hasSwRegistration = true;
               swRegistrationRef.current = reg;
               await reg.update();
               if (reg.waiting) {
@@ -340,7 +342,11 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
           Boolean(remoteVersion) &&
           hasExplicitVersion &&
           compareSemver(remoteVersion, currentVersion) > 0;
-        const hasUpdate = isNewerRemoteVersion || swWaiting;
+        // When a Service Worker controls the page, only prompt once the new SW has
+        // finished downloading & precaching in the background (reg.waiting is present).
+        // Otherwise, stale build-time __APP_VERSION__ vs stamped dist/sw.js causes an
+        // infinite "Update Ready" banner even after reloading.
+        const hasUpdate = hasSwRegistration ? swWaiting : (Boolean(metaBundleVersion) && isNewerRemoteVersion);
         if (hasUpdate) {
           setUpdateAvailable(true);
           setNewVersion(remoteVersion || 'new');
@@ -570,7 +576,15 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
               setDownloadProgress(null);
               setBundleReady(true);
               setUpdateAvailable(true);
-              setNewVersion((prev) => prev || 'new');
+              fetchServiceWorkerText()
+                .then((swText) => {
+                  const m = swText?.match(/CACHE_NAME\s*=\s*['"]([^'"]+)['"]/);
+                  const ver = m?.[1]?.replace(appPrefix, '') || '';
+                  setNewVersion((prev) => ver || prev || 'new');
+                })
+                .catch(() => {
+                  setNewVersion((prev) => prev || 'new');
+                });
             }
           });
         });
