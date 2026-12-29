@@ -1,4 +1,4 @@
-export type NativePlatform = 'android' | 'ios' | 'web';
+export type NativePlatform = 'desktop' | 'android' | 'ios' | 'web';
 
 export interface DeviceRegistrationPayload {
   device_token: string;

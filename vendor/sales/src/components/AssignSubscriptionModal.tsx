@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { apiClient, useToast, Button, Select } from '@geeksman/core-ui';
 import { UserCheck, Users, User, X, AlertCircle, RefreshCw } from 'lucide-react';
+import { useHRStaffList } from '../hooks/useSubscription';
 
 export interface AssignSubscriptionModalProps {
   isOpen: boolean;
@@ -25,38 +26,27 @@ export const AssignSubscriptionModal: React.FC<AssignSubscriptionModalProps> = (
   const [targetStaffId, setTargetStaffId] = useState('');
   const [remarks, setRemarks] = useState('');
   const [teamMemberIds, setTeamMemberIds] = useState<string[]>([]);
-  const [localStaffList, setLocalStaffList] = useState<any[]>(staffList);
-  const [loadingStaff, setLoadingStaff] = useState(false);
+  const {
+    staffList: localStaffList,
+    setStaffList: setLocalStaffList,
+    loadingStaff,
+    refreshStaff,
+  } = useHRStaffList(staffList);
 
   useEffect(() => {
     if (staffList.length > 0) {
       setLocalStaffList(staffList);
     }
-  }, [staffList]);
+  }, [staffList, setLocalStaffList]);
 
   const fetchStaff = useCallback(async (notify = false) => {
-    setLoadingStaff(true);
     try {
-      const [hrRes, contactRes] = await Promise.all([
-        apiClient.get('/hr/staff').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/contacts', { params: { role: 'EMPLOYEE', limit: 1000 } }).catch(() => ({ data: { data: [] } }))
-      ]);
-      const hrStaff = hrRes.data?.data || hrRes.data || [];
-      const contactStaff = contactRes.data?.data || contactRes.data || [];
-      const map = new Map();
-      (Array.isArray(hrStaff) ? hrStaff : []).forEach((s: any) => map.set(String(s.id), s));
-      (Array.isArray(contactStaff) ? contactStaff : []).forEach((s: any) => {
-        if (!map.has(String(s.id))) map.set(String(s.id), s);
-      });
-      const combined = Array.from(map.values());
-      setLocalStaffList(combined);
-      if (notify) showToast(`Refreshed ${combined.length} Staff members`, 'success');
-    } catch (err: any) {
+      const hrStaff = await refreshStaff();
+      if (notify) showToast(`Refreshed ${hrStaff.length} Staff members`, 'success');
+    } catch {
       if (notify) showToast('Failed to fetch staff list', 'error');
-    } finally {
-      setLoadingStaff(false);
     }
-  }, [showToast]);
+  }, [refreshStaff, showToast]);
 
   useEffect(() => {
     if (isOpen) {

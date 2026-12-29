@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { MapPin, BarChart2, Settings, RefreshCw, ShieldCheck, X } from 'lucide-react';
 
 export interface AgentStockHeaderMenuProps {
@@ -24,12 +25,17 @@ export const AgentStockHeaderMenu: React.FC<AgentStockHeaderMenuProps> = ({
 }) => {
   const menuRef = useRef<HTMLDivElement>(null);
 
+  useShortcutScope('dropdown:agent-stock-header-menu', isOpen);
+  useShortcutAction('dropdown.agent_stock_header_menu.close', onClose, {
+    scope: 'dropdown:agent-stock-header-menu',
+    defaultShortcut: 'escape',
+    label: 'Close Header Menu',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
 
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
@@ -37,10 +43,8 @@ export const AgentStockHeaderMenu: React.FC<AgentStockHeaderMenuProps> = ({
       }
     };
 
-    document.addEventListener('keydown', handleKeyDown);
     document.addEventListener('mousedown', handleClickOutside);
     return () => {
-      document.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('mousedown', handleClickOutside);
     };
   }, [isOpen, onClose]);

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
+import { extractCredentialErrorMessage } from '../utils/portalCredentials';
 import { updatePersonCredentials as updatePersonCredsAPI } from './useContacts';
 
 export function useCustomer360() {
@@ -56,7 +57,7 @@ export function useCustomer360() {
         showToast('Login credentials updated successfully', 'success');
         return res;
       } catch (err: any) {
-        const msg = err.response?.data?.message || err.message || 'Failed to update credentials';
+        const msg = extractCredentialErrorMessage(err);
         showToast(msg, 'error');
         throw err;
       }

@@ -200,6 +200,44 @@ export const organisationService = {
   },
 
   /**
+   * Update a mapped contact on an organisation (staff-scoped)
+   */
+  async updateOrganisationContact(
+    id: string,
+    contactId: string,
+    payload: Record<string, any>,
+    options?: OrganisationServiceOptions
+  ): Promise<any> {
+    const headers: Record<string, string> = {};
+    if (options?.token) {
+      headers.Authorization = `Bearer ${options.token}`;
+    }
+    const res = await apiClient.patch(`/contacts/organisations/${id}/contacts/${contactId}`, payload, {
+      headers,
+      ...(options?.baseURL ? { baseURL: options.baseURL } : {}),
+    });
+    return res?.data?.data || res?.data;
+  },
+
+  /**
+   * Unmap a contact from an organisation (staff-scoped)
+   */
+  async deleteOrganisationContact(
+    id: string,
+    contactId: string,
+    options?: OrganisationServiceOptions
+  ): Promise<void> {
+    const headers: Record<string, string> = {};
+    if (options?.token) {
+      headers.Authorization = `Bearer ${options.token}`;
+    }
+    await apiClient.delete(`/contacts/organisations/${id}/contacts/${contactId}`, {
+      headers,
+      ...(options?.baseURL ? { baseURL: options.baseURL } : {}),
+    });
+  },
+
+  /**
    * Save statutory info for an organisation
    */
   async saveOrganisationStatutory(

@@ -20,7 +20,7 @@ export const PRIORITY_OPTIONS = [
   { id: 'urgent', label: 'Urgent', color: '#DC2626', bg: '#FEF2F2', activeBg: '#DC2626' },
 ];
 
-export const drawerStyles: Record<string, CSSProperties> = {
+export const drawerStyles = {
   backdrop: {
     position: 'fixed',
     inset: 0,
@@ -104,6 +104,46 @@ export const drawerStyles: Record<string, CSSProperties> = {
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'space-between',
+  },
+  subCard: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: '6px',
+    paddingTop: '6px',
+    borderTop: '1px dashed #E2E8F0',
+  },
+  subResourcesBox: {
+    padding: '6px 8px',
+    borderRadius: '6px',
+    backgroundColor: '#F8FAFC',
+    border: '1px solid #E2E8F0',
+    fontSize: '0.72rem',
+  },
+  subResourcesTitle: {
+    fontWeight: 700,
+    color: '#334155',
+    marginBottom: '4px',
+  },
+  subResourceRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '6px',
+    color: '#0F172A',
+  },
+  subResourceMeta: {
+    fontSize: '0.72rem',
+    color: '#64748B',
+    marginTop: '1px',
+  },
+  subResourceGrid: {
+    display: 'grid',
+    gap: '3px',
+  },
+  subResourceName: {
+    fontWeight: 600,
+  },
+  subResourceQty: {
+    color: '#475569',
   },
   metaItem: {
     display: 'flex',
@@ -198,4 +238,4 @@ export const drawerStyles: Record<string, CSSProperties> = {
     backgroundColor: '#CBD5E1',
     margin: '10px auto 4px auto',
   },
-};
+} satisfies Record<string, React.CSSProperties>;

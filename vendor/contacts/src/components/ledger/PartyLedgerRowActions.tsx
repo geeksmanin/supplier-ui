@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MoreVertical, FileText, Layers, Scale } from 'lucide-react';
 import type { PartyBalanceResponse } from './partyLedger.types';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 
 export interface PartyLedgerRowActionsProps {
   row: PartyBalanceResponse;
@@ -40,6 +41,15 @@ export const PartyLedgerRowActions: React.FC<PartyLedgerRowActionsProps> = ({
     };
   }, [isOpen]);
 
+  useShortcutScope('dropdown:party-ledger-actions', isOpen);
+  useShortcutAction('dropdown.party_ledger_actions.close', () => setIsOpen(false), {
+    scope: 'dropdown:party-ledger-actions',
+    defaultShortcut: 'escape',
+    label: 'Close Row Actions',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -47,16 +57,9 @@ export const PartyLedgerRowActions: React.FC<PartyLedgerRowActionsProps> = ({
         setIsOpen(false);
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 

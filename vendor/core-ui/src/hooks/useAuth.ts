@@ -33,6 +33,20 @@ export interface UseLoginReturn {
   isResolvingTenant: boolean;
   resolveTenant: (code: string) => Promise<TenantMetadata | null>;
   login: (params: LoginParams) => Promise<LoginResult>;
+  sendOTP: (params: {
+    phone: string;
+    portalCode?: string;
+    channel?: string;
+    workspaceCode?: string;
+  }) => Promise<any>;
+  loginWithOTP: (params: {
+    phone: string;
+    otp: string;
+    challengeId: string;
+    portalCode?: string;
+    workspaceCode?: string;
+    role?: string;
+  }) => Promise<LoginResult>;
   loading: boolean;
   error: string | null;
   setError: (err: string | null) => void;
@@ -136,6 +150,163 @@ export function useLogin(): UseLoginReturn {
     }
   }, [isBusinessTenant, storeTenantCode]);
 
+  const finalizeAuthSession = useCallback((
+    token: string,
+    responseData: any,
+    identifier: string,
+    targetWorkspace: string,
+    role: string,
+  ): LoginResult => {
+    let decoded: any = {};
+    try {
+      const payloadBase64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+      decoded = JSON.parse(decodeURIComponent(escape(atob(payloadBase64))));
+    } catch {
+      // payload decode fallback
+    }
+
+    const roles = decoded.roles || decoded.role || [];
+    const roleList = Array.isArray(roles) ? roles : [roles];
+    const isCustomer = roleList.some((r: string) => String(r).toUpperCase() === 'CUSTOMER');
+    if (role === 'staff' && isCustomer) {
+      throw new Error('Access denied: Customer accounts cannot sign in to Staff Operations.');
+    }
+
+    const userId = responseData.user_id || responseData.customer_id || decoded.user_id || decoded.id || '';
+    const userName = responseData.name || decoded.user_alias || decoded.name || '';
+    const userEmail = responseData.email || decoded.user_email || identifier;
+    const tokenTenant = decoded.tenant_alias || decoded.tenant_code || decoded.tenant || decoded.workspace_code || decoded.workspace;
+    const tenantCode = (!isBusinessTenant(responseData.tenant_code))
+      ? responseData.tenant_code
+      : (!isBusinessTenant(tokenTenant))
+      ? tokenTenant
+      : (!isBusinessTenant(targetWorkspace))
+      ? targetWorkspace
+      : '';
+
+    setAuthToken(token);
+    if (!isBusinessTenant(tenantCode)) {
+      storeTenantCode(tenantCode, workspaceName);
+    }
+
+    setCurrentUser({
+      userId,
+      userName,
+      userEmail,
+      tenantCode,
+    });
+
+    localStorage.setItem('app_login_event', Date.now().toString());
+    window.dispatchEvent(new Event('app_login_event'));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'app_login_event' }));
+
+    return {
+      token,
+      userId,
+      userEmail,
+      userName,
+      tenantCode,
+      rawResponse: responseData,
+    };
+  }, [isBusinessTenant, storeTenantCode, workspaceName]);
+
+  const sendOTP = useCallback(async (params: {
+    phone: string;
+    portalCode?: string;
+    channel?: string;
+    workspaceCode?: string;
+  }) => {
+    const targetWorkspace = (params.workspaceCode || activeWorkspace || '').trim().toLowerCase();
+    if (isBusinessTenant(targetWorkspace)) {
+      const errMsg = 'Please select or scan your organization workspace first.';
+      setError(errMsg);
+      throw new Error(errMsg);
+    }
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.post(
+        '/tenant/auth/otp/send',
+        {
+          tenant_code: targetWorkspace,
+          portal_code: params.portalCode || 'customer',
+          phone: params.phone,
+          channel: params.channel,
+        },
+        { headers: { 'X-Tenant-Code': targetWorkspace } },
+      );
+      return res.data?.data || res.data;
+    } catch (err: any) {
+      const apiErr = err.response?.data?.error;
+      const apiMsg = err.response?.data?.message;
+      const errMsg =
+        (typeof apiErr === 'object' && apiErr?.message) ||
+        (typeof apiErr === 'string' ? apiErr : '') ||
+        (apiMsg && apiMsg !== 'Error' ? apiMsg : '') ||
+        err.message ||
+        'Failed to send OTP.';
+      setError(errMsg);
+      throw new Error(errMsg);
+    } finally {
+      setLoading(false);
+    }
+  }, [activeWorkspace, isBusinessTenant]);
+
+  const loginWithOTP = useCallback(async (params: {
+    phone: string;
+    otp: string;
+    challengeId: string;
+    portalCode?: string;
+    workspaceCode?: string;
+    role?: string;
+  }): Promise<LoginResult> => {
+    const targetWorkspace = (params.workspaceCode || activeWorkspace || '').trim().toLowerCase();
+    if (isBusinessTenant(targetWorkspace)) {
+      const errMsg = 'Please select or scan your organization workspace first.';
+      setError(errMsg);
+      throw new Error(errMsg);
+    }
+    const targetRole = params.role || 'staff';
+    const endpoint = targetRole === 'customer' || targetRole === 'vendor'
+      ? '/contacts/customer/otp-login'
+      : '/tenant/users/otp-login';
+
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await apiClient.post(
+        endpoint,
+        {
+          tenant_code: targetWorkspace,
+          portal_code: params.portalCode || (targetRole === 'customer' ? 'customer' : 'samwad'),
+          challenge_id: params.challengeId,
+          phone: params.phone,
+          otp: params.otp,
+        },
+        { headers: { 'X-Tenant-Code': targetWorkspace } },
+      );
+      const responseData = res.data?.data || res.data;
+      const token = responseData?.access_token || responseData?.token;
+      if (!token) {
+        throw new Error('Authentication token not received from server.');
+      }
+      return finalizeAuthSession(token, responseData, params.phone, targetWorkspace, targetRole);
+    } catch (err: any) {
+      const apiErr = err.response?.data?.error;
+      const apiMsg = err.response?.data?.message;
+      const errMsg =
+        (typeof apiErr === 'object' && apiErr?.message) ||
+        (typeof apiErr === 'string' ? apiErr : '') ||
+        (apiMsg && apiMsg !== 'Error' ? apiMsg : '') ||
+        err.message ||
+        'Invalid or expired OTP.';
+      setError(errMsg);
+      throw new Error(errMsg);
+    } finally {
+      setLoading(false);
+    }
+  }, [activeWorkspace, finalizeAuthSession, isBusinessTenant]);
+
   /**
    * Performs authentication against the backend with tenant scoping.
    */
@@ -177,62 +348,7 @@ export function useLogin(): UseLoginReturn {
       if (!token) {
         throw new Error('Authentication token not received from server.');
       }
-
-      // Safe decode of JWT claims
-      let decoded: any = {};
-      try {
-        const payloadBase64 = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-        decoded = JSON.parse(decodeURIComponent(escape(atob(payloadBase64))));
-      } catch (e) {
-        // payload decode fallback
-      }
-
-      // Role isolation: prevent customers from logging into staff
-      const roles = decoded.roles || decoded.role || [];
-      const roleList = Array.isArray(roles) ? roles : [roles];
-      const isCustomer = roleList.some((r: string) => r.toUpperCase() === 'CUSTOMER');
-      if (role === 'staff' && isCustomer) {
-        throw new Error('Access denied: Customer accounts cannot sign in to Staff Operations.');
-      }
-
-      const userId = responseData.user_id || responseData.customer_id || decoded.user_id || decoded.id || '';
-      const userName = responseData.name || decoded.user_alias || decoded.name || '';
-      const userEmail = responseData.email || decoded.user_email || email;
-      const tokenTenant = decoded.tenant_alias || decoded.tenant_code || decoded.tenant || decoded.workspace_code || decoded.workspace;
-      const tenantCode = (!isBusinessTenant(responseData.tenant_code))
-        ? responseData.tenant_code
-        : (!isBusinessTenant(tokenTenant))
-        ? tokenTenant
-        : (!isBusinessTenant(targetWorkspace))
-        ? targetWorkspace
-        : '';
-
-      // Persist auth and user context directly
-      setAuthToken(token);
-      if (!isBusinessTenant(tenantCode)) {
-        storeTenantCode(tenantCode, workspaceName);
-      }
-
-      setCurrentUser({
-        userId,
-        userName,
-        userEmail,
-        tenantCode,
-      });
-
-      // Broadcast login event across tabs and listeners
-      localStorage.setItem('app_login_event', Date.now().toString());
-      window.dispatchEvent(new Event('app_login_event'));
-      window.dispatchEvent(new StorageEvent('storage', { key: 'app_login_event' }));
-
-      return {
-        token,
-        userId,
-        userEmail,
-        userName,
-        tenantCode,
-        rawResponse: responseData,
-      };
+      return finalizeAuthSession(token, responseData, email, targetWorkspace, role);
     } catch (err: any) {
       console.error('Login failed:', err);
       const errMsg =
@@ -256,6 +372,8 @@ export function useLogin(): UseLoginReturn {
     isResolvingTenant,
     resolveTenant,
     login,
+    sendOTP,
+    loginWithOTP,
     loading,
     error,
     setError,

@@ -1,12 +1,17 @@
 import { apiClient } from '../api/client';
 import * as XLSX from 'xlsx';
 
-export async function saveDesktopExportFile(workbook: XLSX.WorkBook, filename: string, b64: string): Promise<void> {
+export async function saveDesktopExportFile(
+  workbook: XLSX.WorkBook,
+  filename: string,
+  content: string,
+  isBase64 = true
+): Promise<void> {
   try {
     const res = await apiClient.post('/runtime/save-file', {
       filename,
-      content: b64,
-      is_base64: true,
+      content,
+      is_base64: isBase64,
     });
     if (res.data?.cancelled) {
       return;

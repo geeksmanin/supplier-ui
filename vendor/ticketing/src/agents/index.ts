@@ -27,7 +27,7 @@ export { StaffTicketInboxTab } from './staff/StaffTicketInboxTab';
 export { StaffTicketTransferModal } from './staff/StaffTicketTransferModal';
 export { TicketDetailDrawer } from './staff/TicketDetailDrawer';
 export type { TicketDetailDrawerProps, TicketCallerInfo, TicketBusinessInfo } from './staff/TicketDetailDrawer.types';
-export { useStaffTicketing } from './hooks/useStaffTicketing';
+export { useStaffTicketing, fetchTicketsPage, createStaffSupportTicket } from './hooks/useStaffTicketing';
 export { useTicketThreads, normalizeTicketThread, fetchTicketThreadMetrics, invalidateTicketThreadMetricsCache } from './hooks/useTicketThreads';
 export type { TicketThreadItem, TicketScopeFilter } from './hooks/useTicketThreads';
 

@@ -394,6 +394,11 @@ export function createQAHelper(
       await studio.step(`Enter credentials for ${creds.email}`);
       await studio.fill(emailInput, creds.email, 150);
 
+      const continueBtn = page.locator('#customer-identify-continue-btn').first();
+      if (await continueBtn.isVisible().catch(() => false)) {
+        await studio.click(continueBtn, 250);
+      }
+
       const passwordInput = page
         .locator(
           '#samwad-desktop-password, #samwad-password-input, #customer-desktop-password, #customer-mobile-password, input[type="password"]'

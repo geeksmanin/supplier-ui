@@ -46,11 +46,65 @@ export const isNativePlatform = (): boolean => {
   return false;
 };
 
-export const getNativePlatform = (): 'android' | 'ios' | 'web' => {
+export interface DesktopShellInfo {
+  kind: 'wails';
+  os?: string;
+  appName?: string;
+  port?: number;
+  serviceEnabled?: boolean;
+  userAgentToken?: string;
+}
+
+export const getDesktopShellInfo = (): DesktopShellInfo | null => {
+  if (typeof window === 'undefined') return null;
+  const injected = (window as any).__GEEKSMAN_SHELL__;
+  if (injected && injected.kind === 'wails') {
+    return injected as DesktopShellInfo;
+  }
+  if ((window as any).wails || (window as any).runtime?.WindowExecJS) {
+    return { kind: 'wails' };
+  }
+  const ua = (typeof navigator !== 'undefined' ? navigator.userAgent : '') || '';
+  if (/GeeksmanDesktop/i.test(ua) || /\bWails\b/i.test(ua)) {
+    return { kind: 'wails' };
+  }
+  return null;
+};
+
+export const isWailsDesktop = (): boolean => getDesktopShellInfo() !== null;
+
+export const isDesktopPlatform = (): boolean => isWailsDesktop();
+
+export const getNativePlatform = (): 'desktop' | 'android' | 'ios' | 'web' => {
+  if (isWailsDesktop()) {
+    return 'desktop';
+  }
   const cap = getCapacitor();
   if (cap && typeof cap.getPlatform === 'function') {
     const p = cap.getPlatform();
     if (p === 'android' || p === 'ios') return p;
   }
   return 'web';
+};
+
+/**
+ * Returns true when running in local dev or inside a native shell (Tauri/Capacitor)
+ * where Service Workers must not intercept OTA bundle assets.
+ */
+export const shouldDisableServiceWorker = (): boolean => {
+  if (typeof window === 'undefined') return true;
+  const host = window.location.hostname.toLowerCase();
+  const proto = window.location.protocol;
+  return (
+    host === 'localhost' ||
+    host === '127.0.0.1' ||
+    host.endsWith('.localhost') ||
+    proto === 'tauri:' ||
+    proto === 'appbundle:' ||
+    proto === 'capacitor:' ||
+    proto === 'ionic:' ||
+    proto === 'file:' ||
+    Boolean((window as any).__TAURI_INTERNALS__) ||
+    isNativePlatform()
+  );
 };

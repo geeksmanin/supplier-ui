@@ -189,13 +189,13 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
           ) : activeBusiness ? (
             <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
               <BusinessProfileStream
+                key={activeBusiness.id}
                 business={activeBusiness}
                 isPrimary={activeBusiness.is_primary}
                 canManage={canManageActiveBusiness}
                 onBusinessUpdated={handleRefresh}
                 onEdit={() => setViewMode('update')}
                 onSetPrimary={handleSetPrimary}
-                hideChatActions={true}
               />
             </div>
           ) : (
