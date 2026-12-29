@@ -66,7 +66,13 @@ export function useSMSGateway() {
         apiClient.get('/notification/sms/templates'),
         apiClient.get('/notification/sms/logs?limit=100'),
       ]);
-      setAccounts(accRes.data?.data || []);
+      const rawAccounts: SMSAccount[] = accRes.data?.data || [];
+      setAccounts(
+        rawAccounts.map((acc) => ({
+          ...acc,
+          status: acc.is_active ? (acc.is_default ? 'ACTIVE (DEFAULT)' : 'ACTIVE') : 'INACTIVE',
+        })),
+      );
       setTemplates(tmplRes.data?.data || []);
       setLogs(logRes.data?.data || []);
     } catch (err: any) {
