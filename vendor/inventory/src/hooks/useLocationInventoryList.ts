@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
-import { fetchLocationsList } from '@geeksman/locations';
+import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated, fetchLocationsList } from '@geeksman/core-ui';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import {
   LocationInventoryRow,
@@ -53,15 +52,15 @@ export const useLocationInventoryList = () => {
     try {
       const list = await fetchLocationsList({ limit: 1000 });
       const res = { data: { data: Array.isArray(list) ? list : [] } };
-      if (res.data?.data) {
-        setLocations([
-          { value: '', label: 'All locations' },
-          ...res.data.data.map((l: { id: string; name: string; code: string }) => ({
-            value: l.id,
-            label: `${l.name} (${l.code})`
-          }))
-        ]);
-      }
+      const rawData = res.data?.data;
+      const list = Array.isArray(rawData?.items) ? rawData.items : (Array.isArray(rawData) ? rawData : []);
+      setLocations([
+        { value: '', label: 'All locations' },
+        ...list.map((l: { id: string; name: string; code: string }) => ({
+          value: l.id,
+          label: `${l.name} (${l.code})`
+        }))
+      ]);
     } catch (err) {
       console.error(err);
     }

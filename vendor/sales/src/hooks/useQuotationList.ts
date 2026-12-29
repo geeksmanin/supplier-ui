@@ -241,7 +241,7 @@ export const useQuotationList = () => {
 
   const loadMetadata = async () => {
     try {
-      const orgList = await organisationService.searchOrganisations('', { limit: 1000 });
+      const orgList = await organisationService.searchOrganisations('', undefined, 1000);
       if (Array.isArray(orgList)) setOrganisations(orgList);
     } catch (err) {
       console.error(err);

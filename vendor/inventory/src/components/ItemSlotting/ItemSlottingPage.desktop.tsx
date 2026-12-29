@@ -23,6 +23,7 @@ export interface ItemSlottingPageDesktopProps {
   setPageSize: (ps: number) => void;
   onRefresh: () => void;
   onExportAll?: () => Promise<ItemSlottingRecord[]>;
+  onNavigate?: (path: string) => void;
   onDeleteSlotting: (variantId: string, locationId: string) => Promise<boolean>;
   onAssignSlotting: (
     variantId: string,
