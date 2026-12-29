@@ -62,6 +62,16 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => { onNavigate('/contacts-organisations'); onClose(); }
       },
       {
+        id: 'system-assistant',
+        title: 'System Assistant (SQLite, Media Cache, OTA)',
+        description: 'Inspect local SQLite DBs, media cache, Service Workers, and OTA updates',
+        category: 'System',
+        action: () => {
+          onClose();
+          window.dispatchEvent(new CustomEvent('geeksman:open-diagnostics'));
+        }
+      },
+      {
         id: 'logout',
         title: 'Sign Out / Logout',
         description: 'Securely end your current session',
