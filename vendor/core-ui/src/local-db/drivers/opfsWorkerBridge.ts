@@ -1,5 +1,6 @@
 import type { QueryResult } from '../types';
 import type { OpfsWorkerBridge } from './webDriver';
+import { dispatchOpfsRpc, startOpfsLeaderElection, type OpfsRpcRequest } from './opfsMultiTabCoordinator';
 
 interface PromiserResponse {
   type?: string;
@@ -35,129 +36,114 @@ function getSharedPromiser(): Promise<PromiserFn> {
   return sharedPromiserPromise;
 }
 
-function isRecoverableOpfsError(err: unknown): boolean {
-  const msg = typeof err === 'string'
-    ? err
-    : (err as { message?: string; result?: { message?: string } })?.message ||
-      (err as { result?: { message?: string } })?.result?.message ||
-      JSON.stringify(err || '');
-  return /NoModificationAllowedError|NotFoundError|SQLITE_CANTOPEN|GetSyncHandleError|createSyncAccessHandle/i.test(
-    String(msg)
-  );
+async function openLocalOpfsDb(dbName: string): Promise<string> {
+  let p = sharedDbPromises.get(dbName);
+  if (!p) {
+    p = (async () => {
+      const promiser = await getSharedPromiser();
+      const vfs = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated ? 'opfs' : 'opfs-sahpool';
+      const res = await promiser({
+        type: 'open',
+        args: { filename: `file:${dbName}?vfs=${vfs}` },
+      });
+      return res.result?.dbId || '';
+    })().catch((err) => {
+      sharedDbPromises.delete(dbName);
+      throw err;
+    });
+    sharedDbPromises.set(dbName, p);
+  }
+  return p;
 }
 
-async function openDatabaseWithFallback(dbName: string): Promise<string> {
+async function handleLocalRpc(req: OpfsRpcRequest): Promise<unknown> {
   const promiser = await getSharedPromiser();
-  const vfs = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated ? 'opfs' : 'opfs-sahpool';
-  try {
-    const res = await promiser({
-      type: 'open',
-      args: { filename: `file:${dbName}?vfs=${vfs}` },
-    });
-    if (res.result?.dbId) return res.result.dbId;
-  } catch (err) {
-    if (!isRecoverableOpfsError(err)) throw err;
-    console.warn(`[opfsWorkerBridge] OPFS unavailable for ${dbName} (${vfs}), falling back to :memory::`, err);
+  if (req.method === 'open') {
+    await openLocalOpfsDb(req.dbName);
+    return true;
   }
-  const memRes = await promiser({
-    type: 'open',
-    args: { filename: ':memory:' },
+  if (req.method === 'deleteDatabase') {
+    const existing = sharedDbPromises.get(req.dbName);
+    if (existing) {
+      sharedDbPromises.delete(req.dbName);
+      try {
+        const id = await existing;
+        if (id) await promiser({ type: 'close', args: { dbId: id } });
+      } catch {
+        // Ignore close errors during delete
+      }
+    }
+    if (typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
+      await navigator.storage.getDirectory().then((root) => root.removeEntry(req.dbName, { recursive: true })).catch(() => {});
+    }
+    return true;
+  }
+
+  const dbId = await openLocalOpfsDb(req.dbName);
+  if (req.method === 'execute') {
+    const res = await promiser({
+      type: 'exec',
+      args: { dbId, sql: req.sql || '', bind: req.params || [] },
+    });
+    return {
+      rows: [],
+      rowsAffected: res.result?.changeCount ?? 0,
+      lastInsertId: res.result?.lastInsertRowId,
+    } satisfies QueryResult;
+  }
+
+  const res = await promiser({
+    type: 'exec',
+    args: {
+      dbId,
+      sql: req.sql || '',
+      bind: req.params || [],
+      rowMode: 'object',
+      returnValue: 'resultRows',
+    },
   });
-  return memRes.result?.dbId || '';
+  return res.result?.resultRows ?? [];
 }
 
 /**
  * Creates an OpfsWorkerBridge backed by a shared @sqlite.org/sqlite-wasm
- * sqlite3Worker1Promiser singleton, deduplicating per-DB opens in the same tab
- * and falling back to :memory: when OPFS is locked by another tab or cleared.
+ * sqlite3Worker1Promiser singleton and navigator.locks + BroadcastChannel
+ * multi-tab leader election so all tabs share persistent OPFS SQLite cleanly.
  */
 export function createOpfsWorkerBridge(): OpfsWorkerBridge {
-  let dbId: string | undefined;
+  startOpfsLeaderElection(handleLocalRpc);
   let currentDbName = '';
-
-  const ensureOpen = async (forceReopen = false): Promise<string> => {
-    if (!currentDbName) throw new Error('Database not opened');
-    if (forceReopen) {
-      sharedDbPromises.delete(currentDbName);
-      dbId = undefined;
-    }
-    if (dbId) return dbId;
-    let p = sharedDbPromises.get(currentDbName);
-    if (!p) {
-      p = openDatabaseWithFallback(currentDbName).catch((err) => {
-        sharedDbPromises.delete(currentDbName);
-        throw err;
-      });
-      sharedDbPromises.set(currentDbName, p);
-    }
-    dbId = await p;
-    return dbId;
-  };
-
-  const execWithRecovery = async (args: Record<string, unknown>): Promise<PromiserResponse> => {
-    const promiser = await getSharedPromiser();
-    const activeId = await ensureOpen();
-    try {
-      return await promiser({ type: 'exec', args: { ...args, dbId: activeId } });
-    } catch (err) {
-      if (!isRecoverableOpfsError(err)) throw err;
-      const recoveredId = await ensureOpen(true);
-      return await promiser({ type: 'exec', args: { ...args, dbId: recoveredId } });
-    }
-  };
 
   return {
     async open(dbName: string): Promise<void> {
       currentDbName = dbName;
-      await ensureOpen();
+      await dispatchOpfsRpc({ dbName, method: 'open' });
     },
 
     async close(): Promise<void> {
-      dbId = undefined;
+      // Leader holds shared OPFS handles for the lifetime of the tab.
     },
 
     async deleteDatabase(dbName: string): Promise<void> {
-      const existing = sharedDbPromises.get(dbName);
-      if (existing) {
-        sharedDbPromises.delete(dbName);
-        try {
-          const id = await existing;
-          const promiser = await getSharedPromiser();
-          await promiser({ type: 'close', args: { dbId: id } });
-        } catch {
-          // Ignore close errors during delete
-        }
-      }
-      if (currentDbName === dbName) {
-        dbId = undefined;
-      }
-      if (typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
-        try {
-          const root = await navigator.storage.getDirectory();
-          await root.removeEntry(dbName, { recursive: true }).catch(() => {});
-        } catch {
-          // Ignore if entry does not exist
-        }
-      }
+      await dispatchOpfsRpc({ dbName, method: 'deleteDatabase' });
     },
 
     async execute(sql: string, params: unknown[] = []): Promise<QueryResult> {
-      const res = await execWithRecovery({ sql, bind: params });
-      return {
-        rows: [],
-        rowsAffected: res.result?.changeCount ?? 0,
-        lastInsertId: res.result?.lastInsertRowId,
-      };
+      return dispatchOpfsRpc<QueryResult>({
+        dbName: currentDbName,
+        method: 'execute',
+        sql,
+        params,
+      });
     },
 
     async query<T = Record<string, unknown>>(sql: string, params: unknown[] = []): Promise<T[]> {
-      const res = await execWithRecovery({
+      return dispatchOpfsRpc<T[]>({
+        dbName: currentDbName,
+        method: 'query',
         sql,
-        bind: params,
-        rowMode: 'object',
-        returnValue: 'resultRows',
+        params,
       });
-      return (res.result?.resultRows as T[]) ?? [];
     },
   };
 }
