@@ -1,4 +1,21 @@
 export const DEV_ASSISTANT_STYLES = `
+  [data-testid="dev-assistant-modal"],
+  [data-testid="dev-assistant-floating-bubble"] {
+    font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  [data-testid="dev-assistant-modal"] button,
+  [data-testid="dev-assistant-modal"] input,
+  [data-testid="dev-assistant-modal"] textarea {
+    font-family: inherit;
+  }
+  [data-testid="dev-assistant-modal"] code,
+  [data-testid="dev-assistant-modal"] pre,
+  .gdev-sql-input,
+  .gdev-kbd {
+    font-family: 'JetBrains Mono', 'SFMono-Regular', Menlo, Monaco, Consolas, monospace !important;
+  }
   @keyframes gdev-chat-pop {
     0% { opacity: 0; transform: scale(0.92) translateY(14px); }
     100% { opacity: 1; transform: scale(1) translateY(0); }
