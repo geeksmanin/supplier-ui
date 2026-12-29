@@ -1,5 +1,6 @@
 import React from 'react';
 import { useToast } from './Toast/Toast';
+import { shouldDisableServiceWorker } from '../native/platform';
 
 export interface AboutAppProps {
   version: string;
@@ -43,6 +44,11 @@ export const AboutApp: React.FC<AboutAppProps> = ({
       </div>
       <button
         onClick={() => {
+          if (shouldDisableServiceWorker()) {
+            showToast("Checking for updates...", "info");
+            window.dispatchEvent(new CustomEvent('geeksman:check-for-updates', { detail: { manual: true } }));
+            return;
+          }
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg) {
