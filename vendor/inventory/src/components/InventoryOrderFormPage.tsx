@@ -137,7 +137,6 @@ export const InventoryOrderFormPage: React.FC = () => {
 
   // Organisation Search States (desktop only)
   const [orgSearch, setOrgSearch] = useState('');
-  const [showOrgSuggestions, setShowOrgSuggestions] = useState(false);
   const [searchingOrgs, setSearchingOrgs] = useState(false);
   const orgSearchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -344,7 +343,6 @@ export const InventoryOrderFormPage: React.FC = () => {
       formattedAddress = parts.join(', ');
     }
     setCustomerAddress(formattedAddress);
-    setShowOrgSuggestions(false);
     markDirty();
   };
 

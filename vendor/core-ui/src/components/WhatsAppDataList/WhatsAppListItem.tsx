@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCheck } from 'lucide-react';
 import { WhatsAppListItemData } from './WhatsAppDataList.types';
 import { formatWhatsAppTime } from '../../utils/formatTime';
+import { VerifiedCheckIcon } from '../../icons';
 
 export interface WhatsAppListItemProps {
   data: WhatsAppListItemData;
@@ -9,6 +10,15 @@ export interface WhatsAppListItemProps {
   onClick: () => void;
   isMobile?: boolean;
 }
+
+const getDerivedInitials = (title: React.ReactNode): string => {
+  if (typeof title !== 'string' || !title.trim()) return 'IT';
+  const words = title.trim().split(/\s+/).filter(Boolean);
+  if (words.length >= 2) {
+    return `${words[0][0]}${words[1][0]}`.toUpperCase();
+  }
+  return words[0].slice(0, 2).toUpperCase();
+};
 
 export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
   data,
@@ -23,6 +33,7 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
 
   return (
     <div
+      data-testid="whatsapp-list-item"
       role="button"
       tabIndex={0}
       onClick={onClick}
@@ -41,7 +52,7 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
       style={{
         display: 'flex',
         alignItems: 'center',
-        padding: isMobile ? '10px 14px' : '10px 16px',
+        padding: isMobile ? '8px 12px 0 12px' : '10px 16px',
         backgroundColor: isHighlighted
           ? '#F0F2F5'
           : isHovered
@@ -58,19 +69,19 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
       }}
     >
       {/* 1. Left Avatar */}
-      <div style={{ position: 'relative', flexShrink: 0, marginRight: '14px' }}>
+      <div style={{ position: 'relative', flexShrink: 0, marginRight: isMobile ? '11px' : '14px', paddingBottom: isMobile ? '8px' : 0 }}>
         <div
           style={{
-            width: isMobile ? '46px' : '48px',
-            height: isMobile ? '46px' : '48px',
+            width: isMobile ? '40px' : '48px',
+            height: isMobile ? '40px' : '48px',
             borderRadius: '50%',
-            backgroundColor: data.avatarBg || '#E2E8F0',
+            backgroundColor: data.avatarBg || '#E7FCE3',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#111B21',
+            color: '#008069',
             fontWeight: 700,
-            fontSize: isMobile ? '15px' : '16px',
+            fontSize: isMobile ? '14px' : '16px',
             overflow: 'hidden',
             boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)',
           }}
@@ -78,7 +89,7 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
           {data.avatarIcon ? (
             data.avatarIcon
           ) : (
-            <span>{data.avatarText || data.title.slice(0, 2).toUpperCase()}</span>
+            <span>{data.avatarText || getDerivedInitials(data.title)}</span>
           )}
         </div>
 
@@ -98,12 +109,7 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
               boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
-                fill="#007AFF"
-              />
-            </svg>
+            <VerifiedCheckIcon width="14" height="14" fill="none" />
           </div>
         )}
       </div>
@@ -116,8 +122,8 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
           display: 'flex',
           flexDirection: 'column',
           justifyContent: 'center',
-          gap: '3px',
-          paddingBottom: '10px',
+          gap: '2px',
+          paddingBottom: isMobile ? '8px' : '10px',
           borderBottom: '1px solid #F0F2F5',
         }}
       >
@@ -142,7 +148,7 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
           >
             <span
               style={{
-                fontSize: isMobile ? '15px' : '15px',
+                fontSize: isMobile ? '14.5px' : '15px',
                 fontWeight: (data.unreadCount || 0) > 0 ? 700 : 600,
                 color: '#111B21',
                 overflow: 'hidden',
@@ -287,14 +293,13 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
           <div
             style={{
               display: 'flex',
+              flexWrap: 'wrap',
               alignItems: 'center',
-              gap: '6px',
+              gap: '4px 6px',
               fontSize: '11px',
               color: '#8696A0',
-              marginTop: '1px',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
+              marginTop: '2px',
+              whiteSpace: 'normal',
             }}
           >
             {data.metadataLine}

@@ -212,7 +212,6 @@ export const GRNItemsPage: React.FC = () => {
   const [itemForm, setItemForm] = useState<ItemFormData>(defaultItemForm([]));
   const [addingItem, setAddingItem] = useState(false);
   const [completing, setCompleting] = useState(false);
-  const [justSubmitted, setJustSubmitted] = useState(false);
   const [creatingBatch, setCreatingBatch] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [showDirtyModal, setShowDirtyModal] = useState(false);
@@ -1175,7 +1174,6 @@ export const GRNItemsPage: React.FC = () => {
     handleCreateSupplier,
     creatingSupplier,
     saving,
-    justSubmitted,
     attachmentUrls,
     handleAttachmentChange,
     syncingAttachments,

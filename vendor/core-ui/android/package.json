@@ -7,13 +7,15 @@
     "convert": "node scripts/convert.mjs"
   },
   "dependencies": {
-    "@capacitor/core": "^8.3.1",
+    "@capacitor-community/sqlite": "^9.0.0",
     "@capacitor/android": "^8.3.1",
-    "@capacitor/push-notifications": "^8.1.1",
     "@capacitor/app": "^8.1.1",
+    "@capacitor/core": "^8.3.1",
+    "@capacitor/filesystem": "^8.1.2",
+    "@capacitor/push-notifications": "^8.1.1",
+    "@capacitor/share": "^8.0.1",
     "@capacitor/splash-screen": "^8.0.2",
     "@capacitor/status-bar": "^8.0.3",
-    "@capacitor/filesystem": "^8.1.2",
-    "@capacitor/share": "^8.0.1"
+    "@capawesome/capacitor-app-update": "^8.1.1"
   }
 }

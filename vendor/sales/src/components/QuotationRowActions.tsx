@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { MoreVertical, Zap, History, Eye, Edit3 } from 'lucide-react';
 import { Quotation } from './QuotationList';
 import { isQuotationConvertible } from '../utils/quotationStatus';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 
 export interface QuotationRowActionsProps {
   row: Quotation;
@@ -21,6 +22,15 @@ export const QuotationRowActions: React.FC<QuotationRowActionsProps> = ({
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  useShortcutScope('dropdown:quotation-actions', isOpen);
+  useShortcutAction('dropdown.quotation_actions.close', () => setIsOpen(false), {
+    scope: 'dropdown:quotation-actions',
+    defaultShortcut: 'escape',
+    label: 'Close Quotation Actions',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   // Close on outside click
   useEffect(() => {
     if (!isOpen) return;
@@ -29,16 +39,9 @@ export const QuotationRowActions: React.FC<QuotationRowActionsProps> = ({
         setIsOpen(false);
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 

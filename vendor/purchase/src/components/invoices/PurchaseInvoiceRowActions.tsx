@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { MoreVertical, Eye, Edit3, CheckCircle, XCircle } from 'lucide-react';
 import { PurchaseInvoice } from '../../hooks/usePurchaseInvoices';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 
 export interface PurchaseInvoiceRowActionsProps {
   row: PurchaseInvoice;
@@ -20,6 +21,15 @@ export const PurchaseInvoiceRowActions: React.FC<PurchaseInvoiceRowActionsProps>
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
+  useShortcutScope('dropdown:purchase-invoice-actions', isOpen);
+  useShortcutAction('dropdown.pi_actions.close', () => setIsOpen(false), {
+    scope: 'dropdown:purchase-invoice-actions',
+    defaultShortcut: 'escape',
+    label: 'Close Row Actions',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
   useEffect(() => {
     if (!isOpen) return;
     const handleClickOutside = (e: MouseEvent) => {
@@ -27,16 +37,9 @@ export const PurchaseInvoiceRowActions: React.FC<PurchaseInvoiceRowActionsProps>
         setIsOpen(false);
       }
     };
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setIsOpen(false);
-      }
-    };
     document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('keydown', handleKeyDown);
     return () => {
       document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('keydown', handleKeyDown);
     };
   }, [isOpen]);
 

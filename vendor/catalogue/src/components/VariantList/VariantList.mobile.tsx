@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { VariantItem } from './VariantList';
-import { Button, Select } from '@geeksman/core-ui';
+import { Button, Select, SearchIcon, FilterIcon } from '@geeksman/core-ui';
 
 interface VariantListMobileProps {
   variants: VariantItem[];
@@ -32,6 +31,7 @@ interface VariantListMobileProps {
   setActiveTab: (tab: 'variants' | 'attributes') => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onNavigate: (path: string) => void;
 }
 
 export const VariantListMobile: React.FC<VariantListMobileProps> = ({
@@ -57,17 +57,10 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
   onDeleteAttributeValue,
   activeTab,
   setActiveTab,
+  onNavigate,
 }) => {
-  const navigate = useNavigate();
-
-  // Filter Drawer & Attribute Modal States
+  // Filter Drawer State
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [showAttrModal, setShowAttrModal] = useState(false);
-  const [editingAttrId, setEditingAttrId] = useState<number | null>(null);
-  const [newAttrName, setNewAttrName] = useState('');
-  const [newAttrDesc, setNewAttrDesc] = useState('');
-  const [newAttrValues, setNewAttrValues] = useState('');
-  const [newValueInput, setNewValueInput] = useState<Record<number, string>>({});
 
   const hasActiveFilters = Boolean(selectedProduct || selectedAttribute || searchQuery);
 
@@ -77,9 +70,7 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
       <div style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#f8fafc', paddingTop: '0.25rem', paddingBottom: '0.5rem' }}>
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
               <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                <svg style={{ position: 'absolute', left: '12px', width: '15px', height: '15px', color: '#94a3b8', pointerEvents: 'none' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <SearchIcon size={15} strokeWidth={2.5} style={{ position: 'absolute', left: '12px', color: 'var(--color-text-muted, #94a3b8)', pointerEvents: 'none' }} />
                 <input
                   type="text"
                   placeholder="Search SKU or Variant Name..."
@@ -128,9 +119,7 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
                 }}
                 title="Filter Options"
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-                </svg>
+                <FilterIcon size={18} strokeWidth={2} />
                 {hasActiveFilters && (
                   <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2563eb' }} />
                 )}
@@ -237,14 +226,19 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
             </>
           )}
 
-          {loading && <div style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>Loading variants...</div>}
+          {loading && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ height: '84px', borderRadius: '14px', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)' }} />
+              <div style={{ height: '84px', borderRadius: '14px', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)' }} />
+            </div>
+          )}
 
           {/* Variants Card List */}
           <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
             {variants.map((v) => (
               <div
                 key={v.id}
-                onClick={() => navigate(`/variants/${v.id}${window.location.search}`)}
+                onClick={() => onNavigate(`/variants/${v.id}${window.location.search}`)}
                 style={{
                   padding: '1rem',
                   backgroundColor: '#ffffff',
@@ -333,7 +327,7 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
 
       {/* Floating Action Button (FAB) for Variant Creation */}
       <button
-        onClick={() => navigate(`/variants/new${window.location.search}`)}
+        onClick={() => onNavigate(`/variants/new${window.location.search}`)}
         style={{
           position: 'fixed',
           bottom: '84px',

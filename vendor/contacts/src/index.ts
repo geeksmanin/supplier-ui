@@ -41,8 +41,22 @@ export type {
   CustomerProfileUpdatePayload,
 } from './hooks/useCustomerContacts';
 export * from './components/contacts/CustomerSelfProfileAgent';
+export { UnifiedAuthCard } from './components/auth/UnifiedAuthCard';
+export type {
+  CustomerLoginViewProps,
+  CustomerAuthMode,
+  CustomerFlowStep,
+  CustomerLoginMethod,
+} from './components/auth/UnifiedAuthCard.types';
+export {
+  CustomerPasswordStep,
+  CustomerSwitchToPasswordBtn,
+  type CustomerPasswordStepProps,
+  type CustomerSwitchToPasswordBtnProps,
+} from './components/auth/CustomerPasswordStep';
 export {
   useContactsAuth,
+  identifyCustomer,
   loginCustomer,
   logoutCustomer,
   loginVendor,
@@ -50,7 +64,13 @@ export {
   loginSupplier,
   logoutSupplier,
 } from './hooks/useContactsAuth';
-export type { ContactsLoginPayload, ContactsLoginResult } from './hooks/useContactsAuth';
+export type {
+  ContactsLoginPayload,
+  ContactsLoginResult,
+  CustomerIdentifyPayload,
+  CustomerIdentifyResult,
+  CustomerAuthPolicy,
+} from './hooks/useContactsAuth';
 export * from './components/gst/GstCaptchaModal';
 export * from './agents';
 export { usePartyLedger } from './hooks/usePartyLedger';
@@ -64,5 +84,50 @@ export { PartyLedgerStatementPage } from './components/ledger/PartyLedgerStateme
 export { PartyEntryFormPage } from './components/ledger/PartyEntryFormPage';
 export { VoucherEntriesDrawer } from './components/ledger/VoucherEntriesDrawer';
 export * from './components/ledger/partyLedger.types';
+export {
+  useQuickCustomer,
+  useQuickCustomerForm,
+  type QuickCustomerPartyOption,
+  type QuickCustomerCreatePayload,
+} from './hooks/useQuickCustomer';
+export { QuickCustomerModal } from './components/quick-customer/QuickCustomerModal';
+export type {
+  QuickCustomerFieldConfig,
+  QuickCustomerModalProps,
+} from './components/quick-customer/QuickCustomerModal.types';
 
 
+export {
+  useServiceBranch,
+  resolvePortalServiceBranch,
+  type ServiceBranchSource,
+  type ServiceBranchInput,
+  type ServiceBranchResult,
+} from './hooks/useServiceBranch';
+export { QuickOrganisationModal } from './components/quick-organisation/QuickOrganisationModal';
+export type {
+  QuickOrganisationModalProps,
+  QuickOrganisationFieldConfig,
+  QuickOrganisationInitialValues,
+  QuickOrganisationLockedContext,
+} from './components/quick-organisation/QuickOrganisationModal.types';
+export { useQuickOrganisationForm, resolveQuickOrganisationFieldConfig } from './hooks/useQuickOrganisationForm';
+export { QuickContactModal } from './components/quick-contact/QuickContactModal';
+export type {
+  QuickContactModalProps,
+  QuickContactFieldConfig,
+  QuickContactInitialValues,
+  QuickContactLockedContext,
+} from './components/quick-contact/QuickContactModal.types';
+export { useQuickContactForm } from './hooks/useQuickContactForm';
+
+import { registerQuickModalRenderer } from '@geeksman/core-ui';
+import { QuickOrganisationModal } from './components/quick-organisation/QuickOrganisationModal';
+import { QuickContactModal } from './components/quick-contact/QuickContactModal';
+
+try {
+  registerQuickModalRenderer('organisation', QuickOrganisationModal as any);
+  registerQuickModalRenderer('contact', QuickContactModal as any);
+} catch {
+  // Graceful no-op in isolated test contexts
+}

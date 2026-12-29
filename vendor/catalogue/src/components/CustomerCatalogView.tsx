@@ -150,9 +150,35 @@ export const CustomerCatalogView: React.FC<CustomerCatalogViewProps> = ({
         }}
       >
         {loading ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '40px', gridColumn: '1 / -1' }}>
-            <Loader2 size={32} className="animate-spin" color="#008069" />
-          </div>
+          <>
+            {Array.from({ length: isMobile ? 5 : 6 }).map((_, idx) => (
+              <div
+                key={`catalog-skeleton-${idx}`}
+                style={{
+                  ...(isMobile ? styles.mobileCard : styles.card),
+                  overflow: 'hidden',
+                }}
+              >
+                <div
+                  style={{
+                    width: isMobile ? '76px' : '100%',
+                    height: isMobile ? '76px' : '140px',
+                    borderRadius: '8px',
+                    background: 'linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%)',
+                    backgroundSize: '200% 100%',
+                    animation: 'catalog-shimmer 1.4s ease-in-out infinite',
+                    flexShrink: 0,
+                  }}
+                />
+                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', marginTop: isMobile ? 0 : '10px' }}>
+                  <div style={{ height: '12px', width: '45%', borderRadius: '4px', backgroundColor: '#e2e8f0' }} />
+                  <div style={{ height: '16px', width: '85%', borderRadius: '4px', backgroundColor: '#e2e8f0' }} />
+                  <div style={{ height: '14px', width: '60%', borderRadius: '4px', backgroundColor: '#e2e8f0' }} />
+                </div>
+              </div>
+            ))}
+            <style>{`@keyframes catalog-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }`}</style>
+          </>
         ) : filtered.length === 0 ? (
           <div style={{ textAlign: 'center', padding: '60px 20px', color: '#64748b', gridColumn: '1 / -1' }}>
             <Package size={40} style={{ margin: '0 auto 12px auto', opacity: 0.5 }} />
@@ -160,20 +186,33 @@ export const CustomerCatalogView: React.FC<CustomerCatalogViewProps> = ({
             <div style={{ fontSize: '13px' }}>Try searching with a different keyword</div>
           </div>
         ) : (
-          filtered.map((prod) => (
-            <ProductChatRow
-              key={prod.id}
-              product={prod}
-              quantity={quantities[String(prod.id)] || 1}
-              onQtyChange={(delta) => handleQtyDelta(prod.id, delta)}
-              onSetQty={(qty) => handleSetQty(prod.id, qty)}
-              onAddToCart={(variant) => handleAddToCart(prod, quantities[String(prod.id)] || 1, variant)}
-              onUpdateCartQty={(qty) => onUpdateCartQty?.(String(prod.id), qty)}
-              onOpenDetails={() => setActiveModalProduct(prod)}
-              inCartQty={cartQtyMap[String(prod.id)] || 0}
-            />
-          ))
-
+          filtered.map((prod) =>
+            isMobile ? (
+              <ProductChatRow
+                key={prod.id}
+                product={prod}
+                quantity={quantities[String(prod.id)] || 1}
+                onQtyChange={(delta) => handleQtyDelta(prod.id, delta)}
+                onSetQty={(qty) => handleSetQty(prod.id, qty)}
+                onAddToCart={(variant) => handleAddToCart(prod, 1, variant)}
+                onUpdateCartQty={(qty) => onUpdateCartQty?.(String(prod.id), qty)}
+                onOpenDetails={() => setActiveModalProduct(prod)}
+                inCartQty={cartQtyMap[String(prod.id)] || 0}
+              />
+            ) : (
+              <ProductCard
+                key={prod.id}
+                product={prod}
+                quantity={quantities[String(prod.id)] || 1}
+                onQtyChange={(delta) => handleQtyDelta(prod.id, delta)}
+                onSetQty={(qty) => handleSetQty(prod.id, qty)}
+                onAddToCart={(variant) => handleAddToCart(prod, 1, variant)}
+                onUpdateCartQty={(qty) => onUpdateCartQty?.(String(prod.id), qty)}
+                onOpenDetails={() => setActiveModalProduct(prod)}
+                inCartQty={cartQtyMap[String(prod.id)] || 0}
+              />
+            )
+          )
         )}
 
         {loadingMore && (

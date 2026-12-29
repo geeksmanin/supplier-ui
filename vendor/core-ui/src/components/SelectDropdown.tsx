@@ -1,19 +1,14 @@
 import React from 'react';
 import type { SelectAsyncConfig, SelectOption } from './Select.types';
+import { SpinnerIcon, SearchIcon, RefreshIcon, CheckIcon } from '../icons';
 
 export const SelectSpinner: React.FC = () => (
-  <svg
-    width="16"
-    height="16"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="var(--primary, #6d28d9)"
-    strokeWidth="2.5"
-    strokeLinecap="round"
+  <SpinnerIcon
+    size={16}
+    color="var(--primary, #6d28d9)"
+    strokeWidth={2.5}
     style={{ animation: 'select-spin 0.7s linear infinite', display: 'block' }}
-  >
-    <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
-  </svg>
+  />
 );
 
 export interface SelectDropdownProps {
@@ -115,20 +110,12 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
         }}
       >
         <div style={{ position: 'relative' }}>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#9ca3af"
-            strokeWidth="2.5"
-            strokeLinecap="round"
-            strokeLinejoin="round"
+          <SearchIcon
+            size={14}
+            color="#9ca3af"
+            strokeWidth={2.5}
             style={{ position: 'absolute', left: '9px', top: '50%', transform: 'translateY(-50%)', pointerEvents: 'none' }}
-          >
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          />
           <input
             ref={searchRef}
             type="text"
@@ -192,21 +179,11 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
               }}
               title="Refresh options"
             >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
+              <RefreshIcon
+                size={12}
+                strokeWidth={3.5}
                 style={{ animation: isLoading || isRefreshing ? 'select-spin 1s linear infinite' : 'none' }}
-              >
-                <path d="M23 4v6h-6" />
-                <path d="M1 20v-6h6" />
-                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
-              </svg>
+              />
             </button>
           )}
           {isLoading && (
@@ -287,9 +264,7 @@ export const SelectDropdown: React.FC<SelectDropdownProps> = ({
                   }}
                 >
                   {sel && (
-                    <svg width="10" height="10" viewBox="0 0 12 12" fill="none" stroke="#fff" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="2 6 5 9 10 3" />
-                    </svg>
+                    <CheckIcon size={10} color="#fff" strokeWidth={2.2} />
                   )}
                 </div>
               )}

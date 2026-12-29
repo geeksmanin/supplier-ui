@@ -57,6 +57,25 @@ export function useLiveMessages(conversationId: string | null) {
     const cleanTargetId = conversationId.replace(/^(tkt|ord|po|room|ticket)-/, '');
 
     const unsubscribe = subscribeToDB(MESSAGES_DB, (event) => {
+      if (event.type === 'MESSAGE_DELETED') {
+        const targetId = String(event.entityId || (event.data as any)?.id || '');
+        if (!targetId) return;
+        setMessages((prev) => prev.filter((m) => m.id !== targetId));
+        return;
+      }
+
+      if (event.type === 'MESSAGE_UPDATED') {
+        const msg = event.data as DBMessage;
+        if (!msg) return;
+        const convId = String(msg.conversation_id || '');
+        const cleanConvId = convId.replace(/^(tkt|ord|po|room|ticket)-/, '');
+        if (convId && cleanConvId !== cleanTargetId && convId !== conversationId) return;
+        setMessages((prev) =>
+          prev.map((m) => (m.id === msg.id ? { ...m, ...msg } : m))
+        );
+        return;
+      }
+
       if (event.type !== 'MESSAGE_INSERTED') return;
       const msg = event.data as DBMessage;
       if (!msg) return;

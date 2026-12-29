@@ -1,5 +1,4 @@
 import React, { useState } from 'react';
-import { Package } from 'lucide-react';
 import { resolveMediaUrl } from '../../utils/media';
 
 interface FastVoucherSearchResultThumbProps {
@@ -20,8 +19,13 @@ export const FastVoucherSearchResultThumb: React.FC<FastVoucherSearchResultThumb
     '';
   const resolved = rawImg ? resolveMediaUrl(String(rawImg)) : '';
 
+  if (!resolved || failedSrc === resolved) {
+    return null;
+  }
+
   return (
     <div
+      data-testid="fast-voucher-result-thumb"
       style={{
         width: '32px',
         height: '32px',
@@ -35,16 +39,12 @@ export const FastVoucherSearchResultThumb: React.FC<FastVoucherSearchResultThumb
         flexShrink: 0,
       }}
     >
-      {resolved && failedSrc !== resolved ? (
-        <img
-          src={resolved}
-          alt={alt}
-          onError={() => setFailedSrc(resolved)}
-          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-        />
-      ) : (
-        <Package size={15} color="#94a3b8" />
-      )}
+      <img
+        src={resolved}
+        alt={alt}
+        onError={() => setFailedSrc(resolved)}
+        style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+      />
     </div>
   );
 };
