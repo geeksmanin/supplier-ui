@@ -1,6 +1,6 @@
 import React from 'react';
 import * as styles from './ProductFormPage.styles';
-import { Button, Select, ImageUpload, DraftBanner, ArrowLeftIcon } from '@geeksman/core-ui';
+import { Button, Select, ImageUpload, DraftBanner } from '@geeksman/core-ui';
 import { ProductFormGeneralSectionDesktop } from './ProductFormGeneralSection.desktop';
 import { ProductFormVariantsSectionDesktop } from './ProductFormVariantsSection.desktop';
 

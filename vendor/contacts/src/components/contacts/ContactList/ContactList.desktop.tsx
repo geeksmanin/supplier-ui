@@ -1,6 +1,6 @@
 import React from 'react';
-import { Upload, Download, PhoneCall, Phone } from 'lucide-react';
-import { Button, DataTable, WhatsAppIcon } from '@geeksman/core-ui';
+import { Upload, Download, PhoneCall, Phone, MessageCircle } from 'lucide-react';
+import { Button, DataTable } from '@geeksman/core-ui';
 import { Contact, formatContactPhones, formatContactEmails } from './useContactList';
 import { AutoLinkByPhoneModal } from '../AutoLinkByPhoneModal';
 import { ContactListRowActions } from './ContactListRowActions';
@@ -158,9 +158,9 @@ export const ContactListDesktop: React.FC<Props> = ({
                       rel="noreferrer"
                       title={`WhatsApp ${p}`}
                       onClick={(e) => e.stopPropagation()}
-                      style={{ display: 'inline-flex', alignItems: 'center', color: '#25D366', padding: '1px' }}
+                      style={{ display: 'inline-flex', color: 'var(--color-success, green)', padding: '1px' }}
                     >
-                      <WhatsAppIcon size={13} color="#25D366" />
+                      <MessageCircle size={13} />
                     </a>
                   </span>
                 );
@@ -211,7 +211,7 @@ export const ContactListDesktop: React.FC<Props> = ({
     {
       key: 'action',
       label: 'Actions',
-      width: '110px',
+      width: '140px',
       render: (_: any, row: Contact) => (
         <ContactListRowActions
           row={row}

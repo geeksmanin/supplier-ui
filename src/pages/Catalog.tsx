@@ -89,7 +89,7 @@ export const Catalog: React.FC = () => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [cardSelectedVariants, setCardSelectedVariants] = useState<Record<string, string>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const submitting = false;
 
   const [selectedProductIds, setSelectedProductIds] = useState<string[]>([]);
   const [showBulkModal, setShowBulkModal] = useState(false);

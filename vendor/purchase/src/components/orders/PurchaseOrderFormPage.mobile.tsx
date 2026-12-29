@@ -139,7 +139,6 @@ export const PurchaseOrderFormPageMobile: React.FC<PurchaseOrderFormMobileProps>
                   disabled={isLocked}
                   placeholder="Select supplier..."
                   clearable
-                  onCreateNew={(term) => handleCreateSupplierInGeeksmanTab(term)}
                 />
               </div>
 

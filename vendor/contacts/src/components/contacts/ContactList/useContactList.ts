@@ -37,7 +37,7 @@ export function useContactList({ role, label, endpoint, codePrefix, contactType 
   const [showModal, setShowModal] = useState(false);
   const [selectedItem, setSelectedItem] = useState<Contact | null>(null);
   const [codeExists, setCodeExists] = useState(false);
-  const isViewOnly = false;
+  const [isViewOnly, setIsViewOnly] = useState(false);
   const [isValidatingCode, setIsValidatingCode] = useState(false);
   const [hasValidatedCode, setHasValidatedCode] = useState(false);
   const [documentTypes, setDocumentTypes] = useState<any[]>([]);

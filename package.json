@@ -17,6 +17,7 @@
     "@geeksman/comments": "file:./vendor/comments",
     "@geeksman/core-ui": "file:./vendor/core-ui",
     "@geeksman/notification": "file:./vendor/notification-ui/packages/notification",
+    "@geeksman/pricing": "file:./vendor/pricing",
     "@geeksman/sales": "file:./vendor/sales",
     "@geeksman/tenant": "file:./vendor/tenant",
     "@geeksman/ticketing": "file:./vendor/ticketing",
