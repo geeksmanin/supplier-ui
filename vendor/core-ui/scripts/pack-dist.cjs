@@ -122,6 +122,24 @@ with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
     pkgVersion = JSON.parse(fs.readFileSync(PKG_JSON_PATH, 'utf8')).version || pkgVersion;
   } catch {}
 
+  let webVersion = pkgVersion;
+  for (const swCandidate of [
+    path.join(DIST_DIR, 'sw.js'),
+    path.join(ROOT_DIR, 'public', 'sw.js'),
+    path.join(ROOT_DIR, 'packages', 'app', 'public', 'sw.js'),
+  ]) {
+    if (fs.existsSync(swCandidate)) {
+      try {
+        const swText = fs.readFileSync(swCandidate, 'utf8');
+        const m = swText.match(/CACHE_NAME\s*=\s*['"][^'"]*?(v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9._-]+)?)['"]/);
+        if (m && m[1]) {
+          webVersion = m[1].startsWith('v') ? m[1] : `v${m[1]}`;
+          break;
+        }
+      } catch {}
+    }
+  }
+
   let desktopMeta = {};
   for (const cfgCandidate of [
     path.join(ROOT_DIR, 'desktop-shell.config.json'),
@@ -142,7 +160,7 @@ with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
   const updatedMeta = {
     ...versionMeta,
     ...desktopMeta,
-    web_version: pkgVersion,
+    web_version: webVersion,
     bundle_filename: bundleFilename,
     bundle_url: `/downloads/${bundleFilename}`,
     manifest_url: '/downloads/precache-manifest.json',
@@ -154,7 +172,7 @@ with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
   const precacheFiles = ['/', ...listDistFiles(DIST_DIR).filter((p) => p !== '/')];
   fs.writeFileSync(
     PRECACHE_MANIFEST_PATH,
-    JSON.stringify({ version: pkgVersion, sha256, files: precacheFiles }, null, 2) + '\n',
+    JSON.stringify({ version: webVersion, sha256, files: precacheFiles }, null, 2) + '\n',
     'utf8'
   );
   fs.writeFileSync(DIST_VERSION_JSON, JSON.stringify(updatedMeta, null, 2) + '\n', 'utf8');

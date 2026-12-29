@@ -4,7 +4,7 @@ import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, Refr
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
-import { useShortcutAction } from '../shortcuts';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;

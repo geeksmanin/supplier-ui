@@ -26,6 +26,7 @@ export interface CustomerSubscriptionsAgentViewProps extends CustomerSubscriptio
   onOpenBuyModal?: (orgId?: string) => void;
   showBuyLicense?: boolean;
   showRenewPlan?: boolean;
+  renewButtonMode?: RenewButtonMode;
   renewCardNode?: React.ReactNode;
 }
 
@@ -77,14 +78,17 @@ export const getEffectiveSubscriptionStatus = (sub: Pick<SubscriptionItem, 'stat
  * - Visible only when remaining validity is <= 15 days
  */
 export const isSubscriptionRenewalVisible = (
-  sub: Pick<SubscriptionItem, 'status' | 'end_date'> | null | undefined
+  sub: Pick<SubscriptionItem, 'status' | 'end_date'> | null | undefined,
+  mode: RenewButtonMode = 'expiring_or_expired'
 ): boolean => {
-  if (!sub) return false;
+  if (!sub || mode === 'never') return false;
   const rawStatus = String(sub.status || '').toUpperCase();
   if (rawStatus === 'CANCELLED' || rawStatus === 'INACTIVE') return false;
   const effectiveStatus = getEffectiveSubscriptionStatus(sub);
   if (effectiveStatus === 'CANCELLED' || effectiveStatus === 'INACTIVE') return false;
+  if (mode === 'always') return true;
   if (effectiveStatus === 'EXPIRED') return true;
+  if (mode === 'expired_only') return false;
   if (!sub.end_date) return false;
   const end = new Date(sub.end_date).getTime();
   if (Number.isNaN(end)) return false;

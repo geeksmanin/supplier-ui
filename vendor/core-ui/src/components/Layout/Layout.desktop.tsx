@@ -10,6 +10,7 @@ import { VersionBadge } from '../VersionBadge';
 import { BranchSelector } from '../BranchSelector';
 import { getWorkspaceFromUrl } from '../../api/client';
 import { useShortcutAction, isInputElement, ShortcutProvider } from '../../shortcuts';
+import { BellIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, DownloadIcon, Grid3x3Icon, LayersIcon, LayoutDashboardIcon, LogOutIcon, MapPinIcon, PackageIcon, PulseIcon, RefreshIcon, SearchIcon, SettingsIcon, ShoppingCartIcon, TagIcon, UsersIcon, WifiIcon } from '../../icons';
 import {
   Location3DIcon,
   Contacts3DIcon,
@@ -2057,6 +2058,13 @@ export const LayoutDesktop: React.FC<any> = ({
         onCheckUpdates={checkForUpdates}
         onCopyInfo={copySystemInfo}
         updateReady={updateReady}
+      />
+      <SystemDiagnosticsModal
+        key={`erp-diag-${diagOpen ? 'open' : 'closed'}`}
+        isOpen={diagOpen}
+        onClose={() => setDiagOpen(false)}
+        appVersion={uiVersion}
+        cacheId={cacheId}
       />
       <ShortcutProvider>{null}</ShortcutProvider>
     </div>
