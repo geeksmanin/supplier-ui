@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef, useMemo } from 'react';
-import { apiClient, SelectOption, useToast } from '@geeksman/core-ui';
+import { apiClient, SelectOption, useToast, fetchAllPaginated } from '@geeksman/core-ui';
 import { invalidateItemLocationsCache, upsertItemLocationApi, deleteItemLocationApi } from './useItemLocations';
 
 export interface ItemSlottingRecord {
@@ -170,6 +170,21 @@ export function useItemSlotting() {
     [fetchSlottings, showToast]
   );
 
+  const handleExportAll = useCallback(async (): Promise<ItemSlottingRecord[]> => {
+    return fetchAllPaginated<ItemSlottingRecord>(async (page, limit) => {
+      const params = new URLSearchParams();
+      if (locationFilter) params.set('location_id', locationFilter);
+      if (slotTypeFilter) params.set('slot_type', slotTypeFilter);
+      if (searchQuery) params.set('search', searchQuery.trim());
+      params.set('page', String(page));
+      params.set('limit', String(limit));
+      const res = await apiClient.get(`/inventory/slotting?${params.toString()}`);
+      const items: ItemSlottingRecord[] = res.data?.data || [];
+      const totalCount = res.data?.pagination_data?.total_results;
+      return { items, total: totalCount };
+    });
+  }, [locationFilter, slotTypeFilter, searchQuery]);
+
   return {
     slottings,
     total,
@@ -187,6 +202,7 @@ export function useItemSlotting() {
     pageSize,
     setPageSize,
     fetchSlottings,
+    onExportAll: handleExportAll,
     assignSlotting,
     deleteSlotting,
     refresh: fetchSlottings,

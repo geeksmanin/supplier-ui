@@ -1,42 +1,9 @@
 import React from 'react';
 import { Button, DataTable, Column, ConfirmModal } from '@geeksman/core-ui';
+import { EditIcon, DeleteIcon } from '@geeksman/core-ui';
 
-export interface GroupItem {
-  id: number;
-  name: string;
-  description: string;
-  image_path?: string;
-  media_path?: string;
-}
-
-export interface GroupListProps {
-  groups: GroupItem[];
-  loading: boolean;
-  error: string;
-  searchQuery: string;
-  setSearchQuery: (val: string) => void;
-  columnFilters: Record<string, string>;
-  setColumnFilters: React.Dispatch<React.SetStateAction<Record<string, string>>>;
-  pageSize: number;
-  setPageSize: (size: number) => void;
-  currentPage: number;
-  setCurrentPage: (page: number) => void;
-  totalItems: number;
-  onRefresh: () => void;
-  handleOpenCreate: () => void;
-  handleOpenEdit: (grp: GroupItem) => void;
-  handleDelete: (id: number) => void;
-  isModalOpen: boolean;
-  setIsModalOpen: (open: boolean) => void;
-  editingGroup: GroupItem | null;
-  formData: { name: string; description: string };
-  setFormData: React.Dispatch<React.SetStateAction<{ name: string; description: string }>>;
-  handleSubmit: (e: React.FormEvent) => void;
-  deleteModalOpen: boolean;
-  confirmDelete: () => void;
-  setDeleteModalOpen: (open: boolean) => void;
-  setGroupToDelete: (id: number | null) => void;
-}
+import type { GroupItem, GroupListProps } from './GroupList.types';
+export type { GroupItem, GroupListProps };
 
 export const GroupListDesktop: React.FC<GroupListProps> = ({
   groups,
@@ -52,6 +19,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
   setCurrentPage,
   totalItems,
   onRefresh,
+  onExportAll,
   handleOpenCreate,
   handleOpenEdit,
   handleDelete,
@@ -89,10 +57,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
             onClick={() => handleOpenEdit(grp)}
             title="Edit Group"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
+            <EditIcon width="16" height="16" />
           </button>
           <button 
             style={{ 
@@ -112,11 +77,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
             onClick={() => handleDelete(grp.id)}
             title="Delete Group"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6h18" />
-              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            </svg>
+            <DeleteIcon width="16" height="16" />
           </button>
         </div>
       )
@@ -142,7 +103,9 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={totalItems}
+        onExportAll={onExportAll}
         onRefresh={onRefresh}
+        onRowClick={(row) => handleOpenEdit(row)}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}

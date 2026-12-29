@@ -7,6 +7,7 @@ import {
   useListKeyboardShortcuts,
   useToast,
   useBranch,
+  fetchAllPaginated,
 } from '@geeksman/core-ui';
 import { organisationService } from '@geeksman/contacts';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
@@ -163,30 +164,45 @@ export function useSalesInvoiceList() {
     return () => clearTimeout(timer);
   }, [searchVal]);
 
+  const buildInvoiceQueryParams = useCallback((page: number, limit: number) => {
+    const params: any = { page, limit };
+    const invoiceNumberFilter = columnFilters.invoice_number || debouncedSearch;
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (invoiceNumberFilter) params.invoice_number = invoiceNumberFilter;
+    if (columnFilters.customer_id) params.customer_id = columnFilters.customer_id;
+    if (columnFilters.status) params.status = columnFilters.status;
+    if (columnFilters.business_code) params.business_code = columnFilters.business_code;
+    if (columnFilters.invoice_date) {
+      const df = columnFilters.invoice_date;
+      const d = new Date();
+      if (df === '1day') { d.setDate(d.getDate() - 1); params.date_start = d.toISOString(); }
+      else if (df === '1week') { d.setDate(d.getDate() - 7); params.date_start = d.toISOString(); }
+      else if (df === '1month') { d.setMonth(d.getMonth() - 1); params.date_start = d.toISOString(); }
+      else if (df === '1year') { d.setFullYear(d.getFullYear() - 1); params.date_start = d.toISOString(); }
+      else if (df === 'custom') {
+        if (customDateStart) params.date_start = new Date(customDateStart).toISOString();
+        if (customDateEnd) params.date_end = new Date(customDateEnd).toISOString();
+      } else {
+        params.date_start = df;
+      }
+    }
+    return params;
+  }, [debouncedSearch, columnFilters, customDateStart, customDateEnd]);
+
+  const handleExportAll = useCallback(async () => {
+    return fetchAllPaginated(async (page, limit) => {
+      const body = await fetchSalesInvoicesList(buildInvoiceQueryParams(page, limit));
+      const rawData = body?.data;
+      const items = Array.isArray(rawData) ? rawData : rawData ? [rawData] : [];
+      const totalCount = body?.pagination_data?.total_results ?? body?.pagination?.total_results;
+      return { items, total: totalCount };
+    });
+  }, [buildInvoiceQueryParams]);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
-      const params: any = { page: currentPage, limit: pageSize };
-      const invoiceNumberFilter = columnFilters.invoice_number || debouncedSearch;
-      if (debouncedSearch) params.search = debouncedSearch;
-      if (invoiceNumberFilter) params.invoice_number = invoiceNumberFilter;
-      if (columnFilters.customer_id) params.customer_id = columnFilters.customer_id;
-      if (columnFilters.status) params.status = columnFilters.status;
-      if (columnFilters.business_code) params.business_code = columnFilters.business_code;
-      if (columnFilters.invoice_date) {
-        const df = columnFilters.invoice_date;
-        const d = new Date();
-        if (df === '1day') { d.setDate(d.getDate() - 1); params.date_start = d.toISOString(); }
-        else if (df === '1week') { d.setDate(d.getDate() - 7); params.date_start = d.toISOString(); }
-        else if (df === '1month') { d.setMonth(d.getMonth() - 1); params.date_start = d.toISOString(); }
-        else if (df === '1year') { d.setFullYear(d.getFullYear() - 1); params.date_start = d.toISOString(); }
-        else if (df === 'custom') {
-          if (customDateStart) params.date_start = new Date(customDateStart).toISOString();
-          if (customDateEnd) params.date_end = new Date(customDateEnd).toISOString();
-        } else {
-          params.date_start = df;
-        }
-      }
+      const params = buildInvoiceQueryParams(currentPage, pageSize);
 
       const body = await fetchSalesInvoicesList(params);
       if (body) {
@@ -339,5 +355,6 @@ export function useSalesInvoiceList() {
     activeBranch,
     isMultiBranch,
     availableBranches,
+    onExportAll: handleExportAll,
   };
 }

@@ -31,6 +31,8 @@ export type { DeviceRegistrationPayload, PushNotificationData, NativePlatform } 
 
 export { Button } from './components/Button';
 export { Input } from './components/Input';
+export { DecimalInput } from './components/DecimalInput';
+export type { DecimalInputProps } from './components/DecimalInput';
 export { SearchInput } from './components/SearchInput';
 export type { SearchInputProps } from './components/SearchInput';
 export { Layout, TabActiveContext, useIsTabActive, updateTabTitle, closeTab, closeAllTabs } from './components/Layout/Layout';
@@ -52,6 +54,7 @@ export type { SelectProps, SelectOption, SelectAsyncConfig } from './components/
 export { SearchableEntitySelect, normalizeSearchToken } from './components/SearchableEntitySelect';
 export type { SearchableEntitySelectProps } from './components/SearchableEntitySelect';
 export { ViewIcon, EditIcon, DeleteIcon } from './components/ActionIcons';
+export * from './icons/UiIcons';
 export { TableRowActions } from './components/TableRowActions';
 export type { TableRowActionsProps } from './components/TableRowActions';
 export { ConfirmModal } from './components/ConfirmModal';
@@ -388,6 +391,8 @@ export type {
   InventorySerialUpdatedItem,
   InventorySerialUpdatedDetail,
 } from './types/inventoryEvents';
+export { fetchAllPaginated, subscribeExportProgress } from './utils/paginationExport';
+export type { ExportProgress } from './utils/paginationExport';
 
 
 

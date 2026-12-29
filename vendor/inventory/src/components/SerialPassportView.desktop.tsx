@@ -24,6 +24,7 @@ export const SerialPassportViewDesktop: React.FC<SerialPassportRenderProps> = ({
   pageSize,
   setPageSize,
   fetchSerials,
+  onExportAll,
   passportLoading,
   passportData,
   error,
@@ -167,6 +168,7 @@ export const SerialPassportViewDesktop: React.FC<SerialPassportRenderProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={listLoading}
           onRefresh={fetchSerials}
           onRowClick={(row: SerialListItem) => onSearch(row.barcode)}

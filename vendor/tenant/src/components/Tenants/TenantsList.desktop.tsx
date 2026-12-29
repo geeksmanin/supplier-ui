@@ -371,6 +371,7 @@ export const TenantsListDesktop: React.FC<TenantsListDesktopProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={filteredTenants.length}
+        onExportAll={() => filteredTenants}
         onRefresh={onRefresh}
         onRowClick={(tenant) => onOpenSettings(tenant)}
         selectedRowId={highlightedId}

@@ -1,15 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useMediaQuery } from '@geeksman/core-ui';
+import { useNotificationObservability } from '../hooks/useNotificationObservability';
 import { NotificationObservabilityPageDesktop } from './NotificationObservabilityPage.desktop';
 import { NotificationObservabilityPageMobile } from './NotificationObservabilityPage.mobile';
 
 export const NotificationObservabilityPage: React.FC = () => {
-  const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth <= 768);
-
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  return isMobile ? <NotificationObservabilityPageMobile /> : <NotificationObservabilityPageDesktop />;
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const obs = useNotificationObservability();
+  return isDesktop ? <NotificationObservabilityPageDesktop obs={obs} /> : <NotificationObservabilityPageMobile />;
 };

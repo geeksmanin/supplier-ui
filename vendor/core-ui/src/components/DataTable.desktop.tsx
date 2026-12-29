@@ -3,6 +3,9 @@ import * as XLSX from 'xlsx';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
+import { subscribeExportProgress, type ExportProgress } from '../utils/paginationExport';
+import { SearchIcon, CloseIcon, FilterIcon } from '../icons/UiIcons';
+import { useListKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;
@@ -102,7 +105,7 @@ interface DataTableProps<T = any> {
   onLoadMore?: () => void;
   hasMore?: boolean;
   hidePagination?: boolean;
-  onExportAll?: () => Promise<any[]>;
+  onExportAll?: () => Promise<any[]> | any[];
   subToolbar?: React.ReactNode;
   seamless?: boolean;
   selectedRowId?: any;
@@ -193,6 +196,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   const [openSelectCol, setOpenSelectCol] = useState<string | null>(null);
 
   const [exportingAll, setExportingAll] = useState(false);
+  const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
 
   const exportDataList = async (exportData: any[]) => {
     try {
@@ -250,12 +254,18 @@ export const DataTable: React.FC<DataTableProps> = ({
   const handleExportAll = async () => {
     if (!onExportAll) return;
     setExportingAll(true);
+    setExportProgress(null);
+    const unsubscribe = subscribeExportProgress((progress) => {
+      setExportProgress(progress);
+    });
     try {
       const allData = await onExportAll();
       await exportDataList(allData);
     } catch (err: any) {
       console.error('Failed to fetch all data for export:', err);
     } finally {
+      unsubscribe();
+      setExportProgress(null);
       setExportingAll(false);
     }
   };
@@ -351,17 +361,7 @@ export const DataTable: React.FC<DataTableProps> = ({
     }
   }, []);
 
-  // Focus input on shortcut keydown (e.g. Cmd+/ or Ctrl+/)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key === '/') {
-        e.preventDefault();
-        localSearchInputRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, []);
+  useListKeyboardShortcuts({ searchInputRef: localSearchInputRef });
 
   const processedColumns = React.useMemo(() => {
     let result = [...columns];
@@ -657,67 +657,53 @@ export const DataTable: React.FC<DataTableProps> = ({
     setHighlightedIndex(-1);
   }, [displayData]);
 
-  // Handle j/k navigation, / search focus, Enter to select row, and Esc to blur
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      const isInputFocused = activeEl && (
-        activeEl.tagName === 'INPUT' ||
-        activeEl.tagName === 'TEXTAREA' ||
-        activeEl.tagName === 'SELECT' ||
-        (activeEl as HTMLElement).isContentEditable
-      );
+  // Handle j/k navigation, Enter to select row, and Esc to blur within table container
+  const handleTableKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    const activeEl = document.activeElement;
+    const isInputFocused = activeEl && (
+      activeEl.tagName === 'INPUT' ||
+      activeEl.tagName === 'TEXTAREA' ||
+      activeEl.tagName === 'SELECT' ||
+      (activeEl as HTMLElement).isContentEditable
+    );
 
-      // Focus search input on '/' when not in input
-      if (e.key === '/' && !isInputFocused) {
+    if (e.key === 'Escape' && activeEl === localSearchInputRef.current) {
+      localSearchInputRef.current?.blur();
+      return;
+    }
+
+    if (isInputFocused) return;
+
+    if (e.key === 'j' || e.key === 'ArrowDown') {
+      if (displayData.length > 0) {
         e.preventDefault();
-        localSearchInputRef.current?.focus();
-        localSearchInputRef.current?.select();
-        return;
+        setHighlightedIndex(prev => {
+          const next = prev + 1;
+          return next >= displayData.length ? displayData.length - 1 : next;
+        });
       }
-
-      // Escape key to blur search input
-      if (e.key === 'Escape' && activeEl === localSearchInputRef.current) {
-        localSearchInputRef.current?.blur();
-        return;
+    } else if (e.key === 'k' || e.key === 'ArrowUp') {
+      if (displayData.length > 0) {
+        e.preventDefault();
+        setHighlightedIndex(prev => {
+          const next = prev - 1;
+          return next < 0 ? 0 : next;
+        });
       }
-
-      if (isInputFocused) return;
-
-      if (e.key === 'j' || e.key === 'ArrowDown') {
-        if (displayData.length > 0) {
+    } else if (e.key === 'Enter') {
+      if (highlightedIndex >= 0 && highlightedIndex < displayData.length) {
+        if (onRowClick) {
           e.preventDefault();
-          setHighlightedIndex(prev => {
-            const next = prev + 1;
-            return next >= displayData.length ? displayData.length - 1 : next;
-          });
-        }
-      } else if (e.key === 'k' || e.key === 'ArrowUp') {
-        if (displayData.length > 0) {
-          e.preventDefault();
-          setHighlightedIndex(prev => {
-            const next = prev - 1;
-            return next < 0 ? 0 : next;
-          });
-        }
-      } else if (e.key === 'Enter') {
-        if (highlightedIndex >= 0 && highlightedIndex < displayData.length) {
-          if (onRowClick) {
-            e.preventDefault();
-            onRowClick(displayData[highlightedIndex]);
-          }
+          onRowClick(displayData[highlightedIndex]);
         }
       }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [displayData, highlightedIndex, onRowClick]);
+    }
+  };
 
   const activeShortcutLabel = searchShortcutLabel !== undefined ? searchShortcutLabel : detectedShortcut;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minHeight: 0 }}>
+    <div onKeyDown={handleTableKeyDown} style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minHeight: 0 }}>
       {/* Search, Actions & SubToolbar Header */}
       {(!hideSearch || filterDropdowns || actionButton || subToolbar) && (
         <div style={{
@@ -736,15 +722,7 @@ export const DataTable: React.FC<DataTableProps> = ({
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: seamless ? 0 : '0.75rem', width: '100%', justifyContent: hideSearch ? 'flex-end' : 'space-between' }}>
               {!hideSearch && (
                 <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                  <svg
-                    style={{ position: 'absolute', left: '12px', width: '14px', height: '14px', color: '#9ca3af', pointerEvents: 'none' }}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    strokeWidth={2.5}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+                  <SearchIcon size={14} color="#9ca3af" style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }} />
                   <input
                     ref={localSearchInputRef}
                     type="text"
@@ -802,10 +780,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       title="Clear search and filters"
                       aria-label="Clear search"
                     >
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
+                      <CloseIcon size={10} />
                     </button>
                   )}
                   {activeShortcutLabel && (
@@ -1001,9 +976,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             </label>
                           ) : (
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', color: '#94a3b8' }} title="Filters">
-                              <svg style={{ width: '12px', height: '12px', color: '#94a3b8' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                              </svg>
+                              <FilterIcon size={12} color="#94a3b8" />
                             </div>
                           )
                         )}
@@ -1019,15 +992,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 });
                               }}
                             />
-                            <svg
-                              style={{ position: 'absolute', left: '8px', width: '10px', height: '10px', color: '#9ca3af', pointerEvents: 'none' }}
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
-                              strokeWidth={3}
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+                            <SearchIcon size={10} color="#9ca3af" style={{ position: 'absolute', left: '8px', pointerEvents: 'none' }} />
                           </div>
                         ))
                         }
@@ -1162,15 +1127,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                     }}
                                     autoFocus
                                   />
-                                  <svg
-                                    style={{ position: 'absolute', left: '6px', top: '7px', width: '8px', height: '8px', color: '#9ca3af' }}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={3}
-                                  >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                  </svg>
+                                  <SearchIcon size={8} color="#9ca3af" style={{ position: 'absolute', left: '6px', top: '7px' }} />
                                 </div>
 
                                 <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -1320,7 +1277,13 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={onExportAll ? "Export Options" : "Export to Excel"}
                               >
-                                {exportingAll ? 'Exporting...' : 'Export'}
+                                {exportingAll
+                                  ? exportProgress
+                                    ? exportProgress.total
+                                      ? `Exporting ${exportProgress.fetched}/${exportProgress.total} (${Math.min(100, Math.round((exportProgress.fetched / exportProgress.total) * 100))}%)`
+                                      : `Exporting ${exportProgress.fetched} rows...`
+                                    : 'Exporting...'
+                                  : 'Export'}
                               </button>
                               
                               {exportDropdownOpen && onExportAll && (
@@ -1407,12 +1370,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={`Delete ${selectedIds.size} selected row${selectedIds.size > 1 ? 's' : ''}`}
                               >
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                  <polyline points="3 6 5 6 21 6"/>
-                                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                                  <path d="M10 11v6M14 11v6"/>
-                                  <path d="M9 6V4h6v2"/>
-                                </svg>
+                                <CloseIcon size={11} />
                                 Delete ({selectedIds.size})
                               </button>
                             )}
