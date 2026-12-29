@@ -1,4 +1,3 @@
-import { DownloadIcon } from '../../icons/UiIcons';
 import React, { useState, useEffect } from 'react';
 import { useToast, DataTable, Column, useRefreshOnVisible, useMediaQuery, downloadFile } from '@geeksman/core-ui';
 import { useImportService } from '../../hooks/useImportService';
