@@ -1,4 +1,6 @@
 export * from './types';
+export * from './platform';
+export * from './useDesktopUpdate';
 export * from './usePushNotifications';
 export * from './pushSyncBridge';
 export * from './useNativeDevice';
