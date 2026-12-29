@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, DataTable, Input, Select, ImageUpload } from '@geeksman/core-ui';
+import { Button, DataTable, Input, Select, ImageUpload, CardDataList } from '@geeksman/core-ui';
 
 const QC_TYPE_PASS = 'pass' as const;
 
@@ -8,30 +8,7 @@ type NullableString = string | { String: string; Valid: boolean } | null;
 type NullableInt = number | { Int64: number; Valid: boolean } | null;
 type NullableTime = string | { Time: string; Valid: boolean } | null;
 
-interface InventoryOrderItem {
-  id: number;
-  inventory_order_id: number;
-  variant_id: string;
-  sku_code: string;
-  batch_id: NullableInt;
-  location_id: string;
-  qc_type: 'pass' | 'fail';
-  quantity: number;
-}
-
-interface InventoryOrder {
-  id: number;
-  order_number: string;
-  customer_name: string;
-  customer_phone: NullableString;
-  customer_email: NullableString;
-  customer_address: NullableString;
-  status: InventoryOrderStatus;
-  total_quantity: number;
-  created_at?: NullableTime;
-  created_by?: NullableString;
-  items?: InventoryOrderItem[];
-}
+import type { InventoryOrderItem, InventoryOrder } from './InventoryOrderList.types';
 
 interface InventoryOrderListDesktopProps {
   performingAction: boolean;
@@ -49,6 +26,7 @@ interface InventoryOrderListDesktopProps {
   pageSize: number;
   setPageSize: (val: number) => void;
   fetchData: () => void;
+  onExportAll?: () => Promise<InventoryOrder[]>;
   openOrderDetail: (order: InventoryOrder) => void;
   onCreateOrder: () => void;
   showSidebar: boolean;
@@ -81,6 +59,7 @@ export const InventoryOrderListDesktop: React.FC<InventoryOrderListDesktopProps>
   pageSize,
   setPageSize,
   fetchData,
+  onExportAll,
   openOrderDetail,
   onCreateOrder,
   showSidebar,
@@ -253,6 +232,8 @@ export const InventoryOrderListDesktop: React.FC<InventoryOrderListDesktopProps>
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
+          onRowClick={(row) => openOrderDetail(row.id)}
           loading={loading}
           onRefresh={fetchData}
           hideAutoActionColumn
@@ -265,9 +246,7 @@ export const InventoryOrderListDesktop: React.FC<InventoryOrderListDesktopProps>
           <div style={backdropStyles} onClick={closeSidebar} />
           <div style={sidebarStyles}>
             {loadingDetail && !activeOrder ? (
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flex: 1, color: '#64748b' }}>
-                Loading order details...
-              </div>
+              <div style={{ padding: '1.5rem', flex: 1 }}><CardDataList items={[] as any[]} renderCard={() => <></>} loading={true} /></div>
             ) : activeOrder ? (
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
                 <div style={{ padding: '1rem 1.5rem', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>

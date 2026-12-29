@@ -40,6 +40,7 @@ export interface BatchesListViewProps {
   pageSize: number;
   setPageSize: (val: number) => void;
   fetchData: () => void;
+  onExportAll?: () => Promise<LedgerBatchRow[]>;
   selectedBatch: LedgerBatchRow | null;
   batchDetail: BatchDetailPayload | null;
   detailLoading: boolean;

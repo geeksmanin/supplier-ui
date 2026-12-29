@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiClient, useRefreshOnVisible } from '@geeksman/core-ui';
+import { apiClient, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 
 export interface SerialListItem {
   id: number;
@@ -140,6 +140,39 @@ export function useSerialPassport() {
       setListLoading(false);
     }
   }, [currentPage, pageSize, searchFromUrl, statusFromUrl, locationFromUrl]);
+
+  const handleExportAllSerials = useCallback(async (): Promise<SerialListItem[]> => {
+    return fetchAllPaginated<SerialListItem>(async (page, limit) => {
+      const params: Record<string, string | number> = { page, limit };
+      if (searchFromUrl) params.search = searchFromUrl;
+      if (statusFromUrl) params.status = statusFromUrl;
+      if (locationFromUrl) params.location_id = locationFromUrl;
+      const res = await apiClient.get('/inventory/serials', { params });
+      const rawList = Array.isArray(res?.data?.data?.serials)
+        ? res.data.data.serials
+        : Array.isArray(res?.data?.data)
+        ? res.data.data
+        : [];
+      const items: SerialListItem[] = rawList.map((u: any) => ({
+        id: Number(u.id || 0),
+        barcode: u.barcode || u.serial_no || '',
+        sku_code: unwrapNullString(u.sku_code),
+        variant_id: String(u.variant_id || ''),
+        variant_name: String(u.variant_name || ''),
+        product_name: String(u.product_name || ''),
+        location_id: unwrapNullString(u.location_id),
+        batch_id: Number(u.batch_id || 0),
+        batch_code: u.batch_code || '',
+        status: u.status || 'AVAILABLE',
+        owner_id: unwrapNullString(u.owner_id),
+        owner_type: unwrapNullString(u.owner_type),
+        created_at: u.created_at || '',
+        updated_at: u.updated_at || '',
+      }));
+      const totalRes = res?.data?.pagination_data?.total_results ?? res?.data?.data?.total_count;
+      return { items, total: totalRes !== undefined ? Number(totalRes) : undefined };
+    });
+  }, [searchFromUrl, statusFromUrl, locationFromUrl]);
 
   const handleSearch = useCallback(
     async (targetBarcode?: string) => {
@@ -347,6 +380,7 @@ export function useSerialPassport() {
     pageSize,
     setPageSize,
     fetchSerials,
+    onExportAll: handleExportAllSerials,
     passportLoading,
     passportData,
     error,

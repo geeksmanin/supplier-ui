@@ -64,11 +64,11 @@ export const SalesChallanListMobile: React.FC<SalesChallanListMobileProps> = ({
   handleDeleteRow,
   detailsCache = {},
   loadingDetails = {},
-  fetchChallanDetails = () => {},
+  fetchChallanDetails = (_challanId: number) => {},
   activeBranch = '',
   isMultiBranch = false,
   availableBranches = [],
-  onNavigate = () => {},
+  onNavigate = (_path: string) => {},
 }) => {
 
   const parseAddressString = (val: any): string => {

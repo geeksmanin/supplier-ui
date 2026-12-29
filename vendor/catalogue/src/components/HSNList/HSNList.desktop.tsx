@@ -14,10 +14,10 @@ const getGstBadgeStyle = (rate: number): React.CSSProperties => {
 export const HSNListDesktop: React.FC<HSNListViewProps> = ({
   activeTab, setActiveTab, directoryList, directoryLoading, directorySearch, setDirectorySearch,
   chaptersList, directoryPage, setDirectoryPage, directoryPageSize, setDirectoryPageSize,
-  directoryTotal, directoryColumnFilters, setDirectoryColumnFilters, fetchDirectory,
+  directoryTotal, directoryColumnFilters, setDirectoryColumnFilters, fetchDirectory, exportAllDirectory,
   tenantHsnList, tenantLoading, tenantSearch, setTenantSearch, tenantPage, setTenantPage,
   tenantPageSize, setTenantPageSize, tenantTotal, tenantColumnFilters, setTenantColumnFilters,
-  fetchTenantHSN, handleOpenCreate, handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
+  fetchTenantHSN, exportAllTenantHSN, handleOpenCreate, handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
   isModalOpen, setIsModalOpen, editingHSN, formData, setFormData, handleSubmit,
   deleteModalOpen, confirmDelete, setDeleteModalOpen,
 }) => {
@@ -126,7 +126,7 @@ export const HSNListDesktop: React.FC<HSNListViewProps> = ({
           searchPlaceholder="Search HSN code (e.g. 8517, 3923) or description..."
           pageSize={directoryPageSize} setPageSize={setDirectoryPageSize}
           currentPage={directoryPage} setCurrentPage={setDirectoryPage}
-          totalItems={directoryTotal} onRefresh={fetchDirectory} loading={directoryLoading}
+          totalItems={directoryTotal} onExportAll={exportAllDirectory} onRefresh={fetchDirectory} loading={directoryLoading}
           onRowClick={handleBookmarkFromDirectory}
           columnFilters={directoryColumnFilters}
           setColumnFilters={(filters) => { setDirectoryColumnFilters(filters); setDirectoryPage(1); }}
@@ -136,7 +136,7 @@ export const HSNListDesktop: React.FC<HSNListViewProps> = ({
           columns={tenantColumns} data={tenantHsnList} searchVal={tenantSearch} setSearchVal={setTenantSearch}
           searchPlaceholder="Search custom HSN codes..." pageSize={tenantPageSize} setPageSize={setTenantPageSize}
           currentPage={tenantPage} setCurrentPage={setTenantPage} totalItems={tenantTotal}
-          onRefresh={fetchTenantHSN} loading={tenantLoading}
+          onExportAll={exportAllTenantHSN} onRefresh={fetchTenantHSN} loading={tenantLoading}
           onRowClick={handleOpenEdit}
           columnFilters={tenantColumnFilters} setColumnFilters={(filters) => { setTenantColumnFilters(filters); setTenantPage(1); }}
           actionButton={<Button onClick={handleOpenCreate}>+ Create HSN Master</Button>}

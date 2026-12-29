@@ -128,10 +128,10 @@ export const SalesOrderListMobile: React.FC<SalesOrderListMobileProps> = ({
   activeBranch = '',
   isMultiBranch = false,
   availableBranches = [],
-  onNavigate = () => {},
+  onNavigate = (_path: string) => {},
   detailsCache = {},
   loadingDetails = {},
-  fetchOrderDetails = () => {},
+  fetchOrderDetails = (_orderId: number) => {},
   onMobileCreateClick,
 }) => {
   const statusCounts: Record<string, number> = { NEW: 0, ON_HOLD: 0, PROCESSING: 0, COMPLETED: 0, CANCELLED: 0 };

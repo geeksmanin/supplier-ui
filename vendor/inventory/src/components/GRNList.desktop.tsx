@@ -16,6 +16,7 @@ interface GRNListDesktopProps {
   searchVal: string;
   setSearchVal: (val: string) => void;
   fetchData: () => void;
+  onExportAll?: () => Promise<GRN[]>;
   openCreateFlow: () => void;
   openGrnDetail: (grn: GRN) => void;
   GRN_STATUS_DRAFT: string;
@@ -34,6 +35,7 @@ export const GRNListDesktop: React.FC<GRNListDesktopProps> = ({
   searchVal,
   setSearchVal,
   fetchData,
+  onExportAll,
   openCreateFlow,
   openGrnDetail,
   GRN_STATUS_DRAFT,
@@ -181,6 +183,8 @@ export const GRNListDesktop: React.FC<GRNListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
+          onRowClick={() => {}}
           loading={loading}
           onRefresh={fetchData}
           hideAutoActionColumn

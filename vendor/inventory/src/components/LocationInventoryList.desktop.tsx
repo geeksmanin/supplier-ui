@@ -1,18 +1,7 @@
 import React from 'react';
 import { DataTable, Select, SelectOption } from '@geeksman/core-ui';
 
-type NullableString = string | { String: string; Valid: boolean } | null;
-type NullableInt = number | { Int64: number; Valid: boolean } | null;
-
-interface LocationInventoryRow {
-  id: number;
-  variant_id: string;
-  sku_code: NullableString;
-  batch_id: NullableInt;
-  location_id: string;
-  passed_quantity: number;
-  failed_quantity: number;
-}
+import type { LocationInventoryRow, NullableString, NullableInt } from './LocationInventoryList.types';
 
 interface LocationInventoryListDesktopProps {
   data: LocationInventoryRow[];
@@ -38,6 +27,7 @@ interface LocationInventoryListDesktopProps {
   locations: SelectOption[];
   batchNamesById: Record<number, string>;
   fetchData: () => void;
+  onExportAll?: () => Promise<LocationInventoryRow[]>;
 }
 
 export const LocationInventoryListDesktop: React.FC<LocationInventoryListDesktopProps> = ({
@@ -57,6 +47,7 @@ export const LocationInventoryListDesktop: React.FC<LocationInventoryListDesktop
   locations,
   batchNamesById,
   fetchData,
+  onExportAll,
 }) => {
   const formatNullableString = (val: NullableString): string => {
     if (!val) return '-';
@@ -163,6 +154,8 @@ export const LocationInventoryListDesktop: React.FC<LocationInventoryListDesktop
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
+          onRowClick={() => {}}
           loading={loading}
           onRefresh={fetchData}
           hideFilterRow

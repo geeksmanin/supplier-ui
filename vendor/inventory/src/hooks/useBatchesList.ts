@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { SetURLSearchParams } from 'react-router-dom';
-import { apiClient, useToast, useRefreshOnVisible } from '@geeksman/core-ui';
+import { apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import { fetchStockSummary } from './useInventoryStock';
 
@@ -112,6 +112,68 @@ export function useBatchesList(searchParams: URLSearchParams, setSearchParams: S
     }
   }, [showToast]);
 
+  const mapAndFilterBatches = useCallback((rawRows: any[]) => {
+    const mapped: LedgerBatchRow[] = rawRows.map((row: any, idx: number) => ({
+      rowKey: `${row.batch_id || 0}-${row.variant_id || ''}-${row.batch_code || 'DEFAULT'}-${row.account_code || idx}`,
+      batch_id: Number(row.batch_id || 0),
+      batch_code: row.batch_code || 'DEFAULT',
+      variant_id: String(row.variant_id || ''),
+      variant_name: row.variant_name || row.item_name || '',
+      sku_code: row.sku_code || '',
+      location_id: row.account_code || row.location_id || '',
+      location_name: row.account_name || row.account_code || '',
+      net_balance: Number(row.net_balance ?? row.available_quantity ?? 0),
+      expiry_date: unwrapNullDate(row.expiry_date),
+      purchase_invoice_id: unwrapNullString(row.purchase_invoice_id),
+      purchase_invoice_number: unwrapNullString(row.purchase_invoice_number),
+      supplier_id: unwrapNullString(row.supplier_id),
+      supplier_name: unwrapNullString(row.supplier_name),
+    }));
+
+    mapped.sort((a, b) => {
+      if (!a.expiry_date) return 1;
+      if (!b.expiry_date) return -1;
+      return new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime();
+    });
+
+    return expiryFilter
+      ? mapped.filter((row) => {
+          if (!row.expiry_date) return expiryFilter === 'no_expiry';
+          const today = new Date();
+          today.setHours(0, 0, 0, 0);
+          const exp = new Date(row.expiry_date);
+          exp.setHours(0, 0, 0, 0);
+          const diffDays = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+          if (expiryFilter === 'expired') return diffDays < 0;
+          if (expiryFilter === 'expiring_soon') return diffDays >= 0 && diffDays <= 30;
+          if (expiryFilter === 'safe') return diffDays > 30;
+          return true;
+        })
+      : mapped;
+  }, [expiryFilter]);
+
+  const handleExportAll = useCallback(async () => {
+    const allRaw = await fetchAllPaginated(async (page, limit) => {
+      const params: Record<string, any> = {
+        category: 'LOCATIONS',
+        target: 'LOCATION_BIN',
+        only_positive: 'true',
+        page,
+        limit,
+      };
+      if (searchValFromUrl) params.search = searchValFromUrl;
+      const res = await fetchStockSummary(params);
+      const rawRows = Array.isArray(res?.data?.data?.rows)
+        ? res.data.data.rows
+        : Array.isArray(res?.data?.data)
+        ? res.data.data
+        : [];
+      const totalRes = res?.data?.data?.total_count ?? res?.data?.pagination_data?.total_results;
+      return { items: rawRows, total: totalRes !== undefined ? Number(totalRes) : undefined };
+    });
+    return mapAndFilterBatches(allRaw);
+  }, [searchValFromUrl, mapAndFilterBatches]);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     try {
@@ -131,43 +193,7 @@ export function useBatchesList(searchParams: URLSearchParams, setSearchParams: S
         ? res.data.data
         : [];
 
-      const mapped: LedgerBatchRow[] = rawRows.map((row: any, idx: number) => ({
-        rowKey: `${row.batch_id || 0}-${row.variant_id || ''}-${row.batch_code || 'DEFAULT'}-${row.account_code || idx}`,
-        batch_id: Number(row.batch_id || 0),
-        batch_code: row.batch_code || 'DEFAULT',
-        variant_id: String(row.variant_id || ''),
-        variant_name: row.variant_name || row.item_name || '',
-        sku_code: row.sku_code || '',
-        location_id: row.account_code || row.location_id || '',
-        location_name: row.account_name || row.account_code || '',
-        net_balance: Number(row.net_balance ?? row.available_quantity ?? 0),
-        expiry_date: unwrapNullDate(row.expiry_date),
-        purchase_invoice_id: unwrapNullString(row.purchase_invoice_id),
-        purchase_invoice_number: unwrapNullString(row.purchase_invoice_number),
-        supplier_id: unwrapNullString(row.supplier_id),
-        supplier_name: unwrapNullString(row.supplier_name),
-      }));
-
-      mapped.sort((a, b) => {
-        if (!a.expiry_date) return 1;
-        if (!b.expiry_date) return -1;
-        return new Date(a.expiry_date).getTime() - new Date(b.expiry_date).getTime();
-      });
-
-      const filtered = expiryFilter
-        ? mapped.filter((row) => {
-            if (!row.expiry_date) return expiryFilter === 'no_expiry';
-            const today = new Date();
-            today.setHours(0, 0, 0, 0);
-            const exp = new Date(row.expiry_date);
-            exp.setHours(0, 0, 0, 0);
-            const diffDays = Math.ceil((exp.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
-            if (expiryFilter === 'expired') return diffDays < 0;
-            if (expiryFilter === 'expiring_soon') return diffDays >= 0 && diffDays <= 30;
-            if (expiryFilter === 'safe') return diffDays > 30;
-            return true;
-          })
-        : mapped;
+      const filtered = mapAndFilterBatches(rawRows);
 
       setData(filtered);
       const totalRes = res?.data?.data?.total_count ?? res?.data?.pagination_data?.total_results ?? filtered.length;
@@ -352,6 +378,7 @@ export function useBatchesList(searchParams: URLSearchParams, setSearchParams: S
     pageSize,
     setPageSize,
     fetchData,
+    onExportAll: handleExportAll,
     selectedBatch,
     batchDetail,
     detailLoading,

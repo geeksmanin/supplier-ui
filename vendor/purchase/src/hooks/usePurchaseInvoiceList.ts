@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
+import { apiClient, fetchAllPaginated } from '@geeksman/core-ui';
 import { usePurchaseInvoices, PurchaseInvoice } from './usePurchaseInvoices';
 
 export interface UsePurchaseInvoiceListReturn {
@@ -21,6 +22,7 @@ export interface UsePurchaseInvoiceListReturn {
   handleView: (id: number | string) => void;
   handleEdit: (id: number | string) => void;
   handleCreateNew: () => void;
+  onExportAll: () => Promise<PurchaseInvoice[]>;
 }
 
 export function usePurchaseInvoiceList(): UsePurchaseInvoiceListReturn {
@@ -116,6 +118,17 @@ export function usePurchaseInvoiceList(): UsePurchaseInvoiceListReturn {
     navigate('/purchase-invoices/new');
   };
 
+  const handleExportAll = async (): Promise<PurchaseInvoice[]> => {
+    return fetchAllPaginated<PurchaseInvoice>(async (page, limit) => {
+      const res = await apiClient.get('/purchaseinvoices', {
+        params: { search: searchParam, page, limit },
+      });
+      const items = res.data?.data || [];
+      const total = res.data?.pagination_data?.total_results;
+      return { items, total };
+    });
+  };
+
   return {
     invoices,
     totalCount,
@@ -135,5 +148,6 @@ export function usePurchaseInvoiceList(): UsePurchaseInvoiceListReturn {
     handleView,
     handleEdit,
     handleCreateNew,
+    onExportAll: handleExportAll,
   };
 }

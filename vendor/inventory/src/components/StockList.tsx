@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { DataTable, Button, Input, Select, useRefreshOnVisible } from '@geeksman/core-ui';
+import { DataTable, Button, Input, Select, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import { useStockList, StockLevel, AdjustStockPayload } from '../hooks/useStockList';
+import { fetchStocksList } from '../hooks/useInventoryStock';
 
 export const StockList: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -173,6 +174,17 @@ export const StockList: React.FC = () => {
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={async () => fetchAllPaginated(async (page, limit) => {
+            const res = await fetchStocksList({
+              page,
+              limit,
+              location_id: selectedLoc,
+              search: searchVal,
+            });
+            const items = res?.data?.data || [];
+            const totalCount = res?.data?.pagination_data?.total_results ?? res?.data?.pagination?.total_results;
+            return { items, total: totalCount };
+          })}
           loading={loading}
           onRefresh={loadPage}
           onRowClick={(row: StockLevel) => handleOpenAdjust(row)}

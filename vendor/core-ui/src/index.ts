@@ -525,6 +525,42 @@ export type {
   InventorySerialUpdatedItem,
   InventorySerialUpdatedDetail,
 } from './types/inventoryEvents';
+export { fetchAllPaginated, subscribeExportProgress } from './utils/paginationExport';
+export type { ExportProgress } from './utils/paginationExport';
+
+// Global Dev Assistant (SQLite, Media Cache, Version, Crash & Error Inspector)
+export {
+  DevAssistantModal,
+  DevAssistantLogo,
+  DevAssistantErrorBoundary,
+  openDevAssistant,
+  toggleDevAssistant,
+} from './components/DevAssistant';
+export type { DevAssistantModalProps, DevAssistantTab } from './components/DevAssistant';
+export {
+  initCrashLogger,
+  recordCrashEntry,
+  getCrashEntries,
+  clearCrashEntries,
+  subscribeCrashEntries,
+} from './utils/crashLogger';
+export type { CrashEntryKind, CrashLogEntry } from './utils/crashLogger';
+export {
+  formatBytes,
+  inspectOpfsFiles,
+  inspectIndexedDBs,
+  inspectMediaCache,
+  inspectServiceWorkers,
+} from './utils/devStorageInspector';
+export type {
+  OpfsFileEntry,
+  OpfsInspectionResult,
+  IndexedDbInfo,
+  SqliteTableInfo,
+  SqliteQueryResult,
+  MediaCacheInspectionResult,
+  ServiceWorkerInspection,
+} from './utils/devStorageInspector';
 
 
 

@@ -62,6 +62,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
         action: () => { onNavigate('/contacts-organisations'); onClose(); }
       },
       {
+        id: 'open-dev-assistant',
+        title: 'Open Dev Assistant',
+        description: 'Inspect SQLite DBs, cached media, app version, and crashes',
+        category: 'Developer',
+        shortcut: 'Ctrl+Shift+G',
+        action: () => {
+          window.dispatchEvent(new CustomEvent('open-dev-assistant'));
+          onClose();
+        }
+      },
+      {
         id: 'system-assistant',
         title: 'System Assistant (SQLite, Media Cache, OTA)',
         description: 'Inspect local SQLite DBs, media cache, Service Workers, and OTA updates',

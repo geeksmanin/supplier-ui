@@ -39,28 +39,30 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
+  const getFilteredHistory = async (): Promise<ImportJob[]> => {
+    const allJobs = (await fetchImportHistory()) as ImportJob[];
+    if (!Array.isArray(allJobs)) return [];
+    return allJobs.filter(job => {
+      const matchEntity = entityType ? job.entity_type?.toLowerCase() === entityType.toLowerCase() : true;
+      const matchQuery = searchQuery ? (
+        job.filename?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.entity_type?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.status?.toLowerCase().includes(searchQuery.toLowerCase())
+      ) : true;
+      return matchEntity && matchQuery;
+    });
+  };
+
   const fetchHistory = async () => {
     setLoading(true);
     setError('');
     try {
-      const allJobs = (await fetchImportHistory()) as ImportJob[];
-      if (Array.isArray(allJobs)) {
-        const filtered = allJobs.filter(job => {
-          const matchEntity = entityType ? job.entity_type?.toLowerCase() === entityType.toLowerCase() : true;
-          const matchQuery = searchQuery ? (
-            job.filename?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            job.entity_type?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            job.status?.toLowerCase().includes(searchQuery.toLowerCase())
-          ) : true;
-          return matchEntity && matchQuery;
-        });
+      const filtered = await getFilteredHistory();
+      const start = (currentPage - 1) * pageSize;
+      const paginated = filtered.slice(start, start + pageSize);
 
-        const start = (currentPage - 1) * pageSize;
-        const paginated = filtered.slice(start, start + pageSize);
-        
-        setJobs(paginated);
-        setTotalItems(filtered.length);
-      }
+      setJobs(paginated);
+      setTotalItems(filtered.length);
     } catch (err) {
       console.error("Failed to fetch import history:", err);
       setError('Failed to load import history logs');
@@ -177,6 +179,7 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
           setCurrentPage={setCurrentPage}
           totalItems={totalItems}
           onRefresh={fetchHistory}
+          onExportAll={getFilteredHistory}
           loading={loading}
         />
       ) : (
