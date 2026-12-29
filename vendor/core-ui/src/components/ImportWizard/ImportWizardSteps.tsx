@@ -3,6 +3,7 @@ import { SpreadsheetGrid, SpreadsheetColumn } from '../SpreadsheetGrid';
 import { Button } from '../Button';
 import { Select } from '../Select';
 import { ImportValidationError, TemplateSpec } from './useImportWizard';
+import { AlertTriangleIcon, CheckCircleIcon, XCircleIcon } from '../../icons';
 
 export const ImportWizardHistoryView: React.FC<{
 	loadingHistory: boolean;
@@ -331,17 +332,11 @@ export const ImportWizardProgressStep: React.FC<{
 	<div style={{ display: 'flex', flexDirection: 'column', gap: '20px', alignItems: 'center', padding: '40px 20px' }}>
 		<div style={{ position: 'relative', width: '80px', height: '80px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
 			{importProgress?.status === 'success' ? (
-				<svg style={{ width: '64px', height: '64px', color: '#16a34a' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-					<path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-				</svg>
+				<CheckCircleIcon strokeWidth={2.5} style={{ width: '64px', height: '64px', color: '#16a34a' }} />
 			) : importProgress?.status === 'partial' ? (
-				<svg style={{ width: '64px', height: '64px', color: '#ea580c' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-					<path strokeLinecap="round" strokeLinejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-				</svg>
+				<AlertTriangleIcon strokeWidth={2.5} style={{ width: '64px', height: '64px', color: '#ea580c' }} />
 			) : importProgress?.status === 'failed' ? (
-				<svg style={{ width: '64px', height: '64px', color: '#dc2626' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-					<path strokeLinecap="round" strokeLinejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-				</svg>
+				<XCircleIcon strokeWidth={2.5} style={{ width: '64px', height: '64px', color: '#dc2626' }} />
 			) : (
 				<div className="spinner" style={{ border: '4px solid #f3f3f3', borderTop: '4px solid #2563eb', borderRadius: '50%', width: '60px', height: '60px', animation: 'spin 1s linear infinite' }} />
 			)}

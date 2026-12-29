@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { PlusIcon } from "../../icons";
+import { PlusIcon, MinusCircleIcon } from "../../icons";
 import { WhatsAppListItem } from "../WhatsAppDataList/WhatsAppListItem";
 import { WhatsAppRecordChatView } from "./WhatsAppRecordChatView";
 import { DataListFilterBanner } from "./DataListFilterBanner";
@@ -175,10 +175,7 @@ export function DataListMobile<T>({
               justifyContent: 'center',
               color: '#667781',
             }}>
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <circle cx="12" cy="12" r="10" />
-                <line x1="8" y1="12" x2="16" y2="12" />
-              </svg>
+              <MinusCircleIcon width="24" height="24" strokeWidth="2" />
             </div>
             <div>
               <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#111B21' }}>

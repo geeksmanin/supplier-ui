@@ -9,6 +9,7 @@ import { VersionBadge } from '../VersionBadge';
 import { BranchSelector } from '../BranchSelector';
 import { getWorkspaceFromUrl } from '../../api/client';
 import { useShortcutAction, isInputElement, ShortcutProvider } from '../../shortcuts';
+import { BellIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, DownloadIcon, Grid3x3Icon, LayersIcon, LayoutDashboardIcon, LogOutIcon, MapPinIcon, PackageIcon, PulseIcon, RefreshIcon, SearchIcon, SettingsIcon, ShoppingCartIcon, TagIcon, UsersIcon, WifiIcon } from '../../icons';
 import {
   Location3DIcon,
   Contacts3DIcon,
@@ -618,17 +619,7 @@ export const LayoutDesktop: React.FC<any> = ({
           title="All Applications"
         >
           {/* 3x3 Grid Icon */}
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
-            <rect x="4" y="4" width="4" height="4" rx="1" />
-            <rect x="10" y="4" width="4" height="4" rx="1" />
-            <rect x="16" y="4" width="4" height="4" rx="1" />
-            <rect x="4" y="10" width="4" height="4" rx="1" />
-            <rect x="10" y="10" width="4" height="4" rx="1" />
-            <rect x="16" y="10" width="4" height="4" rx="1" />
-            <rect x="4" y="16" width="4" height="4" rx="1" />
-            <rect x="10" y="16" width="4" height="4" rx="1" />
-            <rect x="16" y="16" width="4" height="4" rx="1" />
-          </svg>
+          <Grid3x3Icon width="22" height="22" fill="currentColor" />
         </div>
 
         {/* Vertical Icon Menu List */}
@@ -643,91 +634,53 @@ export const LayoutDesktop: React.FC<any> = ({
 
               if (lowerId.includes('dashboard') || lowerLabel.includes('dashboard')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#3b82f6' }}>
-                    <rect x="3" y="3" width="7" height="9" rx="1" fill={isActive ? 'rgba(59, 130, 246, 0.15)' : 'none'} />
-                    <rect x="14" y="3" width="7" height="5" rx="1" fill={isActive ? 'rgba(59, 130, 246, 0.15)' : 'none'} />
-                    <rect x="14" y="12" width="7" height="9" rx="1" fill={isActive ? 'rgba(59, 130, 246, 0.15)' : 'none'} />
-                    <rect x="3" y="16" width="7" height="5" rx="1" fill={isActive ? 'rgba(59, 130, 246, 0.15)' : 'none'} />
-                  </svg>
+                  <LayoutDashboardIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#3b82f6' }} />
                 );
               }
               if (lowerId.includes('catalogue') || lowerLabel.includes('catalogue')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#ec4899' }}>
-                    <path d="M12 2L2 7l10 5 10-5-10-5z" fill={isActive ? 'rgba(236, 72, 153, 0.15)' : 'none'} />
-                    <path d="M2 17l10 5 10-5" />
-                    <path d="M2 12l10 5 10-5" />
-                  </svg>
+                  <LayersIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#ec4899' }} />
                 );
               }
               if (lowerId.includes('location') || lowerLabel.includes('location')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#14b8a6' }}>
-                    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" fill={isActive ? 'rgba(20, 184, 166, 0.15)' : 'none'} />
-                    <circle cx="12" cy="10" r="3" />
-                  </svg>
+                  <MapPinIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#14b8a6' }} />
                 );
               }
               if (lowerId.includes('inventory') || lowerLabel.includes('inventory')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#6366f1' }}>
-                    <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" fill={isActive ? 'rgba(99, 102, 241, 0.15)' : 'none'} />
-                    <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
-                    <line x1="12" y1="22.08" x2="12" y2="12" />
-                  </svg>
+                  <PackageIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#6366f1' }} />
                 );
               }
               if (lowerId.includes('contact') || lowerLabel.includes('contacts')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#ea580c' }}>
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" fill={isActive ? 'rgba(234, 88, 12, 0.15)' : 'none'} />
-                    <circle cx="9" cy="7" r="4" />
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-                  </svg>
+                  <UsersIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#ea580c' }} />
                 );
               }
 
               if (lowerId.includes('sales') || lowerLabel.includes('sales')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#e11d48' }}>
-                    <circle cx="9" cy="21" r="1" />
-                    <circle cx="20" cy="21" r="1" />
-                    <path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6" fill={isActive ? 'rgba(225, 29, 72, 0.15)' : 'none'} />
-                  </svg>
+                  <ShoppingCartIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#e11d48' }} />
                 );
               }
               if (lowerId.includes('purchase') || lowerLabel.includes('purchase')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#2563eb' }}>
-                    <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z" fill={isActive ? 'rgba(37, 99, 235, 0.15)' : 'none'} />
-                    <line x1="7" y1="7" x2="7.01" y2="7" />
-                  </svg>
+                  <TagIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#2563eb' }} />
                 );
               }
               if (lowerId.includes('account') || lowerLabel.includes('accounts')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#2563eb' }}>
-                    <rect x="3" y="3" width="18" height="18" rx="2" fill={isActive ? 'rgba(37, 99, 235, 0.15)' : 'none'} />
-                    <line x1="3" y1="9" x2="21" y2="9" />
-                    <line x1="9" y1="21" x2="9" y2="9" />
-                  </svg>
+                  <LayoutDashboardIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#2563eb' }} />
                 );
               }
               if (lowerId.includes('payment') || lowerLabel.includes('payment')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#10b981' }}>
-                    <rect x="2" y="5" width="20" height="14" rx="2" fill={isActive ? 'rgba(16, 185, 129, 0.15)' : 'none'} />
-                    <line x1="2" y1="10" x2="22" y2="10" />
-                  </svg>
+                  <CreditCardIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#10b981' }} />
                 );
               }
               if (lowerId.includes('setting') || lowerLabel.includes('setting')) {
                 return (
-                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ color: isActive ? 'var(--primary)' : '#4b5563' }}>
-                    <circle cx="12" cy="12" r="3" fill={isActive ? 'rgba(75, 85, 99, 0.15)' : 'none'} />
-                    <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-                  </svg>
+                  <SettingsIcon width="22" height="22" strokeWidth="2.2" style={{ color: isActive ? 'var(--primary)' : '#4b5563' }} />
                 );
               }
               if (lowerId.includes('telemetry') || lowerLabel.includes('telemetry') || lowerId.includes('apm')) {
@@ -842,11 +795,7 @@ export const LayoutDesktop: React.FC<any> = ({
             }}
             title="A new version of Geeksman OS is available! Click to update."
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
+            <RefreshIcon width="20" height="20" strokeWidth="2.5" />
           </div>
         )}
 
@@ -871,11 +820,7 @@ export const LayoutDesktop: React.FC<any> = ({
             }}
             title="Install Geeksman OS as an App"
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-              <polyline points="7 10 12 15 17 10"></polyline>
-              <line x1="12" y1="15" x2="12" y2="3"></line>
-            </svg>
+            <DownloadIcon width="20" height="20" strokeWidth="2.5" />
           </div>
         )}
 
@@ -939,7 +884,7 @@ export const LayoutDesktop: React.FC<any> = ({
           }}
           title="Logout"
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
+          <LogOutIcon width="20" height="20" strokeWidth="2.2" />
         </div>
       </aside>
 
@@ -1003,15 +948,7 @@ export const LayoutDesktop: React.FC<any> = ({
               onMouseLeave={(e) => e.currentTarget.style.borderColor = '#e5e7eb'}
             >
               <span style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', width: '100%' }}>
-                <svg
-                  style={{ width: '14px', height: '14px', color: '#8e9aa8', flexShrink: 0 }}
-                  fill="none"
-                  viewBox="0 0 24 24"
-                  stroke="currentColor"
-                  strokeWidth={2.5}
-                >
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
+                <SearchIcon strokeWidth={2.5} style={{ width: '14px', height: '14px', color: '#8e9aa8', flexShrink: 0 }} />
                 <input
                   ref={searchInputRef}
                   type="text"
@@ -1161,11 +1098,7 @@ export const LayoutDesktop: React.FC<any> = ({
                 fontFamily: 'Inter, system-ui, sans-serif'
               }} title={`Network Status: ${netInfo.statusText} (${netInfo.speedText})`}>
                 <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke={netInfo.color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" style={{ overflow: 'visible' }}>
-                    <path d="M5 12.55a11 11 0 0 1 14 0" />
-                    <path d="M9 16.55a6 6 0 0 1 6 0" />
-                    <circle cx="12" cy="20" r="1.5" fill={netInfo.color} />
-                  </svg>
+                  <WifiIcon width="18" height="18" stroke={netInfo.color} strokeWidth="2.5" style={{ overflow: 'visible' }} />
                   <span style={{
                     position: 'absolute',
                     top: '-3px',
@@ -1184,9 +1117,7 @@ export const LayoutDesktop: React.FC<any> = ({
                     {netInfo.statusText}
                   </span>
                   <span style={{ display: 'flex', alignItems: 'center', gap: '0.25rem', fontSize: '0.65rem', color: '#6b7280', marginTop: '0.05rem' }}>
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#9ca3af" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M3 12h3l3-9 4 18 3-9h5" />
-                    </svg>
+                    <PulseIcon width="10" height="10" stroke="#9ca3af" strokeWidth="2.5" />
                     {netInfo.speedText}
                   </span>
                 </div>
@@ -1254,10 +1185,7 @@ export const LayoutDesktop: React.FC<any> = ({
                 onClick={onOpenNotifications}
                 title={`${unreadCount} Notifications`}
               >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
-                </svg>
+                <BellIcon width="18" height="18" strokeWidth="2.2" />
                 {/* Red dot badge */}
                 {unreadCount > 0 && (
                   <span style={{
@@ -1910,9 +1838,7 @@ export const LayoutDesktop: React.FC<any> = ({
                     }}
                     title="Scroll Left"
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="15 18 9 12 15 6" />
-                    </svg>
+                    <ChevronLeftIcon width="14" height="14" strokeWidth="2.5" />
                   </button>
                 )}
 
@@ -2038,9 +1964,7 @@ export const LayoutDesktop: React.FC<any> = ({
                     }}
                     title="Scroll Right"
                   >
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <polyline points="9 18 15 12 9 6" />
-                    </svg>
+                    <ChevronRightIcon width="14" height="14" strokeWidth="2.5" />
                   </button>
                 )}
               </div>

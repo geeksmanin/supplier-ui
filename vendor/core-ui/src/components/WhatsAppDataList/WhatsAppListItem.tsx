@@ -2,6 +2,7 @@ import React from 'react';
 import { CheckCheck } from 'lucide-react';
 import { WhatsAppListItemData } from './WhatsAppDataList.types';
 import { formatWhatsAppTime } from '../../utils/formatTime';
+import { VerifiedCheckIcon } from '../../icons';
 
 export interface WhatsAppListItemProps {
   data: WhatsAppListItemData;
@@ -108,12 +109,7 @@ export const WhatsAppListItem: React.FC<WhatsAppListItemProps> = ({
               boxShadow: '0 1px 3px rgba(0,0,0,0.15)',
             }}
           >
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-              <path
-                d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"
-                fill="#007AFF"
-              />
-            </svg>
+            <VerifiedCheckIcon width="14" height="14" fill="none" />
           </div>
         )}
       </div>

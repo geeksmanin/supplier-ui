@@ -1,6 +1,6 @@
 import React, { useRef, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
-import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, RefreshIcon, ArrowLeftIcon } from '../icons';
+import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, RefreshIcon, ArrowLeftIcon, DeleteIcon } from '../icons';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
@@ -1259,15 +1259,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                     }}
                                     autoFocus
                                   />
-                                  <svg
-                                    style={{ position: 'absolute', left: '6px', top: '7px', width: '8px', height: '8px', color: '#9ca3af' }}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={3}
-                                  >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                  </svg>
+                                  <SearchIcon strokeWidth={3} style={{ position: 'absolute', left: '6px', top: '7px', width: '8px', height: '8px', color: '#9ca3af' }} />
                                 </div>
 
                                 <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -1596,12 +1588,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={`Delete ${selectedIds.size} selected row${selectedIds.size > 1 ? 's' : ''}`}
                               >
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                  <polyline points="3 6 5 6 21 6"/>
-                                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                                  <path d="M10 11v6M14 11v6"/>
-                                  <path d="M9 6V4h6v2"/>
-                                </svg>
+                                <DeleteIcon width="11" height="11" strokeWidth="2.5" />
                                 Delete ({selectedIds.size})
                               </button>
                             )}
