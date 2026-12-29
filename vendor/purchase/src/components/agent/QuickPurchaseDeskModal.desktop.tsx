@@ -42,6 +42,7 @@ export const QuickPurchaseDeskModalDesktop: React.FC<QuickPurchaseDeskModalDeskt
   itemQuery,
   setItemQuery,
   searchResults,
+  setSearchResults,
   isSearching,
   isDropdownOpen,
   setIsDropdownOpen,

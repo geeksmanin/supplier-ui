@@ -1,9 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, RefreshIcon, ArrowLeftIcon, DeleteIcon } from '../icons';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
-import { useShortcutAction } from '../shortcuts';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;
@@ -179,12 +180,26 @@ export const DataTable: React.FC<DataTableProps> = ({
   };
 
   const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
+  const [exportScopeStep, setExportScopeStep] = useState<'menu' | 'current' | 'all'>('menu');
   const exportDropdownRef = useRef<HTMLDivElement>(null);
+
+  useShortcutScope('dropdown:datatable-export', exportDropdownOpen);
+  useShortcutAction('dropdown.datatable_export.close', () => {
+    setExportDropdownOpen(false);
+    setExportScopeStep('menu');
+  }, {
+    scope: 'dropdown:datatable-export',
+    defaultShortcut: 'escape',
+    label: 'Close Export Menu',
+    allowInInput: true,
+    enabled: exportDropdownOpen,
+  });
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (exportDropdownOpen && exportDropdownRef.current && !exportDropdownRef.current.contains(e.target as Node)) {
         setExportDropdownOpen(false);
+        setExportScopeStep('menu');
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
@@ -195,7 +210,7 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   const [exportingAll, setExportingAll] = useState(false);
 
-  const exportDataList = async (exportData: any[]) => {
+  const exportDataList = async (exportData: any[], format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     try {
       const exportCols = columns.filter(col => col.key !== 'action' && col.key !== 'actions' && col.key !== 'index');
       const headers = exportCols.map(col => col.label);
@@ -225,39 +240,87 @@ export const DataTable: React.FC<DataTableProps> = ({
         return rowData;
       });
 
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const baseName = `DataTable_Export_${dateStamp}_${rand}`;
+
+      if (format === 'json') {
+        const jsonStr = JSON.stringify(rows, null, 2);
+        const filename = `${baseName}.json`;
+        if (!isDesktopEnvironment()) {
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+        const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Exported Data');
+        await saveDesktopExportFile(workbook, filename, jsonStr, false);
+        return;
+      }
+
       const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Exported Data');
-      
+
+      if (format === 'csv') {
+        const csvStr = XLSX.utils.sheet_to_csv(worksheet);
+        const filename = `${baseName}.csv`;
+        if (!isDesktopEnvironment()) {
+          const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+        await saveDesktopExportFile(workbook, filename, csvStr, false);
+        return;
+      }
+
       const b64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      const filename = `DataTable_Export_${new Date().toISOString().slice(0, 10)}_${rand}.xlsx`;
+      const filename = `${baseName}.xlsx`;
 
       if (!isDesktopEnvironment()) {
         XLSX.writeFile(workbook, filename);
         return;
       }
 
-      await saveDesktopExportFile(workbook, filename, b64);
+      await saveDesktopExportFile(workbook, filename, b64, true);
     } catch (err: any) {
       console.error('Failed to export:', err);
     }
   };
 
-  const handleClientExport = () => {
-    exportDataList(data);
+  const handleClientExport = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
+    exportDataList(displayData, format);
   };
 
-  const handleExportAll = async () => {
+  const handleExportAll = async (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     if (!onExportAll) return;
     setExportingAll(true);
     try {
       const allData = await onExportAll();
-      await exportDataList(allData);
+      await exportDataList(allData, format);
     } catch (err: any) {
       console.error('Failed to fetch all data for export:', err);
     } finally {
       setExportingAll(false);
+    }
+  };
+
+  const handleExportAllPages = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
+    if (onExportAll) {
+      handleExportAll(format);
+    } else if (!isServerPaged) {
+      exportDataList(sortedData, format);
     }
   };
   const [selectQuery, setSelectQuery] = useState('');
@@ -781,15 +844,12 @@ export const DataTable: React.FC<DataTableProps> = ({
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: seamless ? 0 : '0.75rem', width: '100%', justifyContent: hideSearch ? 'flex-end' : 'space-between' }}>
               {!hideSearch && (
                 <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                  <svg
-                    style={{ position: 'absolute', left: '12px', width: '14px', height: '14px', color: '#9ca3af', pointerEvents: 'none' }}
-                    fill="none"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
+                  <SearchIcon
+                    size={14}
+                    color="#9ca3af"
                     strokeWidth={2.5}
-                  >
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                  </svg>
+                    style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }}
+                  />
                   <input
                     ref={localSearchInputRef}
                     type="text"
@@ -847,10 +907,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       title="Clear search and filters"
                       aria-label="Clear search"
                     >
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="18" y1="6" x2="6" y2="18"></line>
-                        <line x1="6" y1="6" x2="18" y2="18"></line>
-                      </svg>
+                      <WrongIcon size={10} strokeWidth={2.5} />
                     </button>
                   )}
                   {activeShortcutLabel && (
@@ -994,7 +1051,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               })}
             </tr>
             {/* Inline Column Filters & Sorting Row */}
-            {!hideFilterRow && processedColumns.some(col => (col.filterType && col.filterType !== 'none') || col.sortable) && (
+            {!hideFilterRow && processedColumns.some(col => (col.filterType && col.filterType !== 'none') || col.sortable || col.key === 'action' || col.key === 'actions') && (
               <tr style={{ backgroundColor: '#f1f5f9' }}>
                 {processedColumns.map((col) => {
                   const isAction = col.key === 'action' || col.key === 'actions';
@@ -1046,9 +1103,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             </label>
                           ) : (
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', color: '#94a3b8' }} title="Filters">
-                              <svg style={{ width: '12px', height: '12px', color: '#94a3b8' }} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z" />
-                              </svg>
+                              <FilterIcon size={12} color="#94a3b8" strokeWidth={2.5} />
                             </div>
                           )
                         )}
@@ -1064,15 +1119,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 });
                               }}
                             />
-                            <svg
-                              style={{ position: 'absolute', left: '8px', width: '10px', height: '10px', color: '#9ca3af', pointerEvents: 'none' }}
-                              fill="none"
-                              viewBox="0 0 24 24"
-                              stroke="currentColor"
+                            <SearchIcon
+                              size={10}
+                              color="#9ca3af"
                               strokeWidth={3}
-                            >
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                            </svg>
+                              style={{ position: 'absolute', left: '8px', pointerEvents: 'none' }}
+                            />
                           </div>
                         ))
                         }
@@ -1207,15 +1259,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                     }}
                                     autoFocus
                                   />
-                                  <svg
-                                    style={{ position: 'absolute', left: '6px', top: '7px', width: '8px', height: '8px', color: '#9ca3af' }}
-                                    fill="none"
-                                    viewBox="0 0 24 24"
-                                    stroke="currentColor"
-                                    strokeWidth={3}
-                                  >
-                                    <path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                                  </svg>
+                                  <SearchIcon strokeWidth={3} style={{ position: 'absolute', left: '6px', top: '7px', width: '8px', height: '8px', color: '#9ca3af' }} />
                                 </div>
 
                                 <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -1309,66 +1353,43 @@ export const DataTable: React.FC<DataTableProps> = ({
 
                         {(col.key === 'action' || col.key === 'actions') && (
                           <div style={{ display: 'flex', gap: '0.375rem', justifyContent: 'center', alignItems: 'center' }}>
-                            <button
-                              onClick={handleResetAll}
-                              style={{
-                                padding: '4px 8px',
-                                fontSize: '0.7rem',
-                                fontWeight: 600,
-                                color: '#ffffff',
-                                backgroundColor: '#ef4444',
-                                border: 'none',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: 'auto',
-                                minHeight: '24px',
-                                boxSizing: 'border-box',
-                                transition: 'all 0.15s ease',
-                                margin: '0',
-                                boxShadow: '0 1px 2px rgba(239, 68, 68, 0.2)'
-                              }}
-                              title="Reset all filters and search"
+                            <div
+                              ref={exportDropdownRef}
+                              data-actions-open={exportDropdownOpen ? 'true' : undefined}
+                              style={{ position: 'relative', display: 'inline-flex', zIndex: exportDropdownOpen ? 1050 : undefined }}
                             >
-                              Reset
-                            </button>
-                            <div ref={exportDropdownRef} style={{ position: 'relative', display: 'inline-flex' }}>
                               <button
+                                type="button"
                                 onClick={() => {
-                                  if (onExportAll) {
-                                    setExportDropdownOpen(!exportDropdownOpen);
-                                  } else {
-                                    handleClientExport();
-                                  }
+                                  setExportScopeStep('menu');
+                                  setExportDropdownOpen(!exportDropdownOpen);
                                 }}
                                 disabled={exportingAll}
+                                aria-label="Export options"
                                 style={{
-                                  padding: '4px 8px',
+                                  padding: '4px',
                                   fontSize: '0.7rem',
                                   fontWeight: 600,
-                                  color: '#ffffff',
-                                  backgroundColor: '#10b981',
-                                  border: 'none',
+                                  color: exportDropdownOpen ? '#2563eb' : '#475569',
+                                  backgroundColor: exportDropdownOpen ? '#eff6ff' : '#ffffff',
+                                  border: '1px solid #cbd5e1',
                                   borderRadius: '6px',
-                                  cursor: 'pointer',
+                                  cursor: exportingAll ? 'wait' : 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  width: 'auto',
-                                  minHeight: '24px',
+                                  width: '26px',
+                                  height: '24px',
                                   boxSizing: 'border-box',
                                   transition: 'all 0.15s ease',
                                   margin: '0',
-                                  boxShadow: '0 1px 2px rgba(16, 185, 129, 0.2)'
                                 }}
-                                title={onExportAll ? "Export Options" : "Export to Excel"}
+                                title={exportingAll ? 'Exporting...' : 'Table actions & export'}
                               >
-                                {exportingAll ? 'Exporting...' : 'Export'}
+                                <MoreVerticalIcon size={14} />
                               </button>
-                              
-                              {exportDropdownOpen && onExportAll && (
+
+                              {exportDropdownOpen && (
                                 <div style={{
                                   position: 'absolute',
                                   top: '100%',
@@ -1376,56 +1397,171 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   marginTop: '4px',
                                   backgroundColor: '#ffffff',
                                   border: '1px solid #cbd5e1',
-                                  borderRadius: '6px',
-                                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                                  zIndex: 50,
-                                  minWidth: '120px',
+                                  borderRadius: '8px',
+                                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
+                                  zIndex: 9999,
+                                  minWidth: '185px',
                                   display: 'flex',
                                   flexDirection: 'column',
-                                  padding: '4px 0'
+                                  padding: '4px',
+                                  gap: '2px'
                                 }}>
-                                  <button
-                                    onClick={() => {
-                                      setExportDropdownOpen(false);
-                                      handleClientExport();
-                                    }}
-                                    style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
-                                      color: '#374151',
-                                      backgroundColor: 'transparent',
-                                      border: 'none',
-                                      textAlign: 'left',
-                                      cursor: 'pointer',
-                                      width: '100%',
-                                      transition: 'background-color 0.15s ease'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                  >
-                                    Current Page
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setExportDropdownOpen(false);
-                                      handleExportAll();
-                                    }}
-                                    style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
-                                      color: '#374151',
-                                      backgroundColor: 'transparent',
-                                      border: 'none',
-                                      textAlign: 'left',
-                                      cursor: 'pointer',
-                                      width: '100%',
-                                      transition: 'background-color 0.15s ease'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                  >
-                                    All Pages
-                                  </button>
+                                  {exportScopeStep === 'menu' ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setExportDropdownOpen(false);
+                                          setExportScopeStep('menu');
+                                          handleResetAll();
+                                        }}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          padding: '7px 10px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 500,
+                                          color: '#dc2626',
+                                          backgroundColor: 'transparent',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: 'pointer',
+                                          width: '100%',
+                                          transition: 'background-color 0.15s ease'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fef2f2'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                      >
+                                        <RefreshIcon size={13} color="#dc2626" />
+                                        <span>Reset</span>
+                                      </button>
+                                      <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '2px 4px' }} />
+                                      <button
+                                        type="button"
+                                        onClick={() => setExportScopeStep('current')}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          padding: '7px 10px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 500,
+                                          color: '#374151',
+                                          backgroundColor: 'transparent',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: 'pointer',
+                                          width: '100%',
+                                          transition: 'background-color 0.15s ease'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                      >
+                                        <DownloadIcon size={13} color="#10b981" />
+                                        <span>Export Current Page</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isServerPaged && !onExportAll}
+                                        title={isServerPaged && !onExportAll ? 'Export All Pages is not available for this table' : 'Export all pages'}
+                                        onClick={() => setExportScopeStep('all')}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          padding: '7px 10px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 500,
+                                          color: isServerPaged && !onExportAll ? '#9ca3af' : '#374151',
+                                          backgroundColor: 'transparent',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: isServerPaged && !onExportAll ? 'not-allowed' : 'pointer',
+                                          width: '100%',
+                                          transition: 'background-color 0.15s ease'
+                                        }}
+                                        onMouseEnter={(e) => {
+                                          if (!(isServerPaged && !onExportAll)) {
+                                            e.currentTarget.style.backgroundColor = '#f1f5f9';
+                                          }
+                                        }}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                      >
+                                        <DownloadIcon size={13} color={isServerPaged && !onExportAll ? '#9ca3af' : '#2563eb'} />
+                                        <span>Export All Pages</span>
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => setExportScopeStep('menu')}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '6px',
+                                          padding: '6px 10px',
+                                          fontSize: '0.74rem',
+                                          fontWeight: 600,
+                                          color: '#64748b',
+                                          backgroundColor: '#f8fafc',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: 'pointer',
+                                          width: '100%'
+                                        }}
+                                      >
+                                        <ArrowLeftIcon size={12} />
+                                        <span>{exportScopeStep === 'current' ? 'Format (Current Page)' : 'Format (All Pages)'}</span>
+                                      </button>
+                                      {([
+                                        { id: 'xlsx' as const, label: 'Excel (.xlsx)', color: '#10b981' },
+                                        { id: 'csv' as const, label: 'CSV (.csv)', color: '#2563eb' },
+                                        { id: 'json' as const, label: 'JSON (.json)', color: '#7c3aed' },
+                                      ]).map((fmt) => (
+                                        <button
+                                          key={fmt.id}
+                                          type="button"
+                                          onClick={() => {
+                                            const scope = exportScopeStep;
+                                            setExportDropdownOpen(false);
+                                            setExportScopeStep('menu');
+                                            if (scope === 'current') {
+                                              handleClientExport(fmt.id);
+                                            } else {
+                                              handleExportAllPages(fmt.id);
+                                            }
+                                          }}
+                                          style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            padding: '7px 10px',
+                                            fontSize: '0.78rem',
+                                            fontWeight: 500,
+                                            color: '#374151',
+                                            backgroundColor: 'transparent',
+                                            border: 'none',
+                                            borderRadius: '6px',
+                                            textAlign: 'left',
+                                            cursor: 'pointer',
+                                            width: '100%',
+                                            transition: 'background-color 0.15s ease'
+                                          }}
+                                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                        >
+                                          <DownloadIcon size={13} color={fmt.color} />
+                                          <span>{fmt.label}</span>
+                                        </button>
+                                      ))}
+                                    </>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -1452,12 +1588,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={`Delete ${selectedIds.size} selected row${selectedIds.size > 1 ? 's' : ''}`}
                               >
-                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                                  <polyline points="3 6 5 6 21 6"/>
-                                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-                                  <path d="M10 11v6M14 11v6"/>
-                                  <path d="M9 6V4h6v2"/>
-                                </svg>
+                                <DeleteIcon width="11" height="11" strokeWidth="2.5" />
                                 Delete ({selectedIds.size})
                               </button>
                             )}

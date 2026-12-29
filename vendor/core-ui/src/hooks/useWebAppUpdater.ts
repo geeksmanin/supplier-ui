@@ -255,6 +255,9 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
                   setUpdateAvailable(true);
                   setNewVersion(String(vMeta?.web_version || remoteSha.slice(0, 12)));
                   return true;
+                } catch (dlErr) {
+                  console.warn('[AppUpdater] Capacitor OTA download/stage failed:', dlErr);
+                  throw dlErr;
                 } finally {
                   setDownloadProgress(null);
                 }
@@ -271,6 +274,9 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
                     setUpdateAvailable(true);
                     setNewVersion(String(vMeta?.web_version || remoteSha.slice(0, 12)));
                     return true;
+                  } catch (dlErr) {
+                    console.warn('[AppUpdater] Tauri OTA download/stage failed:', dlErr);
+                    throw dlErr;
                   } finally {
                     setDownloadProgress(null);
                   }
@@ -480,6 +486,10 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
         checkForUpdates(true);
       }, checkIntervalMs);
       checkForUpdates(true);
+      const handleManualNativeCheck = () => {
+        void checkForUpdates(false, true);
+      };
+      window.addEventListener('geeksman:check-for-updates', handleManualNativeCheck);
       let removePlayListener: (() => void) | undefined;
       onFlexiblePlayStoreUpdateStateChange((state) => {
         if (state.installStatus === 11) {
@@ -502,6 +512,7 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
         .catch(() => {});
       return () => {
         clearInterval(interval);
+        window.removeEventListener('geeksman:check-for-updates', handleManualNativeCheck);
         removeCapListener?.();
         removePlayListener?.();
         unlistenTauri?.();
