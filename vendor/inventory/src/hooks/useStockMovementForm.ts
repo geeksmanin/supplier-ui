@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
-import { SelectOption, useToast, uploadMediaFile } from '@geeksman/core-ui';
+import { SelectOption, useToast, uploadMediaFile, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { fetchCatalogueVariants as searchVariantsAPI } from '@geeksman/catalogue';
 import { AgentProductItem, AgentLocation, StockMovementPayload, StockBreakdownResponse, AgentStockSettings, resolveItemUnit } from './useInventoryAgent';
 import { useItemLocations, PutawayResolutionResult } from './useItemLocations';
@@ -39,6 +39,7 @@ export interface UseStockMovementFormProps {
   onSubmit: (payload: StockMovementPayload & { photo_remarks?: Record<string, string> }) => Promise<{ success: boolean; error?: string }>;
   enableImageEditor?: boolean;
   enableDocumentViewer?: boolean;
+  isMobile?: boolean;
 }
 
 export function useStockMovementForm({
@@ -63,8 +64,45 @@ export function useStockMovementForm({
   onSubmit,
   enableImageEditor = true,
   enableDocumentViewer = true,
+  isMobile = false,
 }: UseStockMovementFormProps) {
   const { showToast } = useToast();
+  const [isCameraModalOpen, setIsCameraModalOpen] = useState(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const pushedRef = useRef(false);
+
+  useShortcutScope('modal:stock-movement', isOpen);
+  useShortcutAction('modal.stock_movement.close', () => onCloseRef.current(), {
+    scope: 'modal:stock-movement',
+    defaultShortcut: 'escape',
+    label: 'Close Stock Movement Sheet',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
+  useEffect(() => {
+    if (!isOpen || !isMobile) return;
+    pushedRef.current = false;
+    const handlePopState = () => {
+      pushedRef.current = false;
+      onCloseRef.current();
+    };
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'stock-movement-sheet' }, '');
+      pushedRef.current = true;
+      window.addEventListener('popstate', handlePopState);
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('popstate', handlePopState);
+        if (pushedRef.current && window.history.state && window.history.state.modal === 'stock-movement-sheet') {
+          pushedRef.current = false;
+          window.history.back();
+        }
+      }
+    };
+  }, [isOpen, isMobile]);
   const isValidInitialProduct = Boolean(
     initialProduct &&
     typeof initialProduct === 'object' &&
@@ -1319,5 +1357,7 @@ export function useStockMovementForm({
     editingPhoto,
     setEditingPhoto,
     handleApplyEditedPhoto,
+    isCameraModalOpen,
+    setIsCameraModalOpen,
   };
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   VoucherLineItem,
   VoucherBatchMode,
@@ -7,6 +7,7 @@ import {
 import { Check, X } from 'lucide-react';
 import { useVoucherQuickRowStepper } from './useVoucherQuickRowStepper';
 import { VoucherQuickRowStepperInputs } from './VoucherQuickRowStepperInputs';
+import { BatchPricingModal } from './BatchPricingModal';
 
 interface VoucherQuickRowStepperProps {
   isOpen: boolean;
@@ -18,7 +19,12 @@ interface VoucherQuickRowStepperProps {
   onCommit: (item: VoucherLineItem) => void;
   onCancel: () => void;
   isEditMode?: boolean;
+  warehouseId?: string;
+  onCheckDuplicateBarcode?: (code: string, excludeVariantId?: string) => Promise<{ exists: boolean; conflictOwnerId?: string }>;
+  onFetchVariantPricing?: (variantId: string) => Promise<any>;
+  taxInclusive?: boolean;
   onOpenStockDrilldown?: (item: Partial<VoucherLineItem> & { available_quantity?: number }) => void;
+  placement?: 'dropdown' | 'modal';
 }
 
 export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
@@ -31,11 +37,20 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
   onCommit,
   onCancel,
   isEditMode = false,
+  warehouseId,
+  onCheckDuplicateBarcode,
+  onFetchVariantPricing,
+  taxInclusive = false,
   onOpenStockDrilldown,
+  placement = 'dropdown',
 }) => {
+  const [isBatchModalOpen, setIsBatchModalOpen] = useState(false);
+
   const {
     qty,
     setQty,
+    freeQty,
+    setFreeQty,
     packagingName,
     batchCode,
     setBatchCode,
@@ -51,6 +66,20 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     handleToggleSelectSerial,
     unitPrice,
     setUnitPrice,
+    mrp,
+    setMrp,
+    salesPrice,
+    setSalesPrice,
+    saleDiscount,
+    setSaleDiscount,
+    barcode,
+    setBarcode,
+    validateLineBarcode,
+    pricingError,
+    barcodeError,
+    setPricingError,
+    setBarcodeError,
+    setLastEditedPricingField,
     discountMode,
     handleDiscountModeChange,
     discountPercent,
@@ -63,6 +92,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     effectiveBatches,
     calculations,
     qtyInputRef,
+    freeQtyInputRef,
     packagingSelectRef,
     batchInputRef,
     expiryInputRef,
@@ -78,6 +108,9 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     batchMode,
     serialMode,
     stockBatches,
+    warehouseId,
+    onCheckDuplicateBarcode,
+    taxInclusive,
     onCommit,
   });
 
@@ -87,23 +120,38 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
     if (e.key === 'Escape') {
       e.stopPropagation();
       onCancel();
+    } else if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      handleCommit();
     }
   };
 
-  return (
+  const cardNode = (
     <div
       onKeyDown={handleKeyDown}
+      onClick={(e) => e.stopPropagation()}
       style={{
-        position: 'absolute',
-        top: '100%',
-        left: 0,
-        right: 0,
-        marginTop: '6px',
+        ...(placement === 'modal'
+          ? {
+              position: 'relative',
+              width: '100%',
+              maxWidth: '960px',
+              maxHeight: '90vh',
+              overflowY: 'auto',
+            }
+          : {
+              position: 'absolute',
+              top: '100%',
+              left: 0,
+              right: 0,
+              marginTop: '6px',
+              zIndex: 50,
+            }),
         backgroundColor: 'var(--color-bg-primary, #ffffff)',
         border: '1px solid var(--color-primary, #3b82f6)',
         borderRadius: '12px',
         boxShadow: '0 12px 30px rgba(37, 99, 235, 0.15), 0 4px 12px rgba(0, 0, 0, 0.08)',
-        zIndex: 50,
         padding: '1rem 1.25rem',
         animation: 'fadeInSlide 0.2s cubic-bezier(0.25, 0.1, 0.25, 1)',
       }}
@@ -200,6 +248,8 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         allowRateOverride={allowRateOverride}
         qty={qty}
         setQty={setQty}
+        freeQty={freeQty}
+        setFreeQty={setFreeQty}
         packagingName={packagingName}
         handlePackagingChange={handlePackagingChange}
         batchCode={batchCode}
@@ -218,6 +268,18 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         handleToggleSelectSerial={handleToggleSelectSerial}
         unitPrice={unitPrice}
         setUnitPrice={setUnitPrice}
+        mrp={mrp}
+        setMrp={setMrp}
+        salesPrice={salesPrice}
+        setSalesPrice={setSalesPrice}
+        saleDiscount={saleDiscount}
+        setSaleDiscount={setSaleDiscount}
+        barcode={barcode}
+        setBarcode={setBarcode}
+        validateLineBarcode={validateLineBarcode}
+        pricingError={pricingError}
+        barcodeError={barcodeError}
+        onOpenBatchPricingModal={() => setIsBatchModalOpen(true)}
         discountMode={discountMode}
         handleDiscountModeChange={handleDiscountModeChange}
         discountPercent={discountPercent}
@@ -225,6 +287,7 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
         discountAmount={discountAmount}
         setDiscountAmount={setDiscountAmount}
         qtyInputRef={qtyInputRef}
+        freeQtyInputRef={freeQtyInputRef}
         packagingSelectRef={packagingSelectRef}
         batchInputRef={batchInputRef}
         expiryInputRef={expiryInputRef}
@@ -307,6 +370,56 @@ export const VoucherQuickRowStepper: React.FC<VoucherQuickRowStepperProps> = ({
           </button>
         </div>
       </div>
+
+      <BatchPricingModal
+        key={`${item.variant_id || item.product_id || 'line'}-${batchCode || 'DEFAULT'}-${isBatchModalOpen ? 'open' : 'closed'}`}
+        isOpen={isBatchModalOpen}
+        onClose={() => setIsBatchModalOpen(false)}
+        variantId={String(item.variant_id || item.product_id || '')}
+        itemName={item.product_name}
+        initialBatchCode={batchCode || 'DEFAULT'}
+        initialMrp={mrp}
+        initialSalePrice={salesPrice}
+        initialSaleDiscount={saleDiscount}
+        initialBarcode={barcode}
+        allowSalePriceAboveMRP={Boolean(item.allow_sale_price_above_mrp)}
+        onFetchVariantPricing={onFetchVariantPricing}
+        onCheckDuplicateBarcode={onCheckDuplicateBarcode}
+        onApply={(applied) => {
+          setBatchCode(applied.batchCode);
+          setLastEditedPricingField(applied.lastEditedField);
+          setMrp(applied.mrp);
+          setSalesPrice(applied.salePrice);
+          setSaleDiscount(applied.saleDiscount);
+          setBarcode(applied.barcode);
+          setPricingError('');
+          setBarcodeError('');
+        }}
+      />
     </div>
   );
+
+  if (placement === 'modal') {
+    return (
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={onCancel}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 1050,
+          backgroundColor: 'rgba(15, 23, 42, 0.45)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: '1rem',
+        }}
+      >
+        {cardNode}
+      </div>
+    );
+  }
+
+  return cardNode;
 };

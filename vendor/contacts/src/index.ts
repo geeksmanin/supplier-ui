@@ -64,5 +64,50 @@ export { PartyLedgerStatementPage } from './components/ledger/PartyLedgerStateme
 export { PartyEntryFormPage } from './components/ledger/PartyEntryFormPage';
 export { VoucherEntriesDrawer } from './components/ledger/VoucherEntriesDrawer';
 export * from './components/ledger/partyLedger.types';
+export {
+  useQuickCustomer,
+  useQuickCustomerForm,
+  type QuickCustomerPartyOption,
+  type QuickCustomerCreatePayload,
+} from './hooks/useQuickCustomer';
+export { QuickCustomerModal } from './components/quick-customer/QuickCustomerModal';
+export type {
+  QuickCustomerFieldConfig,
+  QuickCustomerModalProps,
+} from './components/quick-customer/QuickCustomerModal.types';
 
 
+export {
+  useServiceBranch,
+  resolvePortalServiceBranch,
+  type ServiceBranchSource,
+  type ServiceBranchInput,
+  type ServiceBranchResult,
+} from './hooks/useServiceBranch';
+export { QuickOrganisationModal } from './components/quick-organisation/QuickOrganisationModal';
+export type {
+  QuickOrganisationModalProps,
+  QuickOrganisationFieldConfig,
+  QuickOrganisationInitialValues,
+  QuickOrganisationLockedContext,
+} from './components/quick-organisation/QuickOrganisationModal.types';
+export { useQuickOrganisationForm, resolveQuickOrganisationFieldConfig } from './hooks/useQuickOrganisationForm';
+export { QuickContactModal } from './components/quick-contact/QuickContactModal';
+export type {
+  QuickContactModalProps,
+  QuickContactFieldConfig,
+  QuickContactInitialValues,
+  QuickContactLockedContext,
+} from './components/quick-contact/QuickContactModal.types';
+export { useQuickContactForm } from './hooks/useQuickContactForm';
+
+import { registerQuickModalRenderer } from '@geeksman/core-ui';
+import { QuickOrganisationModal } from './components/quick-organisation/QuickOrganisationModal';
+import { QuickContactModal } from './components/quick-contact/QuickContactModal';
+
+try {
+  registerQuickModalRenderer('organisation', QuickOrganisationModal as any);
+  registerQuickModalRenderer('contact', QuickContactModal as any);
+} catch {
+  // Graceful no-op in isolated test contexts
+}

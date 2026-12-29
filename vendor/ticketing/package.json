@@ -9,6 +9,7 @@
     "axios": "^1.7.0",
     "@geeksman/core-ui": "file:../../../core-ui",
     "@geeksman/comments": "file:../../../comments-ui/packages/comments",
+    "@geeksman/contacts": "file:../../../contacts-ui",
     "@geeksman/sales": "file:../../../sales-ui",
     "@geeksman/notification": "file:../../../notification-ui/packages/notification",
     "lucide-react": "^0.475.0",

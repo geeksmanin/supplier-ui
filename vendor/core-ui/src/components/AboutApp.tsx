@@ -1,5 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useToast } from './Toast/Toast';
+import { shouldDisableServiceWorker } from '../native/platform';
+import { SystemDiagnosticsModal } from './SystemDiagnosticsModal';
 
 export interface AboutAppProps {
   version: string;
@@ -15,6 +17,7 @@ export const AboutApp: React.FC<AboutAppProps> = ({
   style
 }) => {
   const { showToast } = useToast();
+  const [diagOpen, setDiagOpen] = useState(false);
 
   return (
     <div 
@@ -43,6 +46,11 @@ export const AboutApp: React.FC<AboutAppProps> = ({
       </div>
       <button
         onClick={() => {
+          if (shouldDisableServiceWorker()) {
+            showToast("Checking for updates...", "info");
+            window.dispatchEvent(new CustomEvent('geeksman:check-for-updates', { detail: { manual: true } }));
+            return;
+          }
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistration().then((reg) => {
               if (reg) {
@@ -97,6 +105,32 @@ export const AboutApp: React.FC<AboutAppProps> = ({
       >
         Check for Updates
       </button>
+      <button
+        type="button"
+        onClick={() => setDiagOpen(true)}
+        style={{
+          backgroundColor: '#f1f5f9',
+          color: '#1e293b',
+          border: '1px solid #cbd5e1',
+          borderRadius: '6px',
+          padding: '6px 12px',
+          fontSize: '0.7rem',
+          fontWeight: 700,
+          cursor: 'pointer',
+          textAlign: 'center',
+          width: '100%',
+          marginTop: '0.4rem',
+        }}
+      >
+        System Diagnostics (SQLite, Cache, OTA)
+      </button>
+      <SystemDiagnosticsModal
+        key={`sys-diag-${diagOpen ? 'open' : 'closed'}`}
+        isOpen={diagOpen}
+        onClose={() => setDiagOpen(false)}
+        appVersion={version}
+        cacheId={cacheId}
+      />
     </div>
   );
 };

@@ -1,5 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef } from 'react';
 import { Select } from './Select';
+import { useShortcutScope } from '../shortcuts';
 
 export interface SpreadsheetColumn {
   key: string;
@@ -43,14 +44,10 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
     onChange(newData);
   };
 
-  // Keyboard navigation logic
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const activeEl = document.activeElement;
-      if (gridRef.current && !gridRef.current.contains(activeEl) && !gridRef.current.contains(e.target as Node)) {
-        return;
-      }
+  useShortcutScope('grid:spreadsheet', Boolean(focusedCell));
 
+  // Keyboard navigation logic (scoped to grid container)
+  const handleGridKeyDown = (e: React.KeyboardEvent<HTMLTableElement>) => {
       if (!focusedCell) return;
       const { rowIndex, colIndex } = focusedCell;
       const isEditing = editingCell && editingCell.rowIndex === rowIndex && editingCell.colIndex === colIndex;
@@ -131,11 +128,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
       if (nextRow !== rowIndex || nextCol !== colIndex) {
         setFocusedCell({ rowIndex: nextRow, colIndex: nextCol });
       }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusedCell, editingCell, data, columns, onAddRow]);
+  };
 
   const cellStyle = (isFocused: boolean, isEditing: boolean): React.CSSProperties => ({
     padding: '4px 8px',
@@ -161,6 +154,7 @@ export const SpreadsheetGrid: React.FC<SpreadsheetGridProps> = ({
       <table
         ref={gridRef}
         tabIndex={0}
+        onKeyDown={handleGridKeyDown}
         style={{
           width: '100%',
           borderCollapse: 'collapse',

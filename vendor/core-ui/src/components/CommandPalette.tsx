@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 export interface CommandItem {
   id: string;
@@ -195,30 +196,61 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
     cmd.category.toLowerCase().includes(search.toLowerCase())
   );
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isOpen) return;
+  useShortcutScope('modal:command-palette', isOpen);
 
-      if (e.key === 'ArrowDown') {
-        e.preventDefault();
-        setActiveIndex(prev => (prev + 1) % Math.max(1, filteredCommands.length));
-      } else if (e.key === 'ArrowUp') {
-        e.preventDefault();
-        setActiveIndex(prev => (prev - 1 + filteredCommands.length) % Math.max(1, filteredCommands.length));
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        if (filteredCommands[activeIndex]) {
-          filteredCommands[activeIndex].action();
-        }
-      } else if (e.key === 'Escape') {
-        e.preventDefault();
-        onClose();
+  useShortcutAction(
+    'command_palette.next',
+    () => setActiveIndex(prev => (prev + 1) % Math.max(1, filteredCommands.length)),
+    {
+      scope: 'modal:command-palette',
+      defaultShortcut: 'arrowdown',
+      label: 'Next Command',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: isOpen,
+    }
+  );
+
+  useShortcutAction(
+    'command_palette.prev',
+    () => setActiveIndex(prev => (prev - 1 + filteredCommands.length) % Math.max(1, filteredCommands.length)),
+    {
+      scope: 'modal:command-palette',
+      defaultShortcut: 'arrowup',
+      label: 'Previous Command',
+      allowInInput: true,
+      allowRepeat: true,
+      enabled: isOpen,
+    }
+  );
+
+  useShortcutAction(
+    'command_palette.run',
+    () => {
+      if (filteredCommands[activeIndex]) {
+        filteredCommands[activeIndex].action();
       }
-    };
+    },
+    {
+      scope: 'modal:command-palette',
+      defaultShortcut: 'enter',
+      label: 'Run Command',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, activeIndex, filteredCommands, onClose]);
+  useShortcutAction(
+    'command_palette.close',
+    onClose,
+    {
+      scope: 'modal:command-palette',
+      defaultShortcut: 'escape',
+      label: 'Close Command Palette',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
 
   if (!isOpen) return null;
 

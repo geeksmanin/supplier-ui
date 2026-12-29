@@ -6,6 +6,7 @@ import {
   AttributeOptionItem,
   parseVariantAttributes,
 } from './ProductVariantMatrixModal.types';
+import { mergeVariantList, buildVariantRowStates } from './variantMatrixHelpers';
 
 export function useProductVariantMatrix({
   isOpen,
@@ -17,33 +18,23 @@ export function useProductVariantMatrix({
     return Array.isArray(product?.variants) ? product.variants : [];
   }, [product]);
 
+  const [addedVariants, setAddedVariants] = useState<any[]>([]);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
+
+  const allVariants: any[] = useMemo(
+    () => mergeVariantList(rawVariants, addedVariants),
+    [rawVariants, addedVariants]
+  );
+
   const productId = String(product?.id || product?.product_id || '');
   const prevProductIdRef = useRef<string>(productId);
   const prevIsOpenRef = useRef<boolean>(isOpen);
+  const wasOpenForFiltersRef = useRef<boolean>(false);
 
   // Transform raw variants into matrix row states
-  const [rows, setRows] = useState<VariantRowState[]>(() => {
-    return rawVariants.map((v: any, idx: number) => {
-      const attrsList = parseVariantAttributes(v);
-      const price = Number(
-        v.sale_price ?? v.salePrice ?? v.price ?? v.selling_price ?? v.unit_cost ?? v.mrp ?? product?.sale_price ?? product?.price ?? 0
-      );
-
-      return {
-        id: String(v.id || v.variant_id || v.ID || v.sku_code || v.sku || idx),
-        name: v.name || (product?.name ? `${product.name} - ${v.sku_code || 'Variant'}` : v.sku_code || 'Variant'),
-        sku_code: v.sku_code || v.sku || '',
-        attributes: attrsList,
-        mrp: Number(v.mrp || price),
-        unit_price: price,
-        sale_price: price,
-        quantity: 0,
-        selected: false,
-        packagings: resolveCatalogPackagings(v, product).packagings,
-        rawVariant: v,
-      };
-    });
-  });
+  const [rows, setRows] = useState<VariantRowState[]>(() =>
+    buildVariantRowStates(allVariants, product)
+  );
 
   // Re-sync rows if product changes or detailed variants arrive,
   // while PRESERVING user-entered quantities, rates, and selections for the same product!
@@ -54,43 +45,48 @@ export function useProductVariantMatrix({
     prevIsOpenRef.current = isOpen;
 
     if (!isOpen) return;
+    if (isNewProduct || isFreshOpen) {
+      setAddedVariants([]);
+      setIsQuickAddOpen(false);
+    }
 
     setRows((prevRows) => {
       const prevMap = new Map<string, VariantRowState>();
-      // Only preserve user-entered state if it's NOT a brand new product and NOT a fresh open
       if (!isNewProduct && !isFreshOpen) {
         prevRows.forEach((r) => prevMap.set(r.id, r));
       }
-
-      return rawVariants.map((v: any, idx: number) => {
-        const vId = String(v.id || v.variant_id || v.ID || v.sku_code || v.sku || idx);
-        const prev = prevMap.get(vId);
-        const attrsList = parseVariantAttributes(v);
-        const price = Number(
-          v.sale_price ?? v.salePrice ?? v.price ?? v.selling_price ?? v.unit_cost ?? v.mrp ?? product?.sale_price ?? product?.price ?? 0
-        );
-
-        return {
-          id: vId,
-          name: v.name || (product?.name ? `${product.name} - ${v.sku_code || 'Variant'}` : v.sku_code || 'Variant'),
-          sku_code: v.sku_code || v.sku || '',
-          attributes: attrsList.length > 0 ? attrsList : (prev?.attributes || []),
-          mrp: Number(v.mrp || price),
-          unit_price: prev && prev.unit_price > 0 ? prev.unit_price : price,
-          sale_price: price,
-          quantity: prev !== undefined ? prev.quantity : 0,
-          selected: prev !== undefined ? prev.selected : false,
-          packagings: resolveCatalogPackagings(v, product).packagings,
-          rawVariant: v,
-        };
-      });
+      return buildVariantRowStates(allVariants, product, prevMap);
     });
-  }, [isOpen, productId, rawVariants]);
+  }, [isOpen, productId, allVariants]);
+
+  const handleVariantCreated = useCallback((newVariant: any) => {
+    if (!newVariant) return;
+    setAddedVariants((prev) => {
+      const newId = String(newVariant.id || newVariant.variant_id || newVariant.ID || '');
+      if (newId && prev.some((v) => String(v.id || v.variant_id || v.ID || '') === newId)) {
+        return prev;
+      }
+      return [...prev, newVariant];
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isQuickAddOpen) {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [isOpen, isQuickAddOpen, onClose]);
 
   // Attribute Filters discovery: all distinct attributes and values across variants
   const attributeFilters = useMemo(() => {
     const map = new Map<string, Set<string>>();
-    rawVariants.forEach((v: any) => {
+    allVariants.forEach((v: any) => {
       const attrsList = parseVariantAttributes(v);
       attrsList.forEach((a) => {
         if (!map.has(a.name)) {
@@ -105,7 +101,7 @@ export function useProductVariantMatrix({
       result.push({ name, allValues: Array.from(vals) });
     });
     return result;
-  }, [rawVariants]);
+  }, [allVariants]);
 
   // Multi-select active filters: attributeName -> string[] of selected values
   const [activeAttrFilters, setActiveAttrFilters] = useState<Record<string, string[]>>({});
@@ -118,15 +114,16 @@ export function useProductVariantMatrix({
   const [dragValue, setDragValue] = useState<number>(1);
   const isDragging = dragStartIndex !== null;
 
-  // Reset modal-specific filters when opened or product changes
+  // Reset modal-specific filters when opened
   useEffect(() => {
-    if (isOpen) {
-      setActiveAttrFilters({});
-      setSearchFilter('');
-      setDragStartIndex(null);
-      setDragCurrentIndex(null);
-    }
-  }, [isOpen, product?.id]);
+    const justOpened = isOpen && !wasOpenForFiltersRef.current;
+    wasOpenForFiltersRef.current = isOpen;
+    if (!justOpened) return;
+    setActiveAttrFilters({});
+    setSearchFilter('');
+    setDragStartIndex(null);
+    setDragCurrentIndex(null);
+  }, [isOpen]);
 
   // Dynamic dependent/cascading options computation for each attribute facet
   const getOptionsForAttribute = useCallback(
@@ -419,6 +416,37 @@ export function useProductVariantMatrix({
     onClose();
   };
 
+  const [isCreateVariantOpen, setIsCreateVariantOpen] = useState(false);
+
+  const handleAppendCreatedVariant = useCallback(
+    (v: any) => {
+      if (!v) return;
+      const vId = String(v.id || v.variant_id || v.ID || v.sku_code || v.sku || Date.now());
+      const attrsList = parseVariantAttributes(v);
+      const price = Number(
+        v.purchase_price ?? v.sale_price ?? v.mrp ?? product?.sale_price ?? product?.price ?? 0
+      );
+      const newRow: VariantRowState = {
+        id: vId,
+        name: v.name || `${product?.name || 'Product'} - ${v.sku_code || 'Variant'}`,
+        sku_code: v.sku_code || v.sku || '',
+        attributes: attrsList,
+        mrp: Number(v.mrp || price),
+        unit_price: price,
+        sale_price: Number(v.sale_price || price),
+        quantity: 1,
+        selected: true,
+        packagings: resolveCatalogPackagings(v, product).packagings,
+        rawVariant: v,
+      };
+      setRows((prev) => {
+        if (prev.some((r) => r.id === vId)) return prev;
+        return [...prev, newRow];
+      });
+    },
+    [product]
+  );
+
   const isRowInDragRange = (idx: number) => {
     if (dragStartIndex === null || dragCurrentIndex === null) return false;
     const min = Math.min(dragStartIndex, dragCurrentIndex);
@@ -456,5 +484,8 @@ export function useProductVariantMatrix({
     setDragStartIndex,
     setDragCurrentIndex,
     setDragValue,
+    isQuickAddOpen,
+    setIsQuickAddOpen,
+    handleVariantCreated,
   };
 }
