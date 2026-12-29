@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Select, SelectOption } from '@geeksman/core-ui';
+import { DataListMobile, Select, SelectOption } from '@geeksman/core-ui';
 import { 
   Package, 
   ArrowDownLeft, 
@@ -50,6 +50,10 @@ export interface StockLedgerMobileProps {
   onNavigateToPassport: (serialNo: string) => void;
 }
 
+import { StockLedgerSerialModal } from './StockLedgerSerialModal';
+import { StockLedgerKPIStrip } from './StockLedgerKPIStrip';
+import { ledgerMobileStyles as mStyles } from './StockLedgerView.styles';
+
 export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
   dimensionType,
   setDimensionType,
@@ -83,10 +87,10 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
   const [visibleJournalCount, setVisibleJournalCount] = useState(15);
 
   return (
-    <div style={{ padding: '0.85rem', display: 'flex', flexDirection: 'column', gap: '0.85rem', width: '100%', boxSizing: 'border-box', paddingBottom: '110px' }}>
+    <div style={mStyles.root}>
       {/* Single Top Search Bar with Filter Icon (Rule 11) */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-        <div style={{ flex: 1, position: 'relative' }}>
+      <div style={mStyles.searchRow}>
+        <div style={mStyles.searchWrap}>
           <input
             type="text"
             value={searchQuery}
@@ -104,7 +108,7 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
               outline: 'none',
             }}
           />
-          <Search size={16} style={{ position: 'absolute', left: '12px', top: '13px', color: '#94a3b8' }} />
+          <Search size={16} style={mStyles.searchIcon} />
         </div>
 
         {/* Filter Trigger Button (Clean Frameless Icon - Rule 11) */}
@@ -129,39 +133,21 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
       </div>
 
       {/* Active Filter Chips */}
-      <div style={{ display: 'flex', gap: '6px', overflowX: 'auto', paddingBottom: '2px' }}>
-        <span style={{ backgroundColor: '#eff6ff', color: '#1d4ed8', padding: '4px 10px', borderRadius: '16px', fontSize: '0.75rem', fontWeight: '600', whiteSpace: 'nowrap' }}>
+      <div style={mStyles.pillRow}>
+        <span style={mStyles.pillActive}>
           {dimensionType}: {ledgerOptions.find(o => o.value === selectedAccountCode)?.label || selectedAccountCode || 'All'}
         </span>
         {variantIdFilter && (
-          <span style={{ backgroundColor: '#f1f5f9', color: '#334155', padding: '4px 10px', borderRadius: '16px', fontSize: '0.75rem', whiteSpace: 'nowrap' }}>
+          <span style={mStyles.pillDefault}>
             Item: {variantIdFilter}
           </span>
         )}
       </div>
 
-      {/* KPI Mobile Summary Cards Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '10px 12px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Total On-Hand</div>
-          <div style={{ fontSize: '1.15rem', fontWeight: '700', color: '#0f172a' }}>{kpis.totalStock.toLocaleString()}</div>
-        </div>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '10px 12px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Active Batches</div>
-          <div style={{ fontSize: '1.15rem', fontWeight: '700', color: '#0f172a' }}>{kpis.activeBatches}</div>
-        </div>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '10px 12px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Total Inward</div>
-          <div style={{ fontSize: '1.15rem', fontWeight: '700', color: '#16a34a' }}>+{kpis.totalInward.toLocaleString()}</div>
-        </div>
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', padding: '10px 12px', border: '1px solid #e2e8f0' }}>
-          <div style={{ fontSize: '0.72rem', color: '#64748b' }}>Total Outward</div>
-          <div style={{ fontSize: '1.15rem', fontWeight: '700', color: '#d97706' }}>-{kpis.totalOutward.toLocaleString()}</div>
-        </div>
-      </div>
+      <StockLedgerKPIStrip kpis={kpis} variant="mobile" />
 
       {/* Sub-View Navigation Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid #e2e8f0', gap: '1rem' }}>
+      <div style={mStyles.tabRow}>
         <button
           type="button"
           onClick={() => setSubView('summary')}
@@ -208,166 +194,113 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
         </button>
       </div>
 
-      {/* List Items Card Stream */}
+      {/* List Items Powered by DataListMobile */}
       {subView === 'summary' ? (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {summaries.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8', fontSize: '0.85rem' }}>
-              No stock holdings found.
-            </div>
-          ) : (
-            summaries.slice(0, visibleSummaryCount).map((row, idx) => (
-              <div
-                key={`${row.variant_id}-${row.batch_code}-${idx}`}
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '14px',
-                  border: '1px solid #e2e8f0',
-                  padding: '1rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '8px',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <div>
-                    <div style={{ fontWeight: '700', color: '#0f172a', fontSize: '0.92rem' }}>
-                      {row.variant_name || row.variant_id}
-                    </div>
-                    {row.sku_code && <div style={{ fontSize: '0.74rem', color: '#64748b' }}>SKU: {row.sku_code}</div>}
-                  </div>
-                  <span style={{ fontFamily: 'monospace', fontSize: '0.76rem', backgroundColor: '#f1f5f9', padding: '2px 6px', borderRadius: '4px' }}>
-                    {row.batch_code || 'DEFAULT'}
-                  </span>
-                </div>
-
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', paddingTop: '4px', borderTop: '1px solid #f8fafc' }}>
-                  <div style={{ fontSize: '0.78rem', color: '#64748b' }}>
-                    <span style={{ color: '#16a34a' }}>+{row.debit_qty}</span> / <span style={{ color: '#d97706' }}>-{row.credit_qty}</span>
-                  </div>
-                  <div style={{ fontWeight: '700', fontSize: '1rem', color: '#0f172a' }}>
-                    {row.net_balance.toLocaleString()} Nos
-                  </div>
-                </div>
-
-                {row.serials_count && row.serials_count > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedSerialRow(row)}
-                    style={{
-                      marginTop: '4px',
-                      padding: '6px 10px',
-                      borderRadius: '8px',
-                      border: '1px solid #bfdbfe',
-                      backgroundColor: '#eff6ff',
-                      color: '#2563eb',
-                      fontSize: '0.78rem',
-                      fontWeight: '600',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: '4px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <Barcode size={14} />
-                    View {row.serials_count} Serial Barcodes
-                  </button>
-                )}
-              </div>
-            ))
-          )}
-
-          {/* Load More Pagination Footer (Rule 11) */}
-          {visibleSummaryCount < summaries.length && (
-            <button
-              type="button"
-              onClick={() => setVisibleSummaryCount((prev) => prev + 15)}
-              style={{
-                padding: '10px',
-                borderRadius: '10px',
-                border: '1px solid #e2e8f0',
-                backgroundColor: '#ffffff',
-                color: '#2563eb',
-                fontSize: '0.85rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-              }}
-            >
-              Load More (Showing {Math.min(visibleSummaryCount, summaries.length)} of {summaries.length})
-            </button>
-          )}
-        </div>
+        <DataListMobile
+          items={summaries.slice(0, visibleSummaryCount)}
+          loading={loading}
+          keyExtractor={(row) => `${row.variant_id}-${row.batch_code}-${row.batch_id || 0}`}
+          cardProps={(row) => {
+            const title =
+              (row.variant_name && row.variant_name !== row.variant_id ? row.variant_name : '') ||
+              (row.product_name && row.product_name !== row.variant_id ? row.product_name : '') ||
+              row.sku_code ||
+              `Item #${(row.variant_id || '').slice(-8)}`;
+            const unitSuffix = row.unit && row.unit.trim() ? ` ${row.unit.trim()}` : '';
+            return {
+              title,
+              subtitle: row.sku_code ? `SKU: ${row.sku_code}` : undefined,
+              badge: {
+                label: row.batch_display_name || row.batch_code || 'DEFAULT',
+                color: '#334155',
+                bg: '#f1f5f9',
+              },
+              attributes: [
+                { label: 'Inward', value: `+${row.debit_qty.toLocaleString()}${unitSuffix}` },
+                { label: 'Outward', value: `-${row.credit_qty.toLocaleString()}${unitSuffix}` },
+              ],
+              footerLeft: (
+                <span style={mStyles.titleBold}>
+                  {row.net_balance.toLocaleString()}
+                  {unitSuffix}
+                </span>
+              ),
+              actions:
+                row.serials_count && row.serials_count > 0
+                  ? [
+                      {
+                        label: `Serials (${row.serials_count})`,
+                        onClick: () => setSelectedSerialRow(row),
+                        icon: <Barcode size={14} />,
+                        variant: 'secondary' as const,
+                      },
+                    ]
+                  : undefined,
+            };
+          }}
+          emptyState={{
+            title: 'No stock holdings found',
+            description: 'Try changing the location or item filter.',
+          }}
+          pagination={
+            visibleSummaryCount < summaries.length
+              ? {
+                  hasMore: true,
+                  totalCount: summaries.length,
+                  onLoadMore: () => setVisibleSummaryCount((prev) => prev + 15),
+                }
+              : undefined
+          }
+        />
       ) : (
-        /* Journal Entries Card Stream */
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-          {journalEntries.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '3rem', color: '#94a3b8', fontSize: '0.85rem' }}>
-              No voucher journal entries found.
-            </div>
-          ) : (
-            journalEntries.slice(0, visibleJournalCount).map((entry, idx) => (
-              <div
-                key={entry.id || idx}
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '14px',
-                  border: '1px solid #e2e8f0',
-                  padding: '1rem',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '6px',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.03)',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontWeight: '700', color: '#2563eb', fontSize: '0.88rem' }}>
-                    {entry.voucher_number || `#${entry.voucher_id}`}
-                  </span>
-                  <span style={{ fontSize: '0.72rem', backgroundColor: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', color: '#475569' }}>
-                    {entry.voucher_type}
-                  </span>
-                </div>
-                <div style={{ fontSize: '0.84rem', fontWeight: '500', color: '#0f172a' }}>
-                  {entry.variant_name || entry.variant_id}
-                </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '2px' }}>
-                  <span style={{ fontSize: '0.75rem', color: '#64748b' }}>
-                    {entry.transaction_date ? entry.transaction_date.slice(0, 10) : ''}
-                  </span>
-                  <span style={{ fontWeight: '700', fontSize: '0.95rem', color: entry.entry_type === 'DEBIT' ? '#16a34a' : '#d97706' }}>
-                    {entry.entry_type === 'DEBIT' ? `+${entry.quantity}` : `-${entry.quantity}`} Nos
-                  </span>
-                </div>
-                {entry.narration && (
-                  <div style={{ fontSize: '0.74rem', color: '#64748b', fontStyle: 'italic' }}>
-                    {entry.narration}
-                  </div>
-                )}
-              </div>
-            ))
-          )}
-
-          {visibleJournalCount < journalEntries.length && (
-            <button
-              type="button"
-              onClick={() => setVisibleJournalCount((prev) => prev + 15)}
-              style={{
-                padding: '10px',
-                borderRadius: '10px',
-                border: '1px solid #e2e8f0',
-                backgroundColor: '#ffffff',
-                color: '#2563eb',
-                fontSize: '0.85rem',
-                fontWeight: '600',
-                cursor: 'pointer',
-              }}
-            >
-              Load More (Showing {Math.min(visibleJournalCount, journalEntries.length)} of {journalEntries.length})
-            </button>
-          )}
-        </div>
+        <DataListMobile
+          items={journalEntries.slice(0, visibleJournalCount)}
+          loading={loading}
+          keyExtractor={(entry) => `${entry.id || entry.voucher_id}-${entry.variant_id}-${entry.batch_code || ''}`}
+          cardProps={(entry) => {
+            const title = entry.voucher_number || `#${entry.voucher_id}`;
+            const itemName =
+              (entry.variant_name && entry.variant_name !== entry.variant_id ? entry.variant_name : '') ||
+              entry.sku_code ||
+              `Item #${(entry.variant_id || '').slice(-8)}`;
+            const unitSuffix = entry.unit && entry.unit.trim() ? ` ${entry.unit.trim()}` : '';
+            return {
+              title,
+              subtitle: itemName,
+              badge: {
+                label: entry.voucher_type,
+                color: '#475569',
+                bg: '#f1f5f9',
+              },
+              attributes: [
+                { label: 'Date', value: entry.transaction_date ? entry.transaction_date.slice(0, 10) : '-' },
+                ...(entry.batch_code ? [{ label: 'Batch', value: entry.batch_code }] : []),
+              ],
+              footerLeft: (
+                <span style={{ fontWeight: '700', color: entry.entry_type === 'DEBIT' ? '#16a34a' : '#d97706' }}>
+                  {entry.entry_type === 'DEBIT' ? `+${entry.quantity}` : `-${entry.quantity}`}
+                  {unitSuffix}
+                </span>
+              ),
+              footerRight: entry.narration ? (
+                <span style={mStyles.narration}>{entry.narration}</span>
+              ) : undefined,
+            };
+          }}
+          emptyState={{
+            title: 'No voucher journal entries found',
+            description: 'Try adjusting the date range or search query.',
+          }}
+          pagination={
+            visibleJournalCount < journalEntries.length
+              ? {
+                  hasMore: true,
+                  totalCount: journalEntries.length,
+                  onLoadMore: () => setVisibleJournalCount((prev) => prev + 15),
+                }
+              : undefined
+          }
+        />
       )}
 
       {/* Floating Action Button (FAB) for Post Stock Voucher (Strict Rule 11) */}
@@ -426,8 +359,8 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
               boxShadow: '0 -10px 25px rgba(0,0,0,0.1)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #f1f5f9', paddingBottom: '10px' }}>
-              <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: '700', color: '#0f172a' }}>Filter Stock Ledgers</h3>
+            <div style={mStyles.sheetHeader}>
+              <h3 style={mStyles.sheetTitle}>Filter Stock Ledgers</h3>
               <button
                 type="button"
                 onClick={() => setFilterDrawerOpen(false)}
@@ -438,7 +371,7 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+              <label style={mStyles.fieldLabel}>
                 Dimension Type
               </label>
               <Select
@@ -449,7 +382,7 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+              <label style={mStyles.fieldLabel}>
                 Specific Ledger Account
               </label>
               <Select
@@ -460,7 +393,7 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+              <label style={mStyles.fieldLabel}>
                 Item Variant
               </label>
               <Select
@@ -472,7 +405,7 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
+                <label style={mStyles.fieldLabel}>
                   Date From
                 </label>
                 <input
@@ -483,35 +416,15 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: '600', color: '#334155', marginBottom: '6px' }}>
-                  Date To
-                </label>
-                <input
-                  type="date"
-                  value={dateTo}
-                  onChange={(e) => setDateTo(e.target.value)}
-                  style={{ width: '100%', height: '40px', padding: '0 8px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
-                />
+                <label style={mStyles.fieldLabel}>Date To</label>
+                <input type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} style={mStyles.dateInput} />
               </div>
             </div>
 
             <button
               type="button"
-              onClick={() => {
-                onRefresh();
-                setFilterDrawerOpen(false);
-              }}
-              style={{
-                marginTop: '8px',
-                height: '44px',
-                borderRadius: '10px',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                fontWeight: '600',
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-              }}
+              onClick={() => { onRefresh(); setFilterDrawerOpen(false); }}
+              style={mStyles.applyBtn}
             >
               Apply Filters
             </button>
@@ -519,82 +432,12 @@ export const StockLedgerMobile: React.FC<StockLedgerMobileProps> = ({
         </div>
       )}
 
-      {/* Flyout Dialog: Serial Barcodes for Mobile */}
-      {selectedSerialRow && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(15, 23, 42, 0.6)',
-            backdropFilter: 'blur(3px)',
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end',
-            zIndex: 9999,
-          }}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSelectedSerialRow(null);
-          }}
-        >
-          <div
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '24px 24px 0 0',
-              padding: '1.25rem',
-              maxHeight: '75vh',
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '10px',
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '1rem', fontWeight: '700', color: '#0f172a' }}>
-                Serial Numbers ({selectedSerialRow.serials?.length || selectedSerialRow.serials_count || 0})
-              </h3>
-              <button
-                type="button"
-                onClick={() => setSelectedSerialRow(null)}
-                style={{ border: 'none', background: '#f1f5f9', borderRadius: '8px', padding: '6px', cursor: 'pointer' }}
-              >
-                <X size={18} />
-              </button>
-            </div>
-            {selectedSerialRow.serials && selectedSerialRow.serials.length > 0 ? (
-              selectedSerialRow.serials.map((sn) => (
-                <div
-                  key={sn}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 12px',
-                    backgroundColor: '#f8fafc',
-                    borderRadius: '8px',
-                    border: '1px solid #e2e8f0',
-                  }}
-                >
-                  <span style={{ fontFamily: 'monospace', fontWeight: '600', color: '#0f172a', fontSize: '0.85rem' }}>{sn}</span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      onNavigateToPassport(sn);
-                      setSelectedSerialRow(null);
-                    }}
-                    style={{ border: 'none', background: 'none', color: '#2563eb', fontSize: '0.78rem', fontWeight: '600', cursor: 'pointer' }}
-                  >
-                    Passport →
-                  </button>
-                </div>
-              ))
-            ) : (
-              <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
-                No serial numbers found.
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <StockLedgerSerialModal
+        row={selectedSerialRow}
+        variant="mobile"
+        onClose={() => setSelectedSerialRow(null)}
+        onNavigateToPassport={(sn) => { onNavigateToPassport(sn); setSelectedSerialRow(null); }}
+      />
     </div>
   );
 };

@@ -248,6 +248,8 @@ export interface FastVoucherEntryLayoutProps {
   draftKey?: string;
   isEdit?: boolean;
   isDirty?: boolean;
+  /** Enable sequential Enter-key focus flow: Entry Date -> Supplier -> Bill No. -> Inv Date -> Item Search (F4) */
+  enableSequentialKeyboardFlow?: boolean;
   moreDetails?: any;
   onRestoreDraft?: (draft: any) => void;
 
