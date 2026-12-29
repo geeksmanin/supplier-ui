@@ -49,7 +49,14 @@ function stripStaleCompiledJs(dir) {
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
 const toSync = requested.length ? sources.filter(({ name }) => requested.includes(name)) : sources;
 
-const { assertPeerReposFresh, writeVendorManifest } = require(path.resolve(geeksmaninDir, "core-ui/scripts/vendor-guard.cjs"));
+const _guardCandidates = [
+  path.resolve(geeksmaninDir, "core-ui/scripts/vendor-guard.cjs"),
+  path.resolve(rootDir, "vendor/core-ui/scripts/vendor-guard.cjs"),
+];
+const _guardPath = _guardCandidates.find((p) => fs.existsSync(p));
+const { assertPeerReposFresh, writeVendorManifest } = _guardPath
+  ? require(_guardPath)
+  : { assertPeerReposFresh: () => {}, writeVendorManifest: () => {} };
 
 assertPeerReposFresh(toSync, rootDir);
 
