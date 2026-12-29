@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { formatBytes } from '../../utils/devStorageInspector';
 import { DevAssistantLogo } from './DevAssistantLogo';
 import { DevAssistantState } from './DevAssistantPanels';
+import { DevMediaCacheExplorer } from './DevMediaCacheExplorer';
 
 const QUICK_PROMPTS = [
   { label: 'App Version', cmd: 'version' },
@@ -117,20 +118,17 @@ export const DevAssistantChatView: React.FC<{ state: DevAssistantState }> = ({ s
 
               {msg.cardType === 'media' && (
                 <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #E2E8F0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px' }}>
-                      Total: <strong data-testid="dev-assistant-media-size">{formatBytes(mediaCache?.totalBytes || 0)}</strong> ({mediaCache?.entries.length || 0} items)
-                    </span>
-                    <button type="button" className="gdev-btn-danger-sm" onClick={() => setIsClearMediaConfirmOpen(true)} disabled={!mediaCache?.entries.length}>
-                      Clear All
-                    </button>
-                  </div>
-                  {(mediaCache?.entries || []).slice(0, 5).map((item) => (
-                    <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '11px' }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '190px' }}>{item.key}</span>
-                      <button type="button" className="gdev-btn-danger-sm" onClick={() => deleteMediaItem(item)}>Del</button>
-                    </div>
-                  ))}
+                  <DevMediaCacheExplorer
+                    mediaCache={mediaCache}
+                    filteredMedia={state.filteredMedia}
+                    mediaSearch={state.mediaSearch}
+                    onChangeSearch={state.setMediaSearch}
+                    isLoading={state.isLoadingMedia}
+                    onRefresh={state.refreshMedia}
+                    onDeleteItem={deleteMediaItem}
+                    onClearAll={() => setIsClearMediaConfirmOpen(true)}
+                    compact
+                  />
                 </div>
               )}
 
