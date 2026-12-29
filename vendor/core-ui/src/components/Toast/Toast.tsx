@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
+import { DevAssistantModal } from '../DevAssistant';
 
 export type ToastType = 'success' | 'error' | 'warning' | 'info' | 'danger';
 
@@ -148,6 +149,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           to { opacity: 1; transform: translateY(0); }
         }
       `}</style>
+      <DevAssistantModal />
     </ToastContext.Provider>
   );
 };
