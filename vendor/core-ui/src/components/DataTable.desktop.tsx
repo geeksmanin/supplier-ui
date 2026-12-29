@@ -4,6 +4,7 @@ import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, Refr
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
+import { subscribeExportProgress, type ExportProgress } from '../utils/paginationExport';
 import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
@@ -104,7 +105,7 @@ interface DataTableProps<T = any> {
   onLoadMore?: () => void;
   hasMore?: boolean;
   hidePagination?: boolean;
-  onExportAll?: () => Promise<any[]>;
+  onExportAll?: () => Promise<any[]> | any[];
   subToolbar?: React.ReactNode;
   seamless?: boolean;
   selectedRowId?: any;
@@ -121,7 +122,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   columns,
   data,
   searchVal = '',
-  setSearchVal = () => {},
+  setSearchVal = (_val: string) => {},
   hideSearch = false,
   searchPlaceholder = "Search...",
   searchShortcutLabel,
@@ -209,6 +210,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   const [openSelectCol, setOpenSelectCol] = useState<string | null>(null);
 
   const [exportingAll, setExportingAll] = useState(false);
+  const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
 
   const exportDataList = async (exportData: any[], format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     try {
@@ -306,12 +308,18 @@ export const DataTable: React.FC<DataTableProps> = ({
   const handleExportAll = async (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     if (!onExportAll) return;
     setExportingAll(true);
+    setExportProgress(null);
+    const unsubscribe = subscribeExportProgress((progress) => {
+      setExportProgress(progress);
+    });
     try {
       const allData = await onExportAll();
       await exportDataList(allData, format);
     } catch (err: any) {
       console.error('Failed to fetch all data for export:', err);
     } finally {
+      unsubscribe();
+      setExportProgress(null);
       setExportingAll(false);
     }
   };
@@ -1386,7 +1394,17 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={exportingAll ? 'Exporting...' : 'Table actions & export'}
                               >
-                                <MoreVerticalIcon size={14} />
+                                {exportingAll ? (
+                                  exportProgress ? (
+                                    exportProgress.total
+                                      ? `Exporting ${exportProgress.fetched}/${exportProgress.total} (${Math.min(100, Math.round((exportProgress.fetched / exportProgress.total) * 100))}%)`
+                                      : `Exporting ${exportProgress.fetched} rows...`
+                                  ) : (
+                                    'Exporting...'
+                                  )
+                                ) : (
+                                  <MoreVerticalIcon size={14} />
+                                )}
                               </button>
 
                               {exportDropdownOpen && (

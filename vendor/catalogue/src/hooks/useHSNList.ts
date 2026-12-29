@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { apiClient, useToast, useRefreshOnVisible } from '@geeksman/core-ui';
+import { apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import {
   fetchCatalogueHsnMasters,
 } from './useCatalogueMasterApi';
@@ -16,7 +16,6 @@ import type {
 export function useHSNList(): HSNListViewProps {
   const { showToast } = useToast();
   const [activeTab, setActiveTab] = useState<'national' | 'tenant'>('national');
-
   const [directoryList, setDirectoryList] = useState<HSNReferenceItem[]>([]);
   const [directoryLoading, setDirectoryLoading] = useState(false);
   const [directorySearch, setDirectorySearch] = useState('');
@@ -26,7 +25,6 @@ export function useHSNList(): HSNListViewProps {
   const [directoryPageSize, setDirectoryPageSize] = useState(25);
   const [directoryTotal, setDirectoryTotal] = useState(0);
   const [directoryColumnFilters, setDirectoryColumnFilters] = useState<Record<string, string>>({});
-
   const [tenantHsnList, setTenantHsnList] = useState<HSNItem[]>([]);
   const [tenantLoading, setTenantLoading] = useState(false);
   const [tenantSearch, setTenantSearch] = useState('');
@@ -180,13 +178,34 @@ export function useHSNList(): HSNListViewProps {
     }
   };
 
+  const exportAllDirectory = async () => fetchAllPaginated(async (page, limit) => {
+    const params: Record<string, any> = { page, limit };
+    const rawSearch = [
+      directorySearch,
+      directoryColumnFilters.hsn,
+      directoryColumnFilters.description,
+    ].filter(Boolean).join(' ').trim();
+    if (rawSearch) params.q = rawSearch;
+    const chap = directoryColumnFilters.chapter || selectedChapter;
+    if (chap) params.chapter = Number(chap);
+    const res = await apiClient.get('/catalogue/hsn-reference/search', { params });
+    return { items: res.data?.data?.records || [], total: res.data?.data?.total };
+  });
+
+  const exportAllTenantHSN = async () => fetchAllPaginated(async (page, limit) => {
+    const res = await fetchCatalogueHsnMasters({ page, limit, search: tenantSearch });
+    const items = res.data?.data || [];
+    const totalCount = res.data?.pagination_data?.total_results;
+    return { items, total: totalCount };
+  });
+
   return {
     activeTab, setActiveTab, directoryList, directoryLoading, directorySearch, setDirectorySearch,
     selectedChapter, setSelectedChapter, chaptersList, directoryPage, setDirectoryPage,
     directoryPageSize, setDirectoryPageSize, directoryTotal, directoryColumnFilters, setDirectoryColumnFilters,
-    fetchDirectory, tenantHsnList, tenantLoading, tenantSearch, setTenantSearch, tenantPage, setTenantPage,
+    fetchDirectory, exportAllDirectory, tenantHsnList, tenantLoading, tenantSearch, setTenantSearch, tenantPage, setTenantPage,
     tenantPageSize, setTenantPageSize, tenantTotal, tenantColumnFilters, setTenantColumnFilters,
-    fetchTenantHSN, handleOpenCreate, handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
+    fetchTenantHSN, exportAllTenantHSN, handleOpenCreate, handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
     isModalOpen, setIsModalOpen, editingHSN, formData, setFormData, handleSubmit,
     deleteModalOpen, confirmDelete, setDeleteModalOpen, setHsnToDelete,
   };

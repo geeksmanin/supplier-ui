@@ -27,6 +27,10 @@ export async function fetchCatalogueVariants(paramsOrQuery: FetchCatalogueVarian
   }
 }
 
+export async function deleteCatalogueVariant(id: string | number): Promise<any> {
+  return apiClient.delete(`/api/v1/catalogue/variants/${id}`);
+}
+
 export async function fetchCatalogueVariantById(variantId: string | number): Promise<any> {
   try {
     if (!variantId) return null;

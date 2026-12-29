@@ -525,6 +525,8 @@ export type {
   InventorySerialUpdatedItem,
   InventorySerialUpdatedDetail,
 } from './types/inventoryEvents';
+export { fetchAllPaginated, subscribeExportProgress } from './utils/paginationExport';
+export type { ExportProgress } from './utils/paginationExport';
 
 // Global Dev Assistant (SQLite, Media Cache, Version, Crash & Error Inspector)
 export {

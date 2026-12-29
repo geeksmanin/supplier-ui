@@ -1,37 +1,8 @@
 import React from 'react';
 import { Button, DataTable } from '@geeksman/core-ui';
+import type { CustomerContact, CustomerListDesktopProps } from './CustomerList.types';
 
-interface Contact {
-  id: string;
-  code: string;
-  display_name: string;
-  legal_name: string | null;
-  email: string | null;
-  phone: string | null;
-  mobile: string | null;
-  status: string;
-  customer_profile?: {
-    credit_limit: number;
-    payment_terms: string | null;
-    tax_exempt: boolean;
-  } | null;
-}
-
-interface Props {
-  data: Contact[];
-  total: number;
-  loading: boolean;
-  currentPage: number;
-  setCurrentPage: (p: number) => void;
-  pageSize: number;
-  setPageSize: (size: number) => void;
-  searchVal: string;
-  setSearchVal: (val: string) => void;
-  onRefresh: () => void;
-  handleOpenCreate: () => void;
-}
-
-export const CustomerListDesktop: React.FC<Props> = ({
+export const CustomerListDesktop: React.FC<CustomerListDesktopProps> = ({
   data,
   total,
   loading,
@@ -42,7 +13,9 @@ export const CustomerListDesktop: React.FC<Props> = ({
   searchVal,
   setSearchVal,
   onRefresh,
-  handleOpenCreate
+  handleOpenCreate,
+  onExportAll,
+  onRowClick
 }) => {
   const columns = [
     { key: 'code', label: 'Code', sortable: true },
@@ -53,12 +26,12 @@ export const CustomerListDesktop: React.FC<Props> = ({
     {
       key: 'credit_limit',
       label: 'Credit Limit',
-      render: (_: any, row: Contact) => row.customer_profile?.credit_limit !== undefined ? `$${row.customer_profile.credit_limit.toLocaleString()}` : '-'
+      render: (_: any, row: CustomerContact) => row.customer_profile?.credit_limit !== undefined ? `$${row.customer_profile.credit_limit.toLocaleString()}` : '-'
     },
     {
       key: 'payment_terms',
       label: 'Payment Terms',
-      render: (_: any, row: Contact) => row.customer_profile?.payment_terms || '-'
+      render: (_: any, row: CustomerContact) => row.customer_profile?.payment_terms || '-'
     },
     {
       key: 'status',
@@ -93,6 +66,8 @@ export const CustomerListDesktop: React.FC<Props> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll ?? (() => Promise.resolve(data))}
+          onRowClick={(row) => onRowClick?.(row)}
           loading={loading}
           onRefresh={onRefresh}
           actionButton={

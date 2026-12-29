@@ -1,5 +1,4 @@
 import React, { RefObject } from 'react';
-
 export interface MasterItem {
   id: string;
   code: string;
@@ -39,6 +38,7 @@ export interface PicklistManagerProps {
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
   total: number;
+  onExportAll?: () => Promise<MasterItem[]>;
 }
 
 export interface PicklistManagerFormModalProps {

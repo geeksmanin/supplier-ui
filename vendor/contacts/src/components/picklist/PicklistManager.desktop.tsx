@@ -18,6 +18,7 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerProps> = ({
   handleDelete,
   handleSubmit,
   fetchData,
+  onExportAll,
   codeExists,
   isValidatingCode,
   hasValidatedCode,
@@ -32,8 +33,7 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerProps> = ({
   setColumnFilters,
   total
 }) => {
-  const nameInputRef = useRef<HTMLInputElement>(null);
-
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const getSingular = (label: string) => {
     const trimmed = (label || '').trim();
     if (trimmed.toLowerCase().endsWith('ies')) {
@@ -205,6 +205,7 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={total}
+        onExportAll={onExportAll}
         loading={loading}
         onRefresh={fetchData}
         columnFilters={columnFilters}

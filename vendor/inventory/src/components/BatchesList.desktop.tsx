@@ -20,6 +20,7 @@ export const BatchesListDesktop: React.FC<BatchesListViewProps> = ({
   pageSize,
   setPageSize,
   fetchData,
+  onExportAll,
   selectedBatch,
   batchDetail,
   detailLoading,
@@ -125,6 +126,7 @@ export const BatchesListDesktop: React.FC<BatchesListViewProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           onRefresh={fetchData}
           onRowClick={(row: LedgerBatchRow) => openBatchDetail(row)}

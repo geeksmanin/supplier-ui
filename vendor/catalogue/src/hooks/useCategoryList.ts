@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fetchCatalogueCategories } from './useCatalogueMasterApi';
-import { useIsMobile, apiClient, useToast, useRefreshOnVisible } from '@geeksman/core-ui';
+import { useIsMobile, apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import { CategoryItem, CategoryListDesktop } from '../components/CategoryList/CategoryList.desktop';
 
 export const useCategoryList = () => {
@@ -47,6 +47,16 @@ export const useCategoryList = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleExportAll = async () => {
+    const searchVal = columnFilters.name || searchQuery;
+    return fetchAllPaginated(async (page, limit) => {
+      const res = await fetchCatalogueCategories({ page, limit, search: searchVal });
+      const items = res.data?.data || [];
+      const totalCount = res.data?.pagination_data?.total_results;
+      return { items, total: totalCount };
+    });
   };
 
   useEffect(() => {
@@ -129,6 +139,7 @@ export const useCategoryList = () => {
     setCurrentPage,
     totalItems,
     onRefresh: fetchCategories,
+    onExportAll: handleExportAll,
     handleOpenCreate,
     handleOpenEdit,
     handleDelete,

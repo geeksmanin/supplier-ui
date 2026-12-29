@@ -29,6 +29,7 @@ export const CurrencyList: React.FC = () => {
     setSetBaseModalOpen,
     setCurrencyToSetBase,
     fetchCurrencies,
+    onExportAll,
     handleOpenCreate,
     handleOpenEdit,
     handleDelete,
@@ -176,6 +177,7 @@ export const CurrencyList: React.FC = () => {
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={totalItems}
+        onExportAll={onExportAll}
         onRefresh={fetchCurrencies}
         loading={loading}
         columnFilters={columnFilters}

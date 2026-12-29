@@ -26,6 +26,7 @@ export const PurchaseInvoiceListDesktop: React.FC<PurchaseInvoiceListDesktopProp
   handleView,
   handleEdit,
   handleCreateNew,
+  onExportAll,
 }) => {
   const columns: Column<PurchaseInvoice>[] = [
     {
@@ -141,6 +142,7 @@ export const PurchaseInvoiceListDesktop: React.FC<PurchaseInvoiceListDesktopProp
         setSearchVal={handleSearchChange}
         searchPlaceholder="Search invoice no, vendor bill, supplier..."
         totalItems={totalCount}
+        onExportAll={onExportAll}
         currentPage={pageParam}
         pageSize={limitParam}
         setCurrentPage={handlePageChange}

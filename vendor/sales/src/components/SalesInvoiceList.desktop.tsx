@@ -27,6 +27,7 @@ interface SalesInvoiceListDesktopProps {
   setSearchVal: (val: string) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<any[]>;
   onOpenCreateModal: () => void;
   onViewInvoice: (invoiceId: number) => void;
   onEditInvoice: (invoiceId: number) => void;
@@ -65,6 +66,7 @@ export const SalesInvoiceListDesktop: React.FC<SalesInvoiceListDesktopProps> = (
   setSearchVal,
   columnFilters,
   setColumnFilters,
+  onExportAll,
   onOpenCreateModal,
   onViewInvoice,
   onEditInvoice,
@@ -321,6 +323,7 @@ export const SalesInvoiceListDesktop: React.FC<SalesInvoiceListDesktopProps> = (
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}

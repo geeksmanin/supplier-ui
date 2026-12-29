@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, DataTable, Column, ConfirmModal, EditIcon, DeleteIcon } from '@geeksman/core-ui';
-import { BrandItem, BrandListProps } from './BrandList.types';
+import type { BrandItem, BrandListProps } from './BrandList.types';
 export type { BrandItem, BrandListProps } from './BrandList.types';
 
 export const BrandListDesktop: React.FC<BrandListProps> = ({
@@ -17,6 +17,7 @@ export const BrandListDesktop: React.FC<BrandListProps> = ({
   setCurrentPage,
   totalItems,
   onRefresh,
+  onExportAll,
   handleOpenCreate,
   handleOpenEdit,
   handleDelete,
@@ -116,8 +117,9 @@ export const BrandListDesktop: React.FC<BrandListProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={totalItems}
+        onExportAll={onExportAll}
         onRefresh={onRefresh}
-        onRowClick={handleOpenEdit}
+        onRowClick={(row) => handleOpenEdit(row)}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}

@@ -1,6 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { DataTable, Button, TableRowActions, useBranch } from '@geeksman/core-ui';
+import { DataTable, Button, TableRowActions } from '@geeksman/core-ui';
 import { SalesChallan } from './SalesChallanList';
 
 interface SalesChallanListDesktopProps {
@@ -15,6 +14,7 @@ interface SalesChallanListDesktopProps {
   setSearchVal: (val: string) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<any[]>;
   onOpenCreateModal: () => void;
   organisations: any[];
   variants: any[];
@@ -23,6 +23,10 @@ interface SalesChallanListDesktopProps {
   setSelectedIds: (ids: Set<any>) => void;
   handleDeleteRow: (id: number) => void;
   handleDeleteSelected: () => void;
+  activeBranch?: any;
+  isMultiBranch?: boolean;
+  availableBranches?: any[];
+  onNavigate?: (path: string) => void;
 }
 
 const STATUS_TABS = [
@@ -45,16 +49,19 @@ export const SalesChallanListDesktop: React.FC<SalesChallanListDesktopProps> = (
   setSearchVal,
   columnFilters,
   setColumnFilters,
+  onExportAll,
   onOpenCreateModal,
   organisations,
   salesOrders,
   selectedIds,
   setSelectedIds,
   handleDeleteRow,
-  handleDeleteSelected
+  handleDeleteSelected,
+  activeBranch,
+  isMultiBranch,
+  availableBranches,
+  onNavigate,
 }) => {
-  const navigate = useNavigate();
-  const { activeBranch, isMultiBranch, availableBranches } = useBranch();
 
   const getStatusBadgeStyle = (statusVal: string) => {
     switch (statusVal) {
@@ -181,8 +188,8 @@ export const SalesChallanListDesktop: React.FC<SalesChallanListDesktopProps> = (
       width: '100px',
       render: (_v: any, row: SalesChallan) => (
         <TableRowActions
-          onView={() => navigate(`/sales-challans/${row.id}${window.location.search}`)}
-          onEdit={() => navigate(`/sales-challans/${row.id}/edit${window.location.search}`)}
+          onView={() => onNavigate?.(`/sales-challans/${row.id}${window.location.search}`)}
+          onEdit={() => onNavigate?.(`/sales-challans/${row.id}/edit${window.location.search}`)}
           onDelete={() => handleDeleteRow(row.id)}
           viewTitle="View Challan Details"
           editTitle="Edit Challan"
@@ -233,7 +240,7 @@ export const SalesChallanListDesktop: React.FC<SalesChallanListDesktopProps> = (
                   backgroundColor: isActive ? (tab.bg || '#eff6ff') : '#ffffff',
                   color: isActive ? (tab.color || '#1d4ed8') : '#64748b',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease-in-out',
+                  transition: 'background-color 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
@@ -260,10 +267,11 @@ export const SalesChallanListDesktop: React.FC<SalesChallanListDesktopProps> = (
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
-          onRowClick={(row) => navigate(`/sales-challans/${row.id}${window.location.search}`)}
+          onRowClick={(row) => onNavigate?.(`/sales-challans/${row.id}${window.location.search}`)}
           actionButton={
             <Button onClick={onOpenCreateModal} variant="primary">
               + Create Sales Challan

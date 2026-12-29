@@ -62,6 +62,8 @@ export interface SubscriptionsProps {
   handleAssign?: (sub: Subscription) => void;
   handleView?: (sub: Subscription) => void;
   fetchSubscriptions: () => Promise<void>;
+  onExportAll?: () => Promise<Subscription[]>;
+  onNavigate?: (path: string) => void;
 }
 
 export interface SubscriptionsActionModalsProps {

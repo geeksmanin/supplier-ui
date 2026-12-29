@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, DataTable, Column, ConfirmModal, EditIcon, DeleteIcon } from '@geeksman/core-ui';
-import { CategoryItem, CategoryListProps } from './CategoryList.types';
+import type { CategoryItem, CategoryListProps } from './CategoryList.types';
 export type { CategoryItem, CategoryListProps } from './CategoryList.types';
 
 export const CategoryListDesktop: React.FC<CategoryListProps> = ({
@@ -17,6 +17,7 @@ export const CategoryListDesktop: React.FC<CategoryListProps> = ({
   setCurrentPage,
   totalItems,
   onRefresh,
+  onExportAll,
   handleOpenCreate,
   handleOpenEdit,
   handleDelete,
@@ -101,8 +102,9 @@ export const CategoryListDesktop: React.FC<CategoryListProps> = ({
         currentPage={currentPage}
         setCurrentPage={setCurrentPage}
         totalItems={totalItems}
+        onExportAll={onExportAll}
         onRefresh={onRefresh}
-        onRowClick={handleOpenEdit}
+        onRowClick={(row) => handleOpenEdit(row)}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
