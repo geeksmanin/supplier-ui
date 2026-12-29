@@ -38,6 +38,48 @@ function listDistFiles(dir, baseDir = dir) {
   return results;
 }
 
+function gitOut(cwd, args) {
+  try {
+    return execFileSync('git', ['-C', cwd, ...args], {
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    return '';
+  }
+}
+
+function stampDistServiceWorker(distDir, buildTimestamp) {
+  const swDistPath = path.join(distDir, 'sw.js');
+  if (!fs.existsSync(swDistPath)) return null;
+  try {
+    const swText = fs.readFileSync(swDistPath, 'utf8');
+    const regex = /(CACHE_NAME\s*=\s*['"][^'"]*?)(v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9._-]+)?)(['"])/;
+    const m = swText.match(regex);
+    if (!m) return null;
+    const prefix = m[2].startsWith('v') ? 'v' : '';
+    const nextVer = `${prefix}1.0.${buildTimestamp}`;
+    const updated = swText.replace(regex, `$1${nextVer}$3`);
+    fs.writeFileSync(swDistPath, updated, 'utf8');
+    return nextVer.startsWith('v') ? nextVer : `v${nextVer}`;
+  } catch {
+    return null;
+  }
+}
+
+function readPeerManifest(rootDir) {
+  const manifestPath = path.join(rootDir, 'vendor', '.vendor-manifest.json');
+  if (fs.existsSync(manifestPath)) {
+    try {
+      const parsed = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      if (parsed && parsed.peers && typeof parsed.peers === 'object') {
+        return parsed.peers;
+      }
+    } catch {}
+  }
+  return {};
+}
+
 function main() {
   if (!fs.existsSync(DIST_DIR)) {
     console.error('[pack-dist] dist/ directory not found. Run vite build first.');
@@ -55,6 +97,10 @@ function main() {
       fs.copyFileSync(swCoreSrc, path.join(publicDir, 'sw-core.js'));
     }
   }
+
+  // 0.5 Stamp dist/sw.js with a monotonic Unix timestamp so git sw.js never needs bump commits
+  const buildTimestamp = Math.floor(Date.now() / 1000);
+  const stampedSwVersion = stampDistServiceWorker(DIST_DIR, buildTimestamp);
 
   // 1. Remove APK binaries and any old dist*.zip bundles from dist/downloads
   for (const entry of fs.readdirSync(DIST_DOWNLOADS)) {
@@ -122,23 +168,29 @@ with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
     pkgVersion = JSON.parse(fs.readFileSync(PKG_JSON_PATH, 'utf8')).version || pkgVersion;
   } catch {}
 
-  let webVersion = pkgVersion;
-  for (const swCandidate of [
-    path.join(DIST_DIR, 'sw.js'),
-    path.join(ROOT_DIR, 'public', 'sw.js'),
-    path.join(ROOT_DIR, 'packages', 'app', 'public', 'sw.js'),
-  ]) {
-    if (fs.existsSync(swCandidate)) {
-      try {
-        const swText = fs.readFileSync(swCandidate, 'utf8');
-        const m = swText.match(/CACHE_NAME\s*=\s*['"][^'"]*?(v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9._-]+)?)['"]/);
-        if (m && m[1]) {
-          webVersion = m[1].startsWith('v') ? m[1] : `v${m[1]}`;
-          break;
-        }
-      } catch {}
+  let webVersion = stampedSwVersion || `v1.0.${buildTimestamp}`;
+  if (!stampedSwVersion) {
+    for (const swCandidate of [
+      path.join(DIST_DIR, 'sw.js'),
+      path.join(ROOT_DIR, 'public', 'sw.js'),
+      path.join(ROOT_DIR, 'packages', 'app', 'public', 'sw.js'),
+    ]) {
+      if (fs.existsSync(swCandidate)) {
+        try {
+          const swText = fs.readFileSync(swCandidate, 'utf8');
+          const m = swText.match(/CACHE_NAME\s*=\s*['"][^'"]*?(v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9._-]+)?)['"]/);
+          if (m && m[1]) {
+            webVersion = m[1].startsWith('v') ? m[1] : `v${m[1]}`;
+            break;
+          }
+        } catch {}
+      }
     }
   }
+
+  const appCommit = gitOut(ROOT_DIR, ['rev-parse', '--short', 'HEAD']);
+  const appBranch = gitOut(ROOT_DIR, ['rev-parse', '--abbrev-ref', 'HEAD']);
+  const peers = readPeerManifest(ROOT_DIR);
 
   let desktopMeta = {};
   for (const cfgCandidate of [
@@ -161,6 +213,10 @@ with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
     ...versionMeta,
     ...desktopMeta,
     web_version: webVersion,
+    build_number: buildTimestamp,
+    commit: appCommit || versionMeta.commit || '',
+    branch: appBranch || versionMeta.branch || '',
+    peers: Object.keys(peers).length > 0 ? peers : (versionMeta.peers || {}),
     bundle_filename: bundleFilename,
     bundle_url: `/downloads/${bundleFilename}`,
     manifest_url: '/downloads/precache-manifest.json',

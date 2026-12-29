@@ -1,63 +1,13 @@
-import React, { useState, useEffect } from 'react';
-import { apiClient, DataTable, Button, useMediaQuery } from '@geeksman/core-ui';
-
-interface ExportJob {
-  id: string;
-  entity_type: string;
-  format: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  error_message?: string;
-  file_path?: string;
-  file_size: number;
-  filters?: string;
-  created_at: string;
-  completed_at?: string;
-}
+import React, { useState } from 'react';
+import { DataTable, Button, useMediaQuery, SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
+import { useExportsHistory, ExportJob } from '../../hooks/useExportsHistory';
 
 export const ExportsHistory: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const [jobs, setJobs] = useState<ExportJob[]>([]);
-  const [loading, setLoading] = useState(false);
+  const { jobs, loading, fetchJobs, downloadExportFile } = useExportsHistory();
   const [searchVal, setSearchVal] = useState('');
   const [pageSize, setPageSize] = useState(20);
   const [currentPage, setCurrentPage] = useState(1);
-
-  const fetchJobs = async () => {
-    try {
-      setLoading(true);
-      const res = await apiClient.get('/crm/exports');
-      if (res.data) {
-        setJobs(res.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch exports history:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    fetchJobs();
-  }, []);
-
-  // Poll progress if any jobs are currently running (pending or processing)
-  useEffect(() => {
-    const hasRunningJobs = jobs.some(j => j.status === 'pending' || j.status === 'processing');
-    if (!hasRunningJobs) return;
-
-    const interval = setInterval(async () => {
-      try {
-        const res = await apiClient.get('/crm/exports');
-        if (res.data) {
-          setJobs(res.data);
-        }
-      } catch (err) {
-        console.error('Polling exports failed:', err);
-      }
-    }, 4000);
-
-    return () => clearInterval(interval);
-  }, [jobs]);
 
   const formatSize = (bytes: number) => {
     if (!bytes) return '0 B';
@@ -83,9 +33,7 @@ export const ExportsHistory: React.FC = () => {
     if (status === 'processing') {
       return (
         <span style={styles.processing}>
-          <svg style={{ animation: 'spin 1s linear infinite' }} width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-            <circle cx="12" cy="12" r="10" strokeDasharray="32" strokeDashoffset="16" />
-          </svg>
+          <SpinnerIcon size={12} strokeWidth={3} style={{ animation: 'spin 1s linear infinite' }} />
           Processing
         </span>
       );
@@ -111,32 +59,10 @@ export const ExportsHistory: React.FC = () => {
           return (
             <Button
               variant="primary"
-              onClick={() => {
-                let downloadUrl = row.file_path || '';
-                if (downloadUrl.startsWith('/api/v1/')) {
-                  const base = apiClient.defaults.baseURL || '';
-                  if (base.includes('/api/v1')) {
-                    const origin = base.substring(0, base.indexOf('/api/v1'));
-                    downloadUrl = origin + downloadUrl;
-                  } else if (base.startsWith('http')) {
-                    downloadUrl = base.replace(/\/+$/, '') + downloadUrl;
-                  }
-                }
-                const link = document.createElement('a');
-                link.href = downloadUrl;
-                const fileName = downloadUrl.substring(downloadUrl.lastIndexOf('/') + 1);
-                link.setAttribute('download', fileName);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              }}
+              onClick={() => downloadExportFile(row.file_path!)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}
             >
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                <polyline points="7 10 12 15 17 10" />
-                <line x1="12" y1="15" x2="12" y2="3" />
-              </svg>
+              <DownloadIcon size={14} />
               Download
             </Button>
           );
@@ -165,9 +91,7 @@ export const ExportsHistory: React.FC = () => {
           <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.875rem' }}>View, track progress, and download Excel/CSV data exports.</p>
         </div>
         <Button variant="secondary" onClick={fetchJobs} disabled={loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
-          <svg className={loading ? 'animate-spin' : ''} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-          </svg>
+          <RefreshIcon className={loading ? 'animate-spin' : ''} size={16} />
           Refresh
         </Button>
       </div>
@@ -184,6 +108,11 @@ export const ExportsHistory: React.FC = () => {
         setCurrentPage={setCurrentPage}
         totalItems={jobs.length}
         onRefresh={fetchJobs}
+        onRowClick={(row: ExportJob) => {
+          if (row.status === 'completed' && row.file_path) {
+            downloadExportFile(row.file_path);
+          }
+        }}
       />
     </div>
   );

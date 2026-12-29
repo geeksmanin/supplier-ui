@@ -5,7 +5,7 @@ import type { RegisterPortalModalProps } from './RegisterPortalModal';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
-  { value: 'DASHBOARD', label: 'Portal Dashboard' },
+  { value: 'DASHBOARD', label: 'App Dashboard' },
   { value: 'AGENT', label: 'Direct Conversational Agent UI' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
 ];
@@ -18,10 +18,10 @@ export const RegisterPortalModalMobile: React.FC<RegisterPortalModalProps> = ({
   onClose,
   onSubmit,
 }) => (
-  <MobileBottomBanner isOpen={isOpen} onClose={onClose} title="Register New Portal">
+  <MobileBottomBanner isOpen={isOpen} onClose={onClose} title="Register New App">
     <div className="ptl-mobile-drawer">
       <div className="ptl-field">
-        <label className="ptl-label">Portal Code *</label>
+        <label className="ptl-label">App Code *</label>
         <input
           className="ptl-input"
           value={form.portal_code}
@@ -69,7 +69,7 @@ export const RegisterPortalModalMobile: React.FC<RegisterPortalModalProps> = ({
         disabled={saving || !form.portal_code.trim() || !form.display_name.trim()}
         onClick={onSubmit}
       >
-        {saving ? 'Saving...' : 'Register Portal'}
+        {saving ? 'Saving...' : 'Register App'}
       </button>
     </div>
   </MobileBottomBanner>

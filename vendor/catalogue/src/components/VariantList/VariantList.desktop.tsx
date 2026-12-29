@@ -1,7 +1,6 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React from 'react';
 import { VariantItem } from './VariantList';
-import { DataTable, Column, Button, ImageThumbnailWithZoom, Variant3DIcon } from '@geeksman/core-ui';
+import { DataTable, Column, Button, ImageThumbnailWithZoom, Variant3DIcon, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
 import { MaxxSyncButton } from '../MaxxSyncButton';
 
 interface VariantListDesktopProps {
@@ -28,6 +27,7 @@ interface VariantListDesktopProps {
   setActiveTab: (tab: 'variants' | 'attributes') => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onNavigate: (path: string) => void;
 }
 
 export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
@@ -53,16 +53,8 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
   setActiveTab,
   columnFilters,
   setColumnFilters,
+  onNavigate,
 }) => {
-  const navigate = useNavigate();
-
-  // Attributes UI Management States
-  const [showAttrCreateModal, setShowAttrCreateModal] = useState(false);
-  const [editingAttrId, setEditingAttrId] = useState<number | null>(null);
-  const [newAttrName, setNewAttrName] = useState('');
-  const [newAttrDesc, setNewAttrDesc] = useState('');
-  const [newAttrValues, setNewAttrValues] = useState('');
-  const [newValueInput, setNewValueInput] = useState<Record<number, string>>({});
 
   // Columns for DataTable
   const columns: Column<VariantItem>[] = [
@@ -84,7 +76,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
               fallbackIcon={<Variant3DIcon size={28} />}
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/variants/${variant.id}${window.location.search}`);
+                onNavigate(`/variants/${variant.id}${window.location.search}`);
               }}
             />
           </div>
@@ -111,7 +103,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
             maxWidth: '100%',
             whiteSpace: 'normal',
           }}
-          onClick={() => navigate(`/variants/${variant.id}${window.location.search}`)}
+          onClick={() => onNavigate(`/variants/${variant.id}${window.location.search}`)}
         >
           {val || '-'}
         </span>
@@ -127,7 +119,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
       render: (val, variant) => (
         <span
           style={{ color: '#0f172a', cursor: 'pointer', fontWeight: 600, lineHeight: 1.4, display: 'inline-block' }}
-          onClick={() => navigate(`/variants/${variant.id}${window.location.search}`)}
+          onClick={() => onNavigate(`/variants/${variant.id}${window.location.search}`)}
         >
           {val}
         </span>
@@ -255,13 +247,10 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
               justifyContent: 'center',
               color: '#10b981',
             }}
-            onClick={() => navigate(`/variants/${variant.id}${window.location.search}`)}
+            onClick={() => onNavigate(`/variants/${variant.id}${window.location.search}`)}
             title="View Variant"
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-              <circle cx="12" cy="12" r="3" />
-            </svg>
+            <ViewIcon size={18} strokeWidth={2.2} />
           </button>
 
           <button
@@ -275,13 +264,10 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
               justifyContent: 'center',
               color: '#2563eb',
             }}
-            onClick={() => navigate(`/variants/${variant.id}/edit${window.location.search}`)}
+            onClick={() => onNavigate(`/variants/${variant.id}/edit${window.location.search}`)}
             title="Edit Variant"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M12 20h9" />
-              <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
-            </svg>
+            <EditIcon size={16} strokeWidth={2.2} />
           </button>
 
           <button
@@ -298,11 +284,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
             onClick={() => onDeleteVariant(variant.id)}
             title="Delete Variant"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M3 6h18" />
-              <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" />
-              <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" />
-            </svg>
+            <DeleteIcon size={16} strokeWidth={2.2} />
           </button>
         </div>
       ),
@@ -333,11 +315,11 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
-        onRowClick={(row) => navigate(`/variants/${row.id}${window.location.search}`)}
+        onRowClick={(row) => onNavigate(`/variants/${row.id}${window.location.search}`)}
         actionButton={
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
             <Button
-              onClick={() => navigate(`/variants/new${window.location.search}`)}
+              onClick={() => onNavigate(`/variants/new${window.location.search}`)}
               style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
             >
               + Create Variant

@@ -1046,8 +1046,8 @@ export const GRNList: React.FC = () => {
       fetchVariants={fetchVariants}
       suppliers={suppliers}
       purchaseOrders={purchaseOrders}
-      asyncSupplierConfig={asyncSupplierConfig}
-      asyncSuppliersMap={asyncSuppliersMap}
+      supplierSelectConfig={asyncSupplierConfig}
+      suppliersMap={asyncSuppliersMap}
       showNewSupplierForm={showNewSupplierForm}
       setShowNewSupplierForm={setShowNewSupplierForm}
       newSupplierName={newSupplierName}

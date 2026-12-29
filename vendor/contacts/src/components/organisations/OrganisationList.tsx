@@ -1,5 +1,6 @@
 import { OrganisationListDesktop } from './OrganisationList.desktop';
 import { OrganisationListMobile } from './OrganisationList.mobile';
+import { useOrganisationListSubTabs } from './useOrganisationListSubTabs';
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation, useSearchParams, useParams } from 'react-router-dom';
 import { useToast, useMediaQuery, useRefreshOnVisible, STATES_MAP, useBranch, updateTabTitle } from '@geeksman/core-ui';
@@ -183,6 +184,7 @@ interface ActivityLog {
 }
 
 export const OrganisationList: React.FC = () => {
+  const sub = useOrganisationListSubTabs();
   const navigate = useNavigate();
   const location = useLocation();
   const { id: routeOrgId } = useParams<{ id?: string }>();
@@ -1827,7 +1829,7 @@ export const OrganisationList: React.FC = () => {
 
   return (
     <>
-      {isDesktop ? <OrganisationListDesktop {...props} /> : <OrganisationListMobile {...props} />}
+      {isDesktop ? <OrganisationListDesktop {...props} sub={sub} /> : <OrganisationListMobile {...props} />}
 
       {deleteOrgModal.isOpen && (
         <div style={{

@@ -49,6 +49,10 @@ function stripStaleCompiledJs(dir) {
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
 const toSync = requested.length ? sources.filter(({ name }) => requested.includes(name)) : sources;
 
+const { assertPeerReposFresh, writeVendorManifest } = require(path.resolve(geeksmaninDir, "core-ui/scripts/vendor-guard.cjs"));
+
+assertPeerReposFresh(toSync, rootDir);
+
 toSync.forEach(({ name, src, dest }) => {
   if (!fs.existsSync(src)) {
     console.warn(`[WARNING] Source not found: ${src}`);
