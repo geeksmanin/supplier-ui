@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { DataTable, Button, useMediaQuery, SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
-import { useExportsHistory, ExportJob } from '../../hooks/useExportsHistory';
+import { useExportsHistory, type ExportJob } from '../../hooks/useExportsHistory';
 
 export const ExportsHistory: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -108,7 +108,6 @@ export const ExportsHistory: React.FC = () => {
         setCurrentPage={setCurrentPage}
         totalItems={jobs.length}
         onExportAll={() => jobs}
-        onRowClick={() => {}}
         onRefresh={fetchJobs}
         onRowClick={(row: ExportJob) => {
           if (row.status === 'completed' && row.file_path) {

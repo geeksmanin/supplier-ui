@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { Button, DataListMobile } from '@geeksman/core-ui';
-import { Eye, Edit, Trash2, Plus, PackageCheck } from 'lucide-react';
-import { DirectReceiveModal, DirectReceiveItemLine } from '../DirectReceiveModal';
-import type { PurchaseOrder, PurchaseOrderListMobileProps } from './PurchaseOrderList.types';
+import { Eye, Edit, Trash2, Plus, Upload, PackageCheck } from 'lucide-react';
+import { DirectReceiveModal } from '../DirectReceiveModal';
+import type { PurchaseOrder, PurchaseOrderListViewProps } from './PurchaseOrderList.types';
 
-export const PurchaseOrderListMobile: React.FC<PurchaseOrderListMobileProps> = ({
+export const PurchaseOrderListMobile: React.FC<PurchaseOrderListViewProps> = ({
   data,
   loading,
   searchVal,
@@ -18,48 +18,6 @@ export const PurchaseOrderListMobile: React.FC<PurchaseOrderListMobileProps> = (
   onOpenCreateModal,
   onDeletePO,
 }) => {
-  const [selectedPOForReceive, setSelectedPOForReceive] = useState<{
-    poId: string | number;
-    poNumber: string;
-    supplierId?: string | number;
-    supplierName?: string;
-    items: DirectReceiveItemLine[];
-  } | null>(null);
-
-  const openReceiveModal = (item: PurchaseOrder) => {
-    const rawItems = (item as any).items || (item as any).lines || [];
-    const poItems: DirectReceiveItemLine[] = rawItems.map((it: any) => ({
-      id: it.id,
-      variant_id: it.variant_uuid || (it.variant_id ? String(it.variant_id) : it.item_id ? String(it.item_id) : 'VAR-01'),
-      variant_name: it.variant_name || it.item_name || it.sku_code || 'PO Line Item',
-      ordered_qty: Number(it.ordered_quantity ?? it.quantity ?? it.ordered_qty ?? 1),
-      accepted_qty: Number(it.ordered_quantity ?? it.quantity ?? it.ordered_qty ?? 1),
-      rejected_qty: 0,
-      batch_code: it.metadata?.batch_code || it.batch_code || `BATCH-${item.purchase_order_number || item.id}`,
-      mrp: Number(it.unit_cost ?? it.unit_price ?? 0),
-    }));
-
-    setSelectedPOForReceive({
-      poId: item.id,
-      poNumber: item.purchase_order_number || String(item.id),
-      supplierId: item.supplier_id,
-      supplierName: item.supplier_name,
-      items:
-        poItems.length > 0
-          ? poItems
-          : [
-              {
-                id: 1,
-                variant_id: 'ITEM-01',
-                variant_name: 'PO Inbound Stock',
-                ordered_qty: 1,
-                accepted_qty: 1,
-                rejected_qty: 0,
-                batch_code: `BATCH-${item.purchase_order_number || item.id}`,
-              },
-            ],
-    });
-  };
 
   return (
     <div style={{ padding: 0, margin: 0, backgroundColor: '#FFFFFF', fontFamily: 'Inter, sans-serif' }}>
@@ -71,6 +29,31 @@ export const PurchaseOrderListMobile: React.FC<PurchaseOrderListMobileProps> = (
         >
           <Plus size={16} /> Create PO
         </Button>
+        <button
+          type="button"
+          onClick={() => isMaxxEnabled && onNavigate('/purchase-orders/import')}
+          disabled={!isMaxxEnabled}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '0.4rem',
+            backgroundColor: !isMaxxEnabled ? '#f1f5f9' : '#ffffff',
+            border: '1px solid #cbd5e1',
+            color: !isMaxxEnabled ? '#94a3b8' : '#1e40af',
+            padding: '0.5rem 0.85rem',
+            borderRadius: '8px',
+            fontSize: '0.85rem',
+            fontWeight: 600,
+            cursor: !isMaxxEnabled ? 'not-allowed' : 'pointer',
+            opacity: !isMaxxEnabled ? 0.65 : 1,
+            whiteSpace: 'nowrap',
+          }}
+          title={!isMaxxEnabled ? 'MaxxERP integration is not enabled' : 'Import Purchase Orders from MaxxERP'}
+        >
+          <Upload size={16} color={!isMaxxEnabled ? '#94a3b8' : '#2563eb'} />
+          <span>Import Maxx PO</span>
+        </button>
       </div>
 
       <DataListMobile<PurchaseOrder>
@@ -132,7 +115,7 @@ export const PurchaseOrderListMobile: React.FC<PurchaseOrderListMobileProps> = (
                       label: 'Receive',
                       icon: <PackageCheck size={14} />,
                       variant: 'primary' as const,
-                      onClick: () => openReceiveModal(item),
+                      onClick: () => onOpenDirectReceive(item),
                     },
                   ]
                 : []),
@@ -140,28 +123,20 @@ export const PurchaseOrderListMobile: React.FC<PurchaseOrderListMobileProps> = (
                 label: 'View',
                 icon: <Eye size={14} />,
                 variant: 'secondary',
-                onClick: () => {
-                  window.location.hash = `#/purchase-orders/${item.id}${window.location.search}`;
-                },
+                onClick: () => onNavigate(`/purchase-orders/${item.id}${window.location.search}`),
               },
               {
                 label: 'Edit',
                 icon: <Edit size={14} />,
                 variant: 'secondary',
-                onClick: () => {
-                  window.location.hash = `#/purchase-orders/${item.id}/edit${window.location.search}`;
-                },
+                onClick: () => onNavigate(`/purchase-orders/${item.id}/edit${window.location.search}`),
               },
-              ...(onDeletePO
-                ? [
-                    {
-                      label: 'Delete',
-                      icon: <Trash2 size={14} />,
-                      variant: 'danger' as const,
-                      onClick: () => onDeletePO(item.id),
-                    },
-                  ]
-                : []),
+              {
+                label: 'Delete',
+                icon: <Trash2 size={14} />,
+                variant: 'danger' as const,
+                onClick: () => onDeletePO(item.id),
+              },
             ],
           };
         }}

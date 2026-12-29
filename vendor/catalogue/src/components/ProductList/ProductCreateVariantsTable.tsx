@@ -2,7 +2,7 @@ import React from 'react';
 import { Select } from '@geeksman/core-ui';
 import type { ProductListDesktopProps } from './ProductList.types';
 
-export const ProductFormVariantsTable: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
+export const ProductCreateVariantsTable: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
   const {
     setIsCreateOpen, editingProduct,
     brandsList, categoriesList, groupsList, createForm,

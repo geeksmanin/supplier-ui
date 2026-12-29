@@ -33,6 +33,7 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerProps> = ({
   setColumnFilters,
   total
 }) => {
+  const nameInputRef = useRef<HTMLInputElement | null>(null);
   const getSingular = (label: string) => {
     const trimmed = (label || '').trim();
     if (trimmed.toLowerCase().endsWith('ies')) {
@@ -207,7 +208,6 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerProps> = ({
         onExportAll={onExportAll}
         loading={loading}
         onRefresh={fetchData}
-        onRowClick={(row) => (handleOpenView || handleOpenEdit)(row)}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
         onRowClick={(item: MasterItem) => (isViewOnly && handleOpenView ? handleOpenView(item) : handleOpenEdit(item))}

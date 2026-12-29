@@ -4,6 +4,7 @@ import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, Refr
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
+import { subscribeExportProgress, type ExportProgress } from '../utils/paginationExport';
 import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
@@ -832,7 +833,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   const activeShortcutLabel = searchShortcutLabel !== undefined ? searchShortcutLabel : detectedShortcut;
 
   return (
-    <div onKeyDown={handleTableKeyDown} style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minHeight: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', width: '100%', minHeight: 0 }}>
       {/* Search, Actions & SubToolbar Header */}
       {(!hideSearch || filterDropdowns || actionButton || subToolbar) && (
         <div style={{
@@ -1393,7 +1394,17 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={exportingAll ? 'Exporting...' : 'Table actions & export'}
                               >
-                                <MoreVerticalIcon size={14} />
+                                {exportingAll ? (
+                                  exportProgress ? (
+                                    exportProgress.total
+                                      ? `Exporting ${exportProgress.fetched}/${exportProgress.total} (${Math.min(100, Math.round((exportProgress.fetched / exportProgress.total) * 100))}%)`
+                                      : `Exporting ${exportProgress.fetched} rows...`
+                                  ) : (
+                                    'Exporting...'
+                                  )
+                                ) : (
+                                  <MoreVerticalIcon size={14} />
+                                )}
                               </button>
 
                               {exportDropdownOpen && (

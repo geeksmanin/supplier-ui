@@ -8,6 +8,7 @@ export interface InventoryItem {
   is_serial_tracking_enabled: boolean;
   is_expiry_enabled: boolean;
   status: string;
+  // Enriched by backend in a single response
   variant_name?: string;
   image_path?: string;
   on_hand_quantity?: number;

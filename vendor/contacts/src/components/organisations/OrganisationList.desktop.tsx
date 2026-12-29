@@ -1,113 +1,50 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { styles } from './OrganisationList.desktop.styles';
 import type { OrganisationListProps } from './OrganisationList.types';
 import { Organisation360Skeleton } from './Organisation360Skeleton';
-import { DataTable, CopyIcon, WhatsAppIcon } from '@geeksman/core-ui';
+import { Organisation360Workspace } from './Organisation360Workspace';
+import { DataTable } from '@geeksman/core-ui';
+import { WhatsAppIcon } from '@geeksman/core-ui';
 import { OrganisationListDrawers } from './OrganisationListDrawers';
-import { MaxxSyncButton } from '../MaxxSyncButton';
 import { AutoLinkByPhoneModal } from '../contacts/AutoLinkByPhoneModal';
-import { Plus, Phone, PhoneCall, Upload, Eye, Edit2, Trash2 } from 'lucide-react';
-import { getOrganisationCoreSubColumns } from './OrganisationSubTabColumnsA';
-import { getOrganisationSalesSubColumns } from './OrganisationSubTabColumnsB';
-import { getOrganisationLeadAgencyColumns } from './OrganisationSubTabColumnsC';
-import { Organisation360HeaderAndSummary } from './Organisation360SummaryTab';
-import { Organisation360DataTabs } from './Organisation360DataTabs';
+import { MaxxSyncButton } from '../MaxxSyncButton';
+import { Plus, Eye, Edit2, Trash2, Phone, Upload, PhoneCall } from 'lucide-react';
 
-export const OrganisationListDesktop: React.FC<OrganisationListProps & { sub?: any }> = (props) => {
-  const sub = props.sub || {};
-  const { navigate, licAttachmentName, setLicAttachmentName, showAutoLinkModal, setShowAutoLinkModal } = sub;
+export const OrganisationListDesktop: React.FC<OrganisationListProps> = (props) => {
   const {
-    selectedOrg, setSelectedOrg, routeOrgId, routeOrgLoading,
-    childrenMap, loadingChildren, activeTab, setActiveTab,
-    organisations, columnFilters, setColumnFilters, sortConfig, setSortConfig,
-    loading, search, setSearch, openAccordions, setOpenAccordions,
-    setShowContactDrawer, setShowLicenseDrawer, setShowAddressDrawer,
-    groups, industries, categories,
-    isBasicEditing, setIsBasicEditing, isMailingEditing, setIsMailingEditing,
-    isStatutoryEditing, setIsStatutoryEditing, tempBasic, setTempBasic, tempMailing, setTempMailing, tempStatutory, setTempStatutory,
-    selectedContactDetail, setSelectedContactDetail, selectedSubscriptionDetail, setSelectedSubscriptionDetail,
-    contactsMap, productsMap, licensesMap, addressesMap, leadsMap, agenciesMap, activitiesMap,
-    salesOrders = [], salesInvoices = [], salesChallans = [], ledgerLines = [],
-    salesOrdersLoading = false, salesInvoicesLoading = false, salesChallansLoading = false, ledgerLoading = false,
-    stockLedgerEntries = [], stockLedgerSummary = {}, stockLedgerLoading = false,
-    fetchStockLedger, fetchSalesChallans,
-    setEditingLicenseId, setLicType, setLicHeading, setLicNumber, setLicProduct, setLicValidUpto, setLicIssueDate, setLicStatus,
-    setEditingAddressId, setAddrType, setAddrLine, setAddrArea, setAddrPin, setAddrCity, setAddrState, setAddrPhone, setAddrEmail,
-    fetchData, fetchOrgSubscriptions, handleDeleteOrg, handleDeleteContact, handleDeleteSubscription,
-    handleDeleteLicense, handleDeleteAddress, getRenewalAmount, handleSelectOrg,
-    handleSaveBasicAccordion, handleSaveMailingAccordion, handleSaveStatutoryAccordion,
-    showToast, currentPage, setCurrentPage, pageSize, setPageSize, totalItems,
-    fetchSalesOrders, fetchSalesInvoices, fetchLedgerLines,
-    activeBranch, availableBranches, isMultiBranch, handleOpenEditOrg, setAddressesMap,
+    organisations,
+    selectedOrg,
+    loading,
+    search,
+    setSearch,
+    columnFilters,
+    setColumnFilters,
+    sortConfig,
+    setSortConfig,
+    fetchData,
+    handleOpenEditOrg,
+    handleDeleteOrg,
+    handleSelectOrg,
+    selectedContactDetail,
+    setSelectedContactDetail,
+    selectedSubscriptionDetail,
+    setSelectedSubscriptionDetail,
+    routeOrgId,
+    routeOrgLoading,
+    currentPage,
+    setCurrentPage,
+    pageSize,
+    setPageSize,
+    totalItems,
+    onExportAll,
+    onNavigate,
+    activeBranch,
+    isMultiBranch,
+    availableBranches,
   } = props;
 
-  const renderField = (label: string, value: any, isLongText: boolean = false, copyable: boolean = false, highlightType?: 'active' | 'inactive' | 'currency' | 'none') => {
-    const isEmpty = !value || value === 'N/A' || value === 'None' || value === 'N/A, ' || value === 'N/A, N/A' || value === '';
-    
-    let displayVal = value;
-    if (label === 'Org ID' && value) {
-      displayVal = `${value.slice(0, 8)}...${value.slice(-8)}`;
-    }
-
-    let valueStyle: React.CSSProperties = {
-      fontSize: '0.85rem',
-      fontWeight: 600,
-      color: isEmpty ? '#94a3b8' : '#1e293b',
-    };
-
-    if (highlightType === 'active') {
-      valueStyle = {
-        ...valueStyle,
-        color: '#16a34a',
-        backgroundColor: '#f0fdf4',
-        padding: '2px 8px',
-        borderRadius: '6px',
-        display: 'inline-block',
-        fontSize: '0.75rem',
-        fontWeight: 700,
-      };
-    } else if (highlightType === 'inactive') {
-      valueStyle = {
-        ...valueStyle,
-        color: '#dc2626',
-        backgroundColor: '#fef2f2',
-        padding: '2px 8px',
-        borderRadius: '6px',
-        display: 'inline-block',
-        fontSize: '0.75rem',
-        fontWeight: 700,
-      };
-    } else if (highlightType === 'currency') {
-      valueStyle = {
-        ...valueStyle,
-        color: '#4f46e5',
-        fontWeight: 700,
-      };
-    }
-
-    return (
-      <div style={isEmpty ? (isLongText ? styles.fieldItemCardEmptySpan2 : styles.fieldItemCardEmptySpan1) : (isLongText ? styles.fieldItemCardSpan2 : styles.fieldItemCardSpan1)}>
-        <label style={styles.fieldItemLabel}>
-          {label}
-        </label>
-        <div style={styles.fieldItemValueRow}>
-          <span style={valueStyle} title={value}>{isEmpty ? 'Not Provided' : displayVal}</span>
-          {copyable && !isEmpty && (
-            <button
-              onClick={() => {
-                navigator.clipboard.writeText(value);
-                showToast('Copied to clipboard', 'success');
-              }}
-              style={styles.fieldCopyBtn}
-              title={`Copy ${label}`}
-            >
-              <CopyIcon size={13} />
-            </button>
-          )}
-        </div>
-      </div>
-    );
-  };
+  const [licAttachmentName, setLicAttachmentName] = useState<string>('');
+  const [showAutoLinkModal, setShowAutoLinkModal] = useState(false);
 
   const columns = [
     {
@@ -202,21 +139,6 @@ export const OrganisationListDesktop: React.FC<OrganisationListProps & { sub?: a
     }
   ];
 
-  const coreCols = selectedOrg
-    ? getOrganisationCoreSubColumns({
-        selectedOrg, setSelectedContactDetail, setSelectedSubscriptionDetail,
-        handleDeleteContact, handleDeleteSubscription, handleDeleteLicense, handleDeleteAddress,
-        setEditingLicenseId, setLicType, setLicHeading, setLicNumber, setLicProduct,
-        setLicValidUpto, setLicIssueDate, setLicStatus, setShowLicenseDrawer,
-        setEditingAddressId, setAddrType, setAddrLine, setAddrArea, setAddrPin,
-        setAddrCity, setAddrState, setAddrPhone, setAddrEmail, setShowAddressDrawer,
-        setAddressesMap, showToast,
-        onNavigate: navigate,
-      })
-    : { contactsColumns: [], productsColumns: [], licensesColumns: [], addressesColumns: [] };
-
-  const salesCols = getOrganisationSalesSubColumns(navigate);
-  const leadAgencyCols = getOrganisationLeadAgencyColumns(selectedOrg);
 
   return (
     <div style={styles.container}>
@@ -277,36 +199,7 @@ export const OrganisationListDesktop: React.FC<OrganisationListProps & { sub?: a
           </div>
         </div>
       ) : (
-        <Organisation360HeaderAndSummary
-          selectedOrg={selectedOrg} setSelectedOrg={setSelectedOrg} activeTab={activeTab} setActiveTab={setActiveTab}
-          organisations={organisations} childrenMap={childrenMap} loadingChildren={loadingChildren}
-          openAccordions={openAccordions} setOpenAccordions={setOpenAccordions}
-          isBasicEditing={isBasicEditing} setIsBasicEditing={setIsBasicEditing}
-          isMailingEditing={isMailingEditing} setIsMailingEditing={setIsMailingEditing}
-          isStatutoryEditing={isStatutoryEditing} setIsStatutoryEditing={setIsStatutoryEditing}
-          tempBasic={tempBasic} setTempBasic={setTempBasic} tempMailing={tempMailing} setTempMailing={setTempMailing}
-          tempStatutory={tempStatutory} setTempStatutory={setTempStatutory}
-          contactsMap={contactsMap} licensesMap={licensesMap} addressesMap={addressesMap}
-          groups={groups} industries={industries} categories={categories}
-          setShowContactDrawer={setShowContactDrawer} setShowLicenseDrawer={setShowLicenseDrawer} setShowAddressDrawer={setShowAddressDrawer}
-          handleDeleteOrg={handleDeleteOrg} handleSaveBasicAccordion={handleSaveBasicAccordion}
-          handleSaveMailingAccordion={handleSaveMailingAccordion} handleSaveStatutoryAccordion={handleSaveStatutoryAccordion}
-          handleSelectOrg={handleSelectOrg} getRenewalAmount={getRenewalAmount}
-          fetchData={fetchData} showToast={showToast} renderField={renderField}
-          onNavigate={navigate} saveOrgNameToSession={sub.saveOrgNameToSession} isPlatformTenant={sub.isPlatformTenant}
-        >
-          <Organisation360DataTabs
-            selectedOrg={selectedOrg} activeTab={activeTab} loading={loading}
-            fetchData={fetchData} fetchOrgSubscriptions={fetchOrgSubscriptions}
-            productsMap={productsMap} leadsMap={leadsMap} agenciesMap={agenciesMap} activitiesMap={activitiesMap}
-            salesOrders={salesOrders} salesOrdersLoading={salesOrdersLoading} fetchSalesOrders={fetchSalesOrders}
-            salesChallans={salesChallans} salesChallansLoading={salesChallansLoading} fetchSalesChallans={fetchSalesChallans}
-            salesInvoices={salesInvoices} salesInvoicesLoading={salesInvoicesLoading} fetchSalesInvoices={fetchSalesInvoices}
-            ledgerLines={ledgerLines} ledgerLoading={ledgerLoading} fetchLedgerLines={fetchLedgerLines}
-            stockLedgerEntries={stockLedgerEntries} stockLedgerSummary={stockLedgerSummary} stockLedgerLoading={stockLedgerLoading} fetchStockLedger={fetchStockLedger}
-            {...coreCols} {...salesCols} {...leadAgencyCols} {...sub} onNavigate={navigate}
-          />
-        </Organisation360HeaderAndSummary>
+        <Organisation360Workspace {...props} />
       )}
 
       <OrganisationListDrawers

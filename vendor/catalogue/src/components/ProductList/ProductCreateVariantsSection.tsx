@@ -1,10 +1,10 @@
-import { ProductFormVariantsTable } from './ProductFormVariantsTable';
+import { ProductCreateVariantsTable } from './ProductCreateVariantsTable';
 import React from 'react';
 import { Button, Select } from '@geeksman/core-ui';
 import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
 import type { ProductListDesktopProps } from './ProductList.types';
 
-export const ProductFormVariantsSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
+export const ProductCreateVariantsSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
   const {
     setIsCreateOpen, editingProduct,
     brandsList, categoriesList, groupsList, createForm,
@@ -292,7 +292,7 @@ export const ProductFormVariantsSection: React.FC<ProductListDesktopProps & { cr
                       </div>
                     </div>
                   )}
-                  <ProductFormVariantsTable {...props} />
+                  <ProductCreateVariantsTable {...props} />
                   {/* Actions for right column */}
                   <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: 'auto', paddingTop: '1.25rem', borderTop: '1px solid #f3e8ff' }}>
                     <button 

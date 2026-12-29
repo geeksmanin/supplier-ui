@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
-import { useToast, useMediaQuery, useBranch } from '@geeksman/core-ui';
+import { useToast, useMediaQuery, useBranch, fetchAllPaginated } from '@geeksman/core-ui';
 import { useOrganisations, useContacts } from '@geeksman/contacts';
 import {
   fetchSubscriptionsList,
@@ -29,6 +29,7 @@ export function useSubscriptionsPage() {
   const [staffList, setStaffList] = useState<any[]>([]);
   const [loading, setLoading] = useState(false);
 
+  // URL-synchronized state
   const currentPage = Number(searchParams.get('page')) || 1;
   const pageSize = Number(searchParams.get('limit')) || 10;
   const searchQuery = searchParams.get('search') || '';
@@ -51,6 +52,7 @@ export function useSubscriptionsPage() {
     return filters;
   }, [searchParams, filterStatus]);
 
+  // Debounced filter states
   const [debouncedSearch, setDebouncedSearch] = useState(searchQuery);
   const [debouncedColumnFilters, setDebouncedColumnFilters] = useState<Record<string, string>>(columnFilters);
 
@@ -182,26 +184,31 @@ export function useSubscriptionsPage() {
     fetchMetadata();
   }, []);
 
+  const buildSubscriptionQueryParams = useCallback((page: number, limit: number): Record<string, any> => {
+    const params: Record<string, any> = { page, limit };
+    if (debouncedSearch) params.search = debouncedSearch;
+    if (assignmentStatus && assignmentStatus !== 'all') {
+      params.assignment_status = assignmentStatus;
+    }
+    const effectiveStatus = debouncedColumnFilters.status || filterStatus;
+    if (effectiveStatus) params.status = effectiveStatus;
+    if (debouncedColumnFilters.subscription_name) params.subscription_name = debouncedColumnFilters.subscription_name;
+    if (debouncedColumnFilters.license_number) params.license_number = debouncedColumnFilters.license_number;
+    if (debouncedColumnFilters.customer_id) params.customer_id = debouncedColumnFilters.customer_id;
+    if (debouncedColumnFilters.assigned_team_id) params.assigned_team_id = debouncedColumnFilters.assigned_team_id;
+    if (debouncedColumnFilters.assigned_staff_id) params.assigned_staff_id = debouncedColumnFilters.assigned_staff_id;
+    if (debouncedColumnFilters.sales_person_id) params.sales_person_id = debouncedColumnFilters.sales_person_id;
+    if (debouncedColumnFilters.competitor_id) params.competitor_id = debouncedColumnFilters.competitor_id;
+    if (debouncedColumnFilters.business_code) params.business_code = debouncedColumnFilters.business_code;
+    if (debouncedColumnFilters.start_date) params.start_date = debouncedColumnFilters.start_date;
+    if (debouncedColumnFilters.end_date) params.end_date = debouncedColumnFilters.end_date;
+    return params;
+  }, [debouncedSearch, assignmentStatus, filterStatus, debouncedColumnFilters]);
+
   const fetchSubscriptions = useCallback(async () => {
     setLoading(true);
     try {
-      const params: Record<string, any> = { page: currentPage, limit: pageSize };
-      if (debouncedSearch) params.search = debouncedSearch;
-      if (assignmentStatus && assignmentStatus !== 'all') {
-        params.assignment_status = assignmentStatus;
-      }
-      if (debouncedColumnFilters.status) params.status = debouncedColumnFilters.status;
-      if (debouncedColumnFilters.subscription_name) params.subscription_name = debouncedColumnFilters.subscription_name;
-      if (debouncedColumnFilters.license_number) params.license_number = debouncedColumnFilters.license_number;
-      if (debouncedColumnFilters.customer_id) params.customer_id = debouncedColumnFilters.customer_id;
-      if (debouncedColumnFilters.assigned_team_id) params.assigned_team_id = debouncedColumnFilters.assigned_team_id;
-      if (debouncedColumnFilters.assigned_staff_id) params.assigned_staff_id = debouncedColumnFilters.assigned_staff_id;
-      if (debouncedColumnFilters.sales_person_id) params.sales_person_id = debouncedColumnFilters.sales_person_id;
-      if (debouncedColumnFilters.competitor_id) params.competitor_id = debouncedColumnFilters.competitor_id;
-      if (debouncedColumnFilters.business_code) params.business_code = debouncedColumnFilters.business_code;
-      if (debouncedColumnFilters.start_date) params.start_date = debouncedColumnFilters.start_date;
-      if (debouncedColumnFilters.end_date) params.end_date = debouncedColumnFilters.end_date;
-
+      const params = buildSubscriptionQueryParams(currentPage, pageSize);
       const res = await fetchSubscriptionsList(params);
       const rawData = res?.data || [];
       const listData: Subscription[] = Array.isArray(rawData) ? rawData : rawData ? [rawData] : [];
@@ -219,12 +226,27 @@ export function useSubscriptionsPage() {
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, debouncedSearch, assignmentStatus, debouncedColumnFilters, showToast]);
+  }, [currentPage, pageSize, buildSubscriptionQueryParams, showToast]);
+
+  const handleExportAllSubscriptions = useCallback(async (): Promise<Subscription[]> => {
+    return fetchAllPaginated<Subscription>(async (page, limit) => {
+      const params = buildSubscriptionQueryParams(page, limit);
+      const res = await fetchSubscriptionsList(params);
+      const rawData = res?.data || [];
+      const items: Subscription[] = Array.isArray(rawData) ? rawData : rawData ? [rawData] : [];
+      const totalCount =
+        res?.pagination_data?.total_results ??
+        res?.pagination?.total_results ??
+        res?.total;
+      return { items, total: totalCount };
+    });
+  }, [buildSubscriptionQueryParams]);
 
   useEffect(() => {
     fetchSubscriptions();
   }, [fetchSubscriptions]);
 
+  // Deep-link query param support (?subscriptionId=...)
   useEffect(() => {
     const subId = searchParams.get('subscriptionId') || searchParams.get('id');
     if (subId && !searchParams.get('search')) {
@@ -232,6 +254,7 @@ export function useSubscriptionsPage() {
     }
   }, []);
 
+  // Row flash highlight support
   const highlightedId = searchParams.get('highlightedId');
   useEffect(() => {
     if (highlightedId && subscriptions.length > 0) {
@@ -330,6 +353,8 @@ export function useSubscriptionsPage() {
     handleAssign: (sub: Subscription) => setSelectedSubForAssign(sub),
     handleView: (sub: Subscription) => navigate(`/subscriptions/${sub.id}${window.location.search}`),
     fetchSubscriptions,
+    onExportAll: handleExportAllSubscriptions,
+    onNavigate: (path: string) => navigate(path),
   };
 
   return {
@@ -357,4 +382,3 @@ export function useSubscriptionsPage() {
     navigateTo: (path: string) => navigate(path),
   };
 }
-

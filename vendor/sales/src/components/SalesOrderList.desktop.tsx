@@ -6,7 +6,6 @@ import { SALES_ORDER_STATUS_TABS as STATUS_TABS, getStatusBadgeStyle } from './S
 import { getCurrencySymbol } from '../utils/currency';
 import { CreateWithMaxxDesktopAction } from './CreateWithMaxxAction';
 import { SalesOrderRowActions } from './SalesOrderRowActions';
-
 interface SalesOrderListDesktopProps {
   data: SalesOrder[];
   total: number;
@@ -45,9 +44,7 @@ interface SalesOrderListDesktopProps {
   isMultiBranch?: boolean;
   availableBranches?: any[];
 }
-
 // Status tabs imported from SalesOrderList.types.ts
-
 export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   data,
   total,
@@ -88,7 +85,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   const navigate = onNavigate || ((path: string) => { window.location.hash = '#' + path; });
 
   // Badge helper imported from SalesOrderList.types.ts
-
   const getFulfillmentBadgeStyle = (status: string) => {
     switch (status) {
       case 'DELIVERED':
@@ -325,7 +321,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Custom Date:</span>
       <input
         ref={startDateInputRef}
-        autoFocus
         type="date"
         autoFocus
         value={customDateStart}

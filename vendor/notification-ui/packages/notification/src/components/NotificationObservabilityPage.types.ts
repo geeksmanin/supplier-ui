@@ -67,7 +67,6 @@ export interface TestDispatchResult {
   tenant_code?: string;
   channel_results: ChannelDispatchStatus[];
 }
-
 export type ObservabilityTab = 'devices' | 'feed' | 'test';
 
 export interface NotificationObservabilityViewProps {
@@ -114,6 +113,8 @@ export interface NotificationObservabilityViewProps {
   refreshAll: () => void;
   fetchDevices: () => void;
   fetchFeed: () => void;
+  exportAllDevices: () => Promise<AdminDeviceItem[]>;
+  exportAllFeed: () => Promise<NotificationFeedItem[]>;
   handleDispatchTest: () => void;
   copyToken: (token: string) => void;
   selectDeviceForTest: (userId: string) => void;

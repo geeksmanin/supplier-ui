@@ -4,7 +4,7 @@ import { Button } from '@geeksman/core-ui';
 import { InputWithIcon } from './ProductInputWithIcon';
 import type { ProductListDesktopProps } from './ProductList.types';
 
-export const ProductFormTrackingSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
+export const ProductCreateTrackingSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
   const {
     setIsCreateOpen, editingProduct,
     brandsList, categoriesList, groupsList, createForm,

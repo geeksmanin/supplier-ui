@@ -2,8 +2,8 @@ import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGly
 import React from 'react';
 import { ProductFormBasicSection } from './ProductFormBasicSection';
 import { ProductFormPricingSection } from './ProductFormPricingSection';
-import { ProductFormTrackingSection } from './ProductFormTrackingSection';
-import { ProductFormVariantsSection } from './ProductFormVariantsSection';
+import { ProductCreateTrackingSection } from './ProductCreateTrackingSection';
+import { ProductCreateVariantsSection } from './ProductCreateVariantsSection';
 import type { ProductListDesktopProps } from './ProductList.types';
 
 export const ProductCreateForm: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
@@ -140,7 +140,7 @@ export const ProductCreateForm: React.FC<ProductListDesktopProps & { createForm:
               }}>
                 <ProductFormBasicSection {...props} />
                 <ProductFormPricingSection {...props} />
-                <ProductFormTrackingSection {...props} />
+                <ProductCreateTrackingSection {...props} />
 
                 {/* General Action Buttons when not in multi-column variants mode */}
                 {!hasVariants && (
@@ -192,7 +192,7 @@ export const ProductCreateForm: React.FC<ProductListDesktopProps & { createForm:
               </div>
 
               {/* Right Column: Variants Configuration */}
-              <ProductFormVariantsSection {...props} />
+              <ProductCreateVariantsSection {...props} />
             </form>
           </div>
         </>

@@ -1,5 +1,4 @@
 import React from 'react';
-
 export interface HSNItem {
   id: number | string;
   code: string;
@@ -50,6 +49,7 @@ export interface HSNListViewProps {
   directoryColumnFilters: Record<string, string>;
   setDirectoryColumnFilters: (filters: Record<string, string>) => void;
   fetchDirectory: () => void;
+  exportAllDirectory?: () => Promise<HSNReferenceItem[]>;
   tenantHsnList: HSNItem[];
   tenantLoading: boolean;
   tenantSearch: string;
@@ -62,6 +62,7 @@ export interface HSNListViewProps {
   tenantColumnFilters: Record<string, string>;
   setTenantColumnFilters: (filters: Record<string, string>) => void;
   fetchTenantHSN: () => void;
+  exportAllTenantHSN?: () => Promise<HSNItem[]>;
   handleOpenCreate: () => void;
   handleBookmarkFromDirectory: (refItem: HSNReferenceItem) => void;
   handleOpenEdit: (hsn: HSNItem) => void;
@@ -77,4 +78,3 @@ export interface HSNListViewProps {
   setDeleteModalOpen: (open: boolean) => void;
   setHsnToDelete: (id: number | string | null) => void;
 }
-

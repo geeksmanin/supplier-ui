@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, DataTable, Column, ConfirmModal, EditIcon, DeleteIcon } from '@geeksman/core-ui';
-import { GroupItem, GroupListProps } from './GroupList.types';
+import type { GroupItem, GroupListProps } from './GroupList.types';
 export type { GroupItem, GroupListProps } from './GroupList.types';
 
 export const GroupListDesktop: React.FC<GroupListProps> = ({
@@ -103,7 +103,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
         totalItems={totalItems}
         onExportAll={onExportAll}
         onRefresh={onRefresh}
-        onRowClick={handleOpenEdit}
+        onRowClick={(row) => handleOpenEdit(row)}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}

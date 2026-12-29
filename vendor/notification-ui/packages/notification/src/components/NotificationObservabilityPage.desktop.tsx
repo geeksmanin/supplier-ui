@@ -38,6 +38,8 @@ export const NotificationObservabilityPageDesktop: React.FC<NotificationObservab
     refreshAll,
     fetchDevices,
     fetchFeed,
+    exportAllDevices,
+    exportAllFeed,
     copyToken,
     selectDeviceForTest,
   } = p;
@@ -304,7 +306,7 @@ export const NotificationObservabilityPageDesktop: React.FC<NotificationObservab
           </div>
 
           <DataTable
-            data={obs.filteredDevices}
+            data={filteredDevices}
             columns={deviceColumns}
             loading={devicesLoading}
             currentPage={devicePage}
@@ -315,6 +317,7 @@ export const NotificationObservabilityPageDesktop: React.FC<NotificationObservab
               setDevicePage(1);
             }}
             totalItems={deviceTotal}
+            onExportAll={exportAllDevices}
             onRefresh={fetchDevices}
             onRowClick={(row) => selectDeviceForTest(row.user_id)}
             hideSearch={true}
@@ -335,6 +338,7 @@ export const NotificationObservabilityPageDesktop: React.FC<NotificationObservab
             setFeedPage(1);
           }}
           totalItems={feedTotal}
+          onExportAll={exportAllFeed}
           onRefresh={fetchFeed}
           onRowClick={(row) => {
             if (row.user_id) selectDeviceForTest(row.user_id);
