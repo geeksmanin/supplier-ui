@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
-import { MoreVertical, Edit3, Trash2 } from 'lucide-react';
-import { ViewIcon } from '@geeksman/core-ui';
+import React, { useState, useRef, useEffect } from 'react';
+import { MoreVertical, Edit3, Trash2, Lock } from 'lucide-react';
+import { ViewIcon, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { Contact } from './useContactList';
 
 interface ContactListRowActionsProps {
@@ -19,86 +19,116 @@ export const ContactListRowActions: React.FC<ContactListRowActionsProps> = ({
   onOpenPortalLogin,
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openUpwards, setOpenUpwards] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const td = containerRef.current.closest('td');
+    const tr = containerRef.current.closest('tr');
+    if (menuOpen) {
+      if (td) td.style.zIndex = '1000';
+      if (tr) tr.style.zIndex = '1000';
+      const rect = containerRef.current.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - rect.bottom;
+      setOpenUpwards(spaceBelow < 180 && rect.top > 180);
+    } else {
+      if (td) td.style.zIndex = '';
+      if (tr) tr.style.zIndex = '';
+      setOpenUpwards(false);
+    }
+    return () => {
+      if (td) td.style.zIndex = '';
+      if (tr) tr.style.zIndex = '';
+    };
+  }, [menuOpen]);
+
+  useShortcutScope('dropdown:contact-row-actions', menuOpen);
+  useShortcutAction('dropdown.contact_row_actions.close', () => setMenuOpen(false), {
+    scope: 'dropdown:contact-row-actions',
+    defaultShortcut: 'escape',
+    label: 'Close Contact Row Actions',
+    allowInInput: true,
+    enabled: menuOpen,
+  });
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [menuOpen]);
+
+  const menuItemStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    width: '100%',
+    padding: '7px 10px',
+    border: 'none',
+    background: 'transparent',
+    color: 'var(--color-text-secondary, #374151)',
+    cursor: 'pointer',
+    fontSize: '0.8rem',
+    fontWeight: 500,
+    textAlign: 'left',
+    borderRadius: '6px',
+    transition: 'background-color 0.15s ease',
+  };
 
   return (
     <div
-      style={{ display: 'flex', gap: '0.4rem', alignItems: 'center', position: 'relative' }}
+      ref={containerRef}
+      data-actions-open={menuOpen ? 'true' : undefined}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        position: 'relative',
+        zIndex: menuOpen ? 1050 : undefined,
+      }}
       onClick={(e) => e.stopPropagation()}
     >
       <button
         type="button"
-        onClick={() => onView(row)}
-        style={{
-          backgroundColor: 'var(--color-surface-secondary, white)',
-          border: '1px solid var(--color-border, lightgrey)',
-          cursor: 'pointer',
-          color: 'var(--color-text-secondary, inherit)',
-          padding: '0.35rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: '8px',
-        }}
-        title="View Details"
-      >
-        <ViewIcon width="14" height="14" />
-      </button>
-
-      <button
-        type="button"
-        onClick={() => onOpenPortalLogin(row)}
-        style={{
-          backgroundColor: 'var(--color-primary-bg, white)',
-          border: '1px solid var(--color-border, lightgrey)',
-          cursor: 'pointer',
-          color: 'var(--color-primary, royalblue)',
-          padding: '0.35rem',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          borderRadius: '8px',
-        }}
-        title="Setup Portal Login"
-      >
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-          <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-          <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-        </svg>
-      </button>
-
-      <button
-        type="button"
         onClick={() => setMenuOpen((prev) => !prev)}
         style={{
-          backgroundColor: 'var(--color-surface-secondary, white)',
-          border: '1px solid var(--color-border, lightgrey)',
+          backgroundColor: menuOpen ? 'var(--color-surface-subtle, #f1f5f9)' : 'var(--color-surface-secondary, #ffffff)',
+          border: '1px solid var(--color-border, #e2e8f0)',
           cursor: 'pointer',
-          color: 'var(--color-text-secondary, inherit)',
+          color: menuOpen ? 'var(--color-primary, #2563eb)' : 'var(--color-text-secondary, #475569)',
           padding: '0.35rem',
-          display: 'flex',
+          display: 'inline-flex',
           alignItems: 'center',
           justifyContent: 'center',
           borderRadius: '8px',
+          transition: 'all 0.15s ease',
         }}
         title="More Actions"
         aria-label="More Actions"
       >
-        <MoreVertical size={14} />
+        <MoreVertical size={15} />
       </button>
 
       {menuOpen && (
         <div
           style={{
             position: 'absolute',
-            top: '100%',
             right: 0,
-            marginTop: '4px',
-            minWidth: '130px',
-            backgroundColor: 'var(--color-surface, white)',
-            border: '1px solid var(--color-border, lightgrey)',
-            borderRadius: '8px',
-            boxShadow: '0 8px 20px rgba(0, 0, 0, 0.12)',
-            zIndex: 40,
+            top: openUpwards ? undefined : 'calc(100% + 4px)',
+            bottom: openUpwards ? 'calc(100% + 4px)' : undefined,
+            minWidth: '175px',
+            backgroundColor: 'var(--color-surface, #ffffff)',
+            border: '1px solid var(--color-border, #e2e8f0)',
+            borderRadius: '10px',
+            boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
+            zIndex: 9999,
             padding: '4px',
             display: 'flex',
             flexDirection: 'column',
@@ -107,49 +137,57 @@ export const ContactListRowActions: React.FC<ContactListRowActionsProps> = ({
         >
           <button
             type="button"
+            style={menuItemStyle}
+            onClick={() => {
+              setMenuOpen(false);
+              onView(row);
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle, #f1f5f9)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <ViewIcon width="14" height="14" />
+            <span>View Details</span>
+          </button>
+          <button
+            type="button"
+            style={menuItemStyle}
             onClick={() => {
               setMenuOpen(false);
               onEdit(row);
             }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '6px 10px',
-              border: 'none',
-              background: 'transparent',
-              cursor: 'pointer',
-              fontSize: '0.8rem',
-              textAlign: 'left',
-              borderRadius: '6px',
-            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle, #f1f5f9)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <Edit3 size={13} />
+            <Edit3 size={14} color="#7c3aed" />
             <span>Edit</span>
           </button>
           <button
             type="button"
+            style={menuItemStyle}
+            onClick={() => {
+              setMenuOpen(false);
+              onOpenPortalLogin(row);
+            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--color-surface-subtle, #f1f5f9)')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+          >
+            <Lock size={14} color="#2563eb" />
+            <span>Setup Portal Login</span>
+          </button>
+          <button
+            type="button"
+            style={{
+              ...menuItemStyle,
+              color: 'var(--color-danger, #dc2626)',
+            }}
             onClick={() => {
               setMenuOpen(false);
               onDelete(row.id);
             }}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-              width: '100%',
-              padding: '6px 10px',
-              border: 'none',
-              background: 'transparent',
-              color: 'var(--color-danger, crimson)',
-              cursor: 'pointer',
-              fontSize: '0.8rem',
-              textAlign: 'left',
-              borderRadius: '6px',
-            }}
+            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#fef2f2')}
+            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
           >
-            <Trash2 size={13} />
+            <Trash2 size={14} />
             <span>Delete</span>
           </button>
         </div>

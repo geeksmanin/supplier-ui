@@ -49,7 +49,7 @@ interface GRNCreateVendorAndAttachmentsProps {
   newSupplierPhone: string;
   setNewSupplierPhone: (val: string) => void;
   creatingSupplier: boolean;
-  handleCreateSupplier: () => void;
+  handleCreateSupplier: (e?: any) => void;
   attachmentUrls: string[];
   handleAttachmentChange: (urls: string[]) => void;
   syncingAttachments: boolean;
