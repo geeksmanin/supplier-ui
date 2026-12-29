@@ -1,6 +1,5 @@
 import React from 'react';
-import { useMediaQuery, Button, DataTable, Column, ConfirmModal } from '@geeksman/core-ui';
-import { EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { useMediaQuery, Button, DataTable, Column, ConfirmModal, DeleteIcon, EditIcon } from '@geeksman/core-ui';
 import { useCurrencyList, type CurrencyItem } from '../../hooks/useCurrencyList';
 
 export const CurrencyList: React.FC = () => {
@@ -92,7 +91,7 @@ export const CurrencyList: React.FC = () => {
             onClick={() => handleOpenEdit(curr)}
             title="Edit Currency"
           >
-            <EditIcon width="16" height="16" />
+            <EditIcon width="16" height="16" strokeWidth="2.5" />
           </button>
           {!curr.is_base && (
             <button 
@@ -113,7 +112,7 @@ export const CurrencyList: React.FC = () => {
               onClick={() => handleDelete(curr.id)}
               title="Delete Currency"
             >
-              <DeleteIcon width="16" height="16" />
+              <DeleteIcon width="16" height="16" strokeWidth="2.5" />
             </button>
           )}
         </div>

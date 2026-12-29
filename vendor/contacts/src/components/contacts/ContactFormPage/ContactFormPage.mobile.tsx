@@ -15,8 +15,6 @@ interface ContactFormPageMobileProps {
   contactTypes: any[];
   documentTypes: any[];
   addressTypes: any[];
-  showAddOrgModal: boolean;
-  setShowAddOrgModal: (show: boolean) => void;
   handleChange: (fields: any) => void;
   handleSave: () => void;
   handleCancel: () => void;
@@ -46,8 +44,6 @@ export const ContactFormPageMobile: React.FC<ContactFormPageMobileProps> = ({
   contactTypes,
   documentTypes,
   addressTypes,
-  showAddOrgModal,
-  setShowAddOrgModal,
   handleChange,
   handleSave,
   handleCancel,

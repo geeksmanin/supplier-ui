@@ -3,13 +3,14 @@ import { useMediaQuery } from '@geeksman/core-ui';
 import { ContactListDesktop } from './ContactList.desktop';
 import { ContactListMobile } from './ContactList.mobile';
 import { ContactListDrawers } from './ContactListDrawers';
+import { SetupPortalLoginModal } from '../../common/SetupPortalLoginModal';
 import { useContactList, ContactListProps } from './useContactList';
 
 export * from './useContactList';
 
 export const ContactList: React.FC<ContactListProps> = (props) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const { viewProps, drawerProps } = useContactList(props);
+  const { viewProps, drawerProps, portalModalProps } = useContactList(props);
 
   return (
     <>
@@ -28,6 +29,14 @@ export const ContactList: React.FC<ContactListProps> = (props) => {
         <ContactListMobile {...viewProps} />
       )}
       <ContactListDrawers {...drawerProps} />
+      {portalModalProps.person && (
+        <SetupPortalLoginModal
+          key={portalModalProps.person.id}
+          person={portalModalProps.person}
+          onClose={portalModalProps.onClose}
+          onSaveCredentials={portalModalProps.onSaveCredentials}
+        />
+      )}
     </>
   );
 };

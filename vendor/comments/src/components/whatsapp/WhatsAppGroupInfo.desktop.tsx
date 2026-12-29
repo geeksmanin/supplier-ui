@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { TeamMembersPreview } from './TeamMembersPreview';
 import {
   X,
   Search,
@@ -188,6 +189,8 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                 <Search size={16} color="#667781" />
                 <input
                   type="text"
+                  className="bare-input"
+                  data-bare-input="true"
                   placeholder="Search staff to add..."
                   value={addSearchQuery}
                   onChange={(e) => {
@@ -234,9 +237,9 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                   }}
                 >
                   <div style={{
-                    width: '14px',
-                    height: '14px',
-                    borderRadius: '3px',
+                    width: '16px',
+                    height: '16px',
+                    borderRadius: '50%',
                     border: areAllAvailableStaffSelected ? 'none' : '1.5px solid #008069',
                     background: areAllAvailableStaffSelected ? '#008069' : 'transparent',
                     display: 'flex',
@@ -264,7 +267,10 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                 return (
                   <div
                     key={staff.id}
-                    style={styles.staffPickerRow}
+                    style={{
+                      ...styles.staffPickerRow,
+                      backgroundColor: isSelected ? '#F0FDF4' : 'transparent',
+                    }}
                     onClick={() => toggleSelectStaff(staff.id)}
                   >
                     <div style={{ ...styles.memberAvatar, backgroundColor: staff.avatarBg || '#E0F2FE' }}>
@@ -273,10 +279,20 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                       </span>
                     </div>
                     <div style={styles.memberInfo}>
-                      <div style={styles.memberName}>{staff.name}</div>
+                      <div style={styles.memberName}>
+                        {staff.name}
+                        {staff.principalType === 'team' && (
+                          <span style={{ marginLeft: 6, fontSize: '0.7rem', fontWeight: 700, padding: '1px 6px', borderRadius: 999, backgroundColor: '#DCFCE7', color: '#166534' }}>
+                            TEAM
+                          </span>
+                        )}
+                      </div>
                       <div style={styles.memberRoleSubtitle}>
                         {staff.role || 'Staff Member'}
                       </div>
+                      {staff.principalType === 'team' && staff.memberNames && staff.memberNames.length > 0 && (
+                        <TeamMembersPreview names={staff.memberNames} previewCount={5} />
+                      )}
                     </div>
                     <div
                       style={{
@@ -679,6 +695,11 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                         <span style={styles.memberName}>
                           {isCurrentUser ? `${member.name} (You)` : member.name}
                         </span>
+                        {member.principalType === 'team' && (
+                          <span style={{ fontSize: '0.62rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px', backgroundColor: '#DCFCE7', color: '#166534', marginLeft: '6px' }}>
+                            TEAM
+                          </span>
+                        )}
                         {member.isAdmin && (
                           <span style={styles.adminBadge}>Group Admin</span>
                         )}
@@ -687,6 +708,9 @@ export const WhatsAppGroupInfoDesktop: React.FC<WhatsAppGroupInfoProps> = ({
                       <div style={styles.memberRoleSubtitle}>
                         {member.isAdmin ? 'Group Admin' : (member.role || 'Member')}
                       </div>
+                      {member.principalType === 'team' && member.memberNames && member.memberNames.length > 0 && (
+                        <TeamMembersPreview names={member.memberNames} previewCount={5} />
+                      )}
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>

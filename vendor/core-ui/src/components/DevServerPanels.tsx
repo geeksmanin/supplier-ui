@@ -86,12 +86,28 @@ export const DevServerPanels: React.FC<{
       )}
 
       {activeTab === 'console' && (
-        <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--color-border, #E2E8F0)', fontSize: '12px' }}>
-          <div style={{ fontWeight: 700, marginBottom: '6px' }}>⚡ In-App Mobile DevTools (Eruda)</div>
-          <p style={{ margin: '0 0 10px', opacity: 0.75 }}>Inspect console logs, DOM, network requests, and storage on mobile.</p>
-          <button type="button" onClick={toggleEruda} disabled={isErudaLoading} className="dev-srv-btn-save" style={{ width: '100%' }}>
-            {isErudaActive ? '🛑 Hide In-App DevTools' : '🚀 Launch In-App DevTools'}
-          </button>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--color-border, #E2E8F0)', fontSize: '12px' }}>
+            <div style={{ fontWeight: 700, marginBottom: '6px' }}>🤖 Geeksman Dev Assistant</div>
+            <p style={{ margin: '0 0 10px', opacity: 0.75 }}>
+              Explore SQLite DBs &amp; sizes, cached media, app version, and browser crashes/errors (also via 3-finger tap on mobile or Ctrl+Shift+G).
+            </p>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent('open-dev-assistant'))}
+              className="dev-srv-btn-save"
+              style={{ width: '100%' }}
+            >
+              🚀 Open Dev Assistant Chat
+            </button>
+          </div>
+          <div style={{ padding: '12px', borderRadius: '10px', border: '1px solid var(--color-border, #E2E8F0)', fontSize: '12px' }}>
+            <div style={{ fontWeight: 700, marginBottom: '6px' }}>⚡ In-App Mobile DevTools (Eruda)</div>
+            <p style={{ margin: '0 0 10px', opacity: 0.75 }}>Inspect console logs, DOM, network requests, and storage on mobile.</p>
+            <button type="button" onClick={toggleEruda} disabled={isErudaLoading} className="dev-srv-btn-cancel" style={{ width: '100%' }}>
+              {isErudaActive ? '🛑 Hide In-App DevTools' : '⚡ Launch In-App DevTools'}
+            </button>
+          </div>
         </div>
       )}
 

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { X, ExternalLink, ZoomIn, ZoomOut, RotateCcw, Download } from 'lucide-react';
 import { ChatPanelMediaPreviewModalDesktopProps } from './ChatPanelMediaPreviewModal.types';
-import { resolveMediaUrl } from '@geeksman/core-ui';
+import { resolveMediaUrl, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 
 export const ChatPanelMediaPreviewModalDesktop: React.FC<ChatPanelMediaPreviewModalDesktopProps> = ({
   previewMediaUrl,
@@ -15,17 +15,39 @@ export const ChatPanelMediaPreviewModalDesktop: React.FC<ChatPanelMediaPreviewMo
     setZoom(1);
   }, [previewMediaUrl]);
 
-  useEffect(() => {
-    if (!previewMediaUrl) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-      if (e.key === '+' || e.key === '=') setZoom((z) => Math.min(z + 0.25, 4));
-      if (e.key === '-' || e.key === '_') setZoom((z) => Math.max(z - 0.25, 0.5));
-      if (e.key === '0') setZoom(1);
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [previewMediaUrl, onClose]);
+  const isPreviewOpen = Boolean(previewMediaUrl);
+  useShortcutScope('modal:chat-media-preview', isPreviewOpen);
+  useShortcutAction('modal.chat_media_preview.close', onClose, {
+    scope: 'modal:chat-media-preview',
+    defaultShortcut: 'escape',
+    label: 'Close Media Preview',
+    allowInInput: true,
+    enabled: isPreviewOpen,
+  });
+  useShortcutAction('modal.chat_media_preview.zoom_in_plus', () => setZoom((z) => Math.min(z + 0.25, 4)), {
+    scope: 'modal:chat-media-preview',
+    defaultShortcut: '+',
+    label: 'Zoom In (+)',
+    enabled: isPreviewOpen,
+  });
+  useShortcutAction('modal.chat_media_preview.zoom_in_eq', () => setZoom((z) => Math.min(z + 0.25, 4)), {
+    scope: 'modal:chat-media-preview',
+    defaultShortcut: '=',
+    label: 'Zoom In (=)',
+    enabled: isPreviewOpen,
+  });
+  useShortcutAction('modal.chat_media_preview.zoom_out', () => setZoom((z) => Math.max(z - 0.25, 0.5)), {
+    scope: 'modal:chat-media-preview',
+    defaultShortcut: '-',
+    label: 'Zoom Out',
+    enabled: isPreviewOpen,
+  });
+  useShortcutAction('modal.chat_media_preview.zoom_reset', () => setZoom(1), {
+    scope: 'modal:chat-media-preview',
+    defaultShortcut: '0',
+    label: 'Reset Zoom',
+    enabled: isPreviewOpen,
+  });
 
   const handleDownload = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();

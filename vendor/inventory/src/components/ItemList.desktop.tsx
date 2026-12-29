@@ -1,7 +1,5 @@
 import React from 'react';
-import { Button, DataTable } from '@geeksman/core-ui';
-import { ImagePlaceholderIcon } from '@geeksman/core-ui';
-
+import { Button, DataTable, ImageIcon } from '@geeksman/core-ui';
 import type { InventoryItem } from './ItemList.types';
 
 interface ItemListDesktopProps {
@@ -80,7 +78,7 @@ export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
         }
         return (
           <div style={{ width: '40px', height: '40px', borderRadius: '6px', backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <ImagePlaceholderIcon size={18} color="#94a3b8" />
+            <ImageIcon size={18} color="#94a3b8" />
           </div>
         );
       }

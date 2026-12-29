@@ -1,10 +1,12 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { DataTable, Button, Input } from '@geeksman/core-ui';
-import { SalesOrderRowActions } from './SalesOrderRowActions';
-import { ExternalLink, MessageSquare } from 'lucide-react';
+import { ExternalLink } from 'lucide-react';
 import { SalesOrder } from './SalesOrderList';
+import { SALES_ORDER_STATUS_TABS as STATUS_TABS, getStatusBadgeStyle } from './SalesOrderList.types';
 import { getCurrencySymbol } from '../utils/currency';
 import { CreateWithMaxxDesktopAction } from './CreateWithMaxxAction';
+import { SalesOrderRowActions } from './SalesOrderRowActions';
+
 interface SalesOrderListDesktopProps {
   data: SalesOrder[];
   total: number;
@@ -38,15 +40,14 @@ interface SalesOrderListDesktopProps {
   handleDeleteRow: (id: number) => void;
   onRefresh?: () => void;
   onRefreshData?: () => void;
+  onNavigate?: (path: string) => void;
+  activeBranch?: string;
+  isMultiBranch?: boolean;
+  availableBranches?: any[];
 }
-const STATUS_TABS = [
-  { label: 'All Orders', value: '' },
-  { label: 'New', value: 'NEW', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  { label: 'On Hold', value: 'ON_HOLD', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-  { label: 'Processing', value: 'PROCESSING', color: '#7e22ce', bg: '#faf5ff', border: '#e9d5ff' },
-  { label: 'Completed', value: 'COMPLETED', color: '#047857', bg: '#ecfdf5', border: '#a7f3d0' },
-  { label: 'Cancelled', value: 'CANCELLED', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' }
-];
+
+// Status tabs imported from SalesOrderList.types.ts
+
 export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   data,
   total,
@@ -78,27 +79,16 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   handleDeleteRow,
   onRefresh,
   onRefreshData,
-  activeBranch,
-  isMultiBranch,
-  availableBranches,
   onNavigate,
-}: any) => {
-  const getStatusBadgeStyle = (status: string) => {
-    switch (status) {
-      case 'NEW':
-        return { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
-      case 'ON_HOLD':
-        return { bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
-      case 'PROCESSING':
-        return { bg: '#faf5ff', color: '#7e22ce', border: '#e9d5ff' };
-      case 'COMPLETED':
-        return { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
-      case 'CANCELLED':
-        return { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' };
-      default:
-        return { bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
-    }
-  };
+  activeBranch = 'HQ',
+  isMultiBranch = false,
+  availableBranches = [],
+}) => {
+  const startDateInputRef = useRef<HTMLInputElement>(null);
+  const navigate = onNavigate || ((path: string) => { window.location.hash = '#' + path; });
+
+  // Badge helper imported from SalesOrderList.types.ts
+
   const getFulfillmentBadgeStyle = (status: string) => {
     switch (status) {
       case 'DELIVERED':
@@ -320,14 +310,13 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       render: (_val: any, row: SalesOrder) => (
         <SalesOrderRowActions
           row={row}
-          onView={() => onNavigate?.(`/sales-orders/${row.id}${window.location.search}`)}
-          onEdit={() => onNavigate?.(`/sales-orders/${row.id}/edit${window.location.search}`)}
-          onDelete={() => handleDeleteRow(row.id)}
+          onNavigate={navigate}
           onOpenHoldModal={onOpenHoldModal}
           onReleaseHold={onReleaseHold}
           onOpenChat={onOpenChat}
+          handleDeleteRow={handleDeleteRow}
         />
-      ),
+      )
     }
   ];
   // Render custom date pickers inline if custom date range is selected
@@ -335,6 +324,8 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', border: '1px solid #e2e8f0', padding: '0.25rem 0.5rem', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
       <span style={{ fontSize: '0.75rem', fontWeight: 600, color: '#475569' }}>Custom Date:</span>
       <input
+        ref={startDateInputRef}
+        autoFocus
         type="date"
         autoFocus
         value={customDateStart}
@@ -391,7 +382,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
                   backgroundColor: isActive ? (tab.bg || '#eff6ff') : '#ffffff',
                   color: isActive ? (tab.color || '#1d4ed8') : '#64748b',
                   cursor: 'pointer',
-                  transition: 'background-color 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
+                  transition: 'all 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',

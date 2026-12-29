@@ -6,6 +6,7 @@ import { HSNListMobile } from './HSNList.mobile';
 
 export const HSNList: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const { mobileProps, desktopProps } = useHSNList();
-  return isDesktop ? <HSNListDesktop {...desktopProps} /> : <HSNListMobile {...mobileProps} />;
+  const props = useHSNList();
+
+  return isDesktop ? <HSNListDesktop {...props} /> : <HSNListMobile {...props} />;
 };

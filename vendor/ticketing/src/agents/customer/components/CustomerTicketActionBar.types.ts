@@ -27,6 +27,7 @@ export const TICKET_OPERATIONAL_ACTIONS: ActionItem[] = [
 export interface CustomerTicketActionBarProps {
   onOpenOpCard: (prefill?: Partial<CreateCustomerTicketInput>) => void;
   disabled?: boolean;
+  subscriptionOnly?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }
@@ -34,6 +35,7 @@ export interface CustomerTicketActionBarProps {
 export interface CustomerTicketActionBarViewProps {
   onTriggerAction: (category: CustomerTicketCategory) => void;
   disabled?: boolean;
+  subscriptionOnly?: boolean;
   className?: string;
   style?: React.CSSProperties;
 }

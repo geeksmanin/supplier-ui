@@ -20,7 +20,6 @@ export interface BrandListProps {
   setCurrentPage: (page: number) => void;
   totalItems: number;
   onRefresh: () => void;
-  onExportAll?: () => Promise<BrandItem[]>;
   handleOpenCreate: () => void;
   handleOpenEdit: (brand: BrandItem) => void;
   handleDelete: (id: number) => void;

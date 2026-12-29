@@ -2,6 +2,7 @@ import React from 'react';
 import { VerifiedBlueTick } from './VerifiedBlueTick';
 import { ModernTicketIcon } from '../icons3d/ModernTicketIcon';
 import { CustomerProfile3DIcon } from '../icons3d/CustomerProfile3DIcon';
+import { MyBusinesses3DIcon } from '../icons3d/MyBusinesses3DIcon';
 import { Sales3DIcon } from '../icons3d/Sales3DIcon';
 import { Catalogue3DIcon } from '../icons3d/Catalogue3DIcon';
 import { Subscription3DIcon } from '../icons3d/Subscription3DIcon';
@@ -9,6 +10,7 @@ import { Inventory3DIcon } from '../icons3d/Inventory3DIcon';
 import { PurchaseOrder3DIcon } from '../icons3d/PurchaseOrder3DIcon';
 import { Samwad3DIcon } from '../icons3d/Samwad3DIcon';
 import { Support3DIcon } from '../icons3d/Support3DIcon';
+import { HelpDeskIcon } from '../icons3d/HelpDeskIcon';
 
 export interface AgentAvatarProps {
   size?: number;
@@ -28,17 +30,18 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
   const tickSize = Math.max(12, Math.round(size * 0.38));
 
   const renderIcon = () => {
-    // 0. Clean modern vector glyph for Support Agent
+    // 0. Clean modern 3D Help Desk glyph for Support Agent
     if (
       icon === 'ticket' ||
       icon === 'agent-ticket' ||
       icon === 'tickets' ||
       icon === 'support-agent' ||
       icon === 'helpdesk' ||
+      icon === 'help-desk' ||
       icon === '🎫'
     ) {
       const s = Math.round(size * 0.72);
-      return <ModernTicketIcon size={s} />;
+      return <HelpDeskIcon size={s} />;
     }
 
     if (icon === 'agent-support') {
@@ -56,7 +59,16 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
       return <Catalogue3DIcon size={s} />;
     }
 
-    if (icon === 'agent-customer-subscriptions' || icon === 'agent-subscriptions-manager') {
+    if (
+      icon === 'agent-customer-subscriptions' ||
+      icon === 'agent-subscriptions-manager' ||
+      icon === 'subscriptions-manager' ||
+      icon === 'subscription' ||
+      icon === 'subscriptions' ||
+      icon === 'license' ||
+      icon === 'licenses' ||
+      icon === '📜'
+    ) {
       const s = Math.round(size * 0.76);
       return <Subscription3DIcon size={s} />;
     }
@@ -85,6 +97,16 @@ export const AgentAvatar: React.FC<AgentAvatarProps> = ({
     ) {
       const s = Math.round(size * 0.78);
       return <CustomerProfile3DIcon size={s} />;
+    }
+
+    // 0c. High-definition 3D glyph for My Businesses Agent (Executive Suit + Samwad Orange Touch)
+    if (
+      icon === 'my-businesses' ||
+      icon === 'my-business' ||
+      icon === 'agent-customer-profile-business'
+    ) {
+      const s = Math.round(size * 0.8);
+      return <MyBusinesses3DIcon size={s} />;
     }
 
     // 1. High-definition vector glyph for Support / Triage Agent

@@ -1,7 +1,6 @@
 import React from 'react';
-import type { VariantItem } from './VariantList.types';
-import { DataTable, Column, Button, ImageThumbnailWithZoom, Variant3DIcon } from '@geeksman/core-ui';
-import { ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { VariantItem } from './VariantList';
+import { DataTable, Column, Button, ImageThumbnailWithZoom, Variant3DIcon, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
 import { MaxxSyncButton } from '../MaxxSyncButton';
 
 interface VariantListDesktopProps {
@@ -30,6 +29,7 @@ interface VariantListDesktopProps {
   columnFilters: Record<string, string>;
   onNavigate?: (path: string) => void;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onNavigate: (path: string) => void;
 }
 
 export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
@@ -59,7 +59,6 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
   onNavigate,
 }) => {
 
-
   // Columns for DataTable
   const columns: Column<VariantItem>[] = [
     { key: 'index', label: '#', width: '50px', align: 'center', render: (_, __, idx) => (currentPage - 1) * pageSize + idx + 1 },
@@ -80,7 +79,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
               fallbackIcon={<Variant3DIcon size={28} />}
               onClick={(e) => {
                 e.stopPropagation();
-                onNavigate?.(`/variants/${variant.id}${window.location.search}`);
+                onNavigate(`/variants/${variant.id}${window.location.search}`);
               }}
             />
           </div>
@@ -107,7 +106,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
             maxWidth: '100%',
             whiteSpace: 'normal',
           }}
-          onClick={() => onNavigate?.(`/variants/${variant.id}${window.location.search}`)}
+          onClick={() => onNavigate(`/variants/${variant.id}${window.location.search}`)}
         >
           {val || '-'}
         </span>
@@ -123,7 +122,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
       render: (val, variant) => (
         <span
           style={{ color: '#0f172a', cursor: 'pointer', fontWeight: 600, lineHeight: 1.4, display: 'inline-block' }}
-          onClick={() => onNavigate?.(`/variants/${variant.id}${window.location.search}`)}
+          onClick={() => onNavigate(`/variants/${variant.id}${window.location.search}`)}
         >
           {val}
         </span>
@@ -251,10 +250,10 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
               justifyContent: 'center',
               color: '#10b981',
             }}
-            onClick={() => onNavigate?.(`/variants/${variant.id}${window.location.search}`)}
+            onClick={() => onNavigate(`/variants/${variant.id}${window.location.search}`)}
             title="View Variant"
           >
-            <ViewIcon width="18" height="18" />
+            <ViewIcon size={18} strokeWidth={2.2} />
           </button>
 
           <button
@@ -268,10 +267,10 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
               justifyContent: 'center',
               color: '#2563eb',
             }}
-            onClick={() => onNavigate?.(`/variants/${variant.id}/edit${window.location.search}`)}
+            onClick={() => onNavigate(`/variants/${variant.id}/edit${window.location.search}`)}
             title="Edit Variant"
           >
-            <EditIcon width="16" height="16" />
+            <EditIcon size={16} strokeWidth={2.2} />
           </button>
 
           <button
@@ -288,7 +287,7 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
             onClick={() => onDeleteVariant(variant.id)}
             title="Delete Variant"
           >
-            <DeleteIcon width="16" height="16" />
+            <DeleteIcon size={16} strokeWidth={2.2} />
           </button>
         </div>
       ),
@@ -320,11 +319,11 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
-        onRowClick={(row) => onNavigate?.(`/variants/${row.id}${window.location.search}`)}
+        onRowClick={(row) => onNavigate(`/variants/${row.id}${window.location.search}`)}
         actionButton={
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
             <Button
-              onClick={() => onNavigate?.(`/variants/new${window.location.search}`)}
+              onClick={() => onNavigate(`/variants/new${window.location.search}`)}
               style={{ backgroundColor: '#2563eb', color: '#ffffff' }}
             >
               + Create Variant

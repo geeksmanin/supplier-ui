@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { apiClient } from '@geeksman/core-ui';
 
 export interface ExportJob {
@@ -18,7 +18,7 @@ export function useExportsHistory() {
   const [jobs, setJobs] = useState<ExportJob[]>([]);
   const [loading, setLoading] = useState(false);
 
-  const fetchJobs = async () => {
+  const fetchJobs = useCallback(async () => {
     try {
       setLoading(true);
       const res = await apiClient.get('/crm/exports');
@@ -30,14 +30,14 @@ export function useExportsHistory() {
     } finally {
       setLoading(false);
     }
-  };
-
-  useEffect(() => {
-    fetchJobs();
   }, []);
 
   useEffect(() => {
-    const hasRunningJobs = jobs.some(j => j.status === 'pending' || j.status === 'processing');
+    fetchJobs();
+  }, [fetchJobs]);
+
+  useEffect(() => {
+    const hasRunningJobs = jobs.some((j) => j.status === 'pending' || j.status === 'processing');
     if (!hasRunningJobs) return;
 
     const interval = setInterval(async () => {
@@ -54,5 +54,25 @@ export function useExportsHistory() {
     return () => clearInterval(interval);
   }, [jobs]);
 
-  return { jobs, loading, fetchJobs };
+  const downloadExportFile = useCallback((filePath: string) => {
+    let downloadUrl = filePath || '';
+    if (downloadUrl.startsWith('/api/v1/')) {
+      const base = apiClient.defaults.baseURL || '';
+      if (base.includes('/api/v1')) {
+        const origin = base.substring(0, base.indexOf('/api/v1'));
+        downloadUrl = origin + downloadUrl;
+      } else if (base.startsWith('http')) {
+        downloadUrl = base.replace(/\/+$/, '') + downloadUrl;
+      }
+    }
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    const fileName = downloadUrl.substring(downloadUrl.lastIndexOf('/') + 1);
+    link.setAttribute('download', fileName);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }, []);
+
+  return { jobs, loading, fetchJobs, downloadExportFile };
 }

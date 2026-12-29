@@ -12,6 +12,9 @@ export interface StaffSubscriptionsManagerAgentViewProps extends StaffSubscripti
   subscriptions: SubscriptionItem[];
   total: number;
   loading: boolean;
+  loadingMore?: boolean;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
   kpis: SubscriptionKpis;
   selectedSubscription: SubscriptionItem | null;
   mode: 'directory' | 'detail' | 'create';
@@ -29,4 +32,5 @@ export interface StaffSubscriptionsManagerAgentViewProps extends StaffSubscripti
   onOpenAssignModal: (sub: SubscriptionItem) => void;
   onOpenLogsModal: (sub: SubscriptionItem) => void;
   onCancelSubscription: (sub: SubscriptionItem) => void;
+  variantPhotoMap?: Record<string, string>;
 }

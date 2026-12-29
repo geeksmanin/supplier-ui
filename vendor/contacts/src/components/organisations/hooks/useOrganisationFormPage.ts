@@ -108,7 +108,7 @@ export function useOrganisationFormPage() {
   const [documentAttachments, setDocumentAttachments] = useState<Array<{ id?: string; name: string; docType: string; fileSize?: string; number?: string; fileUrl?: string; uploadedAt: string }>>([]);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
 
-  const [fetchingGstDetails, setFetchingGstDetails] = useState(false);
+  const fetchingGstDetails = false;
   const [gstVerifiedDetails, setGstVerifiedDetails] = useState<any>(null);
   const [showCaptchaModal, setShowCaptchaModal] = useState(false);
 

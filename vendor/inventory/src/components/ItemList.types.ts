@@ -8,8 +8,24 @@ export interface InventoryItem {
   is_serial_tracking_enabled: boolean;
   is_expiry_enabled: boolean;
   status: string;
-  // Enriched by backend in a single response
   variant_name?: string;
-  on_hand_quantity?: number;
   image_path?: string;
+  on_hand_quantity?: number;
+}
+
+export interface ItemListMobileProps {
+  data: InventoryItem[];
+  total: number;
+  loading: boolean;
+  searchVal: string;
+  setSearchVal: (val: string) => void;
+  currentPage: number;
+  setCurrentPage: (page: number) => void;
+  pageSize: number;
+  setPageSize: (size: number) => void;
+  fetchData: () => void;
+  handleSyncCatalogue: () => void;
+  syncing: boolean;
+  onRegisterItem: () => void;
+  onItemClick?: (item: InventoryItem) => void;
 }

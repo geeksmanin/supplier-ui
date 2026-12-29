@@ -1,11 +1,10 @@
 import React, { useRef, useEffect, useState } from 'react';
 import * as XLSX from 'xlsx';
+import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, RefreshIcon, ArrowLeftIcon, DeleteIcon } from '../icons';
 import { Loader } from './Loader';
 import { saveDesktopExportFile } from '../utils/desktopExport';
 import { isDesktopEnvironment } from '../utils/downloader';
-import { subscribeExportProgress, type ExportProgress } from '../utils/paginationExport';
-import { SearchIcon, CloseIcon, FilterIcon } from '../icons/UiIcons';
-import { useListKeyboardShortcuts } from '../hooks/useKeyboardShortcuts';
+import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
   value: string;
@@ -181,12 +180,26 @@ export const DataTable: React.FC<DataTableProps> = ({
   };
 
   const [exportDropdownOpen, setExportDropdownOpen] = useState(false);
+  const [exportScopeStep, setExportScopeStep] = useState<'menu' | 'current' | 'all'>('menu');
   const exportDropdownRef = useRef<HTMLDivElement>(null);
+
+  useShortcutScope('dropdown:datatable-export', exportDropdownOpen);
+  useShortcutAction('dropdown.datatable_export.close', () => {
+    setExportDropdownOpen(false);
+    setExportScopeStep('menu');
+  }, {
+    scope: 'dropdown:datatable-export',
+    defaultShortcut: 'escape',
+    label: 'Close Export Menu',
+    allowInInput: true,
+    enabled: exportDropdownOpen,
+  });
 
   useEffect(() => {
     const handleOutsideClick = (e: MouseEvent) => {
       if (exportDropdownOpen && exportDropdownRef.current && !exportDropdownRef.current.contains(e.target as Node)) {
         setExportDropdownOpen(false);
+        setExportScopeStep('menu');
       }
     };
     document.addEventListener('mousedown', handleOutsideClick);
@@ -198,7 +211,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   const [exportingAll, setExportingAll] = useState(false);
   const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
 
-  const exportDataList = async (exportData: any[]) => {
+  const exportDataList = async (exportData: any[], format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     try {
       const exportCols = columns.filter(col => col.key !== 'action' && col.key !== 'actions' && col.key !== 'index');
       const headers = exportCols.map(col => col.label);
@@ -228,30 +241,70 @@ export const DataTable: React.FC<DataTableProps> = ({
         return rowData;
       });
 
+      const dateStamp = new Date().toISOString().slice(0, 10);
+      const rand = Math.floor(1000 + Math.random() * 9000);
+      const baseName = `DataTable_Export_${dateStamp}_${rand}`;
+
+      if (format === 'json') {
+        const jsonStr = JSON.stringify(rows, null, 2);
+        const filename = `${baseName}.json`;
+        if (!isDesktopEnvironment()) {
+          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+        const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
+        const workbook = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(workbook, worksheet, 'Exported Data');
+        await saveDesktopExportFile(workbook, filename, jsonStr, false);
+        return;
+      }
+
       const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, worksheet, 'Exported Data');
-      
+
+      if (format === 'csv') {
+        const csvStr = XLSX.utils.sheet_to_csv(worksheet);
+        const filename = `${baseName}.csv`;
+        if (!isDesktopEnvironment()) {
+          const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+          return;
+        }
+        await saveDesktopExportFile(workbook, filename, csvStr, false);
+        return;
+      }
+
       const b64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      const filename = `DataTable_Export_${new Date().toISOString().slice(0, 10)}_${rand}.xlsx`;
+      const filename = `${baseName}.xlsx`;
 
       if (!isDesktopEnvironment()) {
         XLSX.writeFile(workbook, filename);
         return;
       }
 
-      await saveDesktopExportFile(workbook, filename, b64);
+      await saveDesktopExportFile(workbook, filename, b64, true);
     } catch (err: any) {
       console.error('Failed to export:', err);
     }
   };
 
-  const handleClientExport = () => {
-    exportDataList(data);
+  const handleClientExport = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
+    exportDataList(displayData, format);
   };
 
-  const handleExportAll = async () => {
+  const handleExportAll = async (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     if (!onExportAll) return;
     setExportingAll(true);
     setExportProgress(null);
@@ -260,13 +313,21 @@ export const DataTable: React.FC<DataTableProps> = ({
     });
     try {
       const allData = await onExportAll();
-      await exportDataList(allData);
+      await exportDataList(allData, format);
     } catch (err: any) {
       console.error('Failed to fetch all data for export:', err);
     } finally {
       unsubscribe();
       setExportProgress(null);
       setExportingAll(false);
+    }
+  };
+
+  const handleExportAllPages = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
+    if (onExportAll) {
+      handleExportAll(format);
+    } else if (!isServerPaged) {
+      exportDataList(sortedData, format);
     }
   };
   const [selectQuery, setSelectQuery] = useState('');
@@ -361,7 +422,21 @@ export const DataTable: React.FC<DataTableProps> = ({
     }
   }, []);
 
-  useListKeyboardShortcuts({ searchInputRef: localSearchInputRef });
+  // Focus input on shortcut keydown (e.g. Cmd+/ or Ctrl+/)
+  useShortcutAction(
+    'datatable.focus_search_mod',
+    () => {
+      if (!localSearchInputRef.current) return false;
+      localSearchInputRef.current.focus();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'mod+/',
+      label: 'Focus Table Search (Cmd/Ctrl+/)',
+      category: 'List',
+      allowInInput: true,
+    }
+  );
 
   const processedColumns = React.useMemo(() => {
     let result = [...columns];
@@ -657,48 +732,102 @@ export const DataTable: React.FC<DataTableProps> = ({
     setHighlightedIndex(-1);
   }, [displayData]);
 
-  // Handle j/k navigation, Enter to select row, and Esc to blur within table container
-  const handleTableKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
-    const activeEl = document.activeElement;
-    const isInputFocused = activeEl && (
-      activeEl.tagName === 'INPUT' ||
-      activeEl.tagName === 'TEXTAREA' ||
-      activeEl.tagName === 'SELECT' ||
-      (activeEl as HTMLElement).isContentEditable
-    );
+  // Handle j/k navigation, / search focus, Enter to select row, and Esc to blur
+  useShortcutAction(
+    'datatable.focus_search_slash',
+    () => {
+      if (!localSearchInputRef.current) return false;
+      localSearchInputRef.current.focus();
+      localSearchInputRef.current.select();
+    },
+    {
+      scope: 'list',
+      defaultShortcut: '/',
+      label: 'Focus Table Search',
+      category: 'List',
+      allowInInput: false,
+    }
+  );
 
-    if (e.key === 'Escape' && activeEl === localSearchInputRef.current) {
+  useShortcutAction(
+    'datatable.blur_search',
+    () => {
+      if (document.activeElement !== localSearchInputRef.current) return false;
       localSearchInputRef.current?.blur();
-      return;
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'escape',
+      label: 'Blur Table Search',
+      category: 'List',
+      allowInInput: true,
     }
+  );
 
-    if (isInputFocused) return;
-
-    if (e.key === 'j' || e.key === 'ArrowDown') {
-      if (displayData.length > 0) {
-        e.preventDefault();
-        setHighlightedIndex(prev => {
-          const next = prev + 1;
-          return next >= displayData.length ? displayData.length - 1 : next;
-        });
-      }
-    } else if (e.key === 'k' || e.key === 'ArrowUp') {
-      if (displayData.length > 0) {
-        e.preventDefault();
-        setHighlightedIndex(prev => {
-          const next = prev - 1;
-          return next < 0 ? 0 : next;
-        });
-      }
-    } else if (e.key === 'Enter') {
-      if (highlightedIndex >= 0 && highlightedIndex < displayData.length) {
-        if (onRowClick) {
-          e.preventDefault();
-          onRowClick(displayData[highlightedIndex]);
-        }
-      }
-    }
+  const moveRowDown = () => {
+    if (displayData.length === 0) return false;
+    setHighlightedIndex(prev => {
+      const next = prev + 1;
+      return next >= displayData.length ? displayData.length - 1 : next;
+    });
   };
+
+  const moveRowUp = () => {
+    if (displayData.length === 0) return false;
+    setHighlightedIndex(prev => {
+      const next = prev - 1;
+      return next < 0 ? 0 : next;
+    });
+  };
+
+  useShortcutAction('datatable.row_down_arrow', moveRowDown, {
+    scope: 'list',
+    defaultShortcut: 'arrowdown',
+    label: 'Next Table Row',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_down_j', moveRowDown, {
+    scope: 'list',
+    defaultShortcut: 'j',
+    label: 'Next Table Row (J)',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_up_arrow', moveRowUp, {
+    scope: 'list',
+    defaultShortcut: 'arrowup',
+    label: 'Previous Table Row',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction('datatable.row_up_k', moveRowUp, {
+    scope: 'list',
+    defaultShortcut: 'k',
+    label: 'Previous Table Row (K)',
+    allowRepeat: true,
+    enabled: displayData.length > 0,
+  });
+
+  useShortcutAction(
+    'datatable.row_open',
+    () => {
+      if (highlightedIndex >= 0 && highlightedIndex < displayData.length && onRowClick) {
+        onRowClick(displayData[highlightedIndex]);
+        return;
+      }
+      return false;
+    },
+    {
+      scope: 'list',
+      defaultShortcut: 'enter',
+      label: 'Open Highlighted Row',
+      enabled: highlightedIndex >= 0 && highlightedIndex < displayData.length && Boolean(onRowClick),
+    }
+  );
 
   const activeShortcutLabel = searchShortcutLabel !== undefined ? searchShortcutLabel : detectedShortcut;
 
@@ -722,7 +851,12 @@ export const DataTable: React.FC<DataTableProps> = ({
             <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', marginBottom: seamless ? 0 : '0.75rem', width: '100%', justifyContent: hideSearch ? 'flex-end' : 'space-between' }}>
               {!hideSearch && (
                 <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                  <SearchIcon size={14} color="#9ca3af" style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }} />
+                  <SearchIcon
+                    size={14}
+                    color="#9ca3af"
+                    strokeWidth={2.5}
+                    style={{ position: 'absolute', left: '12px', pointerEvents: 'none' }}
+                  />
                   <input
                     ref={localSearchInputRef}
                     type="text"
@@ -780,7 +914,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                       title="Clear search and filters"
                       aria-label="Clear search"
                     >
-                      <CloseIcon size={10} />
+                      <WrongIcon size={10} strokeWidth={2.5} />
                     </button>
                   )}
                   {activeShortcutLabel && (
@@ -924,7 +1058,7 @@ export const DataTable: React.FC<DataTableProps> = ({
               })}
             </tr>
             {/* Inline Column Filters & Sorting Row */}
-            {!hideFilterRow && processedColumns.some(col => (col.filterType && col.filterType !== 'none') || col.sortable) && (
+            {!hideFilterRow && processedColumns.some(col => (col.filterType && col.filterType !== 'none') || col.sortable || col.key === 'action' || col.key === 'actions') && (
               <tr style={{ backgroundColor: '#f1f5f9' }}>
                 {processedColumns.map((col) => {
                   const isAction = col.key === 'action' || col.key === 'actions';
@@ -976,7 +1110,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                             </label>
                           ) : (
                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%', color: '#94a3b8' }} title="Filters">
-                              <FilterIcon size={12} color="#94a3b8" />
+                              <FilterIcon size={12} color="#94a3b8" strokeWidth={2.5} />
                             </div>
                           )
                         )}
@@ -992,7 +1126,12 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 });
                               }}
                             />
-                            <SearchIcon size={10} color="#9ca3af" style={{ position: 'absolute', left: '8px', pointerEvents: 'none' }} />
+                            <SearchIcon
+                              size={10}
+                              color="#9ca3af"
+                              strokeWidth={3}
+                              style={{ position: 'absolute', left: '8px', pointerEvents: 'none' }}
+                            />
                           </div>
                         ))
                         }
@@ -1127,7 +1266,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                     }}
                                     autoFocus
                                   />
-                                  <SearchIcon size={8} color="#9ca3af" style={{ position: 'absolute', left: '6px', top: '7px' }} />
+                                  <SearchIcon strokeWidth={3} style={{ position: 'absolute', left: '6px', top: '7px', width: '8px', height: '8px', color: '#9ca3af' }} />
                                 </div>
 
                                 <div style={{ maxHeight: '300px', overflowY: 'auto' }}>
@@ -1221,72 +1360,43 @@ export const DataTable: React.FC<DataTableProps> = ({
 
                         {(col.key === 'action' || col.key === 'actions') && (
                           <div style={{ display: 'flex', gap: '0.375rem', justifyContent: 'center', alignItems: 'center' }}>
-                            <button
-                              onClick={handleResetAll}
-                              style={{
-                                padding: '4px 8px',
-                                fontSize: '0.7rem',
-                                fontWeight: 600,
-                                color: '#ffffff',
-                                backgroundColor: '#ef4444',
-                                border: 'none',
-                                borderRadius: '6px',
-                                cursor: 'pointer',
-                                display: 'inline-flex',
-                                alignItems: 'center',
-                                justifyContent: 'center',
-                                width: 'auto',
-                                minHeight: '24px',
-                                boxSizing: 'border-box',
-                                transition: 'all 0.15s ease',
-                                margin: '0',
-                                boxShadow: '0 1px 2px rgba(239, 68, 68, 0.2)'
-                              }}
-                              title="Reset all filters and search"
+                            <div
+                              ref={exportDropdownRef}
+                              data-actions-open={exportDropdownOpen ? 'true' : undefined}
+                              style={{ position: 'relative', display: 'inline-flex', zIndex: exportDropdownOpen ? 1050 : undefined }}
                             >
-                              Reset
-                            </button>
-                            <div ref={exportDropdownRef} style={{ position: 'relative', display: 'inline-flex' }}>
                               <button
+                                type="button"
                                 onClick={() => {
-                                  if (onExportAll) {
-                                    setExportDropdownOpen(!exportDropdownOpen);
-                                  } else {
-                                    handleClientExport();
-                                  }
+                                  setExportScopeStep('menu');
+                                  setExportDropdownOpen(!exportDropdownOpen);
                                 }}
                                 disabled={exportingAll}
+                                aria-label="Export options"
                                 style={{
-                                  padding: '4px 8px',
+                                  padding: '4px',
                                   fontSize: '0.7rem',
                                   fontWeight: 600,
-                                  color: '#ffffff',
-                                  backgroundColor: '#10b981',
-                                  border: 'none',
+                                  color: exportDropdownOpen ? '#2563eb' : '#475569',
+                                  backgroundColor: exportDropdownOpen ? '#eff6ff' : '#ffffff',
+                                  border: '1px solid #cbd5e1',
                                   borderRadius: '6px',
-                                  cursor: 'pointer',
+                                  cursor: exportingAll ? 'wait' : 'pointer',
                                   display: 'inline-flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
-                                  width: 'auto',
-                                  minHeight: '24px',
+                                  width: '26px',
+                                  height: '24px',
                                   boxSizing: 'border-box',
                                   transition: 'all 0.15s ease',
                                   margin: '0',
-                                  boxShadow: '0 1px 2px rgba(16, 185, 129, 0.2)'
                                 }}
-                                title={onExportAll ? "Export Options" : "Export to Excel"}
+                                title={exportingAll ? 'Exporting...' : 'Table actions & export'}
                               >
-                                {exportingAll
-                                  ? exportProgress
-                                    ? exportProgress.total
-                                      ? `Exporting ${exportProgress.fetched}/${exportProgress.total} (${Math.min(100, Math.round((exportProgress.fetched / exportProgress.total) * 100))}%)`
-                                      : `Exporting ${exportProgress.fetched} rows...`
-                                    : 'Exporting...'
-                                  : 'Export'}
+                                <MoreVerticalIcon size={14} />
                               </button>
-                              
-                              {exportDropdownOpen && onExportAll && (
+
+                              {exportDropdownOpen && (
                                 <div style={{
                                   position: 'absolute',
                                   top: '100%',
@@ -1294,56 +1404,171 @@ export const DataTable: React.FC<DataTableProps> = ({
                                   marginTop: '4px',
                                   backgroundColor: '#ffffff',
                                   border: '1px solid #cbd5e1',
-                                  borderRadius: '6px',
-                                  boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                                  zIndex: 50,
-                                  minWidth: '120px',
+                                  borderRadius: '8px',
+                                  boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.08)',
+                                  zIndex: 9999,
+                                  minWidth: '185px',
                                   display: 'flex',
                                   flexDirection: 'column',
-                                  padding: '4px 0'
+                                  padding: '4px',
+                                  gap: '2px'
                                 }}>
-                                  <button
-                                    onClick={() => {
-                                      setExportDropdownOpen(false);
-                                      handleClientExport();
-                                    }}
-                                    style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
-                                      color: '#374151',
-                                      backgroundColor: 'transparent',
-                                      border: 'none',
-                                      textAlign: 'left',
-                                      cursor: 'pointer',
-                                      width: '100%',
-                                      transition: 'background-color 0.15s ease'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                  >
-                                    Current Page
-                                  </button>
-                                  <button
-                                    onClick={() => {
-                                      setExportDropdownOpen(false);
-                                      handleExportAll();
-                                    }}
-                                    style={{
-                                      padding: '6px 12px',
-                                      fontSize: '0.75rem',
-                                      color: '#374151',
-                                      backgroundColor: 'transparent',
-                                      border: 'none',
-                                      textAlign: 'left',
-                                      cursor: 'pointer',
-                                      width: '100%',
-                                      transition: 'background-color 0.15s ease'
-                                    }}
-                                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
-                                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                                  >
-                                    All Pages
-                                  </button>
+                                  {exportScopeStep === 'menu' ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setExportDropdownOpen(false);
+                                          setExportScopeStep('menu');
+                                          handleResetAll();
+                                        }}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          padding: '7px 10px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 500,
+                                          color: '#dc2626',
+                                          backgroundColor: 'transparent',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: 'pointer',
+                                          width: '100%',
+                                          transition: 'background-color 0.15s ease'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fef2f2'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                      >
+                                        <RefreshIcon size={13} color="#dc2626" />
+                                        <span>Reset</span>
+                                      </button>
+                                      <div style={{ height: '1px', backgroundColor: '#e2e8f0', margin: '2px 4px' }} />
+                                      <button
+                                        type="button"
+                                        onClick={() => setExportScopeStep('current')}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          padding: '7px 10px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 500,
+                                          color: '#374151',
+                                          backgroundColor: 'transparent',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: 'pointer',
+                                          width: '100%',
+                                          transition: 'background-color 0.15s ease'
+                                        }}
+                                        onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                      >
+                                        <DownloadIcon size={13} color="#10b981" />
+                                        <span>Export Current Page</span>
+                                      </button>
+                                      <button
+                                        type="button"
+                                        disabled={isServerPaged && !onExportAll}
+                                        title={isServerPaged && !onExportAll ? 'Export All Pages is not available for this table' : 'Export all pages'}
+                                        onClick={() => setExportScopeStep('all')}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '8px',
+                                          padding: '7px 10px',
+                                          fontSize: '0.78rem',
+                                          fontWeight: 500,
+                                          color: isServerPaged && !onExportAll ? '#9ca3af' : '#374151',
+                                          backgroundColor: 'transparent',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: isServerPaged && !onExportAll ? 'not-allowed' : 'pointer',
+                                          width: '100%',
+                                          transition: 'background-color 0.15s ease'
+                                        }}
+                                        onMouseEnter={(e) => {
+                                          if (!(isServerPaged && !onExportAll)) {
+                                            e.currentTarget.style.backgroundColor = '#f1f5f9';
+                                          }
+                                        }}
+                                        onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                      >
+                                        <DownloadIcon size={13} color={isServerPaged && !onExportAll ? '#9ca3af' : '#2563eb'} />
+                                        <span>Export All Pages</span>
+                                      </button>
+                                    </>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => setExportScopeStep('menu')}
+                                        style={{
+                                          display: 'flex',
+                                          alignItems: 'center',
+                                          gap: '6px',
+                                          padding: '6px 10px',
+                                          fontSize: '0.74rem',
+                                          fontWeight: 600,
+                                          color: '#64748b',
+                                          backgroundColor: '#f8fafc',
+                                          border: 'none',
+                                          borderRadius: '6px',
+                                          textAlign: 'left',
+                                          cursor: 'pointer',
+                                          width: '100%'
+                                        }}
+                                      >
+                                        <ArrowLeftIcon size={12} />
+                                        <span>{exportScopeStep === 'current' ? 'Format (Current Page)' : 'Format (All Pages)'}</span>
+                                      </button>
+                                      {([
+                                        { id: 'xlsx' as const, label: 'Excel (.xlsx)', color: '#10b981' },
+                                        { id: 'csv' as const, label: 'CSV (.csv)', color: '#2563eb' },
+                                        { id: 'json' as const, label: 'JSON (.json)', color: '#7c3aed' },
+                                      ]).map((fmt) => (
+                                        <button
+                                          key={fmt.id}
+                                          type="button"
+                                          onClick={() => {
+                                            const scope = exportScopeStep;
+                                            setExportDropdownOpen(false);
+                                            setExportScopeStep('menu');
+                                            if (scope === 'current') {
+                                              handleClientExport(fmt.id);
+                                            } else {
+                                              handleExportAllPages(fmt.id);
+                                            }
+                                          }}
+                                          style={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            gap: '8px',
+                                            padding: '7px 10px',
+                                            fontSize: '0.78rem',
+                                            fontWeight: 500,
+                                            color: '#374151',
+                                            backgroundColor: 'transparent',
+                                            border: 'none',
+                                            borderRadius: '6px',
+                                            textAlign: 'left',
+                                            cursor: 'pointer',
+                                            width: '100%',
+                                            transition: 'background-color 0.15s ease'
+                                          }}
+                                          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
+                                          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
+                                        >
+                                          <DownloadIcon size={13} color={fmt.color} />
+                                          <span>{fmt.label}</span>
+                                        </button>
+                                      ))}
+                                    </>
+                                  )}
                                 </div>
                               )}
                             </div>
@@ -1370,7 +1595,7 @@ export const DataTable: React.FC<DataTableProps> = ({
                                 }}
                                 title={`Delete ${selectedIds.size} selected row${selectedIds.size > 1 ? 's' : ''}`}
                               >
-                                <CloseIcon size={11} />
+                                <DeleteIcon width="11" height="11" strokeWidth="2.5" />
                                 Delete ({selectedIds.size})
                               </button>
                             )}

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { fetchCatalogueGroups } from './useCatalogueMasterApi';
-import { useIsMobile, apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
+import { useIsMobile, apiClient, useToast, useRefreshOnVisible } from '@geeksman/core-ui';
 import { GroupItem, GroupListDesktop } from '../components/GroupList/GroupList.desktop';
 
 export const useGroupList = () => {
@@ -47,16 +47,6 @@ export const useGroupList = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleExportAll = async () => {
-    const searchVal = columnFilters.name || searchQuery;
-    return fetchAllPaginated(async (page, limit) => {
-      const res = await fetchCatalogueGroups({ page, limit, search: searchVal });
-      const items = res.data?.data || [];
-      const totalCount = res.data?.pagination_data?.total_results;
-      return { items, total: totalCount };
-    });
   };
 
   useEffect(() => {
@@ -137,7 +127,6 @@ export const useGroupList = () => {
     setCurrentPage,
     totalItems,
     onRefresh: fetchGroups,
-    onExportAll: handleExportAll,
     handleOpenCreate,
     handleOpenEdit,
     handleDelete,

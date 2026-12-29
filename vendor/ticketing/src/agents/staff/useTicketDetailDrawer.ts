@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
+import { useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { TicketDetailDrawerProps } from './TicketDetailDrawer.types';
 import { SLA_THEMES } from './TicketDetailDrawer.styles';
 
@@ -15,6 +16,7 @@ export function useTicketDetailDrawer({
   ticket,
   callerInfo,
   businessInfo,
+  subscriptionInfo,
   onStatusChange,
   onPriorityChange,
   onLevelChange,
@@ -24,18 +26,18 @@ export function useTicketDetailDrawer({
   const [isSubmittingNote, setIsSubmittingNote] = useState(false);
   const [activeLevel, setActiveLevel] = useState<string>('L1');
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
-        onClose();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useShortcutScope('modal:ticket-detail-drawer', isOpen);
+  useShortcutAction('modal.ticket_detail_drawer.close', onClose, {
+    scope: 'modal:ticket-detail-drawer',
+    defaultShortcut: 'escape',
+    label: 'Close Ticket Drawer',
+    allowInInput: true,
+    enabled: isOpen,
+  });
 
   const currentStatus = (ticket?.status || 'open').toLowerCase();
   const currentPriority = (ticket?.priority || 'medium').toLowerCase();
+  const currentVisitRequired = Boolean(ticket?.visit_required);
 
   const handleStatusClick = async (status: string) => {
     if (onStatusChange && status !== currentStatus) {
@@ -103,9 +105,15 @@ export function useTicketDetailDrawer({
   const callerDesignation = callerInfo?.designation || 'Primary Contact';
   const callerDept = callerInfo?.department || '';
 
-  const orgName = businessInfo?.legalName || businessInfo?.tradeName || ticket?.customer_name || 'Organisation';
+  const orgName = businessInfo?.legalName || businessInfo?.tradeName || ticket?.organisation_name || ticket?.customer_name || 'Organisation';
+  const parentOrgName = businessInfo?.parentOrgName || (ticket as any)?.parent_organisation_name || '';
   const orgGstin = businessInfo?.gstin || '';
   const branchCode = businessInfo?.branchCode || '';
+  const subscriptionName = subscriptionInfo?.name || ticket?.subscription_name || '';
+  const subscriptionLicense = subscriptionInfo?.license || '';
+  const subscriptionStatus = subscriptionInfo?.status || '';
+  const subscriptionValidUntil = subscriptionInfo?.validUntil || '';
+  const subscriptionResources = subscriptionInfo?.resources;
 
   const nameParts = callerName.trim().split(' ');
   const callerInitials = nameParts.length >= 2 ? `${nameParts[0][0]}${nameParts[1][0]}`.toUpperCase() : callerName.slice(0, 2).toUpperCase();
@@ -117,6 +125,7 @@ export function useTicketDetailDrawer({
     activeLevel,
     currentStatus,
     currentPriority,
+    currentVisitRequired,
     handleStatusClick,
     handlePriorityClick,
     handleLevelClick,
@@ -129,8 +138,14 @@ export function useTicketDetailDrawer({
     callerDesignation,
     callerDept,
     orgName,
+    parentOrgName,
     orgGstin,
     branchCode,
+    subscriptionName,
+    subscriptionLicense,
+    subscriptionStatus,
+    subscriptionValidUntil,
+    subscriptionResources,
     callerInitials,
   };
 }

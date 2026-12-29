@@ -1,11 +1,10 @@
 import React, { useState } from 'react';
-import { DataTable, Button, useMediaQuery, apiClient } from '@geeksman/core-ui';
-import { SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
-import { useExportsHistory, type ExportJob } from '../../hooks/useExportsHistory';
+import { DataTable, Button, useMediaQuery, SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
+import { useExportsHistory, ExportJob } from '../../hooks/useExportsHistory';
 
 export const ExportsHistory: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const { jobs, loading, fetchJobs } = useExportsHistory();
+  const { jobs, loading, fetchJobs, downloadExportFile } = useExportsHistory();
   const [searchVal, setSearchVal] = useState('');
   const [pageSize, setPageSize] = useState(20);
   const [currentPage, setCurrentPage] = useState(1);
@@ -34,7 +33,7 @@ export const ExportsHistory: React.FC = () => {
     if (status === 'processing') {
       return (
         <span style={styles.processing}>
-          <SpinnerIcon size={12} />
+          <SpinnerIcon size={12} strokeWidth={3} style={{ animation: 'spin 1s linear infinite' }} />
           Processing
         </span>
       );
@@ -60,25 +59,7 @@ export const ExportsHistory: React.FC = () => {
           return (
             <Button
               variant="primary"
-              onClick={() => {
-                let downloadUrl = row.file_path || '';
-                if (downloadUrl.startsWith('/api/v1/')) {
-                  const base = apiClient.defaults.baseURL || '';
-                  if (base.includes('/api/v1')) {
-                    const origin = base.substring(0, base.indexOf('/api/v1'));
-                    downloadUrl = origin + downloadUrl;
-                  } else if (base.startsWith('http')) {
-                    downloadUrl = base.replace(/\/+$/, '') + downloadUrl;
-                  }
-                }
-                const link = document.createElement('a');
-                link.href = downloadUrl;
-                const fileName = downloadUrl.substring(downloadUrl.lastIndexOf('/') + 1);
-                link.setAttribute('download', fileName);
-                document.body.appendChild(link);
-                link.click();
-                document.body.removeChild(link);
-              }}
+              onClick={() => downloadExportFile(row.file_path!)}
               style={{ display: 'inline-flex', alignItems: 'center', gap: '0.25rem', padding: '0.25rem 0.5rem', fontSize: '0.8rem' }}
             >
               <DownloadIcon size={14} />
@@ -110,7 +91,7 @@ export const ExportsHistory: React.FC = () => {
           <p style={{ margin: '0.25rem 0 0 0', color: '#64748b', fontSize: '0.875rem' }}>View, track progress, and download Excel/CSV data exports.</p>
         </div>
         <Button variant="secondary" onClick={fetchJobs} disabled={loading} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
-          <RefreshIcon size={16} className={loading ? 'animate-spin' : ''} />
+          <RefreshIcon className={loading ? 'animate-spin' : ''} size={16} />
           Refresh
         </Button>
       </div>
@@ -129,6 +110,11 @@ export const ExportsHistory: React.FC = () => {
         onExportAll={() => jobs}
         onRowClick={() => {}}
         onRefresh={fetchJobs}
+        onRowClick={(row: ExportJob) => {
+          if (row.status === 'completed' && row.file_path) {
+            downloadExportFile(row.file_path);
+          }
+        }}
       />
     </div>
   );

@@ -1,62 +1,23 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { apiClient, fetchAllPaginated, useTenantUsers, useToast } from '@geeksman/core-ui';
-import type {
+import { useToast, UIRegistry } from '@geeksman/core-ui';
+import { notifAdminGet, notifAdminPost } from '../api/notifAdminApi';
+import {
   NotificationAdminStats,
   AdminDeviceItem,
   UserDirectoryEntry,
   NotificationFeedItem,
   TestDispatchResult,
+  ObservabilityTab,
+  NotificationObservabilityViewProps,
 } from '../components/NotificationObservabilityPage.types';
 
-export async function notifAdminGet(endpoint: string, params?: Record<string, any>) {
-  let clean = endpoint.replace(/^\/api\/v1/, '');
-  if (!clean.startsWith('/')) clean = '/' + clean;
-  if (!clean.startsWith('/notification')) {
-    clean = `/notification${clean}`;
-  }
-  try {
-    return await apiClient.get(clean, { params });
-  } catch (err: any) {
-    if (err.response?.status === 404) {
-      const direct = clean.replace('/notification', '');
-      try {
-        return await apiClient.get(direct, { params });
-      } catch (err2: any) {
-        if (err2.response?.status !== 404) throw err2;
-      }
-    }
-    throw err;
-  }
-}
-
-export async function notifAdminPost(endpoint: string, data?: any) {
-  let clean = endpoint.replace(/^\/api\/v1/, '');
-  if (!clean.startsWith('/')) clean = '/' + clean;
-  if (!clean.startsWith('/notification')) {
-    clean = `/notification${clean}`;
-  }
-  try {
-    return await apiClient.post(clean, data);
-  } catch (err: any) {
-    if (err.response?.status === 404) {
-      const direct = clean.replace('/notification', '');
-      try {
-        return await apiClient.post(direct, data);
-      } catch (err2: any) {
-        if (err2.response?.status !== 404) throw err2;
-      }
-    }
-    throw err;
-  }
-}
-
-export const useNotificationObservability = () => {
+export function useNotificationObservability(): NotificationObservabilityViewProps {
   const { showToast } = useToast();
-  const { users: tenantUsers } = useTenantUsers();
 
-  const [activeTab, setActiveTab] = useState<'devices' | 'feed' | 'test'>('devices');
+  const [activeTab, setActiveTab] = useState<ObservabilityTab>('devices');
   const [stats, setStats] = useState<NotificationAdminStats | null>(null);
   const [statsLoading, setStatsLoading] = useState<boolean>(false);
+  const [userDirectory, setUserDirectory] = useState<Record<string, UserDirectoryEntry>>({});
 
   const [devices, setDevices] = useState<AdminDeviceItem[]>([]);
   const [devicesLoading, setDevicesLoading] = useState<boolean>(false);
@@ -82,22 +43,56 @@ export const useNotificationObservability = () => {
   const [dispatching, setDispatching] = useState<boolean>(false);
   const [lastDispatchResult, setLastDispatchResult] = useState<TestDispatchResult | null>(null);
 
-  const userDirectory = useMemo(() => {
-    const dir: Record<string, UserDirectoryEntry> = {};
-    (tenantUsers || []).forEach((u: any) => {
-      if (u.id) {
-        dir[u.id] = {
-          id: u.id,
-          name: u.name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email || 'Staff User',
-          email: u.email,
-          phone: u.phone,
-          role: u.role || (u.roles && u.roles[0]?.name) || 'Staff',
-          type: 'staff',
-        };
+  const fetchUserDirectory = useCallback(async () => {
+    try {
+      const bridge = UIRegistry.getCoreDataBridge();
+      const dir: Record<string, UserDirectoryEntry> = {};
+
+      if (bridge.fetchUsers) {
+        try {
+          const staffList = await bridge.fetchUsers();
+          (Array.isArray(staffList) ? staffList : []).forEach((u: any) => {
+            if (u.id) {
+              dir[u.id] = {
+                id: u.id,
+                name: u.name || `${u.first_name || ''} ${u.last_name || ''}`.trim() || u.email || 'Staff User',
+                email: u.email,
+                phone: u.phone,
+                role: u.role || (u.roles && u.roles[0]?.name) || 'Staff',
+                type: 'staff',
+              };
+            }
+          });
+        } catch {
+          // Non-blocking directory lookup
+        }
       }
-    });
-    return dir;
-  }, [tenantUsers]);
+
+      if (bridge.fetchContacts) {
+        try {
+          const custList = await bridge.fetchContacts();
+          (Array.isArray(custList) ? custList : []).forEach((c: any) => {
+            if (c.id && !dir[c.id]) {
+              dir[c.id] = {
+                id: c.id,
+                name: c.name || `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.company_name || 'Customer',
+                email: c.email,
+                phone: c.phone,
+                role: c.type || 'Customer',
+                type: 'customer',
+              };
+            }
+          });
+        } catch {
+          // Non-blocking directory lookup
+        }
+      }
+
+      setUserDirectory(dir);
+    } catch (err) {
+      console.warn('Failed to load user directory', err);
+    }
+  }, []);
 
   const fetchStats = useCallback(async () => {
     setStatsLoading(true);
@@ -132,6 +127,7 @@ export const useNotificationObservability = () => {
       const params: Record<string, any> = { page: devicePage, limit: deviceLimit };
       if (userTypeFilter !== 'all') params.user_type = userTypeFilter;
       if (platformFilter !== 'all') params.platform = platformFilter;
+
       const resp = await notifAdminGet('/admin/devices', params);
       const items = resp.data?.data || [];
       setDevices(Array.isArray(items) ? items : []);
@@ -163,48 +159,20 @@ export const useNotificationObservability = () => {
     }
   }, [feedPage, feedLimit]);
 
-  const exportAllDevices = useCallback(async () => {
-    const all = await fetchAllPaginated(async (page, limit) => {
-      const params: Record<string, any> = { page, limit };
-      if (userTypeFilter !== 'all') params.user_type = userTypeFilter;
-      if (platformFilter !== 'all') params.platform = platformFilter;
-      const resp = await notifAdminGet('/admin/devices', params);
-      const items = resp.data?.data || [];
-      const pagination = resp.data?.pagination_data || resp.data?.pagination;
-      const totalCount = pagination?.total_results ?? resp.data?.total ?? resp.data?.total_results;
-      return { items: Array.isArray(items) ? items : [], total: totalCount };
-    });
-    if (!deviceSearch.trim()) return all;
-    const q = deviceSearch.toLowerCase();
-    return all.filter(
-      (d: any) =>
-        (d.user_id || '').toLowerCase().includes(q) ||
-        (d.device_id || '').toLowerCase().includes(q) ||
-        (d.device_model || '').toLowerCase().includes(q) ||
-        (d.platform || '').toLowerCase().includes(q),
-    );
-  }, [userTypeFilter, platformFilter, deviceSearch]);
-
-  const exportAllFeed = useCallback(async () => {
-    return fetchAllPaginated(async (page, limit) => {
-      const resp = await notifAdminGet('/admin/feed', { page, limit });
-      const items = resp.data?.data || [];
-      const pagination = resp.data?.pagination_data || resp.data?.pagination;
-      const totalCount = pagination?.total_results ?? resp.data?.total ?? resp.data?.total_results;
-      return { items: Array.isArray(items) ? items : [], total: totalCount };
-    });
-  }, []);
+  useEffect(() => {
+    void fetchStats();
+    void fetchUserDirectory();
+  }, [fetchStats, fetchUserDirectory]);
 
   useEffect(() => {
-    fetchStats();
-  }, [fetchStats]);
-
-  useEffect(() => {
-    if (activeTab === 'devices') fetchDevices();
-    else if (activeTab === 'feed') fetchFeed();
+    if (activeTab === 'devices') {
+      void fetchDevices();
+    } else if (activeTab === 'feed') {
+      void fetchFeed();
+    }
   }, [activeTab, fetchDevices, fetchFeed]);
 
-  const handleDispatchTest = async () => {
+  const handleDispatchTest = useCallback(() => {
     if (!targetUserId.trim()) {
       showToast('Please specify a target User ID', 'warning');
       return;
@@ -213,73 +181,117 @@ export const useNotificationObservability = () => {
       showToast('Title and body are required', 'warning');
       return;
     }
+
     setDispatching(true);
     setLastDispatchResult(null);
-    try {
-      const payload = {
-        user_id: targetUserId.trim(),
-        recipient_id: targetUserId.trim(),
-        title: testTitle.trim(),
-        body: testBody.trim(),
-        type: testType,
-        link: testLink.trim() || undefined,
-        route: testLink.trim() || undefined,
-        channels: selectedChannels.length > 0 ? selectedChannels : undefined,
-      };
-      const resp = await notifAdminPost('/admin/test-dispatch', payload);
-      setLastDispatchResult(resp.data?.data || resp.data);
-      showToast('Test notification dispatched successfully!', 'success');
-      fetchStats();
-      if (activeTab === 'feed') fetchFeed();
-    } catch (err: any) {
-      showToast(err?.response?.data?.message || err?.message || 'Failed to dispatch test notification', 'error');
-    } finally {
-      setDispatching(false);
-    }
-  };
+    const payload = {
+      user_id: targetUserId.trim(),
+      recipient_id: targetUserId.trim(),
+      title: testTitle.trim(),
+      body: testBody.trim(),
+      type: testType,
+      link: testLink.trim() || undefined,
+      route: testLink.trim() || undefined,
+      channels: selectedChannels.length > 0 ? selectedChannels : undefined,
+    };
 
-  const filteredDevices = useMemo(
-    () =>
-      devices.filter((d) => {
-        if (!deviceSearch.trim()) return true;
-        const q = deviceSearch.toLowerCase();
-        const u = userDirectory[d.user_id];
-        return (
-          d.user_id.toLowerCase().includes(q) ||
-          (d.user_name && d.user_name.toLowerCase().includes(q)) ||
-          (d.user_email && d.user_email.toLowerCase().includes(q)) ||
-          (u?.name && u.name.toLowerCase().includes(q)) ||
-          (u?.email && u.email.toLowerCase().includes(q)) ||
-          (d.device_model && d.device_model.toLowerCase().includes(q)) ||
-          (d.app_version && d.app_version.toLowerCase().includes(q)) ||
-          (d.device_token && d.device_token.toLowerCase().includes(q))
-        );
-      }),
-    [devices, deviceSearch, userDirectory],
-  );
+    void notifAdminPost('/admin/test-dispatch', payload)
+      .then((resp) => {
+        const result: TestDispatchResult = resp.data?.data || resp.data;
+        setLastDispatchResult(result);
+        showToast('Test notification dispatched successfully!', 'success');
+        void fetchStats();
+        if (activeTab === 'feed') void fetchFeed();
+      })
+      .catch((err: any) => {
+        const msg = err?.response?.data?.message || err?.message || 'Failed to dispatch test notification';
+        showToast(msg, 'error');
+      })
+      .finally(() => {
+        setDispatching(false);
+      });
+  }, [targetUserId, testTitle, testBody, testType, testLink, selectedChannels, activeTab, fetchStats, fetchFeed, showToast]);
+
+  const filteredDevices = useMemo(() => {
+    if (!deviceSearch.trim()) return devices;
+    const q = deviceSearch.toLowerCase();
+    return devices.filter((d) => {
+      const u = userDirectory[d.user_id];
+      return (
+        d.user_id.toLowerCase().includes(q) ||
+        (d.user_name && d.user_name.toLowerCase().includes(q)) ||
+        (d.user_email && d.user_email.toLowerCase().includes(q)) ||
+        (u?.name && u.name.toLowerCase().includes(q)) ||
+        (u?.email && u.email.toLowerCase().includes(q)) ||
+        (d.device_model && d.device_model.toLowerCase().includes(q)) ||
+        (d.app_version && d.app_version.toLowerCase().includes(q)) ||
+        (d.device_token && d.device_token.toLowerCase().includes(q))
+      );
+    });
+  }, [devices, deviceSearch, userDirectory]);
+
+  const refreshAll = useCallback(() => {
+    void fetchStats();
+    if (activeTab === 'devices') void fetchDevices();
+    if (activeTab === 'feed') void fetchFeed();
+  }, [activeTab, fetchStats, fetchDevices, fetchFeed]);
+
+  const copyToken = useCallback((token: string) => {
+    void navigator.clipboard?.writeText(token);
+    showToast('Full FCM Device Token copied to clipboard!', 'success');
+  }, [showToast]);
+
+  const selectDeviceForTest = useCallback((userId: string) => {
+    setTargetUserId(userId);
+    setActiveTab('test');
+  }, []);
 
   return {
-    activeTab, setActiveTab,
-    stats, statsLoading, fetchStats,
+    activeTab,
+    setActiveTab,
+    stats,
+    statsLoading,
     userDirectory,
-    devices, filteredDevices, devicesLoading, fetchDevices, exportAllDevices,
-    deviceSearch, setDeviceSearch,
-    userTypeFilter, setUserTypeFilter,
-    platformFilter, setPlatformFilter,
-    devicePage, setDevicePage,
-    deviceLimit, setDeviceLimit,
+    devices,
+    filteredDevices,
+    devicesLoading,
+    deviceSearch,
+    setDeviceSearch,
+    userTypeFilter,
+    setUserTypeFilter,
+    platformFilter,
+    setPlatformFilter,
+    devicePage,
+    setDevicePage,
+    deviceLimit,
+    setDeviceLimit,
     deviceTotal,
-    feed, feedLoading, fetchFeed, exportAllFeed,
-    feedPage, setFeedPage,
-    feedLimit, setFeedLimit,
+    feed,
+    feedLoading,
+    feedPage,
+    setFeedPage,
+    feedLimit,
+    setFeedLimit,
     feedTotal,
-    targetUserId, setTargetUserId,
-    testTitle, setTestTitle,
-    testBody, setTestBody,
-    testType, setTestType,
-    testLink, setTestLink,
-    selectedChannels, setSelectedChannels,
-    dispatching, lastDispatchResult,
+    targetUserId,
+    setTargetUserId,
+    testTitle,
+    setTestTitle,
+    testBody,
+    setTestBody,
+    testType,
+    setTestType,
+    testLink,
+    setTestLink,
+    selectedChannels,
+    setSelectedChannels,
+    dispatching,
+    lastDispatchResult,
+    refreshAll,
+    fetchDevices: () => { void fetchDevices(); },
+    fetchFeed: () => { void fetchFeed(); },
     handleDispatchTest,
+    copyToken,
+    selectDeviceForTest,
   };
-};
+}

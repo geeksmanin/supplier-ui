@@ -142,7 +142,7 @@ export function useOrganisationForm(options: UseOrganisationFormOptions = {}) {
   const [linkedContacts, setLinkedContacts] = useState<LinkedContactItem[]>(initialData?.linkedContacts || []);
 
   // GST Verification & Captcha States
-  const [fetchingGstDetails, setFetchingGstDetails] = useState(false);
+  const fetchingGstDetails = false;
   const [gstVerifiedDetails, setGstVerifiedDetails] = useState<any>(null);
   const [captchaBase64, setCaptchaBase64] = useState<string>('');
   const [captchaInput, setCaptchaInput] = useState<string>('');

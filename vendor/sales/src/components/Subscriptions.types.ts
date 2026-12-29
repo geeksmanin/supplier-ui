@@ -62,7 +62,28 @@ export interface SubscriptionsProps {
   handleAssign?: (sub: Subscription) => void;
   handleView?: (sub: Subscription) => void;
   fetchSubscriptions: () => Promise<void>;
-  onExportAll?: () => Promise<Subscription[]>;
-  onNavigate?: (path: string) => void;
+}
+
+export interface SubscriptionsActionModalsProps {
+  organisations: any[];
+  teams: any[];
+  staffList: any[];
+  isImportOpen: boolean;
+  setIsImportOpen: (open: boolean) => void;
+  selectedSubForRenew: Subscription | null;
+  setSelectedSubForRenew: (sub: Subscription | null) => void;
+  selectedSubForAssign: Subscription | null;
+  setSelectedSubForAssign: (sub: Subscription | null) => void;
+  selectedViewSub: Subscription | null;
+  setSelectedViewSub: (sub: Subscription | null) => void;
+  subToCancel: Subscription | null;
+  setSubToCancel: (sub: Subscription | null) => void;
+  subToDelete: Subscription | null;
+  setSubToDelete: (sub: Subscription | null) => void;
+  handleConfirmCancel: () => Promise<void>;
+  handleConfirmDelete: () => Promise<void>;
+  handleRequestCancel: (id: string) => Promise<void>;
+  fetchSubscriptions: () => Promise<void>;
+  navigateTo: (path: string) => void;
 }
 

@@ -28,5 +28,7 @@ export type {
   UseWhatsmeowWhatsappOptions,
 } from './hooks/useWhatsmeowWhatsapp';
 export * from './components/metaWhatsapp';
+export * from './components/sms';
+export { useSMSGateway } from './hooks/useSMSGateway';
 export * from './register';
 

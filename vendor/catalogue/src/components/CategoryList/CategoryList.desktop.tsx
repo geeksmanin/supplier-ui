@@ -1,9 +1,7 @@
 import React from 'react';
-import { Button, DataTable, Column, ConfirmModal } from '@geeksman/core-ui';
-import { EditIcon, DeleteIcon } from '@geeksman/core-ui';
-
-import type { CategoryItem, CategoryListProps } from './CategoryList.types';
-export type { CategoryItem, CategoryListProps };
+import { Button, DataTable, Column, ConfirmModal, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { CategoryItem, CategoryListProps } from './CategoryList.types';
+export type { CategoryItem, CategoryListProps } from './CategoryList.types';
 
 export const CategoryListDesktop: React.FC<CategoryListProps> = ({
   categories,
@@ -58,7 +56,7 @@ export const CategoryListDesktop: React.FC<CategoryListProps> = ({
             onClick={() => handleOpenEdit(cat)}
             title="Edit Category"
           >
-            <EditIcon width="16" height="16" />
+            <EditIcon size={16} strokeWidth={2.5} />
           </button>
           <button 
             style={{ 
@@ -78,7 +76,7 @@ export const CategoryListDesktop: React.FC<CategoryListProps> = ({
             onClick={() => handleDelete(cat.id)}
             title="Delete Category"
           >
-            <DeleteIcon width="16" height="16" />
+            <DeleteIcon size={16} strokeWidth={2.5} />
           </button>
         </div>
       )
@@ -106,7 +104,7 @@ export const CategoryListDesktop: React.FC<CategoryListProps> = ({
         totalItems={totalItems}
         onExportAll={onExportAll}
         onRefresh={onRefresh}
-        onRowClick={(row) => handleOpenEdit(row)}
+        onRowClick={handleOpenEdit}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}

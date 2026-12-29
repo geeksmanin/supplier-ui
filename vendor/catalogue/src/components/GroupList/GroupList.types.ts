@@ -22,7 +22,6 @@ export interface GroupListProps {
   setCurrentPage: (page: number) => void;
   totalItems: number;
   onRefresh: () => void;
-  onExportAll?: () => Promise<GroupItem[]>;
   handleOpenCreate: () => void;
   handleOpenEdit: (grp: GroupItem) => void;
   handleDelete: (id: number) => void;

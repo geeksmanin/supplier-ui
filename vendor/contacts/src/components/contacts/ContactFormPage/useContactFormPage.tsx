@@ -56,7 +56,6 @@ export function useContactFormPage() {
   const [loading, setLoading] = useState(false);
   const [isDirty, setIsDirty] = useState(false);
   const [codeExists, setCodeExists] = useState(false);
-  const [showAddOrgModal, setShowAddOrgModal] = useState(false);
   const [autoGenerateCode, setAutoGenerateCode] = useState(!isEdit);
   const [showCancelConfirmModal, setShowCancelConfirmModal] = useState(false);
 
@@ -306,8 +305,6 @@ export function useContactFormPage() {
 
   const mobileProps = {
     ...desktopProps,
-    showAddOrgModal,
-    setShowAddOrgModal,
     inlineFieldRowStyle: { display: 'flex', alignItems: 'center', gap: '12px' },
     inlineLabelStyle: { width: '30%', fontSize: '0.85rem', fontWeight: 600, color: 'var(--color-text-secondary, #475569)', textAlign: 'left' as const },
     inlineInputWrapperStyle: { width: '70%' },

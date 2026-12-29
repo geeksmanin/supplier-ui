@@ -14,6 +14,7 @@ const sources = [
   { name: 'contacts', src: path.resolve(geeksmaninDir, 'contacts-ui'), dest: path.resolve(rootDir, 'vendor/contacts') },
   { name: 'inventory', src: path.resolve(geeksmaninDir, 'inventory-ui'), dest: path.resolve(rootDir, 'vendor/inventory') },
   { name: 'tenant', src: path.resolve(geeksmaninDir, 'tenant-ui/packages/tenant'), dest: path.resolve(rootDir, 'vendor/tenant') },
+  { name: 'pricing', src: path.resolve(geeksmaninDir, 'pricing-ui'), dest: path.resolve(rootDir, 'vendor/pricing') },
   { name: 'purchase', src: path.resolve(geeksmaninDir, 'purchase-ui'), dest: path.resolve(rootDir, 'vendor/purchase') },
 ];
 
@@ -47,6 +48,17 @@ function stripStaleCompiledJs(dir) {
 
 const requested = process.argv.slice(2).filter((arg) => !arg.startsWith('-'));
 const toSync = requested.length ? sources.filter(({ name }) => requested.includes(name)) : sources;
+
+const _guardCandidates = [
+  path.resolve(geeksmaninDir, "core-ui/scripts/vendor-guard.cjs"),
+  path.resolve(rootDir, "vendor/core-ui/scripts/vendor-guard.cjs"),
+];
+const _guardPath = _guardCandidates.find((p) => fs.existsSync(p));
+const { assertPeerReposFresh, writeVendorManifest } = _guardPath
+  ? require(_guardPath)
+  : { assertPeerReposFresh: () => {}, writeVendorManifest: () => {} };
+
+assertPeerReposFresh(toSync, rootDir);
 
 toSync.forEach(({ name, src, dest }) => {
   if (!fs.existsSync(src)) {

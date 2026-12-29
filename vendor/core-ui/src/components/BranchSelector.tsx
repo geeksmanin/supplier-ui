@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useBranch, BranchInfo } from '../context/BranchContext';
+import { BuildingIcon, CheckIcon, ChevronDownIcon, LayersIcon, RefreshIcon } from '../icons';
 
 export interface BranchSelectorProps {
   style?: React.CSSProperties;
@@ -64,24 +65,7 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ style, compact =
         }}
         title={`Operating Branch: ${name} (${code})`}
       >
-        <svg
-          width={compact ? 12 : 14}
-          height={compact ? 12 : 14}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#64748b"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-          <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-          <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
-          <path d="M10 6h4" />
-          <path d="M10 10h4" />
-          <path d="M10 14h4" />
-          <path d="M10 18h4" />
-        </svg>
+        <BuildingIcon width={compact ? 12 : 14} height={compact ? 12 : 14} stroke="#64748b" strokeWidth="2" />
         <span style={{ color: '#0f172a' }}>[{code}]</span>
         {!compact && (
           <span style={{ maxWidth: '110px', overflow: 'hidden', textOverflow: 'ellipsis' }}>
@@ -138,50 +122,15 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ style, compact =
         }}
         title="Switch Operating Branch"
       >
-        <svg
-          width={compact ? 12 : 14}
-          height={compact ? 12 : 14}
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke={isConsolidated ? '#16a34a' : '#475569'}
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          {isConsolidated ? (
-            <>
-              <polygon points="12 2 2 7 12 12 22 7 12 2" />
-              <polyline points="2 17 12 22 22 17" />
-              <polyline points="2 12 12 17 22 12" />
-            </>
-          ) : (
-            <>
-              <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z" />
-              <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2" />
-              <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2" />
-            </>
-          )}
-        </svg>
+        <LayersIcon width={compact ? 12 : 14} height={compact ? 12 : 14} stroke={isConsolidated ? '#16a34a' : '#475569'} strokeWidth="2" />
 
         <span>{displayLabel}</span>
 
-        <svg
-          width="11"
-          height="11"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          style={{
+        <ChevronDownIcon width="11" height="11" strokeWidth="2.5" style={{
             transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
             transition: 'transform 0.15s ease',
             color: '#64748b',
-          }}
-        >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
+          }} />
       </button>
 
       {isOpen && (
@@ -251,25 +200,10 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ style, compact =
                 e.currentTarget.style.backgroundColor = 'transparent';
               }}
             >
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                style={{
+              <RefreshIcon width="12" height="12" strokeWidth="2.5" style={{
                   transform: refreshing ? 'rotate(360deg)' : 'none',
                   transition: refreshing ? 'transform 0.6s linear infinite' : 'none',
-                }}
-              >
-                <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-                <path d="M3 3v5h5" />
-                <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
-                <path d="M21 21v-5h-5" />
-              </svg>
+                }} />
             </button>
           </div>
 
@@ -305,17 +239,11 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ style, compact =
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#2563eb" strokeWidth="2">
-                <polygon points="12 2 2 7 12 12 22 7 12 2" />
-                <polyline points="2 17 12 22 22 17" />
-                <polyline points="2 12 12 17 22 12" />
-              </svg>
+              <LayersIcon width="14" height="14" stroke="#2563eb" strokeWidth="2" />
               <span>All Branches (Consolidated)</span>
             </div>
             {isConsolidated && (
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5">
-                <polyline points="20 6 9 17 4 12" />
-              </svg>
+              <CheckIcon width="14" height="14" stroke="#1d4ed8" strokeWidth="2.5" />
             )}
           </button>
 
@@ -380,9 +308,7 @@ export const BranchSelector: React.FC<BranchSelectorProps> = ({ style, compact =
                     )}
                   </div>
                   {isSelected && (
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1d4ed8" strokeWidth="2.5">
-                      <polyline points="20 6 9 17 4 12" />
-                    </svg>
+                    <CheckIcon width="14" height="14" stroke="#1d4ed8" strokeWidth="2.5" />
                   )}
                 </button>
               );

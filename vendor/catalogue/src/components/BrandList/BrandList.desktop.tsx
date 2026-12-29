@@ -1,9 +1,7 @@
 import React from 'react';
-import { Button, DataTable, Column, ConfirmModal } from '@geeksman/core-ui';
-import { EditIcon, DeleteIcon } from '@geeksman/core-ui';
-
-import type { BrandItem, BrandListProps } from './BrandList.types';
-export type { BrandItem, BrandListProps };
+import { Button, DataTable, Column, ConfirmModal, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { BrandItem, BrandListProps } from './BrandList.types';
+export type { BrandItem, BrandListProps } from './BrandList.types';
 
 export const BrandListDesktop: React.FC<BrandListProps> = ({
   brands,
@@ -73,7 +71,7 @@ export const BrandListDesktop: React.FC<BrandListProps> = ({
             onClick={() => handleOpenEdit(brand)}
             title="Edit Brand"
           >
-            <EditIcon width="16" height="16" />
+            <EditIcon size={16} strokeWidth={2.5} />
           </button>
           <button 
             style={{ 
@@ -93,7 +91,7 @@ export const BrandListDesktop: React.FC<BrandListProps> = ({
             onClick={() => handleDelete(brand.id)}
             title="Delete Brand"
           >
-            <DeleteIcon width="16" height="16" />
+            <DeleteIcon size={16} strokeWidth={2.5} />
           </button>
         </div>
       )
@@ -121,7 +119,7 @@ export const BrandListDesktop: React.FC<BrandListProps> = ({
         totalItems={totalItems}
         onExportAll={onExportAll}
         onRefresh={onRefresh}
-        onRowClick={(row) => handleOpenEdit(row)}
+        onRowClick={handleOpenEdit}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}

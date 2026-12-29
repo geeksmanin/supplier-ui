@@ -1,4 +1,6 @@
 import React from 'react';
+import { shortcutManager } from '../shortcuts/ShortcutManager';
+import type { ActionDefinition } from '../shortcuts/types';
 
 export interface RouteConfig {
   path: string;
@@ -63,6 +65,15 @@ export interface PartyDataBridge {
   fetchAccountingLedgerStatement?: (params: any) => Promise<any>;
 }
 
+export interface CoreDataBridge {
+  fetchTeams?: () => Promise<any[]>;
+  fetchStaff?: () => Promise<any[]>;
+  fetchUsers?: () => Promise<any[]>;
+  fetchContacts?: () => Promise<any[]>;
+  fetchMyPermissions?: () => Promise<string[]>;
+  checkTenantUpdates?: () => Promise<{ update_available?: boolean; latest_version?: string } | null>;
+}
+
 type RegistryListener = () => void;
 
 class UIRegistryClass {
@@ -71,6 +82,7 @@ class UIRegistryClass {
   private searchItems: SearchItemConfig[] = [];
   private notificationOpeners: NotificationOpenerConfig[] = [];
   private partyDataBridge: PartyDataBridge = {};
+  private coreDataBridge: CoreDataBridge = {};
   private listeners: Set<RegistryListener> = new Set();
 
   subscribe(listener: RegistryListener) {
@@ -176,6 +188,33 @@ class UIRegistryClass {
 
   getPartyDataBridge(): PartyDataBridge {
     return this.partyDataBridge;
+  }
+
+  registerCoreDataBridge(provider: Partial<CoreDataBridge>) {
+    this.coreDataBridge = { ...this.coreDataBridge, ...provider };
+    this.notify();
+  }
+
+  getCoreDataBridge(): CoreDataBridge {
+    return this.coreDataBridge;
+  }
+
+  registerAction(action: ActionDefinition): () => void {
+    const unregister = shortcutManager.registerAction(action);
+    this.notify();
+    return () => {
+      unregister();
+      this.notify();
+    };
+  }
+
+  unregisterAction(actionId: string) {
+    shortcutManager.unregisterAction(actionId);
+    this.notify();
+  }
+
+  getActions(): ActionDefinition[] {
+    return shortcutManager.getActions();
   }
 }
 

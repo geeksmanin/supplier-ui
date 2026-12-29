@@ -1,4 +1,6 @@
 
+import { highlightPhoneNumbersInEscapedText } from './phoneUtils';
+
 /**
  * Standard deterministic palette matching WhatsApp's group participant color scheme.
  * WhatsApp assigns each participant a distinctive color in group chats to easily distinguish senders.
@@ -65,6 +67,32 @@ function escapeHTML(str: string): string {
 }
 
 /**
+ * Highlights partial or standalone numeric tokens (4+ digits, e.g. partial phone numbers,
+ * order IDs, invoice refs) in already-escaped plain-text segments so users can copy them
+ * with a single tap/click without affecting URLs, hex colors, or full [data-wa-phone] links.
+ */
+export function highlightCopyableNumbers(html: string): string {
+  if (!html || typeof html !== 'string') return html;
+
+  const protectedRe =
+    /(<a\b[^>]*>[\s\S]*?<\/a>|<span\b[^>]*data-wa-phone[^>]*>[\s\S]*?<\/span>|<pre\b[^>]*>[\s\S]*?<\/pre>|<code\b[^>]*>[\s\S]*?<\/code>|<[^>]+>|&(?:#\d+|#x[0-9a-fA-F]+|[a-zA-Z]+);|___TABLE_BLOCK_\d+___)/gi;
+  const numberTokenRe = /(?<![A-Za-z0-9_])(\+?\d(?:[\d -]*\d)?)(?![A-Za-z0-9_])/g;
+
+  return html
+    .split(protectedRe)
+    .map((segment, index) => {
+      if (index % 2 === 1 || !segment) return segment;
+      return segment.replace(numberTokenRe, (match) => {
+        const digitsOnly = match.replace(/\D/g, '');
+        if (digitsOnly.length < 4) return match;
+        const safeValue = escapeHTML(match.trim());
+        return `<span class="wa-copyable-number" data-copy-value="${safeValue}" role="button" tabindex="0" title="Tap to copy ${safeValue}" style="background-color: rgba(0, 168, 132, 0.12); color: #006b54; border-bottom: 1px dashed rgba(0, 168, 132, 0.55); border-radius: 3px; padding: 0 2px; cursor: pointer; user-select: text; -webkit-user-select: text;">${match}</span>`;
+      });
+    })
+    .join('');
+}
+
+/**
  * Parses raw text content and returns formatted HTML.
  */
 export function parseFormattedText(text: string | null | undefined): string {
@@ -126,6 +154,16 @@ export function parseFormattedText(text: string | null | undefined): string {
   // 12. Auto-link URLs
   const urlRegex = /(\b(https?|ftp|file):\/\/[-A-Z0-9+&@#\/%?=~_|!:,.;]*[-A-Z0-9+&@#\/%=~_|])/ig;
   parsed = parsed.replace(urlRegex, '<a href="$1" target="_blank" rel="noopener noreferrer" style="color: inherit; text-decoration: underline;">$1</a>');
+
+  // 12b. Highlight valid mobile/phone numbers outside links, code blocks, and HTML tags
+  const protectedTagSplitRe = /(<a\b[^>]*>[\s\S]*?<\/a>|<pre\b[^>]*>[\s\S]*?<\/pre>|<code\b[^>]*>[\s\S]*?<\/code>|<[^>]+>)/gi;
+  parsed = parsed
+    .split(protectedTagSplitRe)
+    .map((segment, index) => (index % 2 === 1 ? segment : highlightPhoneNumbersInEscapedText(segment)))
+    .join('');
+
+  // 12c. Highlight partial/standalone numbers (4+ digits) outside tags, links, code, and [data-wa-phone]
+  parsed = highlightCopyableNumbers(parsed);
 
   // Block elements (blockquote / list rows) already break lines; strip trailing \n before converting to <br/>
   parsed = parsed.replace(/(<\/blockquote>|<\/div>)\n/g, '$1');

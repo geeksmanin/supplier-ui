@@ -10,11 +10,16 @@ import type { PortalLandingMode } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
 import { RegisterPortalModal } from './RegisterPortalModal';
 import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
+import {
+  AGENT_SCOPED_SETTING_KEYS,
+  mergeAvailableAgents,
+  renderAgentSpecificSettings,
+} from './PortalSettingsSections';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
   { value: 'AGENT', label: 'Direct Agent UI' },
-  { value: 'DASHBOARD', label: 'Portal Dashboard' },
+  { value: 'DASHBOARD', label: 'App Dashboard' },
   { value: 'CUSTOM_ROUTE', label: 'Custom Route Path' },
 ];
 
@@ -59,7 +64,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
       <MobileSearchBar
         value={searchQuery}
         onChange={onSearchChange}
-        placeholder="Search registered portals..."
+        placeholder="Search registered apps..."
       />
 
       <div className="ptl-mobile-cards-wrap">
@@ -117,14 +122,14 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
       <MobileBottomBanner
         isOpen={mobileEditorOpen && Boolean(selectedPortal)}
         onClose={onCloseMobileEditor}
-        title={selectedPortal?.display_name || 'Portal Settings'}
+        title={selectedPortal?.display_name || 'App Settings'}
       >
         <div className="ptl-mobile-drawer">
           {/* Card 1: Status */}
           <div className="ptl-toggle-row">
             <div>
-              <span className="ptl-toggle-title">Portal Active Status</span>
-              <div className="ptl-toggle-desc">Enable or pause access to this portal</div>
+              <span className="ptl-toggle-title">App Active Status</span>
+              <div className="ptl-toggle-desc">Enable or pause access to this app</div>
             </div>
             <input
               type="checkbox"
@@ -213,7 +218,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
 
           {/* Card 4: Branding */}
           <div className="ptl-field">
-            <label className="ptl-label">Portal App Name</label>
+            <label className="ptl-label">App Display Name</label>
             <input
               className="ptl-input"
               value={formData.app_name}
@@ -233,7 +238,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
           </div>
 
           {Object.entries(formData.settings)
-            .filter(([, val]) => typeof val === 'boolean')
+            .filter(([key, val]) => typeof val === 'boolean' && !AGENT_SCOPED_SETTING_KEYS.has(key))
             .map(([key, val]) => (
               <label key={key} className="ptl-checkbox-item">
                 <input
@@ -244,6 +249,26 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
                 <span>{key.replace(/_/g, ' ')}</span>
               </label>
             ))}
+
+          {selectedPortal && mergeAvailableAgents(selectedPortal).length > 0 && (
+            <div className="ptl-field" data-testid="portal-agent-wise-settings">
+              <label className="ptl-label">Agent-Wise Settings</label>
+              <div className="ptl-agent-list">
+                {mergeAvailableAgents(selectedPortal).map((agent) => (
+                  <div
+                    key={agent.id}
+                    className="ptl-agent-card"
+                    data-testid={`portal-agent-card-${agent.id}`}
+                  >
+                    <div className="ptl-agent-name" style={{ marginBottom: '0.5rem' }}>
+                      {agent.name}
+                    </div>
+                    {renderAgentSpecificSettings(agent, formData.settings || {}, onSettingChange)}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
             <button
@@ -257,6 +282,7 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
             </button>
             <button
               type="button"
+              data-testid="save-portal-settings-btn"
               className="ptl-btn ptl-btn-primary"
               style={{ flex: 2 }}
               onClick={onSaveAndCloseDrawer}
@@ -270,8 +296,8 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
 
       <ConfirmModal
         isOpen={isResetConfirmOpen}
-        title="Reset Portal Settings"
-        message={`Restore ${selectedPortal?.display_name || 'this portal'} back to canonical defaults?`}
+        title="Reset App Settings"
+        message={`Restore ${selectedPortal?.display_name || 'this app'} back to canonical defaults?`}
         confirmText="Reset"
         variant="danger"
         onConfirm={onConfirmReset}

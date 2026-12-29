@@ -1,12 +1,10 @@
-import React from 'react';
-import { Button, DataTable, Input, Select, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
-import type { MasterItem, PicklistManagerDesktopProps } from './PicklistManager.types';
-import { PicklistEditor } from './PicklistEditor';
+import React, { useRef } from 'react';
+import { Button, DataTable, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import type { MasterItem, PicklistManagerProps } from './PicklistManager.types';
+import { PicklistManagerFormModal } from './PicklistManagerFormModal';
 
-export const PicklistManagerDesktop: React.FC<PicklistManagerDesktopProps> = ({
+export const PicklistManagerDesktop: React.FC<PicklistManagerProps> = ({
   selectedType,
-  MASTER_TYPES,
-  setSelectedType,
   data,
   loading,
   showModal,
@@ -212,6 +210,7 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerDesktopProps> = ({
         onRowClick={(row) => (handleOpenView || handleOpenEdit)(row)}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}
+        onRowClick={(item: MasterItem) => (isViewOnly && handleOpenView ? handleOpenView(item) : handleOpenEdit(item))}
         actionButton={
           <Button variant="primary" onClick={handleOpenCreate} style={{ padding: '0.45rem 0.9rem', fontSize: '0.85rem' }}>
             + Add {getSingular(selectedType.label)}
@@ -219,21 +218,22 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerDesktopProps> = ({
         }
       />
 
-      <PicklistEditor
+      <PicklistManagerFormModal
+        selectedType={selectedType}
         showModal={showModal}
         setShowModal={setShowModal}
         selectedItem={selectedItem}
-        selectedTypeLabel={selectedType.label}
-        singularLabel={getSingular(selectedType.label)}
-        isViewOnly={isViewOnly}
-        isIndustry={isIndustry}
-        isOwnerSpecific={isOwnerSpecific}
         formData={formData}
         setFormData={setFormData}
         handleSubmit={handleSubmit}
         codeExists={codeExists}
         isValidatingCode={isValidatingCode}
         hasValidatedCode={hasValidatedCode}
+        isViewOnly={isViewOnly}
+        isIndustry={isIndustry}
+        isOwnerSpecific={isOwnerSpecific}
+        singularLabel={getSingular(selectedType.label)}
+        nameInputRef={nameInputRef}
       />
     </div>
   );

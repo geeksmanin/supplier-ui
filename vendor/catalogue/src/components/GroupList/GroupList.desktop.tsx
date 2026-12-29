@@ -1,9 +1,7 @@
 import React from 'react';
-import { Button, DataTable, Column, ConfirmModal } from '@geeksman/core-ui';
-import { EditIcon, DeleteIcon } from '@geeksman/core-ui';
-
-import type { GroupItem, GroupListProps } from './GroupList.types';
-export type { GroupItem, GroupListProps };
+import { Button, DataTable, Column, ConfirmModal, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { GroupItem, GroupListProps } from './GroupList.types';
+export type { GroupItem, GroupListProps } from './GroupList.types';
 
 export const GroupListDesktop: React.FC<GroupListProps> = ({
   groups,
@@ -57,7 +55,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
             onClick={() => handleOpenEdit(grp)}
             title="Edit Group"
           >
-            <EditIcon width="16" height="16" />
+            <EditIcon size={16} strokeWidth={2.5} />
           </button>
           <button 
             style={{ 
@@ -77,7 +75,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
             onClick={() => handleDelete(grp.id)}
             title="Delete Group"
           >
-            <DeleteIcon width="16" height="16" />
+            <DeleteIcon size={16} strokeWidth={2.5} />
           </button>
         </div>
       )
@@ -105,7 +103,7 @@ export const GroupListDesktop: React.FC<GroupListProps> = ({
         totalItems={totalItems}
         onExportAll={onExportAll}
         onRefresh={onRefresh}
-        onRowClick={(row) => handleOpenEdit(row)}
+        onRowClick={handleOpenEdit}
         loading={loading}
         columnFilters={columnFilters}
         setColumnFilters={setColumnFilters}

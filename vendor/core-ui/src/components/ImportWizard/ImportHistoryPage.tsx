@@ -2,6 +2,7 @@ import { DownloadIcon } from '../../icons/UiIcons';
 import React, { useState, useEffect } from 'react';
 import { useToast, DataTable, Column, useRefreshOnVisible, useMediaQuery, downloadFile } from '@geeksman/core-ui';
 import { useImportService } from '../../hooks/useImportService';
+import { DownloadIcon } from '../../icons';
 
 interface ImportJob {
   id: string;
@@ -267,7 +268,7 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
                     }}
                   >
                     <span>Download Error Report</span>
-                    <DownloadIcon size={14} />
+                    <DownloadIcon width="14" height="14" strokeWidth="2.5" />
                   </button>
                 </div>
               )}

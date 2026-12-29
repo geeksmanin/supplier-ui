@@ -1,113 +1,304 @@
 import React from 'react';
-import { DataTable, Button, Select } from '@geeksman/core-ui';
-import type { useNotificationObservability } from '../hooks/useNotificationObservability';
-export { notifAdminGet, notifAdminPost } from '../hooks/useNotificationObservability';
-export type {
-  NotificationAdminStats,
+import { DataTable, Column, Button, Select, PhoneIcon, RefreshIcon } from '@geeksman/core-ui';
+import {
   AdminDeviceItem,
   NotificationFeedItem,
-  TestDispatchResult,
-  UserDirectoryEntry,
+  NotificationObservabilityViewProps,
 } from './NotificationObservabilityPage.types';
-import { NotificationObservabilityStats } from './NotificationObservabilityStats';
+import { obsStyles } from './NotificationObservabilityPage.styles';
 import { NotificationObservabilityTestTab } from './NotificationObservabilityTestTab';
-import { getDeviceColumns, getFeedColumns } from './NotificationObservabilityPage.columns';
 
-export const NotificationObservabilityPageDesktop: React.FC<{ obs: ReturnType<typeof useNotificationObservability> }> = ({ obs }) => {
+export const NotificationObservabilityPageDesktop: React.FC<NotificationObservabilityViewProps> = (p) => {
+  const {
+    activeTab,
+    setActiveTab,
+    stats,
+    statsLoading,
+    userDirectory,
+    filteredDevices,
+    devicesLoading,
+    deviceSearch,
+    setDeviceSearch,
+    userTypeFilter,
+    setUserTypeFilter,
+    platformFilter,
+    setPlatformFilter,
+    devicePage,
+    setDevicePage,
+    deviceLimit,
+    setDeviceLimit,
+    deviceTotal,
+    feed,
+    feedLoading,
+    feedPage,
+    setFeedPage,
+    feedLimit,
+    setFeedLimit,
+    feedTotal,
+    refreshAll,
+    fetchDevices,
+    fetchFeed,
+    copyToken,
+    selectDeviceForTest,
+  } = p;
 
-  const deviceColumns = getDeviceColumns(
-    obs.userDirectory,
-    (userId) => {
-      obs.setTargetUserId(userId);
-      obs.setActiveTab('test');
+  const deviceColumns: Column<AdminDeviceItem>[] = [
+    {
+      key: 'user',
+      label: 'Recipient / User',
+      render: (_, row) => {
+        const uInfo = userDirectory[row.user_id];
+        const displayName = uInfo?.name || row.user_name || row.user_id;
+        const displayEmail = uInfo?.email || row.user_email;
+        const displayRole = uInfo?.role || row.user_type || 'staff';
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <span style={{ fontWeight: 600, color: 'var(--color-text-primary, #1e293b)', fontSize: '0.9rem' }}>
+                {displayName}
+              </span>
+              <span style={{ fontSize: '0.68rem', fontWeight: 700, textTransform: 'uppercase', padding: '2px 8px', borderRadius: '6px', backgroundColor: 'var(--color-primary-bg, #e0e7ff)', color: 'var(--color-primary, #3730a3)' }}>
+                {displayRole}
+              </span>
+            </div>
+            {displayEmail && <span style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary, #475569)' }}>{displayEmail}</span>}
+            <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #94a3b8)', fontFamily: 'monospace' }}>ID: {row.user_id}</span>
+          </div>
+        );
+      },
     },
-    (token) => navigator.clipboard.writeText(token),
-  );
-  const feedColumns = getFeedColumns(obs.userDirectory);
+    {
+      key: 'channels',
+      label: 'Active Notification Channels',
+      render: (_, row) => {
+        const isSSE = Boolean(row.has_live_sse || row.sse_connected || (row.sse_connections_count && row.sse_connections_count > 0));
+        const sseCount = row.sse_connections_count && row.sse_connections_count > 0 ? row.sse_connections_count : 1;
+        const hasFCM = Boolean(row.has_fcm || (row.device_token && (row.platform === 'android' || row.platform === 'ios')));
+        return (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+            <span style={{ padding: '3px 9px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: isSSE ? 'var(--color-success-bg, #ecfdf5)' : 'var(--color-bg-subtle, #f8fafc)', color: isSSE ? 'var(--color-success, #047857)' : 'var(--color-text-muted, #94a3b8)' }}>
+              {isSSE ? `Live SSE (${sseCount})` : 'SSE Offline'}
+            </span>
+            {hasFCM && (
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '3px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: 'var(--color-primary-bg, #eff6ff)', color: 'var(--color-primary, #1d4ed8)' }}>
+                <PhoneIcon size={12} strokeWidth={2.5} />
+                FCM ({row.platform})
+              </span>
+            )}
+            {row.has_web_push && (
+              <span style={{ padding: '3px 8px', borderRadius: '6px', fontSize: '0.75rem', fontWeight: 600, backgroundColor: 'var(--color-bg-subtle, #faf5ff)', color: 'var(--color-accent, #7e22ce)' }}>
+                🔔 Web Push
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: 'hardware',
+      label: 'Device & Client App',
+      render: (_, row) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px' }}>
+          <span style={{ fontSize: '0.82rem', fontWeight: 500, color: 'var(--color-text-secondary, #334155)' }}>
+            {row.device_model || (row.platform === 'web' ? 'Web Browser' : 'Android Device')}
+          </span>
+          {row.app_version && <span style={{ fontSize: '0.72rem', color: 'var(--color-text-muted, #64748b)' }}>App v{row.app_version}</span>}
+        </div>
+      ),
+    },
+    {
+      key: 'token',
+      label: 'Push Token Fingerprint',
+      render: (_, row) => {
+        if (!row.device_token) return <span>—</span>;
+        const masked = row.device_token.length > 20 ? `${row.device_token.slice(0, 10)}...${row.device_token.slice(-8)}` : row.device_token;
+        return (
+          <code
+            title="Click to copy full token"
+            onClick={(e) => {
+              e.stopPropagation();
+              copyToken(row.device_token);
+            }}
+            style={{ fontSize: '0.75rem', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)', padding: '3px 7px', borderRadius: '5px', color: 'var(--color-primary, #2563eb)', fontFamily: 'monospace', cursor: 'pointer', border: '1px solid var(--color-border, #cbd5e1)' }}
+          >
+            {masked} 📋
+          </code>
+        );
+      },
+    },
+    {
+      key: 'actions',
+      label: 'Actions',
+      render: (_, row) => (
+        <Button variant="secondary" style={{ padding: '0.3rem 0.75rem', fontSize: '0.78rem' }} onClick={() => selectDeviceForTest(row.user_id)}>
+          Send Test
+        </Button>
+      ),
+    },
+  ];
+
+  const feedColumns: Column<NotificationFeedItem>[] = [
+    {
+      key: 'timestamp',
+      label: 'Timestamp',
+      render: (_, row) => <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted, #64748b)', whiteSpace: 'nowrap' }}>{new Date(row.created_at).toLocaleString()}</span>,
+    },
+    {
+      key: 'user',
+      label: 'Recipient',
+      render: (_, row) => {
+        const name = userDirectory[row.user_id]?.name;
+        return <span style={{ fontWeight: 600, color: 'var(--color-text-primary, #1e293b)', fontSize: '0.85rem' }}>{name || row.user_id || 'Broadcast'}</span>;
+      },
+    },
+    {
+      key: 'type',
+      label: 'Type',
+      render: (_, row) => (
+        <span style={{ fontSize: '0.72rem', fontWeight: 600, textTransform: 'uppercase', padding: '2px 7px', borderRadius: '5px', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)', color: 'var(--color-text-secondary, #475569)' }}>
+          {row.type}
+        </span>
+      ),
+    },
+    {
+      key: 'message',
+      label: 'Content',
+      render: (_, row) => (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', maxWidth: '420px' }}>
+          <span style={{ fontWeight: 600, color: 'var(--color-text-primary, #0f172a)', fontSize: '0.85rem' }}>{row.title}</span>
+          <span style={{ fontSize: '0.78rem', color: 'var(--color-text-secondary, #475569)' }}>{row.body}</span>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      label: 'Read Status',
+      render: (_, row) => (
+        <span style={{ fontSize: '0.72rem', fontWeight: 600, padding: '2px 8px', borderRadius: '5px', backgroundColor: row.is_read ? 'var(--color-success-bg, #dcfce7)' : 'var(--color-warning-bg, #fef9c3)', color: row.is_read ? 'var(--color-success, #166534)' : 'var(--color-warning, #854d0e)' }}>
+          {row.is_read ? 'Read' : 'Unread'}
+        </span>
+      ),
+    },
+  ];
+
+  const tabStyle = (active: boolean): React.CSSProperties => ({
+    padding: '0.6rem 1.1rem',
+    border: 'none',
+    background: 'none',
+    borderBottom: active ? '2px solid var(--color-primary, #2563eb)' : '2px solid transparent',
+    color: active ? 'var(--color-primary, #2563eb)' : 'var(--color-text-muted, #64748b)',
+    fontWeight: active ? 700 : 500,
+    fontSize: '0.88rem',
+    cursor: 'pointer',
+  });
 
   return (
-    <div style={{ width: '100%', padding: '1.5rem 2rem', boxSizing: 'border-box' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.5rem' }}>
+    <div style={obsStyles.page}>
+      <div style={obsStyles.headerRow}>
         <div>
-          <h1 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#0f172a', margin: 0 }}>
-            Notification &amp; Live Devices Hub
-          </h1>
-          <p style={{ color: '#64748b', fontSize: '0.85rem', margin: '4px 0 0 0' }}>
-            Real-time SSE streams, FCM tokens, WebPush workers, and dispatch audit logs.
-          </p>
+          <h1 style={obsStyles.title}>🔔 Notification &amp; Live Devices Hub</h1>
+          <p style={obsStyles.subtitle}>Real-time observability across SSE streams, FCM devices, and Web Push workers.</p>
         </div>
-
         <Button
           variant="secondary"
-          onClick={() => {
-            obs.fetchStats();
-            if (obs.activeTab === 'devices') obs.fetchDevices();
-            if (obs.activeTab === 'feed') obs.fetchFeed();
-          }}
-          disabled={obs.statsLoading || obs.devicesLoading || obs.feedLoading}
+          onClick={refreshAll}
+          disabled={statsLoading || devicesLoading || feedLoading}
+          style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.82rem' }}
         >
+          <RefreshIcon size={14} strokeWidth={2.2} />
           Refresh Live Data
         </Button>
       </div>
 
-      <NotificationObservabilityStats stats={obs.stats} />
-
-      <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid #e2e8f0', marginBottom: '1.25rem' }}>
-        {[
-          { id: 'devices' as const, label: `Live Devices (${obs.deviceTotal})` },
-          { id: 'feed' as const, label: `Notification Audit Feed (${obs.feedTotal})` },
-          { id: 'test' as const, label: 'Test Dispatcher' },
-        ].map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            onClick={() => obs.setActiveTab(tab.id)}
-            style={{
-              padding: '10px 18px',
-              fontSize: '0.86rem',
-              fontWeight: 600,
-              border: 'none',
-              background: 'none',
-              borderBottom: obs.activeTab === tab.id ? '3px solid #2563eb' : '3px solid transparent',
-              color: obs.activeTab === tab.id ? '#2563eb' : '#64748b',
-              cursor: 'pointer',
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <div style={obsStyles.kpiGrid}>
+        <div style={obsStyles.kpiCard}>
+          <span style={obsStyles.kpiLabel}>SSE LIVE STREAMS</span>
+          <div style={obsStyles.kpiValue}>{stats?.active_sse_connections ?? 0}</div>
+          <div style={obsStyles.kpiSub}>
+            <span>Staff: <strong>{stats?.sse_staff_connections ?? 0}</strong></span>
+            <span>•</span>
+            <span>Customer: <strong>{stats?.sse_customer_connections ?? 0}</strong></span>
+          </div>
+        </div>
+        <div style={obsStyles.kpiCard}>
+          <span style={obsStyles.kpiLabel}>NATIVE DEVICES (FCM)</span>
+          <div style={obsStyles.kpiValue}>{stats?.active_fcm_devices ?? 0}</div>
+          <div style={obsStyles.kpiSub}>
+            <span>Staff: <strong>{stats?.fcm_staff_devices ?? 0}</strong></span>
+            <span>•</span>
+            <span>Customer: <strong>{stats?.fcm_customer_devices ?? 0}</strong></span>
+          </div>
+        </div>
+        <div style={obsStyles.kpiCard}>
+          <span style={obsStyles.kpiLabel}>WEB PUSH BROWSERS</span>
+          <div style={obsStyles.kpiValue}>{stats?.active_web_push ?? 0}</div>
+          <div style={obsStyles.kpiSub}>
+            <span>Staff: <strong>{stats?.web_push_staff ?? 0}</strong></span>
+            <span>•</span>
+            <span>Customer: <strong>{stats?.web_push_customer ?? 0}</strong></span>
+          </div>
+        </div>
+        <div style={obsStyles.kpiCard}>
+          <span style={obsStyles.kpiLabel}>AUDIT NOTIFICATIONS</span>
+          <div style={obsStyles.kpiValue}>{stats?.total_notifications_sent ?? 0}</div>
+          <div style={obsStyles.kpiSub}>Persisted with zero loss</div>
+        </div>
       </div>
 
-      {obs.activeTab === 'devices' && (
+      <div style={obsStyles.tabsBar}>
+        <button type="button" onClick={() => setActiveTab('devices')} style={tabStyle(activeTab === 'devices')}>
+          Active Devices ({deviceTotal})
+        </button>
+        <button type="button" onClick={() => setActiveTab('feed')} style={tabStyle(activeTab === 'feed')}>
+          Notification Audit Feed ({feedTotal})
+        </button>
+        <button type="button" onClick={() => setActiveTab('test')} style={tabStyle(activeTab === 'test')}>
+          Test Dispatcher
+        </button>
+      </div>
+
+      {activeTab === 'devices' && (
         <div>
-          <div style={{ display: 'flex', gap: '12px', marginBottom: '1rem', flexWrap: 'wrap', alignItems: 'center' }}>
-            <input
-              type="text"
-              value={obs.deviceSearch}
-              onChange={(e) => obs.setDeviceSearch(e.target.value)}
-              placeholder="Search user, email, device model, token..."
-              style={{ flex: 1, minWidth: '240px', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e1', fontSize: '0.85rem' }}
-            />
-            <Select
-              value={obs.userTypeFilter}
-              onChange={(val) => { obs.setUserTypeFilter(val); obs.setDevicePage(1); }}
-              options={[
-                { value: 'all', label: 'All User Types' },
-                { value: 'staff', label: 'Staff' },
-                { value: 'customer', label: 'Customer' },
-              ]}
-            />
-            <Select
-              value={obs.platformFilter}
-              onChange={(val) => { obs.setPlatformFilter(val); obs.setDevicePage(1); }}
-              options={[
-                { value: 'all', label: 'All Platforms' },
-                { value: 'web', label: 'Web' },
-                { value: 'android', label: 'Android' },
-                { value: 'ios', label: 'iOS' },
-              ]}
-            />
-            <Button variant="primary" onClick={() => obs.setActiveTab('test')}>
+          <div style={obsStyles.filterBar}>
+            <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', flex: 1 }}>
+              <input
+                type="text"
+                placeholder="Search user, email, device model, token..."
+                value={deviceSearch}
+                onChange={(e) => setDeviceSearch(e.target.value)}
+                style={{ ...obsStyles.input, maxWidth: '300px' }}
+              />
+              <div style={{ width: '160px' }}>
+                <Select
+                  value={userTypeFilter}
+                  onChange={(val) => {
+                    setUserTypeFilter(String(val));
+                    setDevicePage(1);
+                  }}
+                  options={[
+                    { value: 'all', label: 'All Roles' },
+                    { value: 'staff', label: 'Staff' },
+                    { value: 'customer', label: 'Customer' },
+                  ]}
+                />
+              </div>
+              <div style={{ width: '160px' }}>
+                <Select
+                  value={platformFilter}
+                  onChange={(val) => {
+                    setPlatformFilter(String(val));
+                    setDevicePage(1);
+                  }}
+                  options={[
+                    { value: 'all', label: 'All Platforms' },
+                    { value: 'web', label: 'Web' },
+                    { value: 'android', label: 'Android' },
+                    { value: 'ios', label: 'iOS' },
+                  ]}
+                />
+              </div>
+            </div>
+            <Button variant="primary" onClick={() => setActiveTab('test')} style={{ fontSize: '0.82rem' }}>
               + Dispatch Test Notification
             </Button>
           </div>
@@ -115,64 +306,44 @@ export const NotificationObservabilityPageDesktop: React.FC<{ obs: ReturnType<ty
           <DataTable
             data={obs.filteredDevices}
             columns={deviceColumns}
-            loading={obs.devicesLoading}
-            currentPage={obs.devicePage}
-            setCurrentPage={(p) => obs.setDevicePage(p)}
-            pageSize={obs.deviceLimit}
-            setPageSize={(s) => { obs.setDeviceLimit(s); obs.setDevicePage(1); }}
-            totalItems={obs.deviceTotal}
-            onExportAll={obs.exportAllDevices}
-            onRowClick={(row) => {
-              obs.setTargetUserId(row.user_id);
-              obs.setActiveTab('test');
+            loading={devicesLoading}
+            currentPage={devicePage}
+            setCurrentPage={setDevicePage}
+            pageSize={deviceLimit}
+            setPageSize={(s) => {
+              setDeviceLimit(s);
+              setDevicePage(1);
             }}
-            onRefresh={obs.fetchDevices}
+            totalItems={deviceTotal}
+            onRefresh={fetchDevices}
+            onRowClick={(row) => selectDeviceForTest(row.user_id)}
             hideSearch={true}
           />
         </div>
       )}
 
-      {obs.activeTab === 'feed' && (
+      {activeTab === 'feed' && (
         <DataTable
-          data={obs.feed}
+          data={feed}
           columns={feedColumns}
-          loading={obs.feedLoading}
-          currentPage={obs.feedPage}
-          setCurrentPage={(p) => obs.setFeedPage(p)}
-          pageSize={obs.feedLimit}
-          setPageSize={(s) => { obs.setFeedLimit(s); obs.setFeedPage(1); }}
-          totalItems={obs.feedTotal}
-          onExportAll={obs.exportAllFeed}
-          onRowClick={(row) => {
-            obs.setTargetUserId(row.user_id);
-            obs.setActiveTab('test');
+          loading={feedLoading}
+          currentPage={feedPage}
+          setCurrentPage={setFeedPage}
+          pageSize={feedLimit}
+          setPageSize={(s) => {
+            setFeedLimit(s);
+            setFeedPage(1);
           }}
-          onRefresh={obs.fetchFeed}
+          totalItems={feedTotal}
+          onRefresh={fetchFeed}
+          onRowClick={(row) => {
+            if (row.user_id) selectDeviceForTest(row.user_id);
+          }}
           hideSearch={true}
         />
       )}
 
-      {obs.activeTab === 'test' && (
-        <NotificationObservabilityTestTab
-          devices={obs.devices}
-          userDirectory={obs.userDirectory}
-          targetUserId={obs.targetUserId}
-          setTargetUserId={obs.setTargetUserId}
-          testTitle={obs.testTitle}
-          setTestTitle={obs.setTestTitle}
-          testBody={obs.testBody}
-          setTestBody={obs.setTestBody}
-          testType={obs.testType}
-          setTestType={obs.setTestType}
-          testLink={obs.testLink}
-          setTestLink={obs.setTestLink}
-          selectedChannels={obs.selectedChannels}
-          setSelectedChannels={obs.setSelectedChannels}
-          dispatching={obs.dispatching}
-          lastDispatchResult={obs.lastDispatchResult}
-          onDispatch={obs.handleDispatchTest}
-        />
-      )}
+      {activeTab === 'test' && <NotificationObservabilityTestTab {...p} />}
     </div>
   );
 };

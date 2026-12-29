@@ -67,3 +67,54 @@ export interface TestDispatchResult {
   tenant_code?: string;
   channel_results: ChannelDispatchStatus[];
 }
+
+export type ObservabilityTab = 'devices' | 'feed' | 'test';
+
+export interface NotificationObservabilityViewProps {
+  activeTab: ObservabilityTab;
+  setActiveTab: (tab: ObservabilityTab) => void;
+  stats: NotificationAdminStats | null;
+  statsLoading: boolean;
+  userDirectory: Record<string, UserDirectoryEntry>;
+  devices: AdminDeviceItem[];
+  filteredDevices: AdminDeviceItem[];
+  devicesLoading: boolean;
+  deviceSearch: string;
+  setDeviceSearch: (v: string) => void;
+  userTypeFilter: string;
+  setUserTypeFilter: (v: string) => void;
+  platformFilter: string;
+  setPlatformFilter: (v: string) => void;
+  devicePage: number;
+  setDevicePage: (p: number) => void;
+  deviceLimit: number;
+  setDeviceLimit: (l: number) => void;
+  deviceTotal: number;
+  feed: NotificationFeedItem[];
+  feedLoading: boolean;
+  feedPage: number;
+  setFeedPage: (p: number) => void;
+  feedLimit: number;
+  setFeedLimit: (l: number) => void;
+  feedTotal: number;
+  targetUserId: string;
+  setTargetUserId: (id: string) => void;
+  testTitle: string;
+  setTestTitle: (t: string) => void;
+  testBody: string;
+  setTestBody: (b: string) => void;
+  testType: string;
+  setTestType: (t: string) => void;
+  testLink: string;
+  setTestLink: (l: string) => void;
+  selectedChannels: string[];
+  setSelectedChannels: React.Dispatch<React.SetStateAction<string[]>>;
+  dispatching: boolean;
+  lastDispatchResult: TestDispatchResult | null;
+  refreshAll: () => void;
+  fetchDevices: () => void;
+  fetchFeed: () => void;
+  handleDispatchTest: () => void;
+  copyToken: (token: string) => void;
+  selectDeviceForTest: (userId: string) => void;
+}
