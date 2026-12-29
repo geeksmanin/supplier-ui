@@ -95,6 +95,19 @@ export function getStateNameFromGstin(gstinOrCode?: string): string {
   return GST_STATE_MAP[code] || '';
 }
 
+export function resolveItemTaxInclusive(
+  item?: { tax_inclusive?: boolean; metadata?: Record<string, any> } | null,
+  defaultTaxInclusive = false
+): boolean {
+  if (item?.tax_inclusive !== undefined) {
+    return Boolean(item.tax_inclusive);
+  }
+  if (item?.metadata?.is_price_tax_inclusive !== undefined) {
+    return Boolean(item.metadata.is_price_tax_inclusive);
+  }
+  return Boolean(defaultTaxInclusive);
+}
+
 /**
  * Computes live voucher financial slip totals including GST tax splits,
  * tax rate slabs, document discounts, freight, and auto round-off.
@@ -134,12 +147,7 @@ export function computeVoucherSummary({
       lineDiscount = +((grossAmount * Number(item.discount_percent)) / 100).toFixed(2);
     }
 
-    const isInclusive =
-      item.tax_inclusive !== undefined
-        ? item.tax_inclusive
-        : item.metadata?.is_price_tax_inclusive !== undefined
-          ? Boolean(item.metadata.is_price_tax_inclusive)
-          : Boolean(taxInclusive);
+    const isInclusive = resolveItemTaxInclusive(item, taxInclusive);
 
     const grossAfterDisc = Math.max(0, +(grossAmount - lineDiscount).toFixed(2));
     const taxRate = Number(item.tax_percent) || 0;

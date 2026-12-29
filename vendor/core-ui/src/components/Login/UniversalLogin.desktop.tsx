@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { UniversalLoginProps, UserPersonaRole, UniversalLoginFeature } from './UniversalLogin.types';
 import { WorkspacePill } from './WorkspacePill';
+import { AuthModeSwitcher, LoginOTPPanel, LoginOTPStateProps } from './LoginOTPPanel';
 import { LoginVersionFooter } from './LoginVersionFooter';
 import { Button } from '../Button';
 import { GalaxyLoader } from '../GalaxyLoader';
@@ -21,6 +22,7 @@ export interface UniversalLoginDesktopProps extends UniversalLoginProps {
   onOpenWorkspaceModal?: () => void;
   onWorkspaceChange?: (newCode: string, metadata?: any) => void;
   onSubmit: (e: React.FormEvent) => void;
+  otpProps?: LoginOTPStateProps;
 }
 
 export const UniversalLoginDesktop: React.FC<UniversalLoginDesktopProps> = ({
@@ -40,6 +42,7 @@ export const UniversalLoginDesktop: React.FC<UniversalLoginDesktopProps> = ({
   onOpenWorkspaceModal,
   onWorkspaceChange,
   onSubmit,
+  otpProps,
   role = 'staff',
   appName,
   title,
@@ -51,6 +54,7 @@ export const UniversalLoginDesktop: React.FC<UniversalLoginDesktopProps> = ({
   logoUrl,
   layout = 'loader',
   loaderTheme = 'light',
+  loaderVariant = 'geeksman',
   features = [],
 }) => {
   const isUniversalMode = role === 'universal';
@@ -242,6 +246,19 @@ export const UniversalLoginDesktop: React.FC<UniversalLoginDesktopProps> = ({
                 </div>
               )}
 
+              {otpProps && (
+                <AuthModeSwitcher
+                  allowPasswordLogin={otpProps.allowPasswordLogin}
+                  allowOTPLogin={otpProps.allowOTPLogin}
+                  authMode={otpProps.authMode}
+                  setAuthMode={otpProps.setAuthMode}
+                  themeColor={themeColor}
+                />
+              )}
+
+              {otpProps?.allowOTPLogin && otpProps.authMode === 'otp' ? (
+                <LoginOTPPanel {...otpProps} />
+              ) : (
               <form onSubmit={onSubmit} style={{ display: 'flex', flexDirection: 'column', gap: '0.95rem' }}>
                 {/* Workspace Indicator directly above Email field */}
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '0.2rem' }}>
@@ -297,6 +314,7 @@ export const UniversalLoginDesktop: React.FC<UniversalLoginDesktopProps> = ({
                   {loading ? 'Authenticating...' : `Sign In`}
                 </button>
               </form>
+              )}
 
               <div style={styles.footerNoteLoader}>
                 <span>Secured with end-to-end multi-tenant isolation</span>
@@ -306,9 +324,9 @@ export const UniversalLoginDesktop: React.FC<UniversalLoginDesktopProps> = ({
             </div>
           </div>
 
-          {/* Right Half: 3D Geeksman Dome Particle Canvas */}
+          {/* Right Half: 3D Particle Canvas */}
           <div style={styles.rightPaneLoader}>
-            <GalaxyLoader fullscreen={false} theme={loaderTheme} />
+            <GalaxyLoader fullscreen={false} theme={loaderTheme} logoVariant={loaderVariant} />
           </div>
         </div>
       ) : (

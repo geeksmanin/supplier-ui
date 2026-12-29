@@ -1,5 +1,5 @@
 import React from 'react';
-import { Input, Select } from '@geeksman/core-ui';
+import { DecimalInput, Input, Select } from '@geeksman/core-ui';
 import { Package, Plus, Edit2, Trash2 } from 'lucide-react';
 import { SalesInvoiceFormData, SalesInvoiceLineItem } from '../SalesInvoiceFormPage.types';
 
@@ -192,6 +192,28 @@ export const SalesInvoiceMobileLinesSection: React.FC<SalesInvoiceMobileLinesPro
                 />
               </div>
               <div>
+                <label className="si-m-label">Free Qty</label>
+                <DecimalInput
+                  aria-label="Free Qty"
+                  min={0}
+                  placeholder="0"
+                  value={line.free_qty ?? 0}
+                  disabled={isView}
+                  onValueChange={(val) => handleLineChange(idx, 'free_qty', val)}
+                />
+              </div>
+              <div>
+                <label className="si-m-label">MRP (₹)</label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={line.mrp ?? 0}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'mrp', Math.max(0, Number(e.target.value) || 0))}
+                />
+              </div>
+              <div>
                 <label className="si-m-label">Unit Price (₹)</label>
                 <Input
                   type="number"
@@ -200,6 +222,17 @@ export const SalesInvoiceMobileLinesSection: React.FC<SalesInvoiceMobileLinesPro
                   value={line.unit_price}
                   disabled={isView}
                   onChange={(e) => handleLineChange(idx, 'unit_price', Math.max(0, Number(e.target.value) || 0))}
+                />
+              </div>
+              <div>
+                <label className="si-m-label">Item Disc (₹)</label>
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={line.discount_amount ?? 0}
+                  disabled={isView}
+                  onChange={(e) => handleLineChange(idx, 'discount_amount', Math.max(0, Number(e.target.value) || 0))}
                 />
               </div>
             </div>

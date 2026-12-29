@@ -267,6 +267,38 @@ export function handleMarkdownShortcutsOnKeyDown(
   return false;
 }
 
+function insertCleanLineBreak(editor: HTMLElement, handleInput: () => void) {
+  const sel = window.getSelection();
+  if (sel && sel.rangeCount > 0) {
+    const range = sel.getRangeAt(0);
+    range.deleteContents();
+    const br = document.createElement('br');
+    range.insertNode(br);
+
+    // A single trailing <br> at the end of a contentEditable block is treated by browsers
+    // as a sentinel and does not visually move the caret onto the new line until a second
+    // <br> is inserted. Append a marked sentinel <br> when at the end so the first Shift+Enter
+    // (or mobile Enter) jumps to the new line immediately without adding extra markdown newlines.
+    let next = br.nextSibling;
+    while (next && next.nodeType === Node.TEXT_NODE && !(next.textContent || '')) {
+      const empty = next;
+      next = next.nextSibling;
+      empty.parentNode?.removeChild(empty);
+    }
+    if (!next && !editor.querySelector('br[data-wa-sentinel="true"]')) {
+      const sentinel = document.createElement('br');
+      sentinel.setAttribute('data-wa-sentinel', 'true');
+      br.parentNode?.insertBefore(sentinel, br.nextSibling);
+    }
+
+    range.setStartAfter(br);
+    range.collapse(true);
+    sel.removeAllRanges();
+    sel.addRange(range);
+  }
+  handleInput();
+}
+
 export function handleRichInputKeyDown(
   e: React.KeyboardEvent<HTMLDivElement>,
   params: {
@@ -328,33 +360,20 @@ export function handleRichInputKeyDown(
     }
   }
 
-  // Enter key handling (Plain Enter sends, Shift/Option/Cmd/Ctrl+Enter inserts line break)
+  // Enter key handling (Desktop: Plain Enter sends, Shift/Option/Cmd/Ctrl+Enter inserts line break;
+  // Mobile when onEnterSend is omitted: Plain Enter also inserts a clean line break like WhatsApp)
   if (e.key === 'Enter' || e.keyCode === 13) {
     if (e.nativeEvent.isComposing || (e as any).isComposing) {
       return;
     }
-    if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey) {
-      // Shift+Enter, Option+Return (Mac), Cmd+Return (Mac), Ctrl+Enter: Insert clean line break
+    if (e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || !onEnterSend) {
       e.preventDefault();
-      const sel = window.getSelection();
-      if (sel && sel.rangeCount > 0) {
-        const range = sel.getRangeAt(0);
-        range.deleteContents();
-        const br = document.createElement('br');
-        range.insertNode(br);
-        range.setStartAfter(br);
-        range.collapse(true);
-        sel.removeAllRanges();
-        sel.addRange(range);
-      }
-      handleInput();
+      insertCleanLineBreak(editor, handleInput);
     } else {
-      // Plain Enter / Return: Send message
-      if (onEnterSend) {
-        e.preventDefault();
-        const text = htmlToWhatsAppMarkdown(editor) || value || '';
-        onEnterSend(text);
-      }
+      // Plain Enter / Return on Desktop: Send message
+      e.preventDefault();
+      const text = htmlToWhatsAppMarkdown(editor) || value || '';
+      onEnterSend(text);
     }
   }
 }

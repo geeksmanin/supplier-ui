@@ -1,6 +1,7 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { X, Loader2 } from 'lucide-react';
 import { OperationCardShellProps } from './OperationCardShell.types';
+import { useShortcutAction } from '../../shortcuts';
 
 export const OperationCardShellMobile: React.FC<OperationCardShellProps> = ({
   title,
@@ -19,15 +20,16 @@ export const OperationCardShellMobile: React.FC<OperationCardShellProps> = ({
   className = '',
   style = {},
 }) => {
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (onClose || onCancel)) {
-        (onClose || onCancel)?.();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onClose, onCancel]);
+  useShortcutAction(
+    'agent.operation_card_mobile.close',
+    onClose || onCancel ? () => (onClose || onCancel)?.() : undefined,
+    {
+      scope: 'page',
+      defaultShortcut: 'escape',
+      label: 'Close Operation Card',
+      allowInInput: true,
+    }
+  );
 
   return (
     <div

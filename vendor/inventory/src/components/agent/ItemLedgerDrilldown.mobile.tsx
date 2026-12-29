@@ -1,6 +1,7 @@
 import React from 'react';
 import { ArrowLeft, MoreVertical } from 'lucide-react';
-import { resolveMediaUrl, ImageLightboxModal } from '@geeksman/core-ui';
+import { ImageLightboxModal } from '@geeksman/core-ui';
+import { CachedMediaImage } from './CachedMediaImage';
 import { ProductDetailsDrawer } from './ProductDetailsDrawer';
 import { AgentChatStream } from './AgentChatStream';
 import { AgentStockHeaderMenu } from './AgentStockHeaderMenu';
@@ -58,27 +59,28 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
         header={
           <div
             style={{
-              paddingTop: 'calc(0.5rem + env(safe-area-inset-top, 0px))',
-              paddingBottom: '0.5rem',
-              paddingLeft: '14px',
-              paddingRight: '14px',
-              minHeight: 'calc(52px + env(safe-area-inset-top, 0px))',
+              paddingTop: 'calc(0.45rem + env(safe-area-inset-top, 0px))',
+              paddingBottom: '0.45rem',
+              paddingLeft: '12px',
+              paddingRight: '12px',
+              minHeight: 'calc(48px + env(safe-area-inset-top, 0px))',
               boxSizing: 'border-box',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               zIndex: 10,
               flexShrink: 0,
-              backgroundColor: '#FFFFFF',
-              color: '#111B21',
-              borderBottom: '1px solid #E2E8F0',
-              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.04)',
+              backgroundColor: '#008069',
+              color: '#FFFFFF',
+              borderBottom: '1px solid #006D59',
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.12)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: 1 }}>
               <button
                 type="button"
                 onClick={handleBackClick}
+                aria-label="Back"
                 title="Back to Product List"
                 style={{
                   display: 'flex',
@@ -89,7 +91,7 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
                   borderRadius: 8,
                   border: 'none',
                   backgroundColor: 'transparent',
-                  color: '#54656F',
+                  color: '#FFFFFF',
                   cursor: 'pointer',
                   flexShrink: 0,
                 }}
@@ -117,8 +119,8 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
                 }}
               >
                 {product.image_path ? (
-                  <img
-                    src={resolveMediaUrl(product.image_path)}
+                  <CachedMediaImage
+                    mediaPath={product.image_path}
                     alt={product.variant_name}
                     style={{
                       width: 38,
@@ -156,7 +158,7 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
                     style={{
                       fontSize: 14,
                       fontWeight: 700,
-                      color: '#111B21',
+                      color: '#FFFFFF',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
@@ -164,10 +166,10 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
                   >
                     {product.variant_name}
                   </div>
-                  <div style={{ fontSize: 11, color: '#64748B', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 1 }}>
+                  <div style={{ fontSize: 11, color: 'rgba(255, 255, 255, 0.85)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', marginTop: 1 }}>
                     <span>SKU: {product.sku_code || 'N/A'}</span>
-                    <span style={{ margin: '0 4px', color: '#94A3B8' }}>•</span>
-                    <span style={{ fontWeight: 600, color: isAvailable ? '#059669' : '#DC2626' }}>
+                    <span style={{ margin: '0 4px', color: 'rgba(255, 255, 255, 0.6)' }}>•</span>
+                    <span style={{ fontWeight: 600, color: isAvailable ? '#A7F3D0' : '#FECACA' }}>
                       {product.available_quantity} {product.unit || (product as any).base_unit || product.unit_name || 'Units'}
                     </span>
                   </div>
@@ -190,7 +192,7 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
                   borderRadius: 8,
                   border: 'none',
                   backgroundColor: 'transparent',
-                  color: '#54656F',
+                  color: '#FFFFFF',
                   cursor: 'pointer',
                 }}
               >
@@ -222,8 +224,8 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
             }}
           >
             {product.image_path ? (
-              <img
-                src={resolveMediaUrl(product.image_path)}
+              <CachedMediaImage
+                mediaPath={product.image_path}
                 alt={product.variant_name}
                 style={{
                   width: 88,
@@ -338,7 +340,7 @@ export const ItemLedgerDrilldownMobile: React.FC<ItemLedgerDrilldownViewProps> =
       {/* Full Photo Lightbox Modal with Slider and Arrow Key Navigation */}
       <ImageLightboxModal
         isOpen={Boolean(selectedZoomPhoto)}
-        src={resolveMediaUrl(selectedZoomPhoto || '')}
+        src={selectedZoomPhoto || ''}
         images={zoomPhotoGallery}
         initialIndex={zoomPhotoInitialIndex}
         onIndexChange={handleSelectZoomIndex}

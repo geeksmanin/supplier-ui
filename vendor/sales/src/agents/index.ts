@@ -23,6 +23,7 @@ export const staffSubscriptionAgentConfig: AgentConfig = {
   description: 'Dedicated workspace for staff members to search, view, create, and manage customer software subscriptions, rate overrides, and staff assignments.',
   isVerified: true,
   isPinned: true,
+  hideHeader: true,
   avatarBg: '#FFFFFF',
   avatarIcon: 'subscriptions-manager',
   searchPlaceholder: 'Search subscriptions by customer, plan, license key...',
