@@ -109,7 +109,7 @@ export { Select } from './components/Select';
 export type { SelectProps, SelectOption, SelectAsyncConfig } from './components/Select';
 export { SearchableEntitySelect, normalizeSearchToken } from './components/SearchableEntitySelect';
 export type { SearchableEntitySelectProps } from './components/SearchableEntitySelect';
-export { ViewIcon, EditIcon, DeleteIcon } from './components/ActionIcons';
+export * from './icons';
 export { TableRowActions } from './components/TableRowActions';
 export type { TableRowActionsProps } from './components/TableRowActions';
 export { ConfirmModal } from './components/ConfirmModal';
