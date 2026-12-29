@@ -1,6 +1,6 @@
 import React from 'react';
 import * as styles from './ProductFormPage.styles';
-import { Button, Select, ImageUpload, DraftBanner } from '@geeksman/core-ui';
+import { Button, Select, ImageUpload, DraftBanner, ArrowLeftIcon } from '@geeksman/core-ui';
 import { ProductFormGeneralSectionDesktop } from './ProductFormGeneralSection.desktop';
 import { ProductFormVariantsSectionDesktop } from './ProductFormVariantsSection.desktop';
 
@@ -223,7 +223,7 @@ export const ProductFormPageDesktop: React.FC<ProductFormPageProps> = (props) =>
               style={styles.deskStyle41}
               title="Back to Products List (Esc)"
             >
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+              <ArrowLeftIcon width="16" height="16" strokeWidth="2" />
             </button>
             <div>
               <h1 style={styles.deskStyle42}>

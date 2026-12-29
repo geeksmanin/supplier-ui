@@ -9,8 +9,8 @@ export interface InventoryItem {
   is_expiry_enabled: boolean;
   status: string;
   variant_name?: string;
-  on_hand_quantity?: number;
   image_path?: string;
+  on_hand_quantity?: number;
 }
 
 export interface ItemListMobileProps {
@@ -20,12 +20,12 @@ export interface ItemListMobileProps {
   searchVal: string;
   setSearchVal: (val: string) => void;
   currentPage: number;
-  setCurrentPage: (val: number) => void;
+  setCurrentPage: (page: number) => void;
   pageSize: number;
-  setPageSize: (val: number) => void;
+  setPageSize: (size: number) => void;
   fetchData: () => void;
   handleSyncCatalogue: () => void;
   syncing: boolean;
   onRegisterItem: () => void;
-  onItemClick: (item: InventoryItem) => void;
+  onItemClick?: (item: InventoryItem) => void;
 }

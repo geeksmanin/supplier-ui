@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useMediaQuery, apiClient, useToast, ConfirmModal, useRefreshOnVisible } from '@geeksman/core-ui';
 import { VariantListDesktop } from './VariantList.desktop';
 import { VariantListMobile } from './VariantList.mobile';
@@ -36,6 +36,7 @@ export interface VariantItem {
 
 export const VariantList: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
+  const navigate = useNavigate();
   const { showToast } = useToast();
 
   const [variants, setVariants] = useState<VariantItem[]>([]);
@@ -364,6 +365,7 @@ export const VariantList: React.FC = () => {
     setActiveTab,
     columnFilters,
     setColumnFilters,
+    onNavigate: navigate,
   };
 
   return (

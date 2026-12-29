@@ -1,19 +1,11 @@
 import React from "react";
 import { createPortal } from "react-dom";
-import { Button, Input, WhatsAppListItem } from "@geeksman/core-ui";
+import { Button, Input, WhatsAppListItem, ChevronUpIcon, ChevronsDownIcon, EmptyBoxIllustration, PlusIcon, SpinnerIcon } from "@geeksman/core-ui";
 import type { InventoryItem, ItemListMobileProps } from "./ItemList.types";
 
 const NoRecordsView: React.FC<{ message?: string }> = ({ message = 'No items found.' }) => (
   <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', textAlign: 'center' }}>
-    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" style={{ marginBottom: '1.25rem' }}>
-      <circle cx="60" cy="60" r="50" fill="#f8fafc" />
-      <path d="M35 45 L60 30 L85 45 L85 75 L60 90 L35 75 Z" fill="#ebf2ff" stroke="#bfdbfe" strokeWidth="2.5" strokeLinejoin="round" />
-      <path d="M35 45 L60 60 L85 45" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-      <path d="M60 60 L60 90" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-      <circle cx="75" cy="75" r="14" fill="#ffffff" stroke="#2563eb" strokeWidth="3" />
-      <path d="M85 85 L98 98" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" />
-      <line x1="71" y1="75" x2="79" y2="75" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" />
-    </svg>
+    <EmptyBoxIllustration width="120" height="120" fill="none" style={{ marginBottom: '1.25rem' }} />
     <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>{message}</span>
     <span style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '0.25rem' }}>Try clearing filters or checking another search keyword</span>
   </div>
@@ -182,19 +174,13 @@ export const ItemListMobile: React.FC<ItemListMobileProps> = ({
           >
             {loading ? (
               <>
-                <svg className="animate-spin" style={{ animation: 'spin 1s linear infinite', marginRight: '4px' }} width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3">
-                  <circle cx="12" cy="12" r="10" stroke="rgba(37,99,235,0.2)" />
-                  <path d="M12 2 A10 10 0 0 1 22 12" />
-                </svg>
+                <SpinnerIcon width="14" height="14" strokeWidth="3" style={{ animation: 'spin 1s linear infinite', marginRight: '4px' }} className="animate-spin" />
                 Fetching next page...
               </>
             ) : (
               <>
                 Load More
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <polyline points="7 13 12 18 17 13" />
-                  <polyline points="7 6 12 11 17 6" />
-                </svg>
+                <ChevronsDownIcon width="14" height="14" strokeWidth="2.5" />
               </>
             )}
           </button>
@@ -223,9 +209,7 @@ export const ItemListMobile: React.FC<ItemListMobileProps> = ({
             transition: 'transform 0.2s cubic-bezier(0.25, 1, 0.5, 1)'
           }}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="18 15 12 9 6 15" />
-          </svg>
+          <ChevronUpIcon width="20" height="20" strokeWidth="3" />
         </button>,
         document.body
       )}
@@ -252,10 +236,7 @@ export const ItemListMobile: React.FC<ItemListMobileProps> = ({
             zIndex: 9999
           }}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <line x1="12" y1="5" x2="12" y2="19" />
-            <line x1="5" y1="12" x2="19" y2="12" />
-          </svg>
+          <PlusIcon width="20" height="20" strokeWidth="2.5" />
         </button>,
         document.body
       )}

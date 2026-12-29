@@ -1,6 +1,7 @@
 import React from 'react';
-import { Button, Select, ImageUpload, DraftBanner } from '@geeksman/core-ui';
+import { Button, Select, ImageUpload, DraftBanner, ChevronLeftIcon } from '@geeksman/core-ui';
 import { VariantFormPageProps } from './VariantFormPage';
+import { variantFormStyles } from './VariantFormPage.styles';
 
 export const VariantFormPageMobile: React.FC<VariantFormPageProps> = ({
   isEdit,
@@ -16,37 +17,7 @@ export const VariantFormPageMobile: React.FC<VariantFormPageProps> = ({
   handleRestoreDraft,
   handleDismissDraft,
 }) => {
-  const inputStyle: React.CSSProperties = {
-    padding: '0.5rem 0.75rem',
-    border: '1px solid #cbd5e1',
-    borderRadius: '8px',
-    fontSize: '0.875rem',
-    outline: 'none',
-    width: '100%',
-    boxSizing: 'border-box',
-    height: '38px',
-    backgroundColor: '#ffffff',
-  };
-
-  const cardStyle: React.CSSProperties = {
-    backgroundColor: '#ffffff',
-    borderRadius: '10px',
-    border: '1px solid #e2e8f0',
-    padding: '1rem',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '0.85rem',
-    width: '100%',
-    boxSizing: 'border-box',
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: '0.75rem',
-    fontWeight: 700,
-    color: '#334155',
-    marginBottom: '0.2rem',
-  };
+  const { inputStyle, cardStyle, labelStyle } = variantFormStyles;
 
   return (
     <div
@@ -90,9 +61,7 @@ export const VariantFormPageMobile: React.FC<VariantFormPageProps> = ({
             color: '#475569',
           }}
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="15 18 9 12 15 6" />
-          </svg>
+          <ChevronLeftIcon size={16} strokeWidth={2.5} />
         </button>
         <div>
           <h1 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>
@@ -411,21 +380,8 @@ export const VariantFormPageMobile: React.FC<VariantFormPageProps> = ({
 
                   <button
                     type="button"
-                    onClick={() => {
-                      handleChange({
-                        selectedAttrs: formData.selectedAttrs.filter((_, i) => i !== idx),
-                      });
-                    }}
-                    style={{
-                      border: 'none',
-                      backgroundColor: '#fef2f2',
-                      color: '#dc2626',
-                      padding: '4px',
-                      borderRadius: '4px',
-                      fontSize: '0.75rem',
-                      alignSelf: 'flex-end',
-                      cursor: 'pointer',
-                    }}
+                    onClick={() => handleChange({ selectedAttrs: formData.selectedAttrs.filter((_, i) => i !== idx) })}
+                    style={{ border: 'none', backgroundColor: 'var(--color-danger-bg, #fef2f2)', color: 'var(--color-danger, #dc2626)', padding: '4px', borderRadius: '4px', fontSize: '0.75rem', alignSelf: 'flex-end', cursor: 'pointer' }}
                   >
                     Remove
                   </button>
@@ -451,35 +407,11 @@ export const VariantFormPageMobile: React.FC<VariantFormPageProps> = ({
         </div>
       </form>
 
-      {/* MOBILE STICKY BOTTOM BAR */}
-      <div
-        style={{
-          position: 'fixed',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          zIndex: 50,
-          backgroundColor: '#ffffff',
-          borderTop: '1px solid #e2e8f0',
-          padding: '0.75rem 1rem',
-          display: 'flex',
-          gap: '0.75rem',
-          boxShadow: '0 -2px 10px rgba(0,0,0,0.05)',
-        }}
-      >
+      <div style={{ position: 'fixed', bottom: 0, left: 0, right: 0, zIndex: 50, backgroundColor: 'var(--color-surface, #ffffff)', borderTop: '1px solid var(--color-border, #e2e8f0)', padding: '0.75rem 1rem', display: 'flex', gap: '0.75rem', boxShadow: '0 -2px 10px rgba(0,0,0,0.05)' }}>
         <Button variant="ghost" onClick={handleCancel} disabled={loading} style={{ flex: 1 }}>
           Cancel
         </Button>
-        <Button
-          variant="primary"
-          onClick={handleSubmit}
-          disabled={loading}
-          style={{
-            flex: 2,
-            backgroundColor: '#2563eb',
-            color: '#ffffff',
-          }}
-        >
+        <Button variant="primary" onClick={handleSubmit} disabled={loading} style={{ flex: 2 }}>
           {loading ? 'Saving...' : isEdit ? 'Update Variant' : 'Save Variant'}
         </Button>
       </div>

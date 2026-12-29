@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { RefreshIcon } from '@geeksman/core-ui';
 import { useMaxxSync } from '../hooks/useMaxxSync';
 
 export interface MaxxSyncButtonProps {
@@ -209,22 +210,14 @@ export const MaxxSyncButton: React.FC<MaxxSyncButtonProps> = ({
               : 'Sync products and variants from MaxxERP'
         }
       >
-        <svg
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <RefreshIcon
+          size={14}
+          strokeWidth={2.5}
           style={{
             animation: isSyncing ? 'spin 1s linear infinite' : 'none',
           }}
-        >
-          <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-        </svg>
-        <span>{isSyncing ? 'Syncing...' : buttonLabel}</span>
+        />
+        <span>{isSyncing ? 'Sync in Progress' : buttonLabel}</span>
       </button>
 
       {/* Sync Configuration & Confirmation Modal */}
@@ -241,9 +234,7 @@ export const MaxxSyncButton: React.FC<MaxxSyncButtonProps> = ({
               <div
                 style={modalStyles.iconBox}
               >
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21.5 2v6h-6M21.34 15.57a10 10 0 1 1-.57-8.38l5.67-5.67" />
-                </svg>
+                <RefreshIcon size={20} strokeWidth={2.5} />
               </div>
               <div>
                 <h3 style={modalStyles.title}>
