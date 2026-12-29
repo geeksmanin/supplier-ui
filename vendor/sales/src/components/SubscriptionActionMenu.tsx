@@ -25,10 +25,7 @@ export const SubscriptionActionMenu: React.FC<SubscriptionPopoversProps> = ({
   onNavigate, handleView, handleRenew, handleAssign, handleCancel, handleDelete,
 }) => {
   if (!menuAnchor || typeof document === 'undefined') return null;
-  return (
-    <>
-      {/* 3-Dots Action Popover Menu */}
-      {menuAnchor && typeof document !== 'undefined' && createPortal(
+  return createPortal(
         <div
           onClick={(e) => e.stopPropagation()}
           style={{
@@ -250,7 +247,5 @@ export const SubscriptionActionMenu: React.FC<SubscriptionPopoversProps> = ({
           )}
         </div>,
         document.body
-      )}
-    </>
-  );
+      );
 };

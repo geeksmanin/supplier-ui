@@ -1,5 +1,6 @@
 import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
 import React from 'react';
+import { InputWithIcon } from './ProductInputWithIcon';
 import type { ProductListDesktopProps } from './ProductList.types';
 
 export const ProductFormTrackingSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
@@ -342,7 +343,6 @@ export const ProductFormTrackingSection: React.FC<ProductListDesktopProps & { cr
                       </div>
                     )}
                   </div>
-                </div>
     </>
   );
 };

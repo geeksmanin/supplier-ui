@@ -193,8 +193,10 @@ export const ProductCreateForm: React.FC<ProductListDesktopProps & { createForm:
 
               {/* Right Column: Variants Configuration */}
               <ProductFormVariantsSection {...props} />
+            </form>
+          </div>
+        </>
       )}
-    </div>
     </>
   );
 };

@@ -8,7 +8,6 @@ const salesClient = createApiClient({ suffix: '/sales', runtimeConfigKey: 'sales
 const fetchEnquiriesPage = (params: any) => apiClient.get('/sales/enquiries', { params });
 
 export const useEnquiryList = () => {
-export const EnquiryList: React.FC = () => {
   const { showToast } = useToast();
   
   const [data, setData] = useState<Enquiry[]>([]);

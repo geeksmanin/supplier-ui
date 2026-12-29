@@ -382,6 +382,6 @@ export const Organisation360Workspace: React.FC<OrganisationListProps> = (props)
 
             </div>
           </div>
-
+        </div>
   );
 };

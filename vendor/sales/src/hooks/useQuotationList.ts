@@ -332,9 +332,10 @@ export const useQuotationList = () => {
       availableBranches,
       onNavigate: (path: string) => navigate(path),
     },
-    convertModalOpen,
-    setConvertModalOpen,
-    quotationToConvert,
+    convertModalOpen: showConvertModal,
+    setConvertModalOpen: setShowConvertModal,
+    quotationToConvert: selectedQuotationForConvert,
+    setQuotationToConvert: setSelectedQuotationForConvert,
     fetchData,
   };
 };

@@ -196,8 +196,6 @@ export const OrganisationListDesktop: React.FC<OrganisationListProps> = (props) 
           </div>
         </div>
       ) : (
-        
-      ) : (
         <Organisation360Workspace {...props} />
       )}
 

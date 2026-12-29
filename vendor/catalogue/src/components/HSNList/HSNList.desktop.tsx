@@ -1,21 +1,26 @@
 import React from 'react';
 import { Button, DataTable, ConfirmModal, Select } from '@geeksman/core-ui';
 import { BookOpen, BookmarkCheck, Plus, RefreshCw, Layers } from 'lucide-react';
+import { getHSNColumns } from './HSNList.columns';
 
 export const HSNListDesktop: React.FC<any> = ({
   activeTab, setActiveTab,
   directoryHsnList, directoryLoading, directorySearch, setDirectorySearch,
   directoryPage, setDirectoryPage, directoryPageSize, setDirectoryPageSize,
-  directoryTotal, directoryColumns, directoryColumnFilters, setDirectoryColumnFilters,
+  directoryTotal, directoryColumnFilters, setDirectoryColumnFilters,
   chapters, selectedChapter, setSelectedChapter, fetchDirectory, exportAllDirectory,
   tenantHsnList, tenantLoading, tenantSearch, setTenantSearch,
   tenantPage, setTenantPage, tenantPageSize, setTenantPageSize,
-  tenantTotal, tenantColumns, tenantColumnFilters, setTenantColumnFilters,
+  tenantTotal, tenantColumnFilters, setTenantColumnFilters,
   fetchTenantHSN, exportAllTenantHSN,
-  handleOpenCreate, handleBookmarkFromDirectory, handleOpenEdit,
+  handleOpenCreate, handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
   isModalOpen, setIsModalOpen, editingHSN, formData, setFormData, handleSubmit,
   deleteModalOpen, confirmDelete, setDeleteModalOpen, setHsnToDelete,
 }) => {
+  const { directoryColumns, tenantColumns } = getHSNColumns({
+    directoryPage, directoryPageSize, chapters, tenantHsnList,
+    handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
+  });
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%' }}>
 

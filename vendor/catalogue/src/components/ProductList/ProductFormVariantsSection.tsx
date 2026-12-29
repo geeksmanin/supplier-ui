@@ -290,6 +290,8 @@ export const ProductFormVariantsSection: React.FC<ProductListDesktopProps & { cr
                           Reset Chips
                         </Button>
                       </div>
+                    </div>
+                  )}
                   <ProductFormVariantsTable {...props} />
                   {/* Actions for right column */}
                   <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end', marginTop: 'auto', paddingTop: '1.25rem', borderTop: '1px solid #f3e8ff' }}>
@@ -328,9 +330,6 @@ export const ProductFormVariantsSection: React.FC<ProductListDesktopProps & { cr
                   </div>
                 </div>
               )}
-            </form>
-          </div>
-        </>
     </>
   );
 };

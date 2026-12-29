@@ -1,5 +1,6 @@
 import React from 'react';
 import { Select, ImageUpload } from '@geeksman/core-ui';
+import { InputWithIcon } from './ProductInputWithIcon';
 import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
 import type { ProductListDesktopProps } from './ProductList.types';
 
@@ -322,7 +323,8 @@ export const ProductFormBasicSection: React.FC<ProductListDesktopProps & { creat
                         />
                       </InputWithIcon>
                     </div>
-
+                  </div>
+                </div>
     </>
   );
 };

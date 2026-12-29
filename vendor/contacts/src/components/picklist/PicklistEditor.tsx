@@ -428,7 +428,6 @@ export const PicklistEditor: React.FC<PicklistEditorProps> = ({
           </div>
         </div>
       )}
-    </div>
     </>
   );
 };

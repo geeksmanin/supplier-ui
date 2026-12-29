@@ -193,6 +193,4 @@ export const OrganisationDeleteConfirm: React.FC<Props> = ({
       )}
     </>
   );
-    </>
-  );
 };

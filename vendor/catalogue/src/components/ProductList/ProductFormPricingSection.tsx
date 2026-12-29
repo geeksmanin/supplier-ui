@@ -1,5 +1,6 @@
 import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
 import React from 'react';
+import { InputWithIcon } from './ProductInputWithIcon';
 import type { ProductListDesktopProps } from './ProductList.types';
 
 export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { createForm: any }> = (props) => {
@@ -40,7 +41,7 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
   } = createForm;
 
   return (
-    <>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
                     {!hasVariants && (
                       <div style={{ flex: 1 }}>
                         <InputWithIcon
@@ -76,7 +77,6 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
                         </InputWithIcon>
                       </div>
                     )}
-                  </div>
 
                   <InputWithIcon
                     icon={
@@ -197,6 +197,6 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
                       />
                     </div>
                   </div>
-    </>
+    </div>
   );
 };

@@ -373,6 +373,8 @@ export const useVariantList = () => {
     activeTab,
     setActiveTab,
     columnFilters,
+    setColumnFilters,
+  };
   return {
     props: {
       ...props,

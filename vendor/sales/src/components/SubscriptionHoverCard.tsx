@@ -25,8 +25,7 @@ export const SubscriptionHoverCard: React.FC<SubscriptionPopoversProps> = ({
   onNavigate, handleView, handleRenew, handleAssign, handleCancel, handleDelete,
 }) => {
   if (!hoveredSub || typeof document === 'undefined') return null;
-  return (
-    <>
+  return createPortal(
         <div
           style={{
             position: 'fixed',
@@ -157,8 +156,5 @@ export const SubscriptionHoverCard: React.FC<SubscriptionPopoversProps> = ({
           </div>
         </div>,
         document.body
-      )}
-
-    </>
-  );
+      );
 };

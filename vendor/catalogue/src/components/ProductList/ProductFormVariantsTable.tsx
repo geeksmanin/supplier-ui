@@ -39,6 +39,8 @@ export const ProductFormVariantsTable: React.FC<ProductListDesktopProps & { crea
     handleOpenEdit,
   } = createForm;
 
+  return (
+    <>
                       {generatedVariants.length > 0 && (
                         <button
                           type="button"
@@ -57,8 +59,6 @@ export const ProductFormVariantsTable: React.FC<ProductListDesktopProps & { crea
                           Clear All ({generatedVariants.length})
                         </button>
                       )}
-                    </div>
-                  )}
                   {/* Generated Combinations Configurator */}
                   {/* Generated Combinations Configurator */}
                   {generatedVariants.length > 0 && (

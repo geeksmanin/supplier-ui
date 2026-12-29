@@ -49,6 +49,8 @@ export const PicklistManagerDesktop: React.FC<PicklistManagerDesktopProps> = ({
   const isIndustry = selectedType.endpoint.includes('industries') || selectedType.label === 'Industries';
   const isOwnerSpecific = selectedType.endpoint.includes('address-types') || selectedType.endpoint.includes('document-types');
 
+  const columns = [
+    {
       key: 'sno',
       label: 'S.No.',
       width: '60px',

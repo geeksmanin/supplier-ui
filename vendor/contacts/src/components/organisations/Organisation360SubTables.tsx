@@ -38,9 +38,6 @@ export const Organisation360SubTables: React.FC<any> = (props) => {
                         totalItems={(productsMap[selectedOrg.id] || []).length}
                         onExportAll={() => productsMap[selectedOrg.id] || []}
                         loading={loading}
-                        onRowClick={(row) => {
-                          if (row?.id) window.location.hash = `/subscriptions/${row.id}/edit`;
-                        }}
                         onRefresh={() => {
                           fetchData();
                           if (selectedOrg?.id && fetchOrgSubscriptions) {
@@ -140,7 +137,6 @@ export const Organisation360SubTables: React.FC<any> = (props) => {
                       onExportAll={() => salesOrders}
                       loading={salesOrdersLoading}
                       onRefresh={fetchSalesOrders}
-                      onRowClick={(row) => onNavigate?.(`/sales-orders/${row.id}`)}
                       actionButton={
                         <MaxxSyncButton
                           accountId={selectedOrg?.internal_code || selectedOrg?.code || selectedOrg?.id}
