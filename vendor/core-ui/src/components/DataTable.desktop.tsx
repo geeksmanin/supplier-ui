@@ -122,7 +122,7 @@ export const DataTable: React.FC<DataTableProps> = ({
   columns,
   data,
   searchVal = '',
-  setSearchVal = () => {},
+  setSearchVal = (_val: string) => {},
   hideSearch = false,
   searchPlaceholder = "Search...",
   searchShortcutLabel,

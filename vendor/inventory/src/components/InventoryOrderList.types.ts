@@ -10,6 +10,13 @@ export interface EntityAttachment {
   file_url: string;
 }
 
+export interface BatchOption {
+  id: number;
+  batch_code: string;
+  manufacturing_date?: NullableTime;
+  expiry_date?: NullableTime;
+}
+
 export type InventoryOrderStatus = typeof INVENTORY_ORDER_STATUS_CREATED;
 export type QCType = typeof QC_TYPE_PASS | typeof QC_TYPE_FAIL;
 export type NullableString = string | { String: string; Valid: boolean } | null;

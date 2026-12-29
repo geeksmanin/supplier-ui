@@ -320,7 +320,7 @@ export function useSalesChallanList() {
         setConfirmConfig(null);
         try {
           for (const id of Array.from(selectedIds)) {
-            await deleteSalesChallan(id);
+            await deleteSalesChallan(id as string | number);
           }
           setSelectedIds(new Set());
           showToast('Selected challans deleted successfully', 'success');

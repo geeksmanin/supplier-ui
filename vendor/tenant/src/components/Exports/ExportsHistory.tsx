@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { DataTable, Button, useMediaQuery } from '@geeksman/core-ui';
+import { DataTable, Button, useMediaQuery, apiClient } from '@geeksman/core-ui';
 import { SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
-import { useExportsHistory } from '../../hooks/useExportsHistory';
+import { useExportsHistory, type ExportJob } from '../../hooks/useExportsHistory';
 
 export const ExportsHistory: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');

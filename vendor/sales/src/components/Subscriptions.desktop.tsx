@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Button, DataTable, TableRowActions, Select } from '@geeksman/core-ui';
 import { Plus, Upload, RefreshCw } from 'lucide-react';
 import { SubscriptionsProps, SubscriptionAssignmentStatus } from './Subscriptions.types';
-import { formatSubscriptionProductName } from './SubscriptionCells';
+import { formatSubscriptionProductName } from '../utils/subscriptionPlan';
 import { getSubscriptionColumns } from './Subscriptions.columns';
 import { SubscriptionPopovers } from './SubscriptionPopovers';
 export const SubscriptionsDesktop: React.FC<SubscriptionsProps> = ({
@@ -43,7 +43,7 @@ export const SubscriptionsDesktop: React.FC<SubscriptionsProps> = ({
   // Define DataTable Columns
   const columns = getSubscriptionColumns({
     currentPage, pageSize, organisations, teams, staffList, availableBranches,
-    getStatusStyle, getDaysLeft, setHoveredSub, setMenuAnchor, onNavigate,
+    getStatusStyle, getDaysLeft, setHoveredSub, menuAnchor, setMenuAnchor, onNavigate,
   });
   const assignmentOptions = [
     { label: 'All Subscriptions', value: SubscriptionAssignmentStatus.All },
@@ -153,6 +153,8 @@ export const SubscriptionsDesktop: React.FC<SubscriptionsProps> = ({
         menuAnchor={menuAnchor}
         setMenuAnchor={setMenuAnchor}
         organisations={organisations}
+        teams={teams}
+        staffList={staffList}
         formatSubscriptionProductName={formatSubscriptionProductName}
         getStatusStyle={getStatusStyle}
         getDaysLeft={getDaysLeft}

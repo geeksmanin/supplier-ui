@@ -14,6 +14,7 @@ export const ProductListDesktop: React.FC<ProductListDesktopProps> = (props) => 
     pageSize, setPageSize, currentPage, setCurrentPage,
     onDeleteProduct, onRefresh, onExportAll,
     totalItems, columnFilters, setColumnFilters, onNavigate, createForm,
+    filterOptions, loading,
   } = props;
   const { handleOpenCreate, handleOpenEdit, handleOpenDetail } = createForm;
 

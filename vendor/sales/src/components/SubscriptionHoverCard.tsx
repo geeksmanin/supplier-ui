@@ -1,12 +1,14 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Award, Eye, Edit2, RefreshCw, UserCheck, Ban, Trash2 } from 'lucide-react';
+import { Award, Eye, Edit2, RefreshCw, UserCheck, Ban, Trash2, Key, Building2, Calendar, Users, User } from 'lucide-react';
 
 interface SubscriptionPopoversProps {
   hoveredSub: { row: any; rect: DOMRect } | null;
   menuAnchor: { row: any; rect: DOMRect } | null;
   setMenuAnchor: (v: any) => void;
   organisations: any[];
+  teams?: any[];
+  staffList?: any[];
   formatSubscriptionProductName: (name: string, row: any) => string;
   getStatusStyle: (status: string) => React.CSSProperties;
   getDaysLeft: (d: string) => number | null;
@@ -20,7 +22,7 @@ interface SubscriptionPopoversProps {
 }
 
 export const SubscriptionHoverCard: React.FC<SubscriptionPopoversProps> = ({
-  hoveredSub, menuAnchor, setMenuAnchor, organisations,
+  hoveredSub, menuAnchor, setMenuAnchor, organisations, teams = [], staffList = [],
   formatSubscriptionProductName, getStatusStyle, getDaysLeft, formatDate,
   onNavigate, handleView, handleRenew, handleAssign, handleCancel, handleDelete,
 }) => {

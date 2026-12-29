@@ -8,6 +8,7 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
     setIsCreateOpen, editingProduct,
     brandsList, categoriesList, groupsList, createForm,
   } = props;
+  const tenantCode = typeof localStorage !== 'undefined' ? (localStorage.getItem('tenant_code') || '') : '';
   const {
     activeFormTab,
     setActiveFormTab,

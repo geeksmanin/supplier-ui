@@ -7,6 +7,7 @@ export const VariantCreateDrawerDesktop: React.FC<any> = ({
   onClose,
   editingVariant,
   loading,
+  preselectedProductId,
   productId, setProductId,
   name, setName,
   sku, setSku,

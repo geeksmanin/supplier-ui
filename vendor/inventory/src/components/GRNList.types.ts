@@ -1,3 +1,4 @@
+import type { SelectOption } from '@geeksman/core-ui';
 import type { NullableTime } from './GRNListTypes';
 export const GRN_STATUS_DRAFT = 'draft' as const;
 export const GRN_STATUS_PENDING_APPROVAL = 'pending_approval' as const;

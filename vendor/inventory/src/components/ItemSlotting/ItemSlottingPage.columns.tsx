@@ -1,5 +1,6 @@
 import React from 'react';
 import { Column } from '@geeksman/core-ui';
+import { MapPin, Star, Edit2, Trash2 } from 'lucide-react';
 import { ItemSlottingRecord } from '../../hooks/useItemSlotting';
 
 export const getItemSlottingColumns = (ctx: {

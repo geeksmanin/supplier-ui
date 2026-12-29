@@ -1,6 +1,14 @@
 import React from 'react';
 import { DataTable, Button, Select } from '@geeksman/core-ui';
 import type { useNotificationObservability } from '../hooks/useNotificationObservability';
+export { notifAdminGet, notifAdminPost } from '../hooks/useNotificationObservability';
+export type {
+  NotificationAdminStats,
+  AdminDeviceItem,
+  NotificationFeedItem,
+  TestDispatchResult,
+  UserDirectoryEntry,
+} from './NotificationObservabilityPage.types';
 import { NotificationObservabilityStats } from './NotificationObservabilityStats';
 import { NotificationObservabilityTestTab } from './NotificationObservabilityTestTab';
 import { getDeviceColumns, getFeedColumns } from './NotificationObservabilityPage.columns';

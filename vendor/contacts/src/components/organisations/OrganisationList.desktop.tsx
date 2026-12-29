@@ -38,6 +38,9 @@ export const OrganisationListDesktop: React.FC<OrganisationListProps> = (props) 
     totalItems,
     onExportAll,
     onNavigate,
+    activeBranch,
+    isMultiBranch,
+    availableBranches,
   } = props;
 
   const [licAttachmentName, setLicAttachmentName] = useState<string>('');

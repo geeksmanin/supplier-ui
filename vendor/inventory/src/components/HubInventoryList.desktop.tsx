@@ -1,7 +1,7 @@
 import React from 'react';
 import { DataTable, Input } from '@geeksman/core-ui';
 
-import type { HubInventoryRow } from './HubInventoryList.types';
+import type { HubInventoryRow, NullableString } from './HubInventoryList.types';
 
 interface HubInventoryListDesktopProps {
   data: HubInventoryRow[];

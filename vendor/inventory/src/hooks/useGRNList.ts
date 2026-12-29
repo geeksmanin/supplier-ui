@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
+import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, useMediaQuery, fetchAllPaginated } from '@geeksman/core-ui';
 import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants, fetchCatalogueVariantById, fetchCatalogueProductById } from '@geeksman/catalogue';
 import { useContacts } from '@geeksman/contacts';
@@ -23,7 +23,7 @@ import {
 import {
   GRN_STATUS_DRAFT, GRN_STATUS_PENDING_APPROVAL, GRN_STATUS_COMPLETED, GRN_STATUS_CANCELLED,
   QC_TYPE_PASS, QC_TYPE_FAIL, SOURCE_ENTITY_TYPE_PURCHASE_ORDER, SOURCE_ENTITY_TYPE_TRANSFER_NOTE,
-  BATCH_ENTITY_TYPE_VARIANT, formatNullableInt,
+  BATCH_ENTITY_TYPE_VARIANT, formatNullableInt, defaultHeaderForm, defaultItemForm, UNIT_PACKING_KEY,
   type GRNStatus, type QCType, type SourceEntityType, type SourceMode, type WizardStep, type SidebarMode,
   type NullableString, type NullableInt, type SourceDocument, type GRNItem, type GRN,
   type CatalogueVariant, type BatchOption, type HeaderFormData, type ItemFormData,
@@ -61,15 +61,18 @@ export const useGRNList = () => {
   const [batchesByVariant, setBatchesByVariant] = useState<Record<string, BatchOption[]>>({});
   const [packingsByVariant, setPackingsByVariant] = useState<Record<string, VariantPacking[]>>({});
 
-  const showSidebar = false;
-  const sidebarMode: SidebarMode = 'create';
+  const isDesktop = useMediaQuery('(min-width: 768px)');
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [sidebarMode, setSidebarMode] = useState<SidebarMode>('create');
+  const [, setWizardStep] = useState<WizardStep>(1);
+  const [activeGrn, setActiveGrn] = useState<GRN | null>(null);
   const [saving, setSaving] = useState(false);
 
   const [headerForm, setHeaderForm] = useState<HeaderFormData>(defaultHeaderForm());
   const [itemForm, setItemForm] = useState<ItemFormData>(defaultItemForm([], []));
   const [entityAttachments, setEntityAttachments] = useState<EntityAttachment[]>([]);
   const [attachmentUrls, setAttachmentUrls] = useState<string[]>([]);
-  const syncingAttachments = false;
+  const [syncingAttachments, setSyncingAttachments] = useState(false);
   const [createDraftTokenValue, setCreateDraftTokenValue] = useState(createDraftToken);
 
   const [suppliers, setSuppliers] = useState<any[]>([]);
@@ -198,9 +201,9 @@ export const useGRNList = () => {
 
   const fetchVariants = async (search?: string) => {
     try {
-      const vRes = await fetchCatalogueVariants({ search: variantQuery || undefined, limit: 100 });
-      if (res.data?.data) {
-        const list = Array.isArray(res.data.data) ? res.data.data : [res.data.data];
+      const res = await fetchCatalogueVariants({ search: search || undefined, limit: 100 });
+      if ((res as any).data?.data) {
+        const list = Array.isArray((res as any).data.data) ? (res as any).data.data : [(res as any).data.data];
         setVariantsList(list);
         return list as CatalogueVariant[];
       }
@@ -412,6 +415,105 @@ export const useGRNList = () => {
       } else if (form.variant_id) {
         await fetchBatchesForVariant(form.variant_id);
       }
+      setCreateDraftTokenValue(createDraftToken());
+      fetchData();
+    } catch (err: any) {
+      console.error(err);
+      showToast(err.message || 'Failed to create GRN', 'error');
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openCreateFlow = () => {
+    navigate(`/inventory-grn/new${window.location.search || ''}`);
+  };
+
+  const openGrnDetail = async (grn: GRN) => {
+    if (isDesktop) {
+      navigate(`/inventory-grn/${grn.id}${window.location.search || ''}`);
+      return;
+    }
+    setSidebarMode('detail');
+    setWizardStep(2);
+    setShowSidebar(true);
+    setActiveGrn(grn);
+
+    const [resolvedVariants, resolvedLocations] = await Promise.all([
+      variantsList.length > 0 ? Promise.resolve(variantsList) : fetchVariants(),
+      locations.length > 0 ? Promise.resolve(locations) : fetchLocations()
+    ]);
+
+    const details = await fetchGrnById(grn.id);
+    if (details) {
+      if (details.items?.length) {
+        await prefetchBatchesForItems(details.items);
+      }
+      setActiveGrn(details);
+      const form = defaultItemForm(resolvedVariants, resolvedLocations);
+      setItemForm(form);
+      try {
+        const attachments = await listEntityAttachments(ENTITY_TYPE_GRN, grn.id);
+        setEntityAttachments(attachments);
+        setAttachmentUrls(attachments.map((a) => a.file_url));
+      } catch {
+        setEntityAttachments([]);
+        setAttachmentUrls([]);
+      }
+    }
+  };
+
+  const closeSidebar = () => {
+    setShowSidebar(false);
+    setActiveGrn(null);
+    setEntityAttachments([]);
+    setAttachmentUrls([]);
+  };
+
+  const handleAttachmentChange = async (urls: string[]) => {
+    if (syncingAttachments) return;
+    const isLocked = activeGrn?.status === GRN_STATUS_COMPLETED || activeGrn?.status === GRN_STATUS_CANCELLED;
+    if (sidebarMode === 'detail' && isLocked) return;
+
+    setAttachmentUrls(urls);
+    setSyncingAttachments(true);
+    try {
+      if (sidebarMode === 'create') {
+        const next = await syncDraftAttachmentUrls(createDraftTokenValue, entityAttachments, urls);
+        setEntityAttachments(next);
+        setAttachmentUrls(next.map((a) => a.file_url));
+      } else if (activeGrn) {
+        const next = await syncEntityAttachmentUrls(
+          ENTITY_TYPE_GRN,
+          activeGrn.id,
+          entityAttachments,
+          urls
+        );
+        setEntityAttachments(next);
+        setAttachmentUrls(next.map((a) => a.file_url));
+        showToast('Attachments updated', 'success');
+      }
+    } catch (err: any) {
+      console.error(err);
+      showToast(err.response?.data?.message || 'Failed to update attachments', 'error');
+      try {
+        if (sidebarMode === 'create') {
+          const list = await listDraftAttachments(createDraftTokenValue);
+          setEntityAttachments(list);
+          setAttachmentUrls(list.map((a) => a.file_url));
+        } else if (activeGrn) {
+          const list = await listEntityAttachments(ENTITY_TYPE_GRN, activeGrn.id);
+          setEntityAttachments(list);
+          setAttachmentUrls(list.map((a) => a.file_url));
+        }
+      } catch {
+        // ignore reload fallback failure
+      }
+    } finally {
+      setSyncingAttachments(false);
+    }
+  };
+
   const onExportAll = async () => fetchAllPaginated(async (page, limit) => {
     const res = await fetchGrnsPage({ page, limit, search: searchVal });
     const raw = res.data?.data;

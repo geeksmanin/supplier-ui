@@ -1,11 +1,13 @@
 import React from 'react';
-import { Award, Info, MoreVertical } from 'lucide-react';
-import { CustomerCell, SalesPersonCell, AssignedTeamCell, TeammateCell, formatSubscriptionProductName } from './SubscriptionCells';
+import { Award, Info, MoreVertical, Building2 } from 'lucide-react';
+import { OrganisationSelect } from '@geeksman/contacts';
+import { CustomerOrganisationCell, CompetitorCell, SalesPersonCell, AssignedTeamCell, AssignedStaffCell } from './SubscriptionCells';
+import { formatSubscriptionProductName } from '../utils/subscriptionPlan';
 
 export const getSubscriptionColumns = (ctx: any) => {
   const {
     currentPage, pageSize, organisations, teams, staffList, availableBranches,
-    getStatusStyle, getDaysLeft, setHoveredSub, setMenuAnchor, onNavigate,
+    getStatusStyle, getDaysLeft, setHoveredSub, menuAnchor, setMenuAnchor, onNavigate,
   } = ctx;
 
   const columns = [

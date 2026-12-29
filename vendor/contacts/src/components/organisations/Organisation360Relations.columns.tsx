@@ -3,7 +3,8 @@ import { styles } from './OrganisationList.desktop.styles';
 import { Mail, Phone } from 'lucide-react';
 import type { Lead, AgencyRelation } from './OrganisationList.types';
 
-export const getOrganisation360RelationColumns = () => {
+export const getOrganisation360RelationColumns = (ctx: { selectedOrg: any }) => {
+  const { selectedOrg } = ctx;
   const leadsColumns = [
     {
       key: 'orgId',

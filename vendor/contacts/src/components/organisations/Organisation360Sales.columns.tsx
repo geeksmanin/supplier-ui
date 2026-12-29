@@ -2,8 +2,8 @@ import React from 'react';
 import { styles } from './OrganisationList.desktop.styles';
 import { ExternalLink } from 'lucide-react';
 
-export const getOrganisation360SalesColumns = (ctx: { onNavigate?: (path: string) => void }) => {
-  const { onNavigate } = ctx;
+export const getOrganisation360SalesColumns = (ctx: { onNavigate?: (path: string) => void; selectedOrg: any }) => {
+  const { onNavigate, selectedOrg } = ctx;
   const salesOrdersColumns = [
     {
       key: 'order_number',

@@ -1,7 +1,7 @@
 import React from 'react';
 import { DataTable, Select, SelectOption } from '@geeksman/core-ui';
 
-import type { LocationInventoryRow } from './LocationInventoryList.types';
+import type { LocationInventoryRow, NullableString, NullableInt } from './LocationInventoryList.types';
 
 interface LocationInventoryListDesktopProps {
   data: LocationInventoryRow[];

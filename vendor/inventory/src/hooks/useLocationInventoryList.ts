@@ -15,7 +15,6 @@ const fetchLocationInventoriesPage = (params: Record<string, string | number>) =
   invClient.get('/location-inventories', { params });
 
 export const useLocationInventoryList = () => {
-export const LocationInventoryList: React.FC = () => {
   const { showToast } = useToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
@@ -53,8 +52,8 @@ export const LocationInventoryList: React.FC = () => {
   const fetchLocations = async () => {
     try {
       const list = await fetchLocationsList({ limit: 1000 });
-      if (Array.isArray(list)) {
-        const res = { data: { data: list } };
+      const res = { data: { data: Array.isArray(list) ? list : [] } };
+      if (res.data?.data) {
         setLocations([
           { value: '', label: 'All locations' },
           ...res.data.data.map((l: { id: string; name: string; code: string }) => ({

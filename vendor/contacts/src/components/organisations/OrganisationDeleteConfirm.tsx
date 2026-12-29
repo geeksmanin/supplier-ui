@@ -67,7 +67,7 @@ export const OrganisationDeleteConfirm: React.FC<Props> = ({
             {/* Modal Body */}
             <div style={{ padding: '1.5rem' }}>
               {deleteOrgModal.loading ? (
-                <CardDataList data={[]} renderCard={() => null} loading={true} />
+                <CardDataList data={[] as any[]} renderCard={() => <></>} loading={true} />
               ) : deleteOrgModal.contacts.length > 0 ? (
                 <div>
                   <div style={{

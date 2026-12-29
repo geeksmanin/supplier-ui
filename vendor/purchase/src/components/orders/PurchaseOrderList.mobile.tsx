@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, CardDataList, Input } from '@geeksman/core-ui';
-import { Eye, Edit, Trash2, Plus, Upload, PackageCheck } from 'lucide-react';
+import { Eye, Edit, Trash2, Plus, Upload, PackageCheck, ExternalLink } from 'lucide-react';
 import { DirectReceiveModal } from '../DirectReceiveModal';
 import type { PurchaseOrderListViewProps } from './PurchaseOrderList.types';
 
@@ -110,7 +110,7 @@ export const PurchaseOrderListMobile: React.FC<PurchaseOrderListViewProps> = ({
                     <span
                       onClick={(e) => {
                         e.stopPropagation();
-                        navigate(`/contacts-organisations/${item.supplier_id}/360`);
+                        onNavigate(`/contacts-organisations/${item.supplier_id}/360`);
                       }}
                       style={{
                         fontWeight: 600,

@@ -1,22 +1,23 @@
-import { useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useToast } from '@geeksman/core-ui';
 import { createCatalogueAttribute, fetchCatalogueAttributeById } from './useCatalogueMasterApi';
-import type { Product } from '../components/ProductList/ProductList.types';
+import type { Product, MetadataItem } from '../components/ProductList/ProductList.types';
 
 export const useProductCreateForm = (params: {
   attributesList: any[];
+  brandsList: MetadataItem[];
+  categoriesList: MetadataItem[];
+  groupsList: MetadataItem[];
   editingProduct: Product | null;
   setEditingProduct: (val: Product | null) => void;
   setIsCreateOpen: (val: boolean) => void;
   onSaveProduct: (payload: any) => Promise<void>;
   onNavigate?: (path: string) => void;
 }) => {
-  const { attributesList, editingProduct, setEditingProduct, setIsCreateOpen, onSaveProduct, onNavigate } = params;
+  const { attributesList, brandsList, categoriesList, groupsList, editingProduct, setEditingProduct, setIsCreateOpen, onSaveProduct, onNavigate } = params;
   const { showToast } = useToast();
   const navigate = (path: string) => onNavigate?.(path);
   const [activeFormTab, setActiveFormTab] = useState<'general' | 'category' | 'tracking'>('general');
-  const { showToast } = useToast();
-  const navigate = useNavigate();
 
   // Local attribute list to allow adding inline attributes dynamically
   const [localAttributesList, setLocalAttributesList] = useState<any[]>([]);

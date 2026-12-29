@@ -1,6 +1,6 @@
 import { ProductFormVariantsTable } from './ProductFormVariantsTable';
 import React from 'react';
-import { Select } from '@geeksman/core-ui';
+import { Button, Select } from '@geeksman/core-ui';
 import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
 import type { ProductListDesktopProps } from './ProductList.types';
 

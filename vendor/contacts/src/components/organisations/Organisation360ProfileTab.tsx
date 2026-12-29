@@ -3,14 +3,18 @@ import { styles } from './OrganisationList.desktop.styles';
 import { STATES_MAP, Select } from '@geeksman/core-ui';
 import { CopyIcon, WhatsAppGlyphIcon } from '@geeksman/core-ui';
 import {
-  Building2, MapPin, CreditCard, Users, Check, Edit2, ChevronDown, ChevronUp, Info
+  Building2, MapPin, CreditCard, Users, Check, Edit2, ChevronDown, ChevronUp, Info,
+  ExternalLink, UserCheck, Phone
 } from 'lucide-react';
+import { BankAccountSectionDesktop } from '../common/BankAccountSection';
 import type { OrganisationListProps } from './OrganisationList.types';
 
-export const Organisation360ProfileTab: React.FC<OrganisationListProps & { isBasicExpanded: boolean; setIsBasicExpanded: any; isMailingExpanded: boolean; setIsMailingExpanded: any; isStatutoryExpanded: boolean; setIsStatutoryExpanded: any }> = (props) => {
+export const Organisation360ProfileTab: React.FC<any> = (props) => {
   const {
+    activeTab, onNavigate,
     selectedOrg,
     showToast,
+    childrenMap, loadingChildren, handleSelectOrg, cacheOrgName,
     isBasicExpanded, setIsBasicExpanded,
     isMailingExpanded, setIsMailingExpanded,
     isStatutoryExpanded, setIsStatutoryExpanded,

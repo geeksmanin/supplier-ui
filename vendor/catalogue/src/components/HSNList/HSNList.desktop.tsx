@@ -17,8 +17,22 @@ export const HSNListDesktop: React.FC<any> = ({
   isModalOpen, setIsModalOpen, editingHSN, formData, setFormData, handleSubmit,
   deleteModalOpen, confirmDelete, setDeleteModalOpen, setHsnToDelete,
 }) => {
+  const isDesktop = true;
+  const sidebarStyles: React.CSSProperties = {
+    position: 'fixed',
+    top: 0,
+    right: 0,
+    width: '480px',
+    maxWidth: '92vw',
+    height: '100vh',
+    backgroundColor: '#ffffff',
+    boxShadow: '-8px 0 30px rgba(15, 23, 42, 0.14)',
+    zIndex: 1000,
+    display: 'flex',
+    flexDirection: 'column',
+  };
   const { directoryColumns, tenantColumns } = getHSNColumns({
-    directoryPage, directoryPageSize, chapters, tenantHsnList,
+    directoryPage, directoryPageSize, tenantPage, tenantPageSize, chapters, tenantHsnList,
     handleBookmarkFromDirectory, handleOpenEdit, handleDelete,
   });
   return (
@@ -111,7 +125,7 @@ export const HSNListDesktop: React.FC<any> = ({
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <DataTable
             columns={directoryColumns}
-            data={directoryList}
+            data={directoryHsnList}
             searchVal={directorySearch}
             setSearchVal={(val) => {
               setDirectorySearch(val);

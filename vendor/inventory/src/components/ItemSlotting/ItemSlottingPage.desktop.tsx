@@ -210,9 +210,7 @@ export const ItemSlottingPageDesktop: React.FC<ItemSlottingPageDesktopProps> = (
           <Button
             variant="primary"
             onClick={() => {
-              setEditingRecord(null);
-              setModalMode('create');
-              setModalOpen(true);
+              setModalState({ modalOpen: true, modalMode: 'create', editingRecord: null });
             }}
             style={{
               display: 'inline-flex',

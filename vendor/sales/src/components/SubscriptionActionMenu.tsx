@@ -1,6 +1,6 @@
 import React from 'react';
 import { createPortal } from 'react-dom';
-import { Award, Eye, Edit2, RefreshCw, UserCheck, Ban, Trash2 } from 'lucide-react';
+import { Award, Eye, Edit2, Edit3, RefreshCw, UserCheck, Ban, Trash2 } from 'lucide-react';
 
 interface SubscriptionPopoversProps {
   hoveredSub: { row: any; rect: DOMRect } | null;

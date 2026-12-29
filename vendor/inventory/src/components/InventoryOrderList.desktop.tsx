@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, DataTable, Input, Select, ImageUpload } from '@geeksman/core-ui';
+import { Button, DataTable, Input, Select, ImageUpload, CardDataList } from '@geeksman/core-ui';
 
 const QC_TYPE_PASS = 'pass' as const;
 
@@ -246,7 +246,7 @@ export const InventoryOrderListDesktop: React.FC<InventoryOrderListDesktopProps>
           <div style={backdropStyles} onClick={closeSidebar} />
           <div style={sidebarStyles}>
             {loadingDetail && !activeOrder ? (
-              <div style={{ padding: '1.5rem', flex: 1 }}><CardDataList data={[]} renderCard={() => null} loading={true} /></div>
+              <div style={{ padding: '1.5rem', flex: 1 }}><CardDataList data={[] as any[]} renderCard={() => <></>} loading={true} /></div>
             ) : activeOrder ? (
               <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
                 <div style={{ padding: '1rem 1.5rem', backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>

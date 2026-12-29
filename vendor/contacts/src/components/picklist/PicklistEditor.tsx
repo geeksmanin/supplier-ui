@@ -1,5 +1,5 @@
 import React, { useRef, useEffect } from 'react';
-import { Button } from '@geeksman/core-ui';
+import { Button, Select } from '@geeksman/core-ui';
 import { X, Sparkles, Check, AlertCircle, Loader2 } from 'lucide-react';
 import type { MasterItem } from './PicklistManager.types';
 interface PicklistEditorProps {
@@ -117,7 +117,7 @@ export const PicklistEditor: React.FC<PicklistEditorProps> = ({
                       : `New ${singularLabel}`}
                   </h3>
                   <p style={{ margin: '0.1rem 0 0 0', fontSize: '0.72rem', color: '#64748b' }}>
-                    {isViewOnly ? `Details for ${selectedType.label}` : `Master configuration option`}
+                    {isViewOnly ? `Details for ${selectedTypeLabel}` : `Master configuration option`}
                   </p>
                 </div>
               </div>

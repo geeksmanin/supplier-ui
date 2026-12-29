@@ -3,20 +3,21 @@ import { styles } from './OrganisationList.desktop.styles';
 import { DataTable } from '@geeksman/core-ui';
 import { OrganisationRewardsTab } from './OrganisationRewardsTab';
 import { Plus, RefreshCw } from 'lucide-react';
+import { MaxxSyncButton } from '../MaxxSyncButton';
 import type { OrganisationListProps } from './OrganisationList.types';
 
 export const Organisation360SubTables: React.FC<any> = (props) => {
   const {
-    activeTab, selectedOrg, filterBySearch,
-    subscriptionsMap, productsSearch, setProductsSearch, productsPageSize, setProductsPageSize, productsPage, setProductsPage, productsColumns,
+    activeTab, selectedOrg, filterBySearch, loading, fetchData,
+    productsMap, subscriptionsMap, fetchOrgSubscriptions, productsSearch, setProductsSearch, productsPageSize, setProductsPageSize, productsPage, setProductsPage, productsColumns,
     setSelectedProductOrgId, setEditingProductId, setShowAssignProductDrawer,
     leadsMap, leadsSearch, setLeadsSearch, leadsPageSize, setLeadsPageSize, leadsPage, setLeadsPage, leadsColumns,
     agenciesMap, agenciesSearch, setAgenciesSearch, agenciesPageSize, setAgenciesPageSize, agenciesPage, setAgenciesPage, agenciesColumns,
     salesOrders, salesOrdersSearch, setSalesOrdersSearch, salesOrdersPageSize, setSalesOrdersPageSize, salesOrdersPage, setSalesOrdersPage, salesOrdersColumns, salesOrdersLoading, fetchSalesOrders,
-    salesChallans, salesChallansSearch, setSalesChallansSearch, salesChallansPageSize, setSalesChallansPageSize, salesChallansPage, setSalesChallansPage, salesChallansColumns, salesChallansLoading,
+    salesChallans, salesChallansSearch, setSalesChallansSearch, salesChallansPageSize, setSalesChallansPageSize, salesChallansPage, setSalesChallansPage, salesChallansColumns, salesChallansLoading, fetchSalesChallans,
     salesInvoices, salesInvoicesSearch, setSalesInvoicesSearch, salesInvoicesPageSize, setSalesInvoicesPageSize, salesInvoicesPage, setSalesInvoicesPage, salesInvoicesColumns, salesInvoicesLoading, fetchSalesInvoices,
     ledgerLines, ledgerSearch, setLedgerSearch, ledgerPageSize, setLedgerPageSize, ledgerPage, setLedgerPage, ledgerColumns, ledgerLoading, fetchLedgerLines,
-    stockLedgerEntries, stockLedgerSearch, setStockLedgerSearch, stockLedgerPageSize, setStockLedgerPageSize, stockLedgerPage, setStockLedgerPage, stockLedgerColumns, stockLedgerLoading, fetchStockLedger,
+    stockLedgerEntries, stockLedgerSummary, stockLedgerSearch, setStockLedgerSearch, stockLedgerPageSize, setStockLedgerPageSize, stockLedgerPage, setStockLedgerPage, stockLedgerColumns, stockLedgerLoading, fetchStockLedger,
   } = props;
 
   return (

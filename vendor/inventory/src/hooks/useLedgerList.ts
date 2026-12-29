@@ -13,7 +13,6 @@ const fetchLedgerByItemPage = (params: Record<string, any>) =>
   invClient.get('/ledger/by-item', { params });
 
 export const useLedgerList = () => {
-export const LedgerList: React.FC = () => {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const variantId = searchParams.get('variant_id') || '';
@@ -36,12 +35,24 @@ export const LedgerList: React.FC = () => {
   const [locations, setLocations] = useState<SelectOption[]>([]);
   const [users, setUsers] = useState<SelectOption[]>([]);
   const [selectedVariantOptions, setSelectedVariantOptions] = useState<SelectOption[]>([]);
+  const [totalStock, setTotalStock] = useState<number | null>(null);
+  const canFetch = true;
+  const columnFilters = {
+    variant_id: variantId,
+    current_location_id: locationId,
+    batch_code: batchCode,
+    qc_status: qcStatus,
+    transaction_type: direction,
+    created_by: approverId,
+    source: source,
+    source_id: sourceId,
+  };
 
   const fetchLocations = async () => {
     try {
       const list = await fetchLocationsList({ limit: 1000 });
-      if (Array.isArray(list)) {
-        const res = { data: { data: list } };
+      const res = { data: { data: Array.isArray(list) ? list : [] } };
+      if (res.data?.data) {
         setLocations(res.data.data.map((l: any) => ({ value: l.id, label: `${l.name} (${l.code})` })));
       }
     } catch (err) {
@@ -95,7 +106,7 @@ export const LedgerList: React.FC = () => {
             const variantsRes = await fetchCatalogueVariants( {
               params: { ids: uniqueIds.join(','), limit: 100 }
             });
-            const variantsList = variantsData?.data || [];
+            const variantsList = (variantsRes as any)?.data?.data || (variantsRes as any)?.data || [];
             const variantMap = new Map<string, string>();
             variantsList.forEach((v: any) => {
               variantMap.set(String(v.id), v.name);

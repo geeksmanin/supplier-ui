@@ -4,7 +4,7 @@ import { WhatsAppGlyphIcon } from '@geeksman/core-ui';
 import { getOrganisation360SalesColumns } from './Organisation360Sales.columns';
 import { getOrganisation360RelationColumns } from './Organisation360Relations.columns';
 import {
-  Plus, Eye, Edit2, Trash2, Mail, Phone, ExternalLink, Download, ShieldCheck, Key
+  Plus, Eye, Edit2, Trash2, Mail, Phone, ExternalLink, Download, ShieldCheck, Key, Award, Paperclip
 } from 'lucide-react';
 import type {
   Organisation, Contact, ProductSubscription, License, Address, Lead, AgencyRelation
@@ -49,6 +49,8 @@ export const getOrganisation360Columns = (ctx: any) => {
     handleDeleteAddress,
     subscriptionsMap,
     onNavigate,
+    showToast,
+    setAddressesMap,
   } = ctx;
   const contactsColumns = [
     {
@@ -365,8 +367,8 @@ export const getOrganisation360Columns = (ctx: any) => {
       )
     }
   ];
-  const salesCols = getOrganisation360SalesColumns({ onNavigate });
-  const relationCols = getOrganisation360RelationColumns();
+  const salesCols = getOrganisation360SalesColumns({ onNavigate, selectedOrg });
+  const relationCols = getOrganisation360RelationColumns({ selectedOrg });
   return {
     contactsColumns,
     productsColumns,

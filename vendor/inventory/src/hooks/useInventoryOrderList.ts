@@ -10,6 +10,7 @@ import {
   BATCH_ENTITY_TYPE_VARIANT,
   ENTITY_TYPE_INVENTORY_ORDER,
   EntityAttachment,
+  BatchOption,
   InventoryOrderStatus,
   QCType,
   NullableString,

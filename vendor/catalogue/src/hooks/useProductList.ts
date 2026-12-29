@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
-import { fetchCatalogueAttributes } from '../../hooks/useQuickVariantCreate';
+import { fetchCatalogueAttributes } from './useQuickVariantCreate';
 import {
   fetchCatalogueBrands,
   fetchCatalogueCategories,
@@ -9,13 +9,13 @@ import {
   fetchCatalogueProducts,
   createCatalogueProduct,
   updateCatalogueProduct,
-} from '../../hooks/useCatalogueMasterApi';
+} from './useCatalogueMasterApi';
 import { useProductCreateForm } from './useProductCreateForm';
-import type { Product } from '../components/ProductList/ProductList.types';
+import type { Product, MetadataItem } from '../components/ProductList/ProductList.types';
 
 export const useProductList = () => {
   const navigate = useNavigate();
-  const isMobile = useIsMobile();
+  const isMobile = false;
   const { showToast } = useToast();
 
   const [products, setProducts] = useState<Product[]>([]);
@@ -499,6 +499,9 @@ export const useProductList = () => {
   };
   const createForm = useProductCreateForm({
     attributesList,
+    brandsList,
+    categoriesList,
+    groupsList,
     editingProduct,
     setEditingProduct,
     setIsCreateOpen,

@@ -1,5 +1,6 @@
 import { PackageCubeIcon, PlusCircleIcon, TagGlyphIcon, HashGlyphIcon, LayersGlyphIcon, RupeeGlyphIcon, CalendarGlyphIcon } from '@geeksman/core-ui';
 import React from 'react';
+import { Button } from '@geeksman/core-ui';
 import { InputWithIcon } from './ProductInputWithIcon';
 import type { ProductListDesktopProps } from './ProductList.types';
 

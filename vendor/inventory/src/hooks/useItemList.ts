@@ -8,7 +8,6 @@ import type { InventoryItem } from '../components/ItemList.types';
 const fetchItemsPage = (params: Record<string, any>) => apiClient.get('/inventory/items', { params });
 
 export const useItemList = () => {
-export const ItemList: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const searchValFromUrl = searchParams.get('search') || '';
@@ -58,12 +57,10 @@ export const ItemList: React.FC = () => {
     setLoading(true);
     try {
       const res = await fetchItemsPage({
-        params: {
-          page: currentPage,
-          limit: pageSize,
-          search: searchValFromUrl || undefined,
-          sku_code: searchParams.get('sku_code') || undefined
-        }
+        page: currentPage,
+        limit: pageSize,
+        search: searchValFromUrl || undefined,
+        sku_code: searchParams.get('sku_code') || undefined,
       });
 
       if (res.data?.data) {

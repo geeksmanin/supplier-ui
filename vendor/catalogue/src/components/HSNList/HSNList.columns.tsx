@@ -7,12 +7,15 @@ export const getHSNColumns = (ctx: any) => {
   const {
     directoryPage,
     directoryPageSize,
+    tenantPage,
+    tenantPageSize,
     chapters,
     tenantHsnList,
     handleBookmarkFromDirectory,
     handleOpenEdit,
     handleDelete,
   } = ctx;
+  const isDesktop = true;
   const chaptersList = chapters as ChapterSummary[];
 
   const directoryColumns: Column<HSNReferenceItem>[] = [
