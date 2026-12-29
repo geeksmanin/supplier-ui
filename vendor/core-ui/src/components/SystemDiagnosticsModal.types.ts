@@ -8,12 +8,22 @@ import type { CachedMediaEntry } from '../utils/mediaCache';
 
 export type DiagTab = 'ota' | 'sqlite' | 'media';
 
+export interface DiagChatMessage {
+  id: string;
+  sender: 'user' | 'assistant';
+  text: string;
+  timestamp: string;
+  cardType?: DiagTab | null;
+}
+
 export interface SystemDiagnosticsViewProps {
   onClose: () => void;
   appVersion: string;
   cacheId: string;
-  activeTab: DiagTab;
-  setActiveTab: (t: DiagTab) => void;
+  messages: DiagChatMessage[];
+  inputText: string;
+  setInputText: (v: string) => void;
+  onSendCommand: (query?: string) => void;
   isLoading: boolean;
   dbEntries: DiagnosticDBEntry[];
   queryResult: DiagnosticQueryResult | null;

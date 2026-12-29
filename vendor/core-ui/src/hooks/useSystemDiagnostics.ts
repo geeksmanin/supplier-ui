@@ -11,6 +11,32 @@ import { shouldDisableServiceWorker } from '../native/platform';
 
 export type DiagnosticDBScope = 'AppDB' | 'TenantDB' | 'UserDB';
 
+export function resolveDiagnosticCommand(query: string): { cardType: 'ota' | 'sqlite' | 'media' | null; text: string } {
+  const q = query.toLowerCase();
+  if (q.includes('sqlite') || q.includes('db') || q.includes('database') || q.includes('table')) {
+    return {
+      cardType: 'sqlite',
+      text: 'Here is your Local SQLite Explorer (AppDB, TenantDB & UserDB). Tap any table to inspect rows:',
+    };
+  }
+  if (q.includes('media') || q.includes('cache') || q.includes('image') || q.includes('opfs')) {
+    return {
+      cardType: 'media',
+      text: 'Here is your Media & OPFS Cache Explorer:',
+    };
+  }
+  if (q.includes('ota') || q.includes('version') || q.includes('update') || q.includes('sw') || q.includes('bundle')) {
+    return {
+      cardType: 'ota',
+      text: 'Here is your App Version, Service Worker & OTA Bundle monitor:',
+    };
+  }
+  return {
+    cardType: null,
+    text: `I received "${query}". Try typing ota, sqlite, or media — or tap one of the quick prompts below.`,
+  };
+}
+
 export interface DiagnosticDBEntry {
   scope: DiagnosticDBScope;
   dbName: string;
@@ -64,8 +90,18 @@ function getDbForScope(scope: DiagnosticDBScope) {
  * Shared diagnostics hook for inspecting Local SQLite DBs, OPFS/Media caches,
  * CacheStorage, Service Workers, and Native OTA bundle state across all Geeksman apps.
  */
-export function useSystemDiagnostics(isOpen: boolean) {
+export function useSystemDiagnostics(isOpen: boolean, appVersion = '', cacheId = '') {
   const [isLoading, setIsLoading] = useState(false);
+  const [inputText, setInputText] = useState('');
+  const [messages, setMessages] = useState<Array<{ id: string; sender: 'user' | 'assistant'; text: string; timestamp: string; cardType?: 'ota' | 'sqlite' | 'media' | null }>>([
+    {
+      id: 'diag-welcome',
+      sender: 'assistant',
+      text: 'Welcome to System Assistant! Inspect Local SQLite databases, Media/OPFS caches, Service Workers, and OTA bundle updates right here.',
+      timestamp: 'Just now',
+      cardType: 'ota',
+    },
+  ]);
   const [dbEntries, setDbEntries] = useState<DiagnosticDBEntry[]>([]);
   const [queryResult, setQueryResult] = useState<DiagnosticQueryResult | null>(null);
   const [isQuerying, setIsQuerying] = useState(false);
@@ -258,8 +294,41 @@ export function useSystemDiagnostics(isOpen: boolean) {
     window.dispatchEvent(new CustomEvent('geeksman:check-for-updates', { detail: { manual: true } }));
   }, []);
 
+  const sendCommand = useCallback((overrideQuery?: string) => {
+    const q = (overrideQuery ?? inputText).trim();
+    if (!q) return;
+    if (!overrideQuery) setInputText('');
+    const ts = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const resolved = resolveDiagnosticCommand(q);
+    setMessages((prev) => [
+      ...prev,
+      { id: `u-${Date.now()}-${prev.length}`, sender: 'user', text: q, timestamp: ts },
+      { id: `a-${Date.now()}-${prev.length + 1}`, sender: 'assistant', text: resolved.text, timestamp: ts, cardType: resolved.cardType },
+    ]);
+  }, [inputText]);
+
+  const buildSnapshotJson = useCallback(() => JSON.stringify({
+    appVersion,
+    cacheId,
+    otaInfo,
+    mediaStats,
+    databases: dbEntries.map((d) => ({
+      scope: d.scope,
+      dbName: d.dbName,
+      platform: d.platform,
+      tableCount: d.tables.length,
+      tables: d.tables,
+      error: d.error,
+    })),
+  }, null, 2), [appVersion, cacheId, otaInfo, mediaStats, dbEntries]);
+
   return {
     isLoading,
+    messages,
+    inputText,
+    setInputText,
+    sendCommand,
+    buildSnapshotJson,
     dbEntries,
     queryResult,
     isQuerying,
