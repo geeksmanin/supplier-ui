@@ -325,7 +325,7 @@ export function useDevAssistant(isOpen: boolean, initialTab: DevAssistantTab = '
         const sqlBytes = fresh?.opfsRes.sqliteBytes || 0;
         const dbCount = fresh?.opfsRes.files.filter((f) => f.isSqlite).length || 0;
         appendAssistantMessage(
-          `Found ${dbCount} SQLite file(s) (${formatBytes(sqlBytes)}) and ${fresh?.indexedDbs.length || 0} IndexedDB store(s):`,
+          `Found ${dbCount} SQLite file(s) (${formatBytes(sqlBytes)}) and ${fresh?.idbRes.length || 0} IndexedDB store(s):`,
           'sqlite'
         );
         return;
