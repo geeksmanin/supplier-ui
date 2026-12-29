@@ -88,7 +88,7 @@ function main() {
 
   fs.mkdirSync(DIST_DOWNLOADS, { recursive: true });
 
-  // 0. Sync shared sw-core.js into dist/ (and public/ if present) so every app shares core-ui's offline SW engine
+  // 0. Sync shared sw-core.js and _headers into dist/ (and public/ if present)
   const swCoreSrc = path.join(__dirname, 'sw-core.js');
   if (fs.existsSync(swCoreSrc)) {
     fs.copyFileSync(swCoreSrc, path.join(DIST_DIR, 'sw-core.js'));
@@ -97,10 +97,49 @@ function main() {
       fs.copyFileSync(swCoreSrc, path.join(publicDir, 'sw-core.js'));
     }
   }
+  const headersSrc = path.join(__dirname, '_headers');
+  if (fs.existsSync(headersSrc)) {
+    fs.copyFileSync(headersSrc, path.join(DIST_DIR, '_headers'));
+  }
 
   // 0.5 Stamp dist/sw.js with a monotonic Unix timestamp so git sw.js never needs bump commits
   const buildTimestamp = Math.floor(Date.now() / 1000);
   const stampedSwVersion = stampDistServiceWorker(DIST_DIR, buildTimestamp);
+
+  let webVersion = stampedSwVersion || `v1.0.${buildTimestamp}`;
+  if (!stampedSwVersion) {
+    for (const swCandidate of [
+      path.join(DIST_DIR, 'sw.js'),
+      path.join(ROOT_DIR, 'public', 'sw.js'),
+      path.join(ROOT_DIR, 'packages', 'app', 'public', 'sw.js'),
+    ]) {
+      if (fs.existsSync(swCandidate)) {
+        try {
+          const swText = fs.readFileSync(swCandidate, 'utf8');
+          const m = swText.match(/CACHE_NAME\s*=\s*['"][^'"]*?(v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9._-]+)?)['"]/);
+          if (m && m[1]) {
+            webVersion = m[1].startsWith('v') ? m[1] : `v${m[1]}`;
+            break;
+          }
+        } catch {}
+      }
+    }
+  }
+
+  // 0.6 Stamp dist/index.html with <meta name="app-bundle-version"> so running apps know their exact bundle version
+  const indexHtmlPath = path.join(DIST_DIR, 'index.html');
+  if (fs.existsSync(indexHtmlPath)) {
+    try {
+      let htmlSrc = fs.readFileSync(indexHtmlPath, 'utf8');
+      const metaTag = `<meta name="app-bundle-version" content="${webVersion}" />`;
+      if (htmlSrc.includes('name="app-bundle-version"')) {
+        htmlSrc = htmlSrc.replace(/<meta\s+name="app-bundle-version"[^>]*>/i, metaTag);
+      } else if (htmlSrc.includes('</head>')) {
+        htmlSrc = htmlSrc.replace('</head>', `  ${metaTag}\n  </head>`);
+      }
+      fs.writeFileSync(indexHtmlPath, htmlSrc, 'utf8');
+    } catch {}
+  }
 
   // 1. Remove APK binaries and any old dist*.zip bundles from dist/downloads
   for (const entry of fs.readdirSync(DIST_DOWNLOADS)) {
@@ -167,26 +206,6 @@ with zipfile.ZipFile(out_zip, 'w', zipfile.ZIP_DEFLATED) as zf:
   try {
     pkgVersion = JSON.parse(fs.readFileSync(PKG_JSON_PATH, 'utf8')).version || pkgVersion;
   } catch {}
-
-  let webVersion = stampedSwVersion || `v1.0.${buildTimestamp}`;
-  if (!stampedSwVersion) {
-    for (const swCandidate of [
-      path.join(DIST_DIR, 'sw.js'),
-      path.join(ROOT_DIR, 'public', 'sw.js'),
-      path.join(ROOT_DIR, 'packages', 'app', 'public', 'sw.js'),
-    ]) {
-      if (fs.existsSync(swCandidate)) {
-        try {
-          const swText = fs.readFileSync(swCandidate, 'utf8');
-          const m = swText.match(/CACHE_NAME\s*=\s*['"][^'"]*?(v?\d+\.\d+\.\d+(?:-[a-zA-Z0-9._-]+)?)['"]/);
-          if (m && m[1]) {
-            webVersion = m[1].startsWith('v') ? m[1] : `v${m[1]}`;
-            break;
-          }
-        } catch {}
-      }
-    }
-  }
 
   const appCommit = gitOut(ROOT_DIR, ['rev-parse', '--short', 'HEAD']);
   const appBranch = gitOut(ROOT_DIR, ['rev-parse', '--abbrev-ref', 'HEAD']);
