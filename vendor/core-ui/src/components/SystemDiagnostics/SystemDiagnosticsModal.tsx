@@ -1,7 +1,7 @@
 import React from 'react';
-import { useSystemDiagnostics } from '../hooks/useSystemDiagnostics';
-import { useToast } from './Toast/Toast';
-import { useMediaQuery } from '../hooks/useMediaQuery';
+import { useSystemDiagnostics } from '../../hooks/useSystemDiagnostics';
+import { useToast } from '../Toast/Toast';
+import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { SystemDiagnosticsModalDesktop } from './SystemDiagnosticsModal.desktop';
 import { SystemDiagnosticsModalMobile } from './SystemDiagnosticsModal.mobile';
 

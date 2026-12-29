@@ -3,8 +3,8 @@ import type {
   DiagnosticDBScope,
   DiagnosticOtaInfo,
   DiagnosticQueryResult,
-} from '../hooks/useSystemDiagnostics';
-import type { CachedMediaEntry } from '../utils/mediaCache';
+} from '../../hooks/useSystemDiagnostics';
+import type { CachedMediaEntry } from '../../utils/mediaCache';
 
 export type DiagTab = 'ota' | 'sqlite' | 'media';
 

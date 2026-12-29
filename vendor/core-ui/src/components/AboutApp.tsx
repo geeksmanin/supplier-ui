@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useToast } from './Toast/Toast';
 import { shouldDisableServiceWorker } from '../native/platform';
-import { SystemDiagnosticsModal } from './SystemDiagnosticsModal';
+import { SystemDiagnosticsModal } from './SystemDiagnostics';
 
 export interface AboutAppProps {
   version: string;

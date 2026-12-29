@@ -1,6 +1,6 @@
 import React from 'react';
 import { RefreshCw, Copy, Send } from 'lucide-react';
-import { MobileBottomBanner } from './Mobile/MobileBottomBanner';
+import { MobileBottomBanner } from '../Mobile/MobileBottomBanner';
 import {
   OtaDiagnosticsPanel,
   SqliteDiagnosticsPanel,

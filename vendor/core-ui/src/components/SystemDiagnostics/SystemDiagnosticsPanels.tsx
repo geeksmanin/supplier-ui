@@ -5,8 +5,8 @@ import type {
   DiagnosticDBScope,
   DiagnosticOtaInfo,
   DiagnosticQueryResult,
-} from '../hooks/useSystemDiagnostics';
-import type { CachedMediaEntry } from '../utils/mediaCache';
+} from '../../hooks/useSystemDiagnostics';
+import type { CachedMediaEntry } from '../../utils/mediaCache';
 
 function formatBytes(bytes: number): string {
   if (!bytes || bytes <= 0) return '0 B';

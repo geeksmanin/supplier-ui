@@ -49,8 +49,8 @@ export type { CoreOutboxRow } from './repositories/OutboxRepository';
 // Native Bridge & Push Notifications (Capacitor)
 export { usePushNotifications, unregisterPushNotifications, isNativePlatform, getNativePlatform, getCapacitor, checkNotificationPermission, useNotificationPermission } from './native/usePushNotifications';
 export { shouldDisableServiceWorker } from './native/platform';
-export { SystemDiagnosticsModal } from './components/SystemDiagnosticsModal';
-export type { SystemDiagnosticsModalProps } from './components/SystemDiagnosticsModal';
+export { SystemDiagnosticsModal } from './components/SystemDiagnostics';
+export type { SystemDiagnosticsModalProps } from './components/SystemDiagnostics';
 export { useSystemDiagnostics } from './hooks/useSystemDiagnostics';
 export { syncNativePushConfig, clearNativePushConfig } from './native/pushSyncBridge';
 export type { NotificationPermissionState, UsePushNotificationsOptions } from './native/usePushNotifications';
