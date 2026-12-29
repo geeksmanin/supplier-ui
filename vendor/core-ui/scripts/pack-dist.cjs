@@ -88,7 +88,7 @@ function main() {
 
   fs.mkdirSync(DIST_DOWNLOADS, { recursive: true });
 
-  // 0. Sync shared sw-core.js into dist/ (and public/ if present) so every app shares core-ui's offline SW engine
+  // 0. Sync shared sw-core.js and _headers into dist/ (and public/ if present)
   const swCoreSrc = path.join(__dirname, 'sw-core.js');
   if (fs.existsSync(swCoreSrc)) {
     fs.copyFileSync(swCoreSrc, path.join(DIST_DIR, 'sw-core.js'));
@@ -96,6 +96,10 @@ function main() {
     if (fs.existsSync(publicDir)) {
       fs.copyFileSync(swCoreSrc, path.join(publicDir, 'sw-core.js'));
     }
+  }
+  const headersSrc = path.join(__dirname, '_headers');
+  if (fs.existsSync(headersSrc)) {
+    fs.copyFileSync(headersSrc, path.join(DIST_DIR, '_headers'));
   }
 
   // 0.5 Stamp dist/sw.js with a monotonic Unix timestamp so git sw.js never needs bump commits
