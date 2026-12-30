@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import { App } from './App';
 import { registerSupplierPortalModule } from './register';
 import './index.css';
-import { resolveTenantCodeFromServer } from '@geeksman/core-ui';
+import { GeeksmanAppShell, resolveTenantCodeFromServer } from '@geeksman/core-ui';
 import { fetchTenantResolution } from '@geeksman/tenant';
 import { getAppConfig } from './config';
 
@@ -83,12 +83,16 @@ resolveTenantCodeFromServer()
   .then(async () => {
     await applyDynamicBranding('customer');
     ReactDOM.createRoot(document.getElementById('root')!).render(
-      <App />
+      <GeeksmanAppShell appName="Supplier Portal" appPrefix="supplier-">
+        <App />
+      </GeeksmanAppShell>
     );
   })
   .catch((err) => {
     console.error('Failed to bootstrap application:', err);
     ReactDOM.createRoot(document.getElementById('root')!).render(
-      <App />
+      <GeeksmanAppShell appName="Supplier Portal" appPrefix="supplier-">
+        <App />
+      </GeeksmanAppShell>
     );
   });
