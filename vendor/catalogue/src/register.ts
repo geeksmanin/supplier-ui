@@ -1,22 +1,23 @@
 import React from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { UIRegistry, Catalogue3DIcon, Masters3DIcon, Product3DIcon, Variant3DIcon, registerDefaultVariantMatrixRenderer } from '@geeksman/core-ui';
+import { ProductList } from './components/ProductList/ProductList';
+import { ProductFormPage } from './components/ProductList/ProductFormPage';
+import { ProductDetail } from './components/ProductList/ProductDetail';
+import { VariantList } from './components/VariantList/VariantList';
+import { VariantFormPage } from './components/VariantList/VariantFormPage';
+import { VariantDetail } from './components/VariantList/VariantDetail';
+import { CategoryList } from './components/CategoryList/CategoryList';
+import { GroupList } from './components/GroupList/GroupList';
+import { BrandList } from './components/BrandList/BrandList';
+import { CurrencyList } from './components/CurrencyList/CurrencyList';
+import { HSNList } from './components/HSNList/HSNList';
+import { CatalogueMastersPage } from './components/CatalogueMastersPage';
+
 const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
   React.lazy(() => loader().catch(() => loader()).then((m) => ({ default: m[name] as React.ComponentType<any> })));
 
 const ProductVariantMatrixModal = lazyComp(() => import('./components/ProductVariantMatrixModal'), 'ProductVariantMatrixModal');
-const ProductList = lazyComp(() => import('./components/ProductList/ProductList'), 'ProductList');
-const ProductFormPage = lazyComp(() => import('./components/ProductList/ProductFormPage'), 'ProductFormPage');
-const ProductDetail = lazyComp(() => import('./components/ProductList/ProductDetail'), 'ProductDetail');
-const VariantList = lazyComp(() => import('./components/VariantList/VariantList'), 'VariantList');
-const VariantFormPage = lazyComp(() => import('./components/VariantList/VariantFormPage'), 'VariantFormPage');
-const VariantDetail = lazyComp(() => import('./components/VariantList/VariantDetail'), 'VariantDetail');
-const CategoryList = lazyComp(() => import('./components/CategoryList/CategoryList'), 'CategoryList');
-const GroupList = lazyComp(() => import('./components/GroupList/GroupList'), 'GroupList');
-const BrandList = lazyComp(() => import('./components/BrandList/BrandList'), 'BrandList');
-const CurrencyList = lazyComp(() => import('./components/CurrencyList/CurrencyList'), 'CurrencyList');
-const HSNList = lazyComp(() => import('./components/HSNList/HSNList'), 'HSNList');
-const CatalogueMastersPage = lazyComp(() => import('./components/CatalogueMastersPage'), 'CatalogueMastersPage');
 
 const ProductListRouteWrapper: React.FC = () => {
   const [searchParams] = useSearchParams();
