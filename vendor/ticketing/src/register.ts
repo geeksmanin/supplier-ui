@@ -1,6 +1,6 @@
 import React from 'react';
 import { UIRegistry } from '@geeksman/core-ui';
-import { Tickets } from './components/Tickets/Tickets';
+import { StaffSupportTicketsPage } from './agents/staff/StaffSupportTicketsPage';
 import { TicketForm } from './components/TicketForm/TicketForm';
 import { TicketSettings } from './components/TicketSettings/TicketSettings';
 
@@ -8,7 +8,7 @@ export function registerTicketingModule() {
   UIRegistry.registerRoute({
     path: '/tickets',
     title: 'Support Tickets',
-    element: React.createElement(Tickets),
+    element: React.createElement(StaffSupportTicketsPage),
     isProtected: true,
   });
 
@@ -45,7 +45,7 @@ export function registerTicketingModule() {
       const id = parts[parts.length - 1] || '';
       return id ? `Ticket #${id.slice(0, 8)}` : 'Ticket Details';
     },
-    element: React.createElement(Tickets),
+    element: React.createElement(StaffSupportTicketsPage),
     isProtected: true,
   });
 

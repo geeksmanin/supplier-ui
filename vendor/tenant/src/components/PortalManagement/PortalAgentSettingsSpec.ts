@@ -42,7 +42,7 @@ export const RENEW_BUTTON_MODE_OPTIONS = [
 export const CANONICAL_PORTAL_AGENTS: Record<string, PortalAgentOption[]> = {
   customer: [
     { id: 'agent-ticket', slug: 'ticket', name: 'Support Agent (Create Ticket)', route: '/agent/ticket', description: 'Raise support tickets and chat with help desk' },
-    { id: 'agent-sales', slug: 'sales', name: 'Sales & Orders Agent', route: '/agent/sales', description: 'Place orders, check quotes and invoices' },
+    { id: 'agent-sales', slug: 'sales', name: 'Orders', route: '/agent/sales', description: 'Place orders, check quotes and invoices' },
     { id: 'agent-catalog', slug: 'catalog', name: 'Product Catalogue', route: '/catalog', description: 'Browse products and pricing' },
     { id: 'agent-customer-subscriptions', slug: 'my-subscriptions', name: 'My Subscriptions', route: '/agent/my-subscriptions', description: 'View software subscriptions and license keys' },
     { id: 'agent-customer-profile', slug: 'my-businesses', name: 'My Businesses', route: '/agent/my-businesses', description: 'Manage company profiles and GSTIN' },
@@ -90,6 +90,9 @@ export const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
       { key: 'show_caller_info', label: 'Show Contact & Caller Information', defaultValue: true },
       { key: 'use_priority_and_call_type_labels', label: 'Use Priority & Call Type Labels', defaultValue: false },
     ],
+  },
+  'agent-sales': {
+    toggles: [{ key: 'allow_place_order', label: 'Allow Placing Orders', defaultValue: true }],
   },
   'agent-catalog': {
     toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],

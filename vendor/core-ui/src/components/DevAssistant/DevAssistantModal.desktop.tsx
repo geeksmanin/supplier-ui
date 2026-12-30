@@ -49,7 +49,7 @@ export const DevAssistantModalDesktop: React.FC<Props> = ({ isOpen, onClose, ini
             }
           }}
         >
-          <DevAssistantLogo size={50} animated />
+          <DevAssistantLogo size={74} animated />
           {state.crashes.length > 0 && <span className="gdev-fab-badge">{state.crashes.length}</span>}
         </div>
       </div>

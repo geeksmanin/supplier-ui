@@ -371,7 +371,6 @@ async function main() {
         showSpinner: false,
       },
       StatusBar: {
-<<<<<<< HEAD
         style: 'DARK',
         backgroundColor: '#00000000',
         overlaysWebView: true,
@@ -381,11 +380,6 @@ async function main() {
         insetsHandling: 'css',
         style: 'DARK',
         initialViewportFitValueHint: 'cover',
-=======
-        overlaysWebView: false,
-        style: 'LIGHT',
-        backgroundColor: opts.themeColor,
->>>>>>> origin/dev
       },
     },
   };
@@ -420,6 +414,7 @@ async function main() {
     { pkg: '@capacitor/filesystem', classpath: 'com.capacitorjs.plugins.filesystem.FilesystemPlugin' },
     { pkg: '@capacitor/share', classpath: 'com.capacitorjs.plugins.share.SharePlugin' },
     { pkg: '@capacitor-community/sqlite', classpath: 'com.getcapacitor.community.database.sqlite.CapacitorSQLitePlugin' },
+    { pkg: '@capawesome/capacitor-app-update', classpath: 'io.capawesome.capacitorjs.plugins.appupdate.AppUpdatePlugin' },
   ];
   fs.writeFileSync(path.join(assetsDir, 'capacitor.plugins.json'), JSON.stringify(plugins, null, 2));
 

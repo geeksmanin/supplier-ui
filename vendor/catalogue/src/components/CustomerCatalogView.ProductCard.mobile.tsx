@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plus, Minus, ShoppingCart, Layers } from 'lucide-react';
+import { CachedImage } from '@geeksman/core-ui';
 import { styles } from './CustomerCatalogView.styles';
 import { DEFAULT_PLACEHOLDER, ProductCardViewProps } from './CustomerCatalogView.ProductCard.types';
 
@@ -20,7 +21,7 @@ export const ProductCardMobile: React.FC<ProductCardViewProps> = ({
   return (
     <div style={styles.mobileCard}>
       <div style={styles.mobileImageWrapper} onClick={onOpenDetails}>
-        <img
+        <CachedImage
           src={displayImg}
           alt={product.name}
           loading="lazy"

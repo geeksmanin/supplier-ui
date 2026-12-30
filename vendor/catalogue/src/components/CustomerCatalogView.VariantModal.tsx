@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Plus, Minus, ShoppingCart, Check } from 'lucide-react';
+import { CachedImage } from '@geeksman/core-ui';
 import { CatalogueItem } from '../hooks/useCatalogue';
 import { resolveProductImageUrl } from './CustomerCatalogView.ProductCard';
 
@@ -150,7 +151,7 @@ export const VariantModal: React.FC<VariantModalProps> = ({
                 border: '1px solid #e2e8f0',
               }}
             >
-              <img
+              <CachedImage
                 src={displayImg}
                 alt={product.name}
                 onError={(e) => {

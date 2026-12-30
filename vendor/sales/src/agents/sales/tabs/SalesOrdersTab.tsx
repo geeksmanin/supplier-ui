@@ -29,33 +29,13 @@ export const SalesOrdersTab: React.FC<SalesOrdersTabProps> = ({
     const fetchOrders = async () => {
       setLoading(true);
       try {
-        const res = await apiClient.get('/sales/orders', {
+        const res = await apiClient.get('/sales/customer/orders', {
           params: { limit: 50 },
         }).catch(() => null);
-        const data = res?.data?.data || res?.data || [];
+        const raw = res?.data?.data ?? res?.data;
+        const data = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
         if (isMounted) {
-          if (Array.isArray(data) && data.length > 0) {
-            setOrders(data);
-          } else {
-            setOrders([
-              {
-                id: 'ord-1049',
-                order_number: 'SO-2026-1049',
-                status: 'DELIVERED',
-                total_amount: 14500,
-                created_at: new Date(Date.now() - 86400000 * 2).toISOString(),
-                items_count: 3,
-              },
-              {
-                id: 'ord-1048',
-                order_number: 'SO-2026-1048',
-                status: 'IN_TRANSIT',
-                total_amount: 6850,
-                created_at: new Date(Date.now() - 86400000 * 5).toISOString(),
-                items_count: 2,
-              },
-            ]);
-          }
+          setOrders(data);
         }
       } catch (err) {
         console.warn('Error fetching orders:', err);

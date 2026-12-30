@@ -1,6 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { Search, ArrowLeft, RefreshCw, X, Building2, Plus } from 'lucide-react';
-import { Subscription3DIcon } from '@geeksman/core-ui';
+import { Subscription3DIcon, VerifiedBlueTick } from '@geeksman/core-ui';
 import {
   CustomerSubscriptionsAgentViewProps,
   buildGroupedSubscriptionSections,
@@ -93,16 +93,14 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
           </button>
         ) : (
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-            {onBack && (
-              <button
-                type="button"
-                onClick={onBack}
-                className="customer-sub-btn-translucent-icon"
-                aria-label="Back"
-              >
-                <ArrowLeft size={18} />
-              </button>
-            )}
+            <button
+              type="button"
+              onClick={() => (onBack ? onBack() : (window.location.hash = '#/home'))}
+              className="customer-sub-btn-translucent-icon"
+              aria-label="Back"
+            >
+              <ArrowLeft size={18} />
+            </button>
             <div className="customer-sub-header-icon" style={{ width: '32px', height: '32px' }}>
               <Subscription3DIcon size={18} />
             </div>
@@ -111,6 +109,7 @@ export const CustomerSubscriptionsAgentMobile: React.FC<CustomerSubscriptionsAge
                 <h2 className="customer-sub-header-title" style={{ fontSize: '15px' }}>
                   My Subscriptions
                 </h2>
+                <VerifiedBlueTick size={14} />
                 {subscriptions.length > 0 && (
                   <span className="customer-sub-header-badge-translucent" style={{ fontSize: '10px' }}>
                     {subscriptions.length}

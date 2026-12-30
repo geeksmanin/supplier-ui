@@ -5,45 +5,6 @@ import { FastVoucherHeaderPartySelect } from './FastVoucherHeaderPartySelect';
 import { FastVoucherExpectedAmountInput } from './FastVoucherExpectedAmountInput';
 import type { FastVoucherHeaderRibbonProps } from './FastVoucherHeaderRibbon.types';
 import { SeriesSelectorPill } from '../DocumentSeries';
-<<<<<<< HEAD
-
-export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = ({
-  documentTitle,
-  hideDocumentTitle = false,
-  status,
-  voucherNumber,
-  onVoucherNumberChange,
-  voucherNumberLabel,
-  voucherNumberPlaceholder,
-  showExpectedInvoiceAmount = false,
-  expectedInvoiceAmount,
-  onExpectedInvoiceAmountChange,
-  seriesList,
-  selectedSeriesCode,
-  onSeriesChange,
-  onOpenSeriesPicker,
-  onCancel,
-  partyLayout = 'side-by-side',
-  partyConfig,
-  selectedParty,
-  onPartySelect,
-  renderPartySelect,
-  partyOptions,
-  isPartyDropdownOpen,
-  setIsPartyDropdownOpen,
-  partySearchQuery,
-  setPartySearchQuery,
-  partyLoading,
-  partyInputRef,
-  searchInputRef,
-  voucherDate,
-  onVoucherDateChange,
-  dueDate,
-  onDueDateChange,
-  entryDate,
-  onEntryDateChange,
-  autoConfirm,
-=======
 import { useFastVoucherHeaderKeyboard } from './useFastVoucherHeaderKeyboard';
 
 export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = ({
@@ -55,7 +16,6 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   isPartyDropdownOpen, setIsPartyDropdownOpen, partySearchQuery, setPartySearchQuery,
   partyLoading, partyInputRef, searchInputRef, voucherDate, onVoucherDateChange,
   dueDate, onDueDateChange, entryDate, onEntryDateChange, autoConfirm,
->>>>>>> origin/dev
   onAutoConfirmChange,
   autoConfirmLabel,
   hasMoreDetails,
@@ -262,21 +222,14 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
               <span>Entry Date</span>
             </label>
             <input
-<<<<<<< HEAD
-              id="fast-voucher-entry-date"
-=======
               ref={entryDateInputRef}
               id="fast-voucher-entry-date"
               data-testid="fast-voucher-entry-date-input"
->>>>>>> origin/dev
               type="date"
               aria-label="Entry Date"
               value={entryDate || ''}
               onChange={(e) => onEntryDateChange(e.target.value)}
-<<<<<<< HEAD
-=======
               onKeyDown={handleEntryDateKeyDown}
->>>>>>> origin/dev
               style={{
                 padding: '3px 6px',
                 borderRadius: '6px',

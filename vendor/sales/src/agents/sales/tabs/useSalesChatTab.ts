@@ -11,9 +11,10 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
     {
       id: 'welcome-msg',
       sender_type: 'agent',
-      sender_name: 'Sales & Orders Agent',
-      body: 'Hello! I am your Geeksman Sales Assistant. How can I assist you with your order today?',
+      sender_name: 'Orders',
+      body: 'Hello! I am your Geeksman Sales Assistant. Choose a quick action below or type your request:',
       created_at: new Date().toISOString(),
+      card_data: { type: 'quick_actions' },
     },
   ]);
   const [inputText, setInputText] = useState('');
@@ -31,6 +32,20 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages]);
 
+  const showQuickActionsInChat = useCallback(() => {
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `quick-actions-${Date.now()}`,
+        sender_type: 'agent',
+        sender_name: 'Orders',
+        body: 'Here are your Orders quick actions:',
+        created_at: new Date().toISOString(),
+        card_data: { type: 'quick_actions' },
+      },
+    ]);
+  }, []);
+
   const showCartCardInChat = useCallback(() => {
     setMessages((prev) => {
       const withoutOldCart = prev.filter((m) => m.card_data?.type !== 'cart_card');
@@ -39,7 +54,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
         {
           id: `cart-card-${Date.now()}`,
           sender_type: 'agent',
-          sender_name: 'Sales & Orders Agent',
+          sender_name: 'Orders',
           body: 'Here is your shopping cart. Review quantities, select delivery address, and place your order:',
           created_at: new Date().toISOString(),
           card_data: { type: 'cart_card' },
@@ -81,7 +96,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
           {
             id: `reply-${Date.now()}`,
             sender_type: 'agent',
-            sender_name: 'Sales & Orders Agent',
+            sender_name: 'Orders',
             body: 'You can explore our complete product range, live pricing, specifications, and stock in the Product Catalogue Agent.',
             created_at: new Date().toISOString(),
             card_data: {
@@ -99,7 +114,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
           {
             id: `reply-${Date.now()}`,
             sender_type: 'agent',
-            sender_name: 'Sales & Orders Agent',
+            sender_name: 'Orders',
             body: 'Here is your most frequently purchased item ready for 1-tap reorder:',
             created_at: new Date().toISOString(),
             card_data: {
@@ -119,7 +134,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
           {
             id: `reply-${Date.now()}`,
             sender_type: 'agent',
-            sender_name: 'Sales & Orders Agent',
+            sender_name: 'Orders',
             body: `You currently have ${totalCount} items in your cart (₹${subtotal.toLocaleString('en-IN')}). Click below to review your cart card or track orders:`,
             created_at: new Date().toISOString(),
             card_data: { type: 'cart_card' },
@@ -131,7 +146,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
           {
             id: `reply-${Date.now()}`,
             sender_type: 'agent',
-            sender_name: 'Sales & Orders Agent',
+            sender_name: 'Orders',
             body: 'Thank you for your message. Your dedicated Account Manager has also been notified and will respond shortly.',
             created_at: new Date().toISOString(),
           },
@@ -161,7 +176,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
       {
         id: `order-placed-${Date.now()}`,
         sender_type: 'agent',
-        sender_name: 'Sales & Orders Agent',
+        sender_name: 'Orders',
         body: `✅ Order #${orderNumber} placed for ₹${totalAmount.toLocaleString('en-IN')}!`,
         created_at: new Date().toISOString(),
       },
@@ -192,6 +207,7 @@ export function useSalesChatTab({ context, onNavigateToTab, openCartTrigger = 0 
       onAddProductCard: handleAddProductCard,
       onOrderPlaced: handleOrderPlaced,
       quickActions,
+      onShowQuickActions: showQuickActionsInChat,
       messagesEndRef,
     },
   };

@@ -5,6 +5,7 @@ import { useCustomerContacts } from '@geeksman/contacts';
 import { useCustomerCart } from '../../../customer/cart/useCustomerCart';
 import { useCustomerSales } from '../../../hooks/useCustomerSales';
 import { useCartTaxSummary } from './useCartTaxSummary';
+import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../../utils/salesPortalPolicy';
 
 export interface SalesChatCartCardProps {
   onBrowseCatalog: () => void;
@@ -27,6 +28,7 @@ export const SalesChatCartCard: React.FC<SalesChatCartCardProps> = ({
   const [shippingAddress, setShippingAddress] = useState('');
   const [remarks, setRemarks] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { allow_place_order: allowPlaceOrder } = getSalesPortalPolicy();
 
   const formatAddressString = (addr: any) =>
     [addr?.address_line1, addr?.address_line2, addr?.city, addr?.state, addr?.postal_code, addr?.country]
@@ -60,6 +62,10 @@ export const SalesChatCartCard: React.FC<SalesChatCartCardProps> = ({
   });
 
   const handlePlaceOrder = async () => {
+    if (!allowPlaceOrder) {
+      showToast?.(ORDERS_DISABLED_MESSAGE, 'info');
+      return;
+    }
     if (items.length === 0 || submitting) return;
     setSubmitting(true);
     try {
@@ -76,7 +82,7 @@ export const SalesChatCartCard: React.FC<SalesChatCartCardProps> = ({
           cgst_total: taxSummary.cgstTotal,
           sgst_total: taxSummary.sgstTotal,
           total_amount: taxSummary.grandTotal,
-          notes: remarks.trim() || 'Placed via Sales & Orders Agent',
+          notes: remarks.trim() || 'Placed via Orders Agent',
           billing_address_snapshot_json: billingAddress ? { address: billingAddress } : undefined,
           shipping_address_snapshot_json: shippingAddress ? { address: shippingAddress } : undefined,
         },
@@ -302,6 +308,23 @@ export const SalesChatCartCard: React.FC<SalesChatCartCardProps> = ({
       </div>
 
       {/* Total & Place Order */}
+      {!allowPlaceOrder && (
+        <div
+          data-testid="orders-disabled-banner"
+          style={{
+            padding: '10px 12px',
+            borderRadius: '8px',
+            backgroundColor: '#fef3c7',
+            border: '1px solid #fcd34d',
+            color: '#92400e',
+            fontSize: '12px',
+            fontWeight: 600,
+            lineHeight: 1.4,
+          }}
+        >
+          {ORDERS_DISABLED_MESSAGE}
+        </div>
+      )}
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', paddingTop: '6px', borderTop: '1px dashed #cbd5e1' }}>
         <div>
           <div style={{ fontSize: '11px', color: '#64748b' }}>Total Order Value (incl. GST)</div>
@@ -311,7 +334,7 @@ export const SalesChatCartCard: React.FC<SalesChatCartCardProps> = ({
         </div>
         <button
           type="button"
-          disabled={submitting}
+          disabled={submitting || !allowPlaceOrder}
           onClick={handlePlaceOrder}
           style={{
             display: 'inline-flex',
@@ -319,16 +342,16 @@ export const SalesChatCartCard: React.FC<SalesChatCartCardProps> = ({
             gap: '6px',
             padding: '9px 16px',
             borderRadius: '8px',
-            backgroundColor: submitting ? '#94a3b8' : '#008069',
+            backgroundColor: submitting || !allowPlaceOrder ? '#94a3b8' : '#008069',
             color: '#ffffff',
             border: 'none',
             fontSize: '13px',
             fontWeight: 600,
-            cursor: submitting ? 'not-allowed' : 'pointer',
+            cursor: submitting || !allowPlaceOrder ? 'not-allowed' : 'pointer',
           }}
         >
           {submitting ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={15} />}
-          {submitting ? 'Placing...' : 'Place Order'}
+          {submitting ? 'Placing...' : allowPlaceOrder ? 'Place Order' : 'Orders Paused'}
         </button>
       </div>
     </div>
