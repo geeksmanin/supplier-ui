@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Home, PanelLeftOpen, Zap } from 'lucide-react';
+import { GooglePlayStyleUpdateSheet } from '@geeksman/core-ui';
 
 interface OverlaysProps {
   showInstallBanner: boolean;
@@ -23,73 +24,20 @@ const Overlays: React.FC<OverlaysProps> = ({
   handleUpdateApp,
   isUpdating
 }) => {
+  const [updateDismissed, setUpdateDismissed] = useState(false);
   return (
     <>
-      {/* PWA Update Banner */}
-      <AnimatePresence>
-        {showUpdateBanner && !isUpdating && (
-          <motion.div 
-            initial={{ y: 100, opacity: 0, x: '-50%' }} 
-            animate={{ y: 0, opacity: 1, x: '-50%' }} 
-            exit={{ y: 100, opacity: 0, x: '-50%' }}
-            style={{ 
-              position: 'fixed', bottom: '110px', left: '50%', 
-              background: '#1e293b', 
-              color: '#fff', 
-              padding: '1.25rem', 
-              borderRadius: '24px', 
-              zIndex: 30000, 
-              display: 'flex', 
-              flexDirection: 'column',
-              gap: '1rem',
-              boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.5)',
-              backdropFilter: 'blur(20px)',
-              width: '92%',
-              maxWidth: '380px',
-              border: '1px solid rgba(255,255,255,0.1)'
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-              <div style={{ 
-                width: '44px', height: '44px', 
-                background: 'rgba(37, 99, 235, 0.2)', 
-                borderRadius: '14px', 
-                display: 'flex', alignItems: 'center', justifyContent: 'center',
-                boxShadow: 'inset 0 0 0 1px rgba(37, 99, 235, 0.3)'
-              }}>
-                <Zap size={22} color="#2563eb" />
-              </div>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontWeight: 950, fontSize: '1rem', letterSpacing: '0.02em', color: '#fff' }}>New Version Ready</div>
-                <div style={{ fontSize: '0.75rem', opacity: 0.7, fontWeight: 700 }}>Better performance & new features</div>
-              </div>
-            </div>
-            
-            <button 
-              onClick={handleUpdateApp}
-              style={{ 
-                background: '#2563eb', 
-                color: '#fff', 
-                border: 'none', 
-                padding: '0.9rem', 
-                borderRadius: '16px', 
-                fontWeight: 950, 
-                fontSize: '0.9rem',
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.6rem',
-                boxShadow: '0 12px 24px rgba(37, 99, 235, 0.4)',
-                transition: 'all 0.2s ease',
-                width: '100%'
-              }}
-            >
-              UPDATE NOW
-            </button>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <GooglePlayStyleUpdateSheet
+        isOpen={Boolean(showUpdateBanner && !isUpdating && !updateDismissed)}
+        source="ota"
+        title="Update available"
+        description="A new version has been downloaded for offline use. Update now to apply the latest improvements."
+        primaryLabel="Update"
+        secondaryLabel="Later"
+        onPrimaryAction={handleUpdateApp}
+        onDismiss={() => setUpdateDismissed(true)}
+        testId="sw-update-sheet"
+      />
 
       {/* Global Reload Overlay */}
       <AnimatePresence>
