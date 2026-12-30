@@ -21,6 +21,14 @@ export const fetchTenantSetupStatus = async (): Promise<{ is_setup?: boolean; ap
   return setupResponse.data?.data;
 };
 
+const hasCachedWorkspaceInit = (tenantCode: string): boolean => {
+  if (typeof window === 'undefined') return false;
+  if (localStorage.getItem('tenant_setup_complete') !== 'true') return false;
+  if (isBusinessWorkspace(tenantCode)) return true;
+  const current = localStorage.getItem('current_tenant_code');
+  return Boolean(current && current === tenantCode);
+};
+
 /**
  * Resolves platform setup status and tenant workspace metadata on app startup.
  * Skips /tenant/workspace lookup for the generic "business" workspace-selector portal.
@@ -29,7 +37,7 @@ export const useTenantWorkspaceInit = ({
   apiBaseUrl,
   tenantCode,
 }: UseTenantWorkspaceInitOptions): UseTenantWorkspaceInitResult => {
-  const [checkingSetup, setCheckingSetup] = useState(true);
+  const [checkingSetup, setCheckingSetup] = useState(() => !hasCachedWorkspaceInit(tenantCode));
   const [isSetup, setIsSetup] = useState(true);
   const [workspaceExists, setWorkspaceExists] = useState(true);
 
@@ -37,7 +45,6 @@ export const useTenantWorkspaceInit = ({
     let cancelled = false;
 
     const initSystem = async () => {
-      const startTime = Date.now();
       try {
         const ws = tenantCode;
         if (localStorage.getItem('current_tenant_code') && localStorage.getItem('current_tenant_code') !== ws) {
@@ -51,10 +58,25 @@ export const useTenantWorkspaceInit = ({
           localStorage.setItem('workspace_code', ws);
         }
 
-        const setupData = await fetchTenantSetupStatus();
+        const shouldFetchWorkspace = !isBusinessWorkspace(ws);
+        const [setupData, workspaceResponse] = await Promise.all([
+          fetchTenantSetupStatus(),
+          shouldFetchWorkspace
+            ? apiClient.get(`/tenant/workspace?workspace=${ws}`).catch((err) => {
+                if (err?.response?.status === 404) return null;
+                throw err;
+              })
+            : Promise.resolve(null),
+        ]);
+
         const setupStatus = Boolean(setupData?.is_setup);
         if (cancelled) return;
         setIsSetup(setupStatus);
+        if (setupStatus) {
+          localStorage.setItem('tenant_setup_complete', 'true');
+        } else {
+          localStorage.removeItem('tenant_setup_complete');
+        }
 
         if (!setupStatus) {
           if (ws === 'platform' || ws === '') {
@@ -62,13 +84,12 @@ export const useTenantWorkspaceInit = ({
           } else {
             setWorkspaceExists(false);
           }
-        } else if (isBusinessWorkspace(ws)) {
+        } else if (!shouldFetchWorkspace) {
           // Generic workspace-selector portal (e.g. business.admin.geeksman.co.in):
           // Do not query /tenant/workspace?workspace=business (intentionally 404).
           setWorkspaceExists(true);
         } else {
-          const workspaceResponse = await apiClient.get(`/tenant/workspace?workspace=${ws}`);
-          const tenantData = workspaceResponse.data?.data;
+          const tenantData = workspaceResponse?.data?.data;
           if (cancelled) return;
           if (tenantData) {
             localStorage.setItem('current_tenant_code', tenantData.code || tenantData.tenant_code || '');
@@ -109,11 +130,6 @@ export const useTenantWorkspaceInit = ({
           setWorkspaceExists(false);
         }
       } finally {
-        const elapsed = Date.now() - startTime;
-        const minDuration = 1000;
-        if (elapsed < minDuration) {
-          await new Promise((resolve) => setTimeout(resolve, minDuration - elapsed));
-        }
         if (!cancelled) {
           setCheckingSetup(false);
         }
