@@ -46,7 +46,7 @@ export interface SqliteQueryResult {
 export interface CachedMediaEntry {
   id: string;
   key: string;
-  source: 'indexeddb' | 'cachestorage';
+  source: 'indexeddb' | 'cachestorage' | 'opfs';
   cacheName: string;
   mimeType: string;
   size: number;
@@ -473,6 +473,39 @@ export async function inspectMediaCache(): Promise<MediaCacheInspectionResult> {
     }
   }
 
+  // 3. Inspect OPFS media_cache files (e.g. .webp, .png, .jpg)
+  if (typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
+    try {
+      const opfsRes = await inspectOpfsFiles();
+      for (const f of opfsRes.files) {
+        if (f.kind !== 'media') continue;
+        const lower = f.name.toLowerCase();
+        let mimeType = 'application/octet-stream';
+        if (lower.endsWith('.webp')) mimeType = 'image/webp';
+        else if (lower.endsWith('.png')) mimeType = 'image/png';
+        else if (lower.endsWith('.jpg') || lower.endsWith('.jpeg')) mimeType = 'image/jpeg';
+        else if (lower.endsWith('.gif')) mimeType = 'image/gif';
+        else if (lower.endsWith('.svg')) mimeType = 'image/svg+xml';
+        else if (lower.endsWith('.mp4')) mimeType = 'video/mp4';
+        else if (lower.endsWith('.webm')) mimeType = 'video/webm';
+        else if (lower.endsWith('.pdf')) mimeType = 'application/pdf';
+        cacheBytes += f.size;
+        cacheCount += 1;
+        entries.push({
+          id: `opfs:${f.path}`,
+          key: f.path,
+          source: 'opfs',
+          cacheName: 'OPFS',
+          mimeType,
+          size: f.size,
+          timestamp: f.lastModified,
+        });
+      }
+    } catch {
+      // Ignore OPFS unavailable
+    }
+  }
+
   entries.sort((a, b) => b.size - a.size);
   return {
     entries,
@@ -503,6 +536,15 @@ export async function deleteMediaCacheItem(entry: CachedMediaEntry): Promise<voi
   } else if (entry.source === 'cachestorage' && typeof window !== 'undefined' && 'caches' in window) {
     const cache = await caches.open(entry.cacheName);
     await cache.delete(entry.key);
+  } else if (entry.source === 'opfs' && typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
+    const parts = entry.key.split('/').filter(Boolean);
+    if (parts.length > 0) {
+      let dir = await navigator.storage.getDirectory();
+      for (let i = 0; i < parts.length - 1; i++) {
+        dir = await dir.getDirectoryHandle(parts[i]);
+      }
+      await dir.removeEntry(parts[parts.length - 1]);
+    }
   }
 }
 
@@ -529,6 +571,18 @@ export async function getMediaCachePreviewUrl(entry: CachedMediaEntry): Promise<
       const resp = await cache.match(entry.key);
       if (resp) {
         const blob = await resp.blob();
+        return URL.createObjectURL(blob);
+      }
+    } else if (entry.source === 'opfs' && typeof navigator !== 'undefined' && navigator.storage?.getDirectory) {
+      const parts = entry.key.split('/').filter(Boolean);
+      if (parts.length > 0) {
+        let dir = await navigator.storage.getDirectory();
+        for (let i = 0; i < parts.length - 1; i++) {
+          dir = await dir.getDirectoryHandle(parts[i]);
+        }
+        const fh = await dir.getFileHandle(parts[parts.length - 1]);
+        const file = await fh.getFile();
+        const blob = file.type ? file : new Blob([file], { type: entry.mimeType || 'image/webp' });
         return URL.createObjectURL(blob);
       }
     }

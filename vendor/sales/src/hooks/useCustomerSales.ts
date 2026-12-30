@@ -39,7 +39,8 @@ export function useCustomerSales() {
     setLoading(true);
     try {
       const res = await apiClient.get('/sales/customer/orders');
-      const list = res.data?.data || res.data || [];
+      const raw = res.data?.data ?? res.data;
+      const list = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
       setOrders(list);
       return list;
     } catch (err) {

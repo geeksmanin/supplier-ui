@@ -17,10 +17,7 @@ import { apiClient } from '../../api/client';
 import { resolveVoucherTrackingModes } from './voucherTrackingPolicy';
 import { resolveCatalogPackagings } from './fastVoucherUnitUtils';
 import { resolveItemTaxInclusive } from './voucherTaxEngine';
-<<<<<<< HEAD
-=======
 import { getQuickModalRenderer } from '../QuickModalRegistry';
->>>>>>> origin/dev
 
 // Helper to sanitize product variant attributes so nested GORM models / objects are flattened to strings,
 // preventing React child render crashes and localeCompare crashes in matrix modals.

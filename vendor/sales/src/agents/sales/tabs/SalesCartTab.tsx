@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Trash2, Plus, Minus, ShoppingBag, Loader2 } from 'lucide-react';
 import { useCart } from '../cartStore';
 import { apiClient } from '@geeksman/core-ui';
+import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../../utils/salesPortalPolicy';
 
 export interface SalesCartTabProps {
   context?: any;
@@ -15,8 +16,13 @@ export const SalesCartTab: React.FC<SalesCartTabProps> = ({
   const { items, totalCount, subtotal, estimatedTax, grandTotal, updateQuantity, clear } = useCart();
   const [instructions, setInstructions] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const { allow_place_order: allowPlaceOrder } = getSalesPortalPolicy();
 
   const handlePlaceOrder = async () => {
+    if (!allowPlaceOrder) {
+      if (context?.showToast) context.showToast(ORDERS_DISABLED_MESSAGE, 'info');
+      return;
+    }
     if (items.length === 0) return;
     setSubmitting(true);
 
@@ -264,13 +270,13 @@ export const SalesCartTab: React.FC<SalesCartTabProps> = ({
       >
         <button
           onClick={handlePlaceOrder}
-          disabled={submitting}
+          disabled={submitting || !allowPlaceOrder}
           style={{
             width: '100%',
             maxWidth: '500px',
             padding: '14px',
             borderRadius: '12px',
-            backgroundColor: '#008069',
+            backgroundColor: allowPlaceOrder ? '#008069' : '#94a3b8',
             color: '#ffffff',
             border: 'none',
             fontSize: '15px',
