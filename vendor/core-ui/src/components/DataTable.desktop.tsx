@@ -1,10 +1,8 @@
 import React, { useRef, useEffect, useState } from 'react';
-import * as XLSX from 'xlsx';
 import { MoreVerticalIcon, DownloadIcon, SearchIcon, WrongIcon, FilterIcon, RefreshIcon, ArrowLeftIcon, DeleteIcon } from '../icons';
 import { Loader } from './Loader';
-import { saveDesktopExportFile } from '../utils/desktopExport';
-import { isDesktopEnvironment } from '../utils/downloader';
-import { subscribeExportProgress, type ExportProgress } from '../utils/paginationExport';
+import { type ExportProgress } from '../utils/paginationExport';
+import { enqueueExportJob } from '../utils/exportJobManager';
 import { useShortcutAction, useShortcutScope } from '../shortcuts';
 
 interface DebouncedFilterInputProps {
@@ -64,6 +62,7 @@ export interface Column<T = any> {
   textTransformNone?: boolean;
   align?: 'left' | 'center' | 'right';
   render?: (val: any, row: T, idx: number) => React.ReactNode;
+  exportValue?: (val: any, row: T, idx: number) => string | number;
   filterType?: 'text' | 'select' | 'date' | 'none';
   filterOptions?: (string | { label: string; value: string })[];
   filterPlaceholder?: string;
@@ -85,6 +84,8 @@ interface DataTableProps<T = any> {
   setCurrentPage?: (page: number) => void;
   totalItems?: number;
   onRefresh?: () => void;
+  exportTitle?: string;
+  exportFilenamePrefix?: string;
   actionButton?: React.ReactNode;
   filterDropdowns?: React.ReactNode;
   loading?: boolean;
@@ -209,126 +210,58 @@ export const DataTable: React.FC<DataTableProps> = ({
 
   const [openSelectCol, setOpenSelectCol] = useState<string | null>(null);
 
-  const [exportingAll, setExportingAll] = useState(false);
-  const [exportProgress, setExportProgress] = useState<ExportProgress | null>(null);
+  const [exportingAll] = useState(false);
+  const [exportProgress] = useState<ExportProgress | null>(null);
 
-  const exportDataList = async (exportData: any[], format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
-    try {
-      const exportCols = columns.filter(col => col.key !== 'action' && col.key !== 'actions' && col.key !== 'index');
-      const headers = exportCols.map(col => col.label);
-      const rows = exportData.map((row, rowIdx) => {
-        const rowData: Record<string, any> = {};
-        exportCols.forEach(col => {
-          let val = (row as any)[col.key];
-          if (col.render) {
-            const rendered = col.render(val, row, rowIdx);
-            if (typeof rendered === 'string' || typeof rendered === 'number') {
-              val = rendered;
-            } else if (React.isValidElement(rendered)) {
-              const extractText = (el: any): string => {
-                if (!el) return '';
-                if (typeof el === 'string' || typeof el === 'number') return String(el);
-                if (Array.isArray(el)) return el.map(extractText).join(' ');
-                if (el.props && el.props.children) {
-                  return extractText(el.props.children);
-                }
-                return '';
-              };
-              val = extractText(rendered);
-            }
-          }
-          rowData[col.label] = val === undefined || val === null ? '' : val;
-        });
-        return rowData;
-      });
+  const resolveExportEntityName = () => {
+    if (typeof window === 'undefined') return 'Data';
+    const rawHash = (window.location.hash || window.location.pathname || '')
+      .replace(/^#\/?/, '')
+      .split('?')[0];
+    const parts = rawHash
+      .split('/')
+      .map((s) => s.trim())
+      .filter((s) => s && !/^(agent|settings|portals|[0-9]+|[0-9a-f-]{8,})$/i.test(s));
+    const slug = parts[parts.length - 1] || parts[0] || 'Data';
+    return slug
+      .split(/[-_]+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join('_');
+  };
 
-      const dateStamp = new Date().toISOString().slice(0, 10);
-      const rand = Math.floor(1000 + Math.random() * 9000);
-      const baseName = `DataTable_Export_${dateStamp}_${rand}`;
-
-      if (format === 'json') {
-        const jsonStr = JSON.stringify(rows, null, 2);
-        const filename = `${baseName}.json`;
-        if (!isDesktopEnvironment()) {
-          const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          a.click();
-          URL.revokeObjectURL(url);
-          return;
-        }
-        const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Exported Data');
-        await saveDesktopExportFile(workbook, filename, jsonStr, false);
-        return;
-      }
-
-      const worksheet = XLSX.utils.json_to_sheet(rows, { header: headers });
-      const workbook = XLSX.utils.book_new();
-      XLSX.utils.book_append_sheet(workbook, worksheet, 'Exported Data');
-
-      if (format === 'csv') {
-        const csvStr = XLSX.utils.sheet_to_csv(worksheet);
-        const filename = `${baseName}.csv`;
-        if (!isDesktopEnvironment()) {
-          const blob = new Blob([csvStr], { type: 'text/csv;charset=utf-8;' });
-          const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = filename;
-          a.click();
-          URL.revokeObjectURL(url);
-          return;
-        }
-        await saveDesktopExportFile(workbook, filename, csvStr, false);
-        return;
-      }
-
-      const b64 = XLSX.write(workbook, { bookType: 'xlsx', type: 'base64' });
-      const filename = `${baseName}.xlsx`;
-
-      if (!isDesktopEnvironment()) {
-        XLSX.writeFile(workbook, filename);
-        return;
-      }
-
-      await saveDesktopExportFile(workbook, filename, b64, true);
-    } catch (err: any) {
-      console.error('Failed to export:', err);
-    }
+  const enqueueTableExport = (
+    scopeLabel: string,
+    format: 'xlsx' | 'csv' | 'json',
+    getData: () => Promise<any[]> | any[]
+  ) => {
+    const entityLabel = resolveExportEntityName();
+    const friendlyEntity = entityLabel.replace(/_/g, ' ');
+    enqueueExportJob({
+      title: `${friendlyEntity} (${scopeLabel})`,
+      format,
+      columns,
+      getData,
+      filenamePrefix: `${entityLabel}_Export`,
+    });
   };
 
   const handleClientExport = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
-    exportDataList(displayData, format);
+    const snapshot = [...displayData];
+    enqueueTableExport('Current Page', format, () => snapshot);
   };
 
-  const handleExportAll = async (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
+  const handleExportAll = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     if (!onExportAll) return;
-    setExportingAll(true);
-    setExportProgress(null);
-    const unsubscribe = subscribeExportProgress((progress) => {
-      setExportProgress(progress);
-    });
-    try {
-      const allData = await onExportAll();
-      await exportDataList(allData, format);
-    } catch (err: any) {
-      console.error('Failed to fetch all data for export:', err);
-    } finally {
-      unsubscribe();
-      setExportProgress(null);
-      setExportingAll(false);
-    }
+    enqueueTableExport('All Pages', format, onExportAll);
   };
 
   const handleExportAllPages = (format: 'xlsx' | 'csv' | 'json' = 'xlsx') => {
     if (onExportAll) {
       handleExportAll(format);
     } else if (!isServerPaged) {
-      exportDataList(sortedData, format);
+      const snapshot = [...sortedData];
+      enqueueTableExport('All Rows', format, () => snapshot);
     }
   };
   const [selectQuery, setSelectQuery] = useState('');

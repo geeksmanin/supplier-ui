@@ -1,11 +1,11 @@
-export { useOrganisations } from '../useOrganisations';
-export { useCustomerOrganisations } from './useCustomerOrganisations';
-export { useStaffOrganisations } from './useStaffOrganisations';
-export { useBusinessProfileAgent } from './useBusinessProfileAgent';
-export { useGovtGSTPortal } from './useGovtGSTPortal';
+export { useOrganisations } from '../useOrganisationsView';
+export { useCustomerOrganisations } from '../../../hooks/useCustomerOrganisations';
+export { useStaffOrganisations } from '../../../hooks/useStaffOrganisations';
+export { useBusinessProfileAgent } from '../../../hooks/useBusinessProfileAgent';
+export { useGovtGSTPortal } from '../../../hooks/useGovtGSTPortal';
 export * from './useGstVerification';
 export { useOrganisationForm } from './useOrganisationForm';
 export { useOrganisationFormPage } from './useOrganisationFormPage';
-export type { GstCaptchaData } from './useGovtGSTPortal';
-export type { StaffOrganisationFilter } from './useStaffOrganisations';
+export type { GstCaptchaData } from '../../../hooks/useGovtGSTPortal';
+export type { StaffOrganisationFilter } from '../../../hooks/useStaffOrganisations';
 

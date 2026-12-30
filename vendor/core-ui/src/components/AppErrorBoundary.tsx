@@ -82,8 +82,11 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, Err
     console.error(`[${label} ErrorBoundary caught]:`, error, errorInfo);
   }
 
-  handleReload = () => {
-    this.setState({ hasError: false });
+  handleGoHome = () => {
+    this.setState({ hasError: false, error: undefined });
+    if (typeof window !== 'undefined') {
+      window.location.hash = '#/';
+    }
     void tryOtaRecoveryAndReload(this.props.otaBaseUrl);
   };
 
@@ -130,7 +133,7 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, Err
               Something went wrong
             </h2>
             <p style={{ fontSize: '0.875rem', color: '#475569', margin: '0 0 12px 0', lineHeight: 1.5 }}>
-              {appName} encountered a loading error. Tapping reload usually resolves this immediately.
+              {appName} encountered an unexpected error on this screen. Return to Home to continue.
             </p>
             {this.state.error?.message && (
               <div
@@ -153,7 +156,8 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, Err
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               <button
                 type="button"
-                onClick={this.handleReload}
+                data-testid="error-boundary-home-btn"
+                onClick={this.handleGoHome}
                 style={{
                   backgroundColor: '#0F172A',
                   color: '#FFFFFF',
@@ -166,7 +170,7 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, Err
                   width: '100%',
                 }}
               >
-                Reload {appName}
+                Go to Home
               </button>
               <button
                 type="button"

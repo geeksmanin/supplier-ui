@@ -9,17 +9,23 @@ import {
   getCurrentUser,
   apiClient,
 } from '@geeksman/core-ui';
-import { Dashboard } from './components/Dashboard/Dashboard';
-import { TenantSetup } from './components/TenantSetup/TenantSetup';
-import { Profile } from './components/Profile/Profile';
-import { ExportsHistory } from './components/Exports/ExportsHistory';
-import { BranchesList } from './components/BranchSetup/BranchesList';
-import { BranchFormPage } from './components/BranchSetup/BranchFormPage';
-import { PortalManagement } from './components/PortalManagement/PortalManagement';
-import { TenantsList } from './components/Tenants/TenantsList';
-import { TenantSettings } from './components/Tenants/TenantSettings';
+import { fetchTenantRoles, fetchTenantUsersList } from './hooks/useDashboardData';
+import { checkTenantUpdatesApi } from './hooks/useTenantProfileUpdates';
 
-export const isPlatformTenant = (): boolean => {
+const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
+  React.lazy(() => loader().catch(() => loader()).then((m) => ({ default: m[name] as React.ComponentType<any> })));
+
+const Dashboard = lazyComp(() => import('./components/Dashboard/Dashboard'), 'Dashboard');
+const TenantSetup = lazyComp(() => import('./components/TenantSetup/TenantSetup'), 'TenantSetup');
+const Profile = lazyComp(() => import('./components/Profile/Profile'), 'Profile');
+const ExportsHistory = lazyComp(() => import('./components/Exports/ExportsHistory'), 'ExportsHistory');
+const BranchesList = lazyComp(() => import('./components/BranchSetup/BranchesList'), 'BranchesList');
+const BranchFormPage = lazyComp(() => import('./components/BranchSetup/BranchFormPage'), 'BranchFormPage');
+const PortalManagement = lazyComp(() => import('./components/PortalManagement/PortalManagement'), 'PortalManagement');
+const TenantsList = lazyComp(() => import('./components/Tenants/TenantsList'), 'TenantsList');
+const TenantSettings = lazyComp(() => import('./components/Tenants/TenantSettings'), 'TenantSettings');
+
+export const isPlatformScope = (): boolean => {
   if (typeof window === 'undefined') return false;
   const winCfg = (window as any).currentTenantConfig;
   if (winCfg && typeof winCfg.is_platform === 'boolean') {
@@ -37,7 +43,7 @@ export const isPlatformTenant = (): boolean => {
 };
 
 export const isPlatformAdminUser = (): boolean => {
-  if (!isPlatformTenant()) return false;
+  if (!isPlatformScope()) return false;
   const token = localStorage.getItem('token') || '';
   if (!token) return false;
   const user = getCurrentUser();
@@ -75,7 +81,7 @@ let onboardingEnabledState = true;
 export function syncPlatformTenantsRegistration(enableTenantOnboarding: boolean = onboardingEnabledState) {
   onboardingEnabledState = enableTenantOnboarding;
 
-  if (!enableTenantOnboarding || !isPlatformTenant()) {
+  if (!enableTenantOnboarding || !isPlatformScope()) {
     PLATFORM_TENANT_ROUTES.forEach((p) => UIRegistry.unregisterRoute(p));
     PLATFORM_TENANT_NAV_IDS.forEach((id) => UIRegistry.unregisterNavItem(id));
     PLATFORM_TENANT_SEARCH_IDS.forEach((id) => UIRegistry.unregisterSearchItem(id));
@@ -232,19 +238,14 @@ export function registerTenantModule(options?: {
   const enableBranches = options?.enableBranches ?? false;
 
   UIRegistry.registerCoreDataBridge({
-    fetchUsers: async () => {
-      const res = await apiClient.get('/tenant/users');
-      return res.data?.data || [];
-    },
+    fetchUsers: fetchTenantUsersList,
+    fetchRoles: fetchTenantRoles,
     fetchMyPermissions: async () => {
       const res = await apiClient.get('/tenant/users/me/permissions');
       const permsList = res.data?.data?.permissions || [];
       return permsList.map((p: any) => p.key);
     },
-    checkTenantUpdates: async () => {
-      const res = await apiClient.get('/tenant/check-updates');
-      return res.data?.data || null;
-    },
+    checkTenantUpdates: checkTenantUpdatesApi,
   });
 
   // 1. Register main routes
@@ -288,6 +289,18 @@ export function registerTenantModule(options?: {
     UIRegistry.registerRoute({
       path: '/settings/exports',
       element: React.createElement(ExportsHistory),
+      isProtected: true,
+    });
+
+    UIRegistry.registerRoute({
+      path: '/apps',
+      element: React.createElement(PortalManagement),
+      isProtected: true,
+    });
+
+    UIRegistry.registerRoute({
+      path: '/apps/:portalCode',
+      element: React.createElement(PortalManagement),
       isProtected: true,
     });
 
@@ -460,23 +473,12 @@ export function registerTenantModule(options?: {
     UIRegistry.registerNavItem({
       id: 'portals-main',
       label: 'Apps',
-      path: '/settings/portals',
+      path: '/apps',
       icon: React.createElement(Portals3DIcon),
       section: 'main',
       bgGradient: 'transparent',
       sublabel: 'Apps & Routing Config',
       iconColor: '#ffffff',
-    });
-
-    UIRegistry.registerNavItem({
-      id: 'portals-main',
-      label: 'Apps',
-      path: '/settings/portals',
-      icon: React.createElement(Portals3DIcon),
-      section: 'main',
-      bgGradient: 'transparent',
-      sublabel: 'Apps & Routing Config',
-      iconColor: '#ffffff'
     });
   }
 
@@ -525,7 +527,7 @@ export function registerTenantModule(options?: {
       description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, Supplier, and POS apps',
       category: 'Settings',
       keywords: ['app', 'apps', 'pos', 'portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
-      action: (navigate) => navigate('/settings/portals'),
+      action: (navigate) => navigate('/apps'),
     });
   }
 

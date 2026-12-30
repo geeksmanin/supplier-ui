@@ -3,7 +3,7 @@ import { Building2, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { SearchableEntitySelect, useIsTabActive } from '@geeksman/core-ui';
 import { Organisation, OrganisationBaseFilter } from './types';
-import { useOrganisations } from './useOrganisations';
+import { useOrganisations } from './useOrganisationsView';
 import {
   formatOrganisationLocation,
   getOrganisationPrimaryContact,

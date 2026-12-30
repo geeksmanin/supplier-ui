@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useBranch, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import { usePartyLedger } from '../../hooks/usePartyLedger';
@@ -21,9 +21,15 @@ export function usePartyLedgerListPage() {
 
   // Local input buffer prevents keystroke loss during rapid typing before URL sync settles
   const [search, setSearchState] = useState(urlSearch);
+  const searchDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     setSearchState(urlSearch);
   }, [urlSearch]);
+  useEffect(() => {
+    return () => {
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+    };
+  }, []);
 
   const [items, setItems] = useState<PartyBalanceResponse[]>([]);
   const [total, setTotal] = useState(0);
@@ -51,6 +57,17 @@ export function usePartyLedgerListPage() {
       );
     },
     [setSearchParams]
+  );
+
+  const handleSearchChange = useCallback(
+    (val: string) => {
+      setSearchState(val);
+      if (searchDebounceRef.current) clearTimeout(searchDebounceRef.current);
+      searchDebounceRef.current = setTimeout(() => {
+        updateParam({ search: val, page: 1 });
+      }, 300);
+    },
+    [updateParam]
   );
 
   const fetchLedgers = useCallback(async () => {
@@ -183,6 +200,7 @@ export function usePartyLedgerListPage() {
     availableBranches,
     isMultiBranch,
     updateParam,
+    handleSearchChange,
     fetchLedgers,
     onExportAll: handleExportAll,
     openStatement,

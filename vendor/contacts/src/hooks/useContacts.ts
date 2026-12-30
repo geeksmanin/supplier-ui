@@ -30,6 +30,11 @@ export async function updatePersonCredentials(
   return res.data?.data || res.data;
 }
 
+export async function fetchContactsList(params?: Record<string, any>) {
+  const res = await apiClient.get('/contacts/contacts', { params });
+  return Array.isArray(res.data?.data) ? res.data.data : (res.data?.data || res.data || []);
+}
+
 export async function fetchContactTypes(params?: any) {
   try {
     const res = await apiClient.get('/contacts/contact-types', {

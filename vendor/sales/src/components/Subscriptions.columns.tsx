@@ -140,7 +140,26 @@ export const getSubscriptionColumns = (ctx: any) => {
       ),
       render: (val: string, row: any) => (
         <CustomerOrganisationCell val={val} row={row} organisations={organisations} />
-      )
+      ),
+      exportValue: (val: string, row: any) => {
+        const direct =
+          row?.customer_name ||
+          row?.customerName ||
+          row?.organisation_name ||
+          row?.organisationName ||
+          row?.customer?.name ||
+          row?.organisation?.name;
+        if (direct) return String(direct);
+        const match = (organisations || []).find(
+          (o: any) =>
+            String(o.id) === String(val) ||
+            String(o.customer_id) === String(val) ||
+            String(o.uuid) === String(val) ||
+            String(o.organisation_id) === String(val) ||
+            String(o.code) === String(val)
+        );
+        return match?.name || match?.display_name || match?.organisation_name || match?.company_name || val || 'Unassigned';
+      }
     },
     {
       key: 'assigned_team_id',
@@ -152,7 +171,13 @@ export const getSubscriptionColumns = (ctx: any) => {
       ],
       render: (val: string, row: any) => (
         <AssignedTeamCell val={val || row.assigned_team_id} row={row} teams={teams} />
-      )
+      ),
+      exportValue: (val: string, row: any) => {
+        const target = val || row.assigned_team_id;
+        if (row?.assigned_team_name) return String(row.assigned_team_name);
+        const match = (teams || []).find((t: any) => String(t.id) === String(target));
+        return match?.name || match?.team_name || target || 'Unassigned';
+      }
     },
     {
       key: 'assigned_staff_id',
@@ -164,7 +189,13 @@ export const getSubscriptionColumns = (ctx: any) => {
       ],
       render: (val: string, row: any) => (
         <AssignedStaffCell val={val || row.assigned_staff_id} row={row} staffList={staffList} />
-      )
+      ),
+      exportValue: (val: string, row: any) => {
+        const target = val || row.assigned_staff_id;
+        if (row?.assigned_staff_name) return String(row.assigned_staff_name);
+        const match = (staffList || []).find((s: any) => String(s.id || s.contact_id) === String(target));
+        return match?.display_name || `${match?.first_name || ''} ${match?.last_name || ''}`.trim() || match?.name || target || 'Unassigned';
+      }
     },
     {
       key: 'sales_person_id',
@@ -179,7 +210,13 @@ export const getSubscriptionColumns = (ctx: any) => {
       ],
       render: (val: string, row: any) => (
         <SalesPersonCell val={val || row.sales_person_id} row={row} />
-      )
+      ),
+      exportValue: (val: string, row: any) => {
+        const target = val || row.sales_person_id;
+        if (row?.sales_person_name) return String(row.sales_person_name);
+        const match = (staffList || []).find((s: any) => String(s.id || s.contact_id) === String(target));
+        return match?.display_name || `${match?.first_name || ''} ${match?.last_name || ''}`.trim() || match?.name || target || '-';
+      }
     },
     {
       key: 'competitor_id',
@@ -206,7 +243,13 @@ export const getSubscriptionColumns = (ctx: any) => {
       ),
       render: (val: string, row: any) => (
         <CompetitorCell val={val || row.competitor_id} row={row} organisations={organisations} />
-      )
+      ),
+      exportValue: (val: string, row: any) => {
+        const target = val || row.competitor_id;
+        if (row?.competitor_name) return String(row.competitor_name);
+        const match = (organisations || []).find((o: any) => String(o.id || o.uuid) === String(target));
+        return match?.name || match?.display_name || target || '-';
+      }
     },
     {
       key: 'status',

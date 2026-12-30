@@ -26,6 +26,18 @@ const EMPTY_WORKSPACE_FORM: WorkspaceFormValues = {
   customer_logo_url: '',
 };
 
+export async function fetchTenantRoles() {
+  const res = await apiClient.get('/tenant/roles');
+  return res.data?.data || [];
+}
+
+export async function fetchTenantUsersList(params?: Record<string, any>): Promise<any[]> {
+  const res = await apiClient.get('/tenant/users/directory', { params })
+    .catch(() => apiClient.get('/tenant/users', { params }));
+  const list = res?.data?.data || res?.data || [];
+  return Array.isArray(list) ? list : [];
+}
+
 export function useDashboardData(initialTab?: DashboardTabKey): DashboardViewProps {
   const { showToast } = useToast();
   const { upload: uploadMedia } = useMediaUpload({ bucket: 'branding' });
@@ -93,8 +105,8 @@ export function useDashboardData(initialTab?: DashboardTabKey): DashboardViewPro
     if (isSuperAdmin) setTenantsLoading(true);
     setError('');
     try {
-      const rolesRes = await apiClient.get('/tenant/roles');
-      if (rolesRes.data?.data) setRoles(rolesRes.data.data);
+      const rolesList = await fetchTenantRoles();
+      if (rolesList.length > 0) setRoles(rolesList);
 
       if (loggedTenantCode) {
         const tenantData = await getTenant({ code: loggedTenantCode });

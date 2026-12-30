@@ -68,7 +68,8 @@ export interface PartyDataBridge {
 export interface CoreDataBridge {
   fetchTeams?: () => Promise<any[]>;
   fetchStaff?: () => Promise<any[]>;
-  fetchUsers?: () => Promise<any[]>;
+  fetchUsers?: (params?: Record<string, any>) => Promise<any[]>;
+  fetchRoles?: () => Promise<any[]>;
   fetchContacts?: () => Promise<any[]>;
   fetchMyPermissions?: () => Promise<string[]>;
   checkTenantUpdates?: () => Promise<{ update_available?: boolean; latest_version?: string } | null>;

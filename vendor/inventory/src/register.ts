@@ -1,23 +1,26 @@
 import React from 'react';
 import { UIRegistry, WMS3DIcon, Inventory3DIcon, StockLedger3DIcon } from '@geeksman/core-ui';
-import { SupplierList } from '@geeksman/contacts';
-import { BatchesList } from './components/BatchesList';
-import { LedgerList } from './components/LedgerList';
-import { GRNList } from './components/GRNList';
-import { GRNCreatePage } from './components/GRNCreatePage';
-import { GRNItemsPage } from './components/GRNItemsPage';
-import { HubInventoryList } from './components/HubInventoryList';
-import { LocationInventoryList } from './components/LocationInventoryList';
-import { ItemList } from './components/ItemList';
-import { ItemFormPage } from './components/ItemFormPage';
-import { InventoryOrderList } from './components/InventoryOrderList';
-import { InventoryOrderFormPage } from './components/InventoryOrderFormPage';
-import { WarehouseHub } from './components/WarehouseHub';
-import { WarehouseSettingsPage } from './components/WarehouseSettingsPage';
-import { SerialPassportView } from './components/SerialPassportView';
-import { PutawayPage } from './components/PutawayPage';
-import { StockLedgerView } from './components/StockLedgerView';
-import { ItemSlottingPage } from './components/ItemSlotting';
+const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
+  React.lazy(() => loader().catch(() => loader()).then((m) => ({ default: m[name] as React.ComponentType<any> })));
+
+const SupplierList = lazyComp(() => import('@geeksman/contacts'), 'SupplierList');
+const BatchesList = lazyComp(() => import('./components/BatchesList'), 'BatchesList');
+const LedgerList = lazyComp(() => import('./components/LedgerList'), 'LedgerList');
+const GRNList = lazyComp(() => import('./components/GRNList'), 'GRNList');
+const GRNCreatePage = lazyComp(() => import('./components/GRNCreatePage'), 'GRNCreatePage');
+const GRNItemsPage = lazyComp(() => import('./components/GRNItemsPage'), 'GRNItemsPage');
+const HubInventoryList = lazyComp(() => import('./components/HubInventoryList'), 'HubInventoryList');
+const LocationInventoryList = lazyComp(() => import('./components/LocationInventoryList'), 'LocationInventoryList');
+const ItemList = lazyComp(() => import('./components/ItemList'), 'ItemList');
+const ItemFormPage = lazyComp(() => import('./components/ItemFormPage'), 'ItemFormPage');
+const InventoryOrderList = lazyComp(() => import('./components/InventoryOrderList'), 'InventoryOrderList');
+const InventoryOrderFormPage = lazyComp(() => import('./components/InventoryOrderFormPage'), 'InventoryOrderFormPage');
+const WarehouseHub = lazyComp(() => import('./components/WarehouseHub'), 'WarehouseHub');
+const WarehouseSettingsPage = lazyComp(() => import('./components/WarehouseSettingsPage'), 'WarehouseSettingsPage');
+const SerialPassportView = lazyComp(() => import('./components/SerialPassportView'), 'SerialPassportView');
+const PutawayPage = lazyComp(() => import('./components/PutawayPage'), 'PutawayPage');
+const StockLedgerView = lazyComp(() => import('./components/StockLedgerView'), 'StockLedgerView');
+const ItemSlottingPage = lazyComp(() => import('./components/ItemSlotting'), 'ItemSlottingPage');
 import { initInventoryStockQueue } from './utils/inventoryStockQueue';
 
 export function registerInventoryModule() {

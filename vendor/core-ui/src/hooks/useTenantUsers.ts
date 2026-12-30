@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { apiClient } from '../api/client';
+import { UIRegistry } from '../registry/registry';
 
 export interface TenantUserItem {
   id: string;
@@ -19,9 +19,8 @@ export function useTenantUsers() {
   const fetchUsers = useCallback(async (params?: Record<string, any>): Promise<TenantUserItem[]> => {
     setLoading(true);
     try {
-      const res = await apiClient.get('/tenant/users/directory', { params })
-        .catch(() => apiClient.get('/tenant/users', { params }));
-      const list = res?.data?.data || res?.data || [];
+      const bridgeFetch = UIRegistry.getCoreDataBridge().fetchUsers;
+      const list = bridgeFetch ? await bridgeFetch(params) : [];
       const safeList = Array.isArray(list) ? list : [];
       setUsers(safeList);
       return safeList;
