@@ -12,4 +12,5 @@ export * from './InstallChoiceModal';
 export * from './NativeContainer';
 export * from './appInstallSource';
 export * from './PlayStoreUpdateBanner';
+export * from './NativeStoreUpdateBanner';
 export * from './WebBundleUpdateBanner';

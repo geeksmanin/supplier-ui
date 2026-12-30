@@ -1,9 +1,10 @@
-import React, { useState, useMemo } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { ArrowLeft, MoreVertical } from 'lucide-react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { ArrowLeft, Info } from 'lucide-react';
 import { getAgent } from '../../agents/registry';
 import { AgentConfig, AgentContext } from '../../agents/types';
 import { AgentAvatar } from './AgentAvatar';
+import { AgentInfoModal } from './AgentInfoModal';
 import { VerifiedBlueTick } from './VerifiedBlueTick';
 import { getCurrentUser } from '../../utils/auth';
 import { useToast } from '../Toast/Toast';
@@ -21,8 +22,20 @@ export const AgentRoomPage: React.FC<AgentRoomPageProps> = ({
 }) => {
   const params = useParams<{ id?: string; agentId?: string; tab?: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
   const toast = useToast();
+  const [showAgentInfo, setShowAgentInfo] = useState(false);
+  const [subview, setSubview] = useState<{ title?: string; onBack?: () => void } | null>(null);
+
+  useEffect(() => {
+    const onSubview = (e: Event) => {
+      const detail = (e as CustomEvent<{ title?: string; onBack?: () => void } | null>).detail;
+      setSubview(detail && detail.title ? detail : null);
+    };
+    window.addEventListener('geeksman:agent-subview', onSubview as EventListener);
+    return () => {
+      window.removeEventListener('geeksman:agent-subview', onSubview as EventListener);
+    };
+  }, []);
 
   const idToLookup = propAgentId || params.id || params.agentId || '';
   const agent: AgentConfig | undefined = useMemo(() => {
@@ -59,12 +72,12 @@ export const AgentRoomPage: React.FC<AgentRoomPageProps> = ({
   }, [agent, idToLookup, currentUser, navigate, toast]);
 
   const handleBack = () => {
-    if (propOnBack) {
+    if (subview?.onBack) {
+      subview.onBack();
+    } else if (propOnBack) {
       propOnBack();
-    } else if (location.key === 'default' || (typeof window !== 'undefined' && window.history.length <= 2)) {
-      navigate('/home');
     } else {
-      navigate(-1);
+      navigate('/home');
     }
   };
 
@@ -177,45 +190,75 @@ export const AgentRoomPage: React.FC<AgentRoomPageProps> = ({
             <ArrowLeft size={22} />
           </button>
 
-          <AgentAvatar
-            size={40}
-            icon={agent.avatarIcon}
-            bg={agent.avatarBg || 'rgba(255,255,255,0.2)'}
-            isVerified={agent.isVerified}
-          />
+          <div
+            onClick={() => setShowAgentInfo(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowAgentInfo(true); }}
+            title="View agent info"
+            style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0, cursor: 'pointer', flex: 1 }}
+          >
+            <AgentAvatar
+              size={40}
+              icon={agent.avatarIcon}
+              bg={agent.avatarBg || 'rgba(255,255,255,0.2)'}
+              isVerified={agent.isVerified}
+            />
 
-          <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <span
+                  style={{
+                    fontSize: '16px',
+                    fontWeight: 600,
+                    color: '#ffffff',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {subview?.title || agent.name}
+                </span>
+                {agent.isVerified && <VerifiedBlueTick size={15} />}
+              </div>
               <span
                 style={{
-                  fontSize: '16px',
-                  fontWeight: 600,
-                  color: '#ffffff',
+                  fontSize: '12px',
+                  color: 'rgba(255,255,255,0.82)',
                   whiteSpace: 'nowrap',
                   overflow: 'hidden',
                   textOverflow: 'ellipsis',
                 }}
               >
-                {agent.name}
+                {agent.subtitle || agent.description}
               </span>
-              {agent.isVerified && <VerifiedBlueTick size={15} />}
             </div>
-            <span
-              style={{
-                fontSize: '12px',
-                color: 'rgba(255,255,255,0.82)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-            >
-              {agent.subtitle || agent.description}
-            </span>
           </div>
         </div>
 
         {/* Header Actions */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+          <button
+            type="button"
+            onClick={() => setShowAgentInfo(true)}
+            aria-label="Agent Info"
+            title="About this Agent"
+            style={{
+              background: 'rgba(255, 255, 255, 0.14)',
+              border: '1px solid rgba(255, 255, 255, 0.24)',
+              color: '#ffffff',
+              width: '30px',
+              height: '30px',
+              borderRadius: '50%',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Info size={15} />
+          </button>
           {agent.headerActions?.map((act) => (
             <button
               key={act.id}
@@ -224,14 +267,16 @@ export const AgentRoomPage: React.FC<AgentRoomPageProps> = ({
                 background: 'rgba(255, 255, 255, 0.16)',
                 border: '1px solid rgba(255, 255, 255, 0.28)',
                 color: '#ffffff',
-                padding: '6px 12px',
+                padding: '5px 10px',
                 borderRadius: '16px',
-                fontSize: '12px',
+                fontSize: '11.5px',
                 fontWeight: 600,
                 cursor: 'pointer',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
-                gap: '6px',
+                gap: '4px',
+                whiteSpace: 'nowrap',
+                flexShrink: 0,
                 backdropFilter: 'blur(8px)',
               }}
             >
@@ -323,6 +368,17 @@ export const AgentRoomPage: React.FC<AgentRoomPageProps> = ({
           </div>
         )}
       </div>
+
+      <AgentInfoModal
+        isOpen={showAgentInfo}
+        onClose={() => setShowAgentInfo(false)}
+        name={agent.name}
+        subtitle={agent.subtitle}
+        description={agent.description}
+        avatarIcon={agent.avatarIcon}
+        avatarBg={agent.avatarBg || '#e2e8f0'}
+        isVerified={agent.isVerified}
+      />
     </div>
   );
 };

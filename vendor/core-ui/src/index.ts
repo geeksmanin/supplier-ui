@@ -405,6 +405,8 @@ export { AgentAvatar } from './components/agent/AgentAvatar';
 export type { AgentAvatarProps } from './components/agent/AgentAvatar';
 export { AgentRoomPage, SamwadAgentRoomPage } from './components/agent/AgentRoomPage';
 export type { AgentRoomPageProps } from './components/agent/AgentRoomPage';
+export { AgentInfoModal } from './components/agent/AgentInfoModal';
+export type { AgentInfoModalProps } from './components/agent/AgentInfoModal';
 export { AgentChatView } from './components/agent/AgentChatView';
 export type { AgentChatViewProps } from './components/agent/AgentChatView';
 export {

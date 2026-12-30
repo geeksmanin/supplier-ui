@@ -1,7 +1,8 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { formatBytes } from '../../utils/devStorageInspector';
 import { DevAssistantLogo } from './DevAssistantLogo';
 import { DevAssistantState } from './DevAssistantPanels';
+import { DevMediaCacheExplorer } from './DevMediaCacheExplorer';
 
 const QUICK_PROMPTS = [
   { label: 'App Version', cmd: 'version' },
@@ -34,10 +35,31 @@ export const DevAssistantChatView: React.FC<{ state: DevAssistantState }> = ({ s
   } = state;
 
   const endRef = useRef<HTMLDivElement | null>(null);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
+
+  const handleCopyMsg = (msg: DevAssistantState['messages'][number]) => {
+    const lines: string[] = [msg.text];
+    if (msg.cardType === 'version') {
+      lines.push(`Web: ${bundleMetaVersion || appVersion.webVersion}`);
+      lines.push(`SW Cache: ${appVersion.swCacheId}`);
+      lines.push(`Platform: ${appVersion.activePlatform.toUpperCase()}`);
+      lines.push(`Backend: ${appVersion.backendVersion?.version || appVersion.backendVersion?.commit_hash?.slice(0, 8) || 'Unknown'}`);
+    } else if (msg.cardType === 'sqlite') {
+      lines.push(`SQLite: ${formatBytes(opfs?.sqliteBytes || 0)} | Total OPFS: ${formatBytes(opfs?.totalBytes || 0)} | IndexedDBs: ${indexedDbs.length}`);
+    } else if (msg.cardType === 'crashes' && crashes.length > 0) {
+      crashes.slice(0, 5).forEach((c) => lines.push(`[${c.kind}] ${c.message}`));
+    }
+    const payload = lines.join('\n');
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      navigator.clipboard.writeText(payload).catch(() => {});
+    }
+    setCopiedMsgId(msg.id);
+    setTimeout(() => setCopiedMsgId((prev) => (prev === msg.id ? null : prev)), 1800);
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
@@ -117,20 +139,17 @@ export const DevAssistantChatView: React.FC<{ state: DevAssistantState }> = ({ s
 
               {msg.cardType === 'media' && (
                 <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid #E2E8F0' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '11px' }}>
-                      Total: <strong data-testid="dev-assistant-media-size">{formatBytes(mediaCache?.totalBytes || 0)}</strong> ({mediaCache?.entries.length || 0} items)
-                    </span>
-                    <button type="button" className="gdev-btn-danger-sm" onClick={() => setIsClearMediaConfirmOpen(true)} disabled={!mediaCache?.entries.length}>
-                      Clear All
-                    </button>
-                  </div>
-                  {(mediaCache?.entries || []).slice(0, 5).map((item) => (
-                    <div key={item.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px', marginTop: '4px', fontSize: '11px' }}>
-                      <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '190px' }}>{item.key}</span>
-                      <button type="button" className="gdev-btn-danger-sm" onClick={() => deleteMediaItem(item)}>Del</button>
-                    </div>
-                  ))}
+                  <DevMediaCacheExplorer
+                    mediaCache={mediaCache}
+                    filteredMedia={state.filteredMedia}
+                    mediaSearch={state.mediaSearch}
+                    onChangeSearch={state.setMediaSearch}
+                    isLoading={state.isLoadingMedia}
+                    onRefresh={state.refreshMedia}
+                    onDeleteItem={deleteMediaItem}
+                    onClearAll={() => setIsClearMediaConfirmOpen(true)}
+                    compact
+                  />
                 </div>
               )}
 
@@ -153,7 +172,20 @@ export const DevAssistantChatView: React.FC<{ state: DevAssistantState }> = ({ s
                 </div>
               )}
 
-              <div className="gdev-msg-time">{msg.timestamp}</div>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', marginTop: '6px' }}>
+                {msg.sender === 'assistant' ? (
+                  <button
+                    type="button"
+                    className="gdev-btn-sm"
+                    onClick={() => handleCopyMsg(msg)}
+                    data-testid={`dev-assistant-copy-${msg.id}`}
+                    style={{ fontSize: '10.5px', padding: '2px 8px' }}
+                  >
+                    {copiedMsgId === msg.id ? 'Copied ✓' : 'Copy'}
+                  </button>
+                ) : <span />}
+                <div className="gdev-msg-time" style={{ marginTop: 0 }}>{msg.timestamp}</div>
+              </div>
             </div>
           </div>
         ))}
@@ -166,6 +198,24 @@ export const DevAssistantChatView: React.FC<{ state: DevAssistantState }> = ({ s
             {p.label}
           </button>
         ))}
+      </div>
+
+      <div
+        style={{
+          display: 'flex',
+          flexWrap: 'wrap',
+          gap: '8px',
+          padding: '6px 12px',
+          backgroundColor: '#F8FAFC',
+          borderTop: '1px solid #E2E8F0',
+          fontSize: '10.5px',
+          color: '#475569',
+        }}
+      >
+        <span><strong>Shortcuts:</strong></span>
+        <span><code>Ctrl+Shift+G</code> Senior Dev Ajay</span>
+        <span><code>Ctrl/Cmd+Shift+D</code> / <code>3-Finger Tap</code> Dev Server</span>
+        <span><code>Ctrl+K</code> Search</span>
       </div>
 
       <form

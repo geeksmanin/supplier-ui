@@ -18,6 +18,7 @@ export interface TicketListSidebarProps {
   onLoadMore?: () => void;
   loadingMore?: boolean;
   totalCount?: number;
+  onBack?: () => void;
   style?: React.CSSProperties;
 }
 

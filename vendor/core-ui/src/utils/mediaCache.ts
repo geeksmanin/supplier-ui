@@ -645,12 +645,18 @@ export function useCachedMediaUrl(
   options?: ResolveMediaOptions
 ): string {
   const trimmed = (rawUrl || '').trim();
-  const isInline = trimmed.startsWith('data:') || trimmed.startsWith('blob:');
+  const isInline =
+    trimmed.startsWith('data:') ||
+    trimmed.startsWith('blob:') ||
+    trimmed.startsWith('/assets/') ||
+    trimmed.startsWith('./assets/');
   const key = isInline || !trimmed ? '' : getMediaCacheKey(trimmed);
   const resolved = isInline || !trimmed ? trimmed : resolveMediaUrl(trimmed, options);
   const initialMemory = key ? memoryBlobUrlMap.get(key) || null : null;
 
-  const [url, setUrl] = useState<string>(initialMemory || resolved);
+  // Prefer local cache (Memory -> SQLite/OPFS -> CacheStorage) before ever hitting remote network.
+  // While async disk/CacheStorage lookup is in flight, keep url empty so <img> does not fire an eager prod request.
+  const [url, setUrl] = useState<string>(isInline ? trimmed : initialMemory || '');
 
   useEffect(() => {
     if (!trimmed || isInline) {
@@ -665,12 +671,12 @@ export function useCachedMediaUrl(
       return;
     }
 
-    setUrl(initialMemory || resolved);
+    setUrl(initialMemory || '');
 
     getCachedMediaUrl(trimmed, options)
       .then((cached) => {
-        if (isMounted && cached) {
-          setUrl(cached);
+        if (isMounted) {
+          setUrl(cached || resolved);
         }
       })
       .catch(() => {
@@ -686,7 +692,7 @@ export function useCachedMediaUrl(
 
   if (!trimmed) return '';
   if (isInline) return trimmed;
-  return url || resolved;
+  return url;
 }
 
 export const useCachedMedia = useCachedMediaUrl;

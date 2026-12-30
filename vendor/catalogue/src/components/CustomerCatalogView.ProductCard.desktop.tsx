@@ -1,6 +1,6 @@
 import React from 'react';
 import { Plus, Minus, ShoppingCart, Layers } from 'lucide-react';
-import { Select } from '@geeksman/core-ui';
+import { Select, CachedImage } from '@geeksman/core-ui';
 import { styles } from './CustomerCatalogView.styles';
 import { DEFAULT_PLACEHOLDER, ProductCardViewProps } from './CustomerCatalogView.ProductCard.types';
 
@@ -24,7 +24,7 @@ export const ProductCardDesktop: React.FC<ProductCardViewProps> = ({
     <div style={styles.card}>
       <div>
         <div style={styles.imageWrapper} onClick={onOpenDetails}>
-          <img
+          <CachedImage
             src={displayImg}
             alt={product.name}
             loading="lazy"
