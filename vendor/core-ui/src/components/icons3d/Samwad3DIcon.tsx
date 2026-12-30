@@ -15,6 +15,7 @@ export const Samwad3DIcon: React.FC<Samwad3DIconProps> = ({
   className,
   style,
 }) => {
+  const uid = React.useId().replace(/:/g, '');
   const w = size ?? width;
   const h = size ?? height;
   return (
@@ -26,11 +27,21 @@ export const Samwad3DIcon: React.FC<Samwad3DIconProps> = ({
       className={className}
       style={{ display: 'inline-block', verticalAlign: 'middle', flexShrink: 0, ...style }}
     >
+      <defs>
+        <radialGradient id={`${uid}-samwadBaseGlow`} cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stopColor="#0F172A" stopOpacity="0.34" />
+          <stop offset="60%" stopColor="#1E293B" stopOpacity="0.14" />
+          <stop offset="100%" stopColor="#0F172A" stopOpacity="0" />
+        </radialGradient>
+      </defs>
+      <ellipse cx="96" cy="176" rx="56" ry="12" fill={`url(#${uid}-samwadBaseGlow)`} />
       <image
         href="/samwad-icon-3d.png?v=2"
         xlinkHref="/samwad-icon-3d.png?v=2"
-        width="192"
-        height="192"
+        x="4"
+        y="0"
+        width="184"
+        height="184"
       />
     </svg>
   );

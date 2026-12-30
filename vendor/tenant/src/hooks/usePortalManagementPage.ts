@@ -164,7 +164,7 @@ export function usePortalManagementPage(): PortalManagementViewProps {
       if (openEditor) {
         setIsEditorOpen(true);
         setMobileEditorOpen(true);
-        navigate(`/settings/portals/${code}`);
+        navigate(`/apps/${code}`);
       }
     },
     [portals, navigate]
@@ -299,12 +299,12 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     onSelectPortal: handleSelectPortal,
     onCloseEditor: () => {
       setIsEditorOpen(false);
-      navigate('/settings/portals');
+      navigate('/apps');
     },
     onCloseMobileEditor: () => {
       setMobileEditorOpen(false);
       setIsEditorOpen(false);
-      navigate('/settings/portals');
+      navigate('/apps');
     },
     onRefresh: () => void loadPortals(),
     onFieldChange: handleFieldChange,

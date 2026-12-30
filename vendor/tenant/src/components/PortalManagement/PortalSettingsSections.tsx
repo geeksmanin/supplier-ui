@@ -46,15 +46,51 @@ export const renderAgentSpecificSettings = (
   return (
     <div className="ptl-agent-controls">
       {spec.selects && spec.selects.length > 0 && (
-        <div className="ptl-agent-fields-stack">
+        <div
+          className="ptl-agent-fields-stack"
+          style={{
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '0.45rem',
+          }}
+        >
           {spec.selects.map((sel) => (
-            <div key={sel.key} className="ptl-field">
-              <label className="ptl-label">{sel.label}</label>
-              <div data-testid={`agent-select-${sel.key}`}>
+            <div
+              key={sel.key}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '0.6rem',
+                minHeight: '28px',
+              }}
+            >
+              <label
+                className="ptl-label"
+                title={sel.label}
+                style={{
+                  fontSize: '0.76rem',
+                  fontWeight: 500,
+                  color: '#334155',
+                  lineHeight: 1.2,
+                  whiteSpace: 'nowrap',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  flex: 1,
+                  minWidth: 0,
+                  margin: 0,
+                }}
+              >
+                {sel.label}
+              </label>
+              <div data-testid={`agent-select-${sel.key}`} style={{ width: '170px', flexShrink: 0 }}>
                 <Select
                   value={String(settings?.[sel.key] || sel.defaultValue)}
                   onChange={(val) => onSettingChange(sel.key, val)}
                   options={sel.options}
+                  hideDropdownSearch={true}
+                  style={{ minHeight: '28px', height: '28px', padding: '2px 8px', fontSize: '12px', borderRadius: '7px' }}
+                  dropdownStyle={{ fontSize: '12px' }}
                 />
               </div>
             </div>

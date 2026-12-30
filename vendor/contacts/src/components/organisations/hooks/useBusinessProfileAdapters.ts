@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
 import { BusinessProfileApiAdapter } from '../cards/types';
 import { organisationService } from '../services/organisationService';
-import { useCustomerOrganisations } from './useCustomerOrganisations';
+import { useCustomerOrganisations } from '../../../hooks/useCustomerOrganisations';
 
 /**
  * Customer Portal API adapter — exclusively calls customer-scoped endpoints:

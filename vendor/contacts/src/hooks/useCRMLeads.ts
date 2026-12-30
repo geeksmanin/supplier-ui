@@ -1,5 +1,7 @@
 import { useState, useCallback } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
+import { fetchContactsList } from './useContacts';
+import { organisationService } from '../components/organisations/services/organisationService';
 
 export function useCRMLeads() {
   const [loading, setLoading] = useState(false);
@@ -24,8 +26,7 @@ export function useCRMLeads() {
 
   const fetchOrganisations = useCallback(async () => {
     try {
-      const res = await apiClient.get('/contacts/organisations');
-      return res.data?.data || res.data || [];
+      return await organisationService.fetchOrganisations();
     } catch (err) {
       console.error('Failed to fetch organisations:', err);
       return [];
@@ -34,8 +35,7 @@ export function useCRMLeads() {
 
   const fetchStaffContacts = useCallback(async () => {
     try {
-      const res = await apiClient.get('/contacts/contacts', { params: { role: 'EMPLOYEE', limit: 200 } });
-      return res.data?.data || res.data || [];
+      return await fetchContactsList({ role: 'EMPLOYEE', limit: 200 });
     } catch (err) {
       console.error('Failed to fetch staff contacts:', err);
       return [];
