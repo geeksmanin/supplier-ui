@@ -21,14 +21,10 @@ export const SMSIntegrationPageMobile: React.FC<SMSGatewayViewProps> = ({
   openNewAccount,
   handleSaveAccount,
 }) => {
-  const q = search.trim().toLowerCase();
   const filtered = accounts.filter(
     (a) =>
-      !q ||
-      a.connection_name.toLowerCase().includes(q) ||
-      a.sender_id.toLowerCase().includes(q) ||
-      (a.provider || '').toLowerCase().includes(q) ||
-      (a.status || '').toLowerCase().includes(q),
+      a.connection_name.toLowerCase().includes(search.toLowerCase()) ||
+      a.sender_id.toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
