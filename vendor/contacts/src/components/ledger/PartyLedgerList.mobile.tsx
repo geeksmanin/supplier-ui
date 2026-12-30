@@ -39,6 +39,7 @@ export const PartyLedgerListMobile: React.FC<PartyLedgerListViewProps> = ({
   setSelectedMobileParty,
   activeFilterCount,
   updateParam,
+  handleSearchChange,
   openStatement,
   openNewEntry,
   openOpeningBalance,
@@ -47,7 +48,7 @@ export const PartyLedgerListMobile: React.FC<PartyLedgerListViewProps> = ({
     <div style={s.mobilePage}>
       <MobileSearchBar
         value={search}
-        onChange={(val) => updateParam({ search: val, page: 1 })}
+        onChange={handleSearchChange}
         onClear={() => updateParam({ search: null, page: 1 })}
         placeholder="Search party ledgers..."
         onFilterClick={() => setFilterDrawerOpen(true)}

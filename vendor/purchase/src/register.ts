@@ -1,12 +1,20 @@
 import React from 'react';
 import { UIRegistry, PurchaseOrder3DIcon, Invoices3DIcon, Settings3DIcon } from '@geeksman/core-ui';
-import { PurchaseOrderList, PurchaseOrderFormPage, PurchaseOrderFastFormPage } from './components/orders';
-import { PurchaseInvoiceList, PurchaseInvoiceFastFormPage, PurchaseInvoiceFastFormPageDesktop, PurchaseInvoiceViewPage } from './components/invoices';
-import { MaxxPurchaseOrderImportPage } from './components/import/MaxxPurchaseOrderImportPage';
-import { PurchaseAgentView } from './components/agent/PurchaseAgentView';
-import { PurchaseOrderAgentView } from './components/agent/orders/PurchaseOrderAgentView';
-import { PurchaseInvoiceAgentView } from './components/agent/invoices/PurchaseInvoiceAgentView';
-import { PurchaseSettingsPage } from './components/settings/PurchaseSettingsPage';
+const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
+  React.lazy(() => loader().catch(() => loader()).then((m) => ({ default: m[name] as React.ComponentType<any> })));
+
+const PurchaseOrderList = lazyComp(() => import('./components/orders'), 'PurchaseOrderList');
+const PurchaseOrderFormPage = lazyComp(() => import('./components/orders'), 'PurchaseOrderFormPage');
+const PurchaseOrderFastFormPage = lazyComp(() => import('./components/orders'), 'PurchaseOrderFastFormPage');
+const PurchaseInvoiceList = lazyComp(() => import('./components/invoices'), 'PurchaseInvoiceList');
+const PurchaseInvoiceFastFormPage = lazyComp(() => import('./components/invoices'), 'PurchaseInvoiceFastFormPage');
+const PurchaseInvoiceFastFormPageDesktop = lazyComp(() => import('./components/invoices'), 'PurchaseInvoiceFastFormPageDesktop');
+const PurchaseInvoiceViewPage = lazyComp(() => import('./components/invoices'), 'PurchaseInvoiceViewPage');
+const MaxxPurchaseOrderImportPage = lazyComp(() => import('./components/import/MaxxPurchaseOrderImportPage'), 'MaxxPurchaseOrderImportPage');
+const PurchaseAgentView = lazyComp(() => import('./components/agent/PurchaseAgentView'), 'PurchaseAgentView');
+const PurchaseOrderAgentView = lazyComp(() => import('./components/agent/orders/PurchaseOrderAgentView'), 'PurchaseOrderAgentView');
+const PurchaseInvoiceAgentView = lazyComp(() => import('./components/agent/invoices/PurchaseInvoiceAgentView'), 'PurchaseInvoiceAgentView');
+const PurchaseSettingsPage = lazyComp(() => import('./components/settings/PurchaseSettingsPage'), 'PurchaseSettingsPage');
 
 export function registerPurchaseModule() {
   // Purchase Order Routes

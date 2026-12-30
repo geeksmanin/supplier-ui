@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { useStaffOrganisations } from '../../hooks/useStaffOrganisations';
+import { useStaffOrganisations } from '../../../../hooks/useStaffOrganisations';
 import { useStaffBusinessProfileAdapter } from '../../hooks/useBusinessProfileAdapters';
 import { usePicklistMaster } from '../../../../hooks/usePicklistMaster';
 import { BusinessOverviewData } from '../../cards/types';

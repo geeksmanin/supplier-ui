@@ -82,30 +82,6 @@ export const LayoutPwaBanners: React.FC<LayoutPwaBannersProps> = ({
           </div>
         </div>
       )}
-
-      {showUpdate && (
-        <div style={bannerContainerStyle()}>
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-            <div style={{ width: '42px', height: '42px', borderRadius: '10px', background: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: '0 4px 6px -1px rgba(59, 130, 246, 0.2)', flexShrink: 0 }}>
-              <RefreshIcon size={22} color="#ffffff" strokeWidth={2.5} />
-            </div>
-            <div style={{ flex: 1 }}>
-              <div style={{ fontWeight: 600, fontSize: '0.95rem', color: '#1f2937', marginBottom: '0.2rem' }}>Application Update Available</div>
-              <div style={{ fontSize: '0.8rem', color: '#4b5563', lineHeight: '1.4' }}>
-                A new version of Geeksman OS is ready. Reload now to apply the latest improvements and features.
-              </div>
-            </div>
-          </div>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem', marginTop: '0.25rem' }}>
-            <button onClick={onDismissUpdate} style={{ background: 'transparent', border: 'none', color: '#4b5563', fontSize: '0.8rem', fontWeight: 500, padding: '0.5rem 1rem', borderRadius: '8px', cursor: 'pointer' }}>
-              Dismiss
-            </button>
-            <button onClick={onUpdate} style={{ background: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)', border: 'none', color: '#ffffff', fontSize: '0.8rem', fontWeight: 600, padding: '0.5rem 1.25rem', borderRadius: '8px', cursor: 'pointer', boxShadow: '0 4px 6px -1px rgba(59, 130, 246, 0.2)' }}>
-              Update Now
-            </button>
-          </div>
-        </div>
-      )}
     </>
   );
 };

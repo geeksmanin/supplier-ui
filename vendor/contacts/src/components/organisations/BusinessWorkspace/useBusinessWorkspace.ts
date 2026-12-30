@@ -2,7 +2,7 @@ import { useState, useMemo, useEffect, useCallback } from 'react';
 import { getCurrentUser } from '@geeksman/core-ui';
 import { BusinessProfileApiAdapter } from '../cards/types';
 import { useCustomerBusinessProfileAdapter } from '../hooks/useBusinessProfileAdapters';
-import { useCustomerOrganisations } from '../hooks/useCustomerOrganisations';
+import { useCustomerOrganisations } from '../../../hooks/useCustomerOrganisations';
 import { WorkspaceViewMode } from './workspace.types';
 
 export function useBusinessWorkspace(

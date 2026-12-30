@@ -11,7 +11,7 @@ export {
   registerTenantModule,
   registerBranchesModule,
   syncPlatformTenantsRegistration,
-  isPlatformTenant,
+  isPlatformScope,
   isPlatformAdminUser,
 } from './register';
 export { applyDynamicBranding, useTenantBranding, isEmbedMode } from './branding';

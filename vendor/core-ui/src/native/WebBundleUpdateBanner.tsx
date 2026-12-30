@@ -140,7 +140,7 @@ export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
     );
   }
 
-  if (updateAvailable && isMobile) {
+  if (updateAvailable) {
     return (
       <GooglePlayStyleUpdateSheet
         isOpen={true}
@@ -150,7 +150,7 @@ export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
         version={newVersion}
         sizeLabel="Offline Ready"
         title="Update available"
-        description={`Version ${newVersion} is downloaded and ready. Restart now to apply the latest updates.`}
+        description={`Version ${newVersion} is downloaded and ready. Update now to apply the latest improvements.`}
         primaryLabel="Update"
         secondaryLabel="Later"
         onPrimaryAction={applyUpdate}
@@ -160,147 +160,22 @@ export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
     );
   }
 
-  if (updateAvailable) {
-    return (
-      <div
-        className={className}
-        style={{
-          ...cardSurfaceStyle,
-          position: 'fixed',
-          bottom: 16,
-          right: 16,
-          zIndex: 9998,
-          padding: '12px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          fontSize: '0.82rem',
-          ...style,
-        }}
-      >
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            background: 'rgba(59, 130, 246, 0.2)',
-            border: '1px solid rgba(59, 130, 246, 0.38)',
-            color: '#60a5fa',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <ArrowUpCircle size={18} />
-        </div>
-        <div>
-          <div style={{ fontWeight: 650, color: '#f8fafc' }}>Update Ready ({newVersion})</div>
-          <div style={{ fontSize: '0.74rem', color: 'rgba(226, 232, 240, 0.78)' }}>Offline bundle staged</div>
-        </div>
-        <button
-          type="button"
-          onClick={applyUpdate}
-          style={{
-            padding: '7px 13px',
-            borderRadius: 9,
-            border: 'none',
-            background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-            color: '#ffffff',
-            fontWeight: 600,
-            fontSize: '0.78rem',
-            cursor: 'pointer',
-            boxShadow: '0 4px 12px rgba(37, 99, 235, 0.35)',
-          }}
-        >
-          Reload
-        </button>
-        <button
-          type="button"
-          onClick={dismissUpdate}
-          aria-label="Dismiss update"
-          style={dismissButtonStyle}
-        >
-          <X size={14} />
-        </button>
-      </div>
-    );
-  }
-
   if (storeUpdateAvailable) {
     return (
-      <div
-        className={className}
-        data-testid="windows-store-update-banner"
-        role="alert"
-        style={{
-          ...cardSurfaceStyle,
-          position: 'fixed',
-          bottom: 16,
-          right: 16,
-          zIndex: 9998,
-          padding: '12px 14px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '0.75rem',
-          fontSize: '0.82rem',
-          ...style,
-        }}
-      >
-        <div
-          style={{
-            width: 34,
-            height: 34,
-            borderRadius: 10,
-            background: 'rgba(16, 185, 129, 0.2)',
-            border: '1px solid rgba(16, 185, 129, 0.38)',
-            color: '#34d399',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            flexShrink: 0,
-          }}
-        >
-          <Sparkles size={17} />
-        </div>
-        <div>
-          <div style={{ fontWeight: 650, color: '#f8fafc' }}>
-            Desktop App Update ({storeNewVersion})
-          </div>
-          <div style={{ fontSize: '0.74rem', color: 'rgba(226, 232, 240, 0.78)' }}>
-            Available on Microsoft Store
-          </div>
-        </div>
-        <button
-          type="button"
-          onClick={openStoreUpdate}
-          style={{
-            padding: '7px 13px',
-            borderRadius: 9,
-            border: 'none',
-            background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-            color: '#ffffff',
-            fontWeight: 600,
-            fontSize: '0.78rem',
-            cursor: 'pointer',
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 5,
-            boxShadow: '0 4px 12px rgba(16, 185, 129, 0.32)',
-          }}
-        >
-          <Download size={13} />
-          <span>Update</span>
-        </button>
-        <button
-          type="button"
-          onClick={dismissStoreUpdate}
-          aria-label="Dismiss Microsoft Store update"
-          style={dismissButtonStyle}
-        >
-          <X size={14} />
-        </button>
-      </div>
+      <GooglePlayStyleUpdateSheet
+        isOpen={true}
+        source="msstore"
+        appName={appName}
+        appIconUrl={appIconUrl}
+        version={storeNewVersion || undefined}
+        title="Update available"
+        description="A new desktop version is available on Microsoft Store. Update now for the latest features and fixes."
+        primaryLabel="Update"
+        secondaryLabel="Later"
+        onPrimaryAction={openStoreUpdate}
+        onDismiss={dismissStoreUpdate}
+        testId="windows-store-update-banner"
+      />
     );
   }
 

@@ -2,6 +2,11 @@ import { useEffect, useState } from 'react';
 import { apiClient } from '@geeksman/core-ui';
 import { fetchTenantSetupStatus } from './useTenantWorkspaceInit';
 
+export async function checkTenantUpdatesApi() {
+  const res = await apiClient.get('/tenant/check-updates');
+  return res.data?.data || null;
+}
+
 export interface UseTenantProfileUpdatesResult {
   appVersion: string;
   checking: boolean;
@@ -73,11 +78,11 @@ export const useTenantProfileUpdates = (): UseTenantProfileUpdatesResult => {
     setError('');
     setUpdateResult(null);
     try {
-      const res = await apiClient.get('/tenant/check-updates');
-      if (res.data && res.data.data) {
-        setUpdateResult(res.data.data);
-        if (res.data.data.update_available) {
-          showUpdateNotification(res.data.data.latest_version);
+      const data = await checkTenantUpdatesApi();
+      if (data) {
+        setUpdateResult(data);
+        if (data.update_available) {
+          showUpdateNotification(data.latest_version);
         }
       }
     } catch (err: any) {

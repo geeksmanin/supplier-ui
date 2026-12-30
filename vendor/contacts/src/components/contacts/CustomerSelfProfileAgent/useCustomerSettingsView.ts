@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { getCurrentUser, useToast } from '@geeksman/core-ui';
 import { useCustomerContacts } from '../../../hooks/useCustomerContacts';
-import { useCustomerOrganisations } from '../../organisations/hooks/useCustomerOrganisations';
+import { useCustomerOrganisations } from '../../../hooks/useCustomerOrganisations';
 import { logoutCustomer } from '../../../hooks/useContactsAuth';
 
 export function useCustomerSettingsView(navigate: (path: string) => void) {

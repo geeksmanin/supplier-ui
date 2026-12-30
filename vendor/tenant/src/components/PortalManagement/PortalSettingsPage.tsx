@@ -6,7 +6,6 @@ import {
 import type { NotificationCapabilities, PortalLandingMode, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { PortalSettingsSections } from './PortalSettingsSections';
-import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
 import './PortalManagement.css';
 
 const LANDING_MODE_OPTIONS = [
@@ -21,7 +20,7 @@ export interface PortalSettingsPageProps {
   authCapabilities?: NotificationCapabilities | null;
   saving: boolean;
   isResetConfirmOpen: boolean;
-  onBack: () => void;
+  onBack?: () => void;
   onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;
   onSettingChange: (key: string, value: any) => void;
   onToggleVisibleAgent: (agentId: string) => void;
@@ -37,12 +36,10 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
   authCapabilities = null,
   saving,
   isResetConfirmOpen,
-  onBack,
   onFieldChange,
   onSettingChange,
   onToggleVisibleAgent,
   onSave,
-  onOpenResetConfirm,
   onCloseResetConfirm,
   onConfirmReset,
 }) => {
@@ -65,67 +62,6 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
 
   return (
     <div className="ptl-page-container">
-      {/* Page Header Bar */}
-      <div className="ptl-page-header">
-        <div className="ptl-page-header-left">
-          <button
-            type="button"
-            className="ptl-btn ptl-btn-secondary ptl-back-btn"
-            onClick={onBack}
-          >
-            &larr; Back to Apps
-          </button>
-          <div className="ptl-page-header-branding">
-            <div className="ptl-datacard-logo-wrap" style={{ width: '48px', height: '48px' }}>
-              <PortalLogoAvatar
-                portalCode={selectedPortal.portal_code}
-                logoUrl={selectedPortal.logo_url}
-                displayName={getPortalDisplayName(selectedPortal)}
-                size={36}
-              />
-            </div>
-            <div>
-              <div className="ptl-window-title-row">
-                <h2 className="ptl-page-title">{getPortalDisplayName(selectedPortal)}</h2>
-                <span
-                  className={`ptl-badge ${
-                    formData.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'
-                  }`}
-                >
-                  {formData.is_enabled ? 'Active' : 'Disabled'}
-                </span>
-                <span className="ptl-badge ptl-badge-mode">
-                  {selectedPortal.app_repo || selectedPortal.portal_code}
-                </span>
-              </div>
-              <p className="ptl-page-sub">
-                {selectedPortal.description || `Configure ${selectedPortal.display_name} settings.`}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="ptl-page-header-actions">
-          <button
-            type="button"
-            className="ptl-btn ptl-btn-danger-outline"
-            onClick={onOpenResetConfirm}
-            disabled={saving}
-          >
-            Reset to Defaults
-          </button>
-          <button
-            type="button"
-            className="ptl-btn ptl-btn-primary"
-            data-testid="save-portal-settings-btn"
-            onClick={onSave}
-            disabled={saving}
-          >
-            {saving ? 'Saving...' : 'Save App Settings'}
-          </button>
-        </div>
-      </div>
-
       {/* Main Settings Grid */}
       <div className="ptl-page-body">
         {/* Card 1: Landing Experience & Canonical Route */}
