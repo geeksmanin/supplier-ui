@@ -10,38 +10,39 @@ import {
   ContactPersonsCard,
   BankAccountsCard,
 } from './components/organisations/cards';
+import { CustomerList } from './components/customers/CustomerList';
+import { Customer360 } from './components/customers/Customer360';
+import { LeadPipeline } from './components/leads/LeadPipeline';
+import { OrganisationList } from './components/organisations/OrganisationList';
+import { OrganisationFormPage } from './components/organisations/OrganisationFormPage';
+import { ContactList } from './components/contacts/ContactList';
+import { ContactFormPage } from './components/contacts/ContactFormPage';
+import { SupplierList, VendorList, StaffList } from './components/contacts/ContactWrappers';
+import { TenantProfile } from './components/organisations/TenantProfile';
+import { EnterpriseProfile } from './components/organisations/EnterpriseProfile';
+import {
+  OrganisationGroupsManager,
+  IndustriesManager,
+  BusinessCategoriesManager,
+  ConstitutionTypesManager,
+  OrganisationCategoriesManager,
+  OrganisationTypesManager,
+  AddressTypesManager,
+  DocumentTypesManager,
+  ContactTypesManager,
+} from './components/picklist/MasterManagers';
+import { ContactsMastersPage } from './components/picklist/ContactsMastersPage';
+import { ContactsSettingsPage } from './components/settings/ContactsSettingsPage';
+import { PartyLedgerList } from './components/ledger/PartyLedgerList';
+import { PartyLedgerStatementPage } from './components/ledger/PartyLedgerStatementPage';
+import { PartyEntryFormPage } from './components/ledger/PartyEntryFormPage';
+
 const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
   React.lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<any> })));
 
-const CustomerList = lazyComp(() => import('./components/customers/CustomerList'), 'CustomerList');
-const Customer360 = lazyComp(() => import('./components/customers/Customer360'), 'Customer360');
-const LeadPipeline = lazyComp(() => import('./components/leads/LeadPipeline'), 'LeadPipeline');
 const CRMAnalyticsDashboard = lazyComp(() => import('./components/crm/CRMAnalyticsDashboard'), 'CRMAnalyticsDashboard');
-const OrganisationList = lazyComp(() => import('./components/organisations/OrganisationList'), 'OrganisationList');
-const OrganisationFormPage = lazyComp(() => import('./components/organisations/OrganisationFormPage'), 'OrganisationFormPage');
 const OrganisationImportPage = lazyComp(() => import('./components/organisations/OrganisationImportPage'), 'OrganisationImportPage');
-const ContactList = lazyComp(() => import('./components/contacts/ContactList'), 'ContactList');
-const ContactFormPage = lazyComp(() => import('./components/contacts/ContactFormPage'), 'ContactFormPage');
-const SupplierList = lazyComp(() => import('./components/contacts/ContactWrappers'), 'SupplierList');
-const VendorList = lazyComp(() => import('./components/contacts/ContactWrappers'), 'VendorList');
-const StaffList = lazyComp(() => import('./components/contacts/ContactWrappers'), 'StaffList');
-const TenantProfile = lazyComp(() => import('./components/organisations/TenantProfile'), 'TenantProfile');
-const EnterpriseProfile = lazyComp(() => import('./components/organisations/EnterpriseProfile'), 'EnterpriseProfile');
-const OrganisationGroupsManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'OrganisationGroupsManager');
-const IndustriesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'IndustriesManager');
-const BusinessCategoriesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'BusinessCategoriesManager');
-const ConstitutionTypesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'ConstitutionTypesManager');
-const OrganisationCategoriesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'OrganisationCategoriesManager');
-const OrganisationTypesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'OrganisationTypesManager');
-const AddressTypesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'AddressTypesManager');
-const DocumentTypesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'DocumentTypesManager');
-const ContactTypesManager = lazyComp(() => import('./components/picklist/MasterManagers'), 'ContactTypesManager');
-const ContactsMastersPage = lazyComp(() => import('./components/picklist/ContactsMastersPage'), 'ContactsMastersPage');
-const ContactsSettingsPage = lazyComp(() => import('./components/settings/ContactsSettingsPage'), 'ContactsSettingsPage');
 const ContactImportPage = lazyComp(() => import('./components/contacts/ContactImportPage'), 'ContactImportPage');
-const PartyLedgerList = lazyComp(() => import('./components/ledger/PartyLedgerList'), 'PartyLedgerList');
-const PartyLedgerStatementPage = lazyComp(() => import('./components/ledger/PartyLedgerStatementPage'), 'PartyLedgerStatementPage');
-const PartyEntryFormPage = lazyComp(() => import('./components/ledger/PartyEntryFormPage'), 'PartyEntryFormPage');
 
 export function registerContactsModule() {
   // 1. Static Organisation Route & Aliases

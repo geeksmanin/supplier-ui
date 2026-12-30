@@ -12,18 +12,19 @@ import {
 import { fetchTenantRoles, fetchTenantUsersList } from './hooks/useDashboardData';
 import { checkTenantUpdatesApi } from './hooks/useTenantProfileUpdates';
 
+import { Dashboard } from './components/Dashboard/Dashboard';
+import { TenantSetup } from './components/TenantSetup/TenantSetup';
+import { Profile } from './components/Profile/Profile';
+import { BranchesList } from './components/BranchSetup/BranchesList';
+import { BranchFormPage } from './components/BranchSetup/BranchFormPage';
+import { TenantsList } from './components/Tenants/TenantsList';
+import { TenantSettings } from './components/Tenants/TenantSettings';
+
 const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
   React.lazy(() => loader().catch(() => loader()).then((m) => ({ default: m[name] as React.ComponentType<any> })));
 
-const Dashboard = lazyComp(() => import('./components/Dashboard/Dashboard'), 'Dashboard');
-const TenantSetup = lazyComp(() => import('./components/TenantSetup/TenantSetup'), 'TenantSetup');
-const Profile = lazyComp(() => import('./components/Profile/Profile'), 'Profile');
 const ExportsHistory = lazyComp(() => import('./components/Exports/ExportsHistory'), 'ExportsHistory');
-const BranchesList = lazyComp(() => import('./components/BranchSetup/BranchesList'), 'BranchesList');
-const BranchFormPage = lazyComp(() => import('./components/BranchSetup/BranchFormPage'), 'BranchFormPage');
 const PortalManagement = lazyComp(() => import('./components/PortalManagement/PortalManagement'), 'PortalManagement');
-const TenantsList = lazyComp(() => import('./components/Tenants/TenantsList'), 'TenantsList');
-const TenantSettings = lazyComp(() => import('./components/Tenants/TenantSettings'), 'TenantSettings');
 
 export const isPlatformScope = (): boolean => {
   if (typeof window === 'undefined') return false;
