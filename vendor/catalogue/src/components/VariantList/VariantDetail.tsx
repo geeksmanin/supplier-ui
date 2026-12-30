@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { apiClient, useToast, useMediaQuery, resolveMediaUrl } from '@geeksman/core-ui';
+import { useToast, useMediaQuery, resolveMediaUrl } from '@geeksman/core-ui';
+import { fetchCatalogueVariantById, deleteCatalogueVariant } from '../../services/catalogueService';
 import { VariantDetailDesktop, VariantDetailDesktopProps } from './VariantDetail.desktop';
 import { VariantDetailMobile } from './VariantDetail.mobile';
 
@@ -23,8 +24,8 @@ export const VariantDetail: React.FC = () => {
     if (!id) return;
     try {
       setLoading(true);
-      const res = await apiClient.get(`/catalogue/variants/${id}`);
-      const data = res.data?.data;
+      const res = await fetchCatalogueVariantById(id);
+      const data = res?.data;
       if (data) {
         setVariant(data);
         if (data.image_paths && data.image_paths.length > 0) {
@@ -54,7 +55,7 @@ export const VariantDetail: React.FC = () => {
     if (!id) return;
     try {
       setDeleting(true);
-      await apiClient.delete(`/catalogue/variants/${id}`);
+      await deleteCatalogueVariant(id);
       showToast('Variant deleted successfully', 'success');
       navigate(`/variants${window.location.search}`);
     } catch (err: any) {

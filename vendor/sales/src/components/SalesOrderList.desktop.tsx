@@ -1,11 +1,11 @@
-import React, { useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { DataTable, Button, Input, useBranch } from '@geeksman/core-ui';
-import { ExternalLink, MessageSquare } from 'lucide-react';
+import React, { useRef } from 'react';
+import { DataTable, Button, Input } from '@geeksman/core-ui';
+import { ExternalLink } from 'lucide-react';
 import { SalesOrder } from './SalesOrderList';
+import { SALES_ORDER_STATUS_TABS as STATUS_TABS, getStatusBadgeStyle } from './SalesOrderList.types';
 import { getCurrencySymbol } from '../utils/currency';
 import { CreateWithMaxxDesktopAction } from './CreateWithMaxxAction';
-
+import { SalesOrderRowActions } from './SalesOrderRowActions';
 interface SalesOrderListDesktopProps {
   data: SalesOrder[];
   total: number;
@@ -18,6 +18,7 @@ interface SalesOrderListDesktopProps {
   setSearchVal: (val: string) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<any[]>;
   customDateStart: string;
   setCustomDateStart: (val: string) => void;
   customDateEnd: string;
@@ -38,17 +39,12 @@ interface SalesOrderListDesktopProps {
   handleDeleteRow: (id: number) => void;
   onRefresh?: () => void;
   onRefreshData?: () => void;
+  onNavigate?: (path: string) => void;
+  activeBranch?: string;
+  isMultiBranch?: boolean;
+  availableBranches?: any[];
 }
-
-const STATUS_TABS = [
-  { label: 'All Orders', value: '' },
-  { label: 'New', value: 'NEW', color: '#1d4ed8', bg: '#eff6ff', border: '#bfdbfe' },
-  { label: 'On Hold', value: 'ON_HOLD', color: '#b45309', bg: '#fffbeb', border: '#fde68a' },
-  { label: 'Processing', value: 'PROCESSING', color: '#7e22ce', bg: '#faf5ff', border: '#e9d5ff' },
-  { label: 'Completed', value: 'COMPLETED', color: '#047857', bg: '#ecfdf5', border: '#a7f3d0' },
-  { label: 'Cancelled', value: 'CANCELLED', color: '#b91c1c', bg: '#fef2f2', border: '#fecaca' }
-];
-
+// Status tabs imported from SalesOrderList.types.ts
 export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   data,
   total,
@@ -61,6 +57,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   setSearchVal,
   columnFilters,
   setColumnFilters,
+  onExportAll,
   customDateStart,
   setCustomDateStart,
   customDateEnd,
@@ -78,44 +75,16 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
   handleDeleteAll,
   handleDeleteRow,
   onRefresh,
-  onRefreshData
+  onRefreshData,
+  onNavigate,
+  activeBranch = 'HQ',
+  isMultiBranch = false,
+  availableBranches = [],
 }) => {
   const startDateInputRef = useRef<HTMLInputElement>(null);
-  const navigate = useNavigate();
-  const { activeBranch, isMultiBranch, availableBranches } = useBranch();
+  const navigate = onNavigate || ((path: string) => { window.location.hash = '#' + path; });
 
-  useEffect(() => {
-    if (columnFilters.order_date === 'custom') {
-      const timer = setTimeout(() => {
-        if (startDateInputRef.current && typeof startDateInputRef.current.showPicker === 'function') {
-          try {
-            startDateInputRef.current.showPicker();
-          } catch (e) {
-            console.error('Failed to trigger native showPicker:', e);
-          }
-        }
-      }, 150);
-      return () => clearTimeout(timer);
-    }
-  }, [columnFilters.order_date]);
-
-  const getStatusBadgeStyle = (status: string) => {
-    switch (status) {
-      case 'NEW':
-        return { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
-      case 'ON_HOLD':
-        return { bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
-      case 'PROCESSING':
-        return { bg: '#faf5ff', color: '#7e22ce', border: '#e9d5ff' };
-      case 'COMPLETED':
-        return { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
-      case 'CANCELLED':
-        return { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' };
-      default:
-        return { bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
-    }
-  };
-
+  // Badge helper imported from SalesOrderList.types.ts
   const getFulfillmentBadgeStyle = (status: string) => {
     switch (status) {
       case 'DELIVERED':
@@ -130,7 +99,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
         return { bg: '#f8fafc', color: '#64748b', border: '#e2e8f0' };
     }
   };
-
   const getPaymentBadgeStyle = (status: string) => {
     switch (status) {
       case 'PAID':
@@ -144,7 +112,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
         return { bg: '#fff1f2', color: '#be123c', border: '#fecdd3' };
     }
   };
-
   const columns = [
     {
       key: 'sno',
@@ -195,7 +162,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
             <span
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/contacts-organisations/${row.customer_id}/360`);
+                onNavigate?.(`/contacts-organisations/${row.customer_id}/360`);
               }}
               style={{
                 fontWeight: 600,
@@ -337,79 +304,17 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       key: 'actions',
       label: 'Actions',
       render: (_val: any, row: SalesOrder) => (
-        <div style={{ display: 'flex', gap: '0.4rem', alignItems: 'center' }} onClick={(e) => e.stopPropagation()}>
-          {row.status === 'ON_HOLD' ? (
-            <Button
-              variant="secondary"
-              onClick={() => onReleaseHold(row.id)}
-              style={{ padding: '0.35rem 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#047857', borderColor: '#a7f3d0', backgroundColor: '#ecfdf5' }}
-              title="Release Hold on Order"
-            >
-              Release Hold
-            </Button>
-          ) : row.status === 'NEW' || row.status === 'PROCESSING' ? (
-            <Button
-              variant="secondary"
-              onClick={() => onOpenHoldModal(row)}
-              style={{ padding: '0.35rem 0.5rem', fontSize: '0.75rem', fontWeight: 600, color: '#b45309', borderColor: '#fde68a', backgroundColor: '#fffbeb' }}
-              title="Put Order on Hold"
-            >
-              Hold
-            </Button>
-          ) : null}
-          <Button
-            variant="secondary"
-            onClick={() => navigate(`/sales-orders/${row.id}${window.location.search}`)}
-            style={{ padding: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            title="View Sales Order"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
-              <circle cx="12" cy="12" r="3"/>
-            </svg>
-          </Button>
-          <Button
-            variant="secondary"
-            onClick={() => navigate(`/sales-orders/${row.id}/edit${window.location.search}`)}
-            style={{ padding: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-            title="Edit Sales Order"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 1 1 3 3L12 15l-4 1 1-4z"/>
-            </svg>
-          </Button>
-          {onOpenChat && (
-            <Button
-              variant="secondary"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenChat(row);
-              }}
-              style={{ padding: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#2563eb', borderColor: '#bfdbfe', backgroundColor: '#eff6ff' }}
-              title="Chat & Attachments"
-            >
-              <MessageSquare size={15} />
-            </Button>
-          )}
-          <Button
-            variant="secondary"
-            onClick={() => handleDeleteRow(row.id)}
-            style={{ padding: '0.35rem', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#dc2626', borderColor: '#fca5a5' }}
-            title="Delete Sales Order"
-          >
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-              <polyline points="3 6 5 6 21 6"/>
-              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-              <line x1="10" y1="11" x2="10" y2="17"/>
-              <line x1="14" y1="11" x2="14" y2="17"/>
-            </svg>
-          </Button>
-        </div>
+        <SalesOrderRowActions
+          row={row}
+          onNavigate={navigate}
+          onOpenHoldModal={onOpenHoldModal}
+          onReleaseHold={onReleaseHold}
+          onOpenChat={onOpenChat}
+          handleDeleteRow={handleDeleteRow}
+        />
       )
     }
   ];
-
   // Render custom date pickers inline if custom date range is selected
   const customDateFilters = columnFilters.order_date === 'custom' && (
     <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', border: '1px solid #e2e8f0', padding: '0.25rem 0.5rem', borderRadius: '8px', backgroundColor: '#f8fafc' }}>
@@ -417,6 +322,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       <input
         ref={startDateInputRef}
         type="date"
+        autoFocus
         value={customDateStart}
         onChange={(e) => setCustomDateStart(e.target.value)}
         style={{ padding: '0.25rem', fontSize: '0.75rem', border: '1px solid #cbd5e1', borderRadius: '4px' }}
@@ -430,7 +336,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
       />
     </div>
   );
-
   return (
     <div style={{ padding: '0.5rem 0', fontFamily: 'Inter, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
       <div style={{
@@ -472,7 +377,7 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
                   backgroundColor: isActive ? (tab.bg || '#eff6ff') : '#ffffff',
                   color: isActive ? (tab.color || '#1d4ed8') : '#64748b',
                   cursor: 'pointer',
-                  transition: 'all 0.15s ease-in-out',
+                  transition: 'all 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '0.35rem',
@@ -489,7 +394,6 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
             );
           })}
         </div>
-
         <DataTable
           columns={columns}
           data={data}
@@ -500,12 +404,13 @@ export const SalesOrderListDesktop: React.FC<SalesOrderListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           columnFilters={columnFilters}
           setColumnFilters={setColumnFilters}
           filterDropdowns={customDateFilters}
           onRefresh={onRefresh || onRefreshData}
-          onRowClick={(row) => navigate(`/sales-orders/${row.id}${window.location.search}`)}
+          onRowClick={(row) => onNavigate?.(`/sales-orders/${row.id}${window.location.search}`)}
           actionButton={
             <CreateWithMaxxDesktopAction
               entityType="orders"

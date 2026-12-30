@@ -1,0 +1,77 @@
+import type React from 'react';
+import type { CustomerAuthPolicy, CustomerIdentifyResult } from '../../hooks/useContactsAuth';
+
+export type CustomerAuthMode = 'login' | 'signup' | 'forgot';
+export type CustomerFlowStep = 'identify' | 'authenticate' | 'signup' | 'forgot';
+export type CustomerLoginMethod = 'password' | 'otp';
+
+export interface CustomerLoginViewProps {
+  email: string;
+  setEmail: (val: string) => void;
+  password: string;
+  setPassword: (val: string) => void;
+  showPassword: boolean;
+  setShowPassword: (val: boolean) => void;
+  loading: boolean;
+  error: string | null;
+  infoMessage: string | null;
+  workspaceCode: string;
+  workspaceName?: string;
+  lockWorkspace?: boolean;
+  embedMode?: boolean;
+  brandingName: string;
+  resolvedLogo?: string;
+  accentColor: string;
+  isCustomTheme: boolean;
+  onWorkspaceChange?: (newCode: string, metadata?: any) => void;
+  onSubmit: (e: React.FormEvent) => void;
+
+  flowStep: CustomerFlowStep;
+  loginMethod: CustomerLoginMethod;
+  setLoginMethod: (method: CustomerLoginMethod) => void;
+  identifyResult: CustomerIdentifyResult | null;
+  authPolicy: CustomerAuthPolicy;
+  onIdentifySubmit: (e: React.FormEvent) => Promise<void>;
+  onChangeIdentifier: () => void;
+  authMode: CustomerAuthMode;
+  setAuthMode: (mode: CustomerAuthMode) => void;
+  phone: string;
+  setPhone: (val: string) => void;
+  otp: string;
+  setOtp: (val: string) => void;
+  otpSent: boolean;
+  otpChannel: string;
+  resendCountdown: number;
+  verifiedPhone: string;
+  signupStep: 'verify_phone' | 'details';
+  isAutoRegistrationRedirect: boolean;
+  fullName: string;
+  setFullName: (val: string) => void;
+  signupEmail: string;
+  setSignupEmail: (val: string) => void;
+  organisationName: string;
+  setOrganisationName: (val: string) => void;
+  gstin: string;
+  setGstin: (val: string) => void;
+  signupPassword: string;
+  setSignupPassword: (val: string) => void;
+  confirmPassword: string;
+  setConfirmPassword: (val: string) => void;
+  showSignupPassword: boolean;
+  setShowSignupPassword: (val: boolean) => void;
+  acceptedTerms: boolean;
+  setAcceptedTerms: (val: boolean) => void;
+  forgotStep: 'verify_phone' | 'new_password';
+  resetNewPassword: string;
+  setResetNewPassword: (val: string) => void;
+  resetConfirmPassword: string;
+  setResetConfirmPassword: (val: string) => void;
+  onSendOTP: () => Promise<void>;
+  onVerifyOTPLogin: (e: React.FormEvent) => Promise<void>;
+  onVerifySignupOTP: (e: React.FormEvent) => Promise<void>;
+  onCompleteSignup: (e: React.FormEvent) => Promise<void>;
+  onVerifyForgotOTP: (e: React.FormEvent) => Promise<void>;
+  onResetPassword: (e: React.FormEvent) => Promise<void>;
+  onResetOTPState: () => void;
+}
+

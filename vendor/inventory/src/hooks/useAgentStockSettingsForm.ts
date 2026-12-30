@@ -1,5 +1,5 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { SelectOption, useToast } from '@geeksman/core-ui';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { SelectOption, useToast, useShortcutAction, useShortcutScope } from '@geeksman/core-ui';
 import { AgentLocation, AgentStockSettings } from './useInventoryAgent';
 
 export interface UseAgentStockSettingsFormProps {
@@ -19,6 +19,42 @@ export function useAgentStockSettingsForm({
 }: UseAgentStockSettingsFormProps) {
   const { showToast } = useToast();
   const [saving, setSaving] = useState(false);
+
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const pushedRef = useRef(false);
+
+  useShortcutScope('modal:agent-stock-settings', isOpen);
+  useShortcutAction('modal.agent_stock_settings.close', () => onCloseRef.current(), {
+    scope: 'modal:agent-stock-settings',
+    defaultShortcut: 'escape',
+    label: 'Close Stock Settings',
+    allowInInput: true,
+    enabled: isOpen,
+  });
+
+  useEffect(() => {
+    if (!isOpen) return;
+    pushedRef.current = false;
+    const handlePopState = () => {
+      pushedRef.current = false;
+      onCloseRef.current();
+    };
+    if (typeof window !== 'undefined') {
+      window.history.pushState({ modal: 'agent-stock-settings' }, '');
+      pushedRef.current = true;
+      window.addEventListener('popstate', handlePopState);
+    }
+    return () => {
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('popstate', handlePopState);
+        if (pushedRef.current && window.history.state && window.history.state.modal === 'agent-stock-settings') {
+          pushedRef.current = false;
+          window.history.back();
+        }
+      }
+    };
+  }, [isOpen]);
 
   const [branchCode, setBranchCodeState] = useState('');
   const [rootWarehouseId, setRootWarehouseId] = useState('');

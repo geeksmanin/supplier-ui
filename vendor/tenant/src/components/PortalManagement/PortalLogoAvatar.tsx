@@ -1,5 +1,5 @@
 import React from 'react';
-import { Portals3DIcon, Samwad3DIcon } from '@geeksman/core-ui';
+import { POS3DIcon, Portals3DIcon, Samwad3DIcon } from '@geeksman/core-ui';
 
 export interface PortalLogoAvatarProps {
   portalCode: string;
@@ -39,6 +39,8 @@ export const PortalLogoAvatar: React.FC<PortalLogoAvatarProps> = ({
         <img src={logoUrl} alt={displayName} className={imgClassName} />
       ) : portalCode === 'samwad' ? (
         <Samwad3DIcon size={size} />
+      ) : portalCode === 'pos' ? (
+        <POS3DIcon size={size} />
       ) : (
         <Portals3DIcon size={size} />
       )}

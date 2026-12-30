@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { WrongIcon } from '../../icons';
 
 export interface MobileBottomBannerProps {
   isOpen: boolean;
@@ -80,7 +81,7 @@ export const MobileBottomBanner: React.FC<MobileBottomBannerProps> = ({
           backdropFilter: 'blur(4px)',
           WebkitBackdropFilter: 'blur(4px)',
           opacity: animateIn ? 1 : 0,
-          transition: 'opacity 0.26s ease-out',
+          transition: 'opacity 0.26s cubic-bezier(0.25, 1, 0.5, 1)',
         }}
       />
 
@@ -199,10 +200,7 @@ export const MobileBottomBanner: React.FC<MobileBottomBannerProps> = ({
                   transition: 'background-color 0.15s ease',
                 }}
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="18" y1="6" x2="6" y2="18" />
-                  <line x1="6" y1="6" x2="18" y2="6" />
-                </svg>
+                <WrongIcon size={14} strokeWidth={2.5} />
               </button>
             </div>
           </div>

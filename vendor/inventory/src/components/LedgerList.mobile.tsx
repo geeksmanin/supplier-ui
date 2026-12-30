@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { createPortal } from 'react-dom';
-import { Select, SelectOption } from '@geeksman/core-ui';
+import { EmptyBoxIllustration, SpinnerIcon, ChevronUpIcon, Select, SelectOption } from '@geeksman/core-ui';
 import type { LedgerMode, TransactionLedgerLine } from './LedgerList';
 import { formatLedgerSourceDisplayId, formatLedgerSourceLabel } from './LedgerList';
 
@@ -58,20 +58,7 @@ export const LedgerListMobile: React.FC<LedgerListMobileProps> = ({
   setColumnFilters,
 }) => {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
-  const [showB2T, setShowB2T] = useState(false);
-
-  useEffect(() => {
-    const handleScroll = (e: Event) => {
-      const target = e.target as HTMLElement;
-      if (target && target.scrollTop > 300) {
-        setShowB2T(true);
-      } else {
-        setShowB2T(false);
-      }
-    };
-    window.addEventListener('scroll', handleScroll, true);
-    return () => window.removeEventListener('scroll', handleScroll, true);
-  }, []);
+  const showB2T = data.length > 5;
 
   const scrollToTop = () => {
     const container = document.querySelector('main > div');
@@ -178,18 +165,10 @@ export const LedgerListMobile: React.FC<LedgerListMobileProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', color: '#64748b', padding: '2rem' }}>Loading…</div>
+        <div style={{ display: 'flex', justifyContent: 'center', color: '#64748b', padding: '2rem' }}><SpinnerIcon size={20} /></div>
       ) : data.length === 0 ? (
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', textAlign: 'center' }}>
-          <svg width="120" height="120" viewBox="0 0 120 120" fill="none" style={{ marginBottom: '1.25rem' }}>
-            <circle cx="60" cy="60" r="50" fill="#f8fafc" />
-            <path d="M35 45 L60 30 L85 45 L85 75 L60 90 L35 75 Z" fill="#ebf2ff" stroke="#bfdbfe" strokeWidth="2.5" strokeLinejoin="round" />
-            <path d="M35 45 L60 60 L85 45" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-            <path d="M60 60 L60 90" fill="none" stroke="#bfdbfe" strokeWidth="2" strokeLinejoin="round" />
-            <circle cx="75" cy="75" r="14" fill="#ffffff" stroke="#2563eb" strokeWidth="3" />
-            <path d="M85 85 L98 98" stroke="#2563eb" strokeWidth="3" strokeLinecap="round" />
-            <line x1="71" y1="75" x2="79" y2="75" stroke="#93c5fd" strokeWidth="2" strokeLinecap="round" />
-          </svg>
+          <EmptyBoxIllustration size={120} style={{ marginBottom: '1.25rem' }} />
           <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>No ledger entries found.</span>
           <span style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '0.25rem' }}>Try choosing another search parameter or clearing selection filters</span>
         </div>
@@ -338,9 +317,7 @@ export const LedgerListMobile: React.FC<LedgerListMobileProps> = ({
             animation: 'slideUp 0.2s ease-out'
           }}
         >
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-            <polyline points="18 15 12 9 6 15" />
-          </svg>
+          <ChevronUpIcon size={20} strokeWidth={3} />
         </button>,
         document.body
       )}

@@ -23,6 +23,7 @@ export const SerialPassportView: React.FC = () => {
     pageSize: hook.pageSize,
     setPageSize: hook.setPageSize,
     fetchSerials: hook.fetchSerials,
+    onExportAll: hook.onExportAll,
     passportLoading: hook.passportLoading,
     passportData: hook.passportData,
     error: hook.error,

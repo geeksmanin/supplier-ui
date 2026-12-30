@@ -1,5 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { createPortal } from 'react-dom';
+import { useShortcutAction, useShortcutScope } from '../../shortcuts';
 import {
   X,
   Check,
@@ -169,36 +170,97 @@ export const ImageEditorModalDesktop: React.FC<ImageEditorModalProps> = ({
     }
   };
 
-  // Keyboard shortcut listener
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
+  // Keyboard shortcuts (isolated in modal scope)
+  useShortcutScope('modal:image-editor', isOpen);
+
+  useShortcutAction(
+    'modal.image_editor.escape',
+    () => {
       if (inlineTextDraft) {
-        if (e.key === 'Escape') {
-          e.preventDefault();
-          inlineTextCommittedRef.current = true;
-          setInlineTextDraft(null);
-        }
+        inlineTextCommittedRef.current = true;
+        setInlineTextDraft(null);
         return;
       }
-      if (e.key === 'Escape') onClose();
-      if ((e.key === 'Delete' || e.key === 'Backspace') && selectedElement) {
-        e.preventDefault();
-        removeSelectedElement();
-        return;
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-        e.preventDefault();
-        undo();
-      }
-      if ((e.ctrlKey || e.metaKey) && (e.key === 'y' || (e.key === 'z' && e.shiftKey))) {
-        e.preventDefault();
-        redo();
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose, undo, redo, inlineTextDraft, selectedElement, removeSelectedElement]);
+      onClose();
+    },
+    {
+      scope: 'modal:image-editor',
+      defaultShortcut: 'escape',
+      label: 'Close Image Editor / Cancel Text',
+      allowInInput: true,
+      enabled: isOpen,
+    }
+  );
+
+  useShortcutAction(
+    'modal.image_editor.delete',
+    () => {
+      if (inlineTextDraft || !selectedElement) return false;
+      removeSelectedElement();
+    },
+    {
+      scope: 'modal:image-editor',
+      defaultShortcut: 'delete',
+      label: 'Delete Selected Element',
+      enabled: isOpen && !inlineTextDraft && Boolean(selectedElement),
+    }
+  );
+
+  useShortcutAction(
+    'modal.image_editor.backspace',
+    () => {
+      if (inlineTextDraft || !selectedElement) return false;
+      removeSelectedElement();
+    },
+    {
+      scope: 'modal:image-editor',
+      defaultShortcut: 'backspace',
+      label: 'Delete Selected Element (Backspace)',
+      enabled: isOpen && !inlineTextDraft && Boolean(selectedElement),
+    }
+  );
+
+  useShortcutAction(
+    'modal.image_editor.undo',
+    () => {
+      if (inlineTextDraft) return false;
+      undo();
+    },
+    {
+      scope: 'modal:image-editor',
+      defaultShortcut: 'mod+z',
+      label: 'Undo Edit',
+      enabled: isOpen && !inlineTextDraft,
+    }
+  );
+
+  useShortcutAction(
+    'modal.image_editor.redo_y',
+    () => {
+      if (inlineTextDraft) return false;
+      redo();
+    },
+    {
+      scope: 'modal:image-editor',
+      defaultShortcut: 'mod+y',
+      label: 'Redo Edit',
+      enabled: isOpen && !inlineTextDraft,
+    }
+  );
+
+  useShortcutAction(
+    'modal.image_editor.redo_shift_z',
+    () => {
+      if (inlineTextDraft) return false;
+      redo();
+    },
+    {
+      scope: 'modal:image-editor',
+      defaultShortcut: 'mod+shift+z',
+      label: 'Redo Edit (Shift+Z)',
+      enabled: isOpen && !inlineTextDraft,
+    }
+  );
 
   if (!isOpen) return null;
 
@@ -428,7 +490,7 @@ export const ImageEditorModalDesktop: React.FC<ImageEditorModalProps> = ({
         }}
       >
         {/* Left: Close & Undo/Redo/Reset */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
           <button
             onClick={onClose}
             style={styles.iconBtn}
@@ -470,6 +532,7 @@ export const ImageEditorModalDesktop: React.FC<ImageEditorModalProps> = ({
         <div
           style={{
             display: 'flex',
+            flexWrap: 'wrap',
             alignItems: 'center',
             backgroundColor: 'rgba(255,255,255,0.08)',
             borderRadius: '24px',

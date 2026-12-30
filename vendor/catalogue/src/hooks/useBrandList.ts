@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { fetchCatalogueBrands } from './useCatalogueMasterApi';
+<<<<<<< HEAD
 import { useIsMobile, apiClient, useToast, useRefreshOnVisible } from '@geeksman/core-ui';
+=======
+import { useIsMobile, apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
+>>>>>>> origin/dev
 import { BrandItem, BrandListDesktop } from '../components/BrandList/BrandList.desktop';
 
 export const useBrandList = () => {
@@ -49,6 +53,19 @@ export const useBrandList = () => {
     }
   };
 
+<<<<<<< HEAD
+=======
+  const handleExportAll = async () => {
+    const searchVal = columnFilters.name || columnFilters.description || searchQuery;
+    return fetchAllPaginated(async (page, limit) => {
+      const res = await fetchCatalogueBrands({ page, limit, search: searchVal });
+      const items = res.data?.data || [];
+      const totalCount = res.data?.pagination_data?.total_results;
+      return { items, total: totalCount };
+    });
+  };
+
+>>>>>>> origin/dev
   useEffect(() => {
     fetchBrands();
   }, [currentPage, pageSize, searchQuery, columnFilters]);
@@ -127,6 +144,10 @@ export const useBrandList = () => {
     setCurrentPage,
     totalItems,
     onRefresh: fetchBrands,
+<<<<<<< HEAD
+=======
+    onExportAll: handleExportAll,
+>>>>>>> origin/dev
     handleOpenCreate,
     handleOpenEdit,
     handleDelete,

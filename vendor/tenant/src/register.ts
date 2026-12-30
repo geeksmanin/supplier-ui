@@ -7,6 +7,7 @@ import {
   Branch3DIcon,
   Portals3DIcon,
   getCurrentUser,
+  apiClient,
 } from '@geeksman/core-ui';
 import { Dashboard } from './components/Dashboard/Dashboard';
 import { TenantSetup } from './components/TenantSetup/TenantSetup';
@@ -230,6 +231,22 @@ export function registerTenantModule(options?: {
   const enableFullTenantSettings = options?.enableFullTenantSettings ?? true;
   const enableBranches = options?.enableBranches ?? false;
 
+  UIRegistry.registerCoreDataBridge({
+    fetchUsers: async () => {
+      const res = await apiClient.get('/tenant/users');
+      return res.data?.data || [];
+    },
+    fetchMyPermissions: async () => {
+      const res = await apiClient.get('/tenant/users/me/permissions');
+      const permsList = res.data?.data?.permissions || [];
+      return permsList.map((p: any) => p.key);
+    },
+    checkTenantUpdates: async () => {
+      const res = await apiClient.get('/tenant/check-updates');
+      return res.data?.data || null;
+    },
+  });
+
   // 1. Register main routes
   UIRegistry.registerRoute({
     path: '/dashboard',
@@ -433,7 +450,7 @@ export function registerTenantModule(options?: {
 
     UIRegistry.registerNavItem({
       id: 'tenant-portals-config',
-      label: 'Portals Management',
+      label: 'Apps Management',
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon, { size: 18 }),
       section: 'extended',
@@ -442,23 +459,23 @@ export function registerTenantModule(options?: {
 
     UIRegistry.registerNavItem({
       id: 'portals-main',
-      label: 'Portals',
+      label: 'Apps',
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon),
       section: 'main',
       bgGradient: 'transparent',
-      sublabel: 'Portals & Routing Config',
+      sublabel: 'Apps & Routing Config',
       iconColor: '#ffffff',
     });
 
     UIRegistry.registerNavItem({
       id: 'portals-main',
-      label: 'Portals',
+      label: 'Apps',
       path: '/settings/portals',
       icon: React.createElement(Portals3DIcon),
       section: 'main',
       bgGradient: 'transparent',
-      sublabel: 'Portals & Routing Config',
+      sublabel: 'Apps & Routing Config',
       iconColor: '#ffffff'
     });
   }
@@ -504,10 +521,10 @@ export function registerTenantModule(options?: {
 
     UIRegistry.registerSearchItem({
       id: 'search-portals-management',
-      title: 'Portals Management',
-      description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, and Supplier portals',
+      title: 'Apps Management',
+      description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, Supplier, and POS apps',
       category: 'Settings',
-      keywords: ['portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
+      keywords: ['app', 'apps', 'pos', 'portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
       action: (navigate) => navigate('/settings/portals'),
     });
   }

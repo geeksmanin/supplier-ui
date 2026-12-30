@@ -5,6 +5,7 @@ import { FastVoucherHeaderPartySelect } from './FastVoucherHeaderPartySelect';
 import { FastVoucherExpectedAmountInput } from './FastVoucherExpectedAmountInput';
 import type { FastVoucherHeaderRibbonProps } from './FastVoucherHeaderRibbon.types';
 import { SeriesSelectorPill } from '../DocumentSeries';
+<<<<<<< HEAD
 
 export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = ({
   documentTitle,
@@ -42,6 +43,19 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   entryDate,
   onEntryDateChange,
   autoConfirm,
+=======
+import { useFastVoucherHeaderKeyboard } from './useFastVoucherHeaderKeyboard';
+
+export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = ({
+  documentTitle, hideDocumentTitle = false, status, voucherNumber, onVoucherNumberChange,
+  voucherNumberLabel, voucherNumberPlaceholder, showExpectedInvoiceAmount = false,
+  expectedInvoiceAmount, onExpectedInvoiceAmountChange, seriesList, selectedSeriesCode,
+  onSeriesChange, onOpenSeriesPicker, onCancel, partyLayout = 'side-by-side',
+  partyConfig, selectedParty, onPartySelect, renderPartySelect, partyOptions,
+  isPartyDropdownOpen, setIsPartyDropdownOpen, partySearchQuery, setPartySearchQuery,
+  partyLoading, partyInputRef, searchInputRef, voucherDate, onVoucherDateChange,
+  dueDate, onDueDateChange, entryDate, onEntryDateChange, autoConfirm,
+>>>>>>> origin/dev
   onAutoConfirmChange,
   autoConfirmLabel,
   hasMoreDetails,
@@ -55,7 +69,24 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
   headerExtraActions,
   renderSalesPersonSelect,
   onDiscard,
+  enableSequentialKeyboardFlow = false,
+  isEdit = false,
 }) => {
+  const {
+    entryDateInputRef,
+    voucherNumberInputRef,
+    voucherDateInputRef,
+    handleEntryDateKeyDown,
+    handleBillNoKeyDown,
+    handleInvDateKeyDown,
+  } = useFastVoucherHeaderKeyboard({
+    enableSequentialKeyboardFlow,
+    isEdit,
+    selectedParty,
+    partyInputRef,
+    searchInputRef,
+    setIsPartyDropdownOpen,
+  });
   return (
     <header
       style={{
@@ -139,9 +170,12 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
               <span>{voucherNumberLabel || 'Bill No.'} *</span>
             </label>
             <input
+              ref={voucherNumberInputRef}
+              data-testid="fast-voucher-bill-no-input"
               type="text"
               value={voucherNumber || ''}
               onChange={(e) => onVoucherNumberChange(e.target.value)}
+              onKeyDown={handleBillNoKeyDown}
               placeholder={voucherNumberPlaceholder || 'e.g. INV-001'}
               style={{
                 width: '135px',
@@ -176,9 +210,12 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
             <span>Inv Date *</span>
           </label>
           <input
+            ref={voucherDateInputRef}
+            data-testid="fast-voucher-inv-date-input"
             type="date"
             value={voucherDate}
             onChange={(e) => onVoucherDateChange?.(e.target.value)}
+            onKeyDown={handleInvDateKeyDown}
             style={{
               padding: '3px 6px',
               borderRadius: '6px',
@@ -225,11 +262,21 @@ export const FastVoucherHeaderRibbon: React.FC<FastVoucherHeaderRibbonProps> = (
               <span>Entry Date</span>
             </label>
             <input
+<<<<<<< HEAD
               id="fast-voucher-entry-date"
+=======
+              ref={entryDateInputRef}
+              id="fast-voucher-entry-date"
+              data-testid="fast-voucher-entry-date-input"
+>>>>>>> origin/dev
               type="date"
               aria-label="Entry Date"
               value={entryDate || ''}
               onChange={(e) => onEntryDateChange(e.target.value)}
+<<<<<<< HEAD
+=======
+              onKeyDown={handleEntryDateKeyDown}
+>>>>>>> origin/dev
               style={{
                 padding: '3px 6px',
                 borderRadius: '6px',

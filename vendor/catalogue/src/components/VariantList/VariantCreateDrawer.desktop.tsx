@@ -7,6 +7,7 @@ export const VariantCreateDrawerDesktop: React.FC<any> = ({
   onClose,
   editingVariant,
   loading,
+  preselectedProductId,
   productId, setProductId,
   name, setName,
   sku, setSku,
@@ -117,7 +118,7 @@ export const VariantCreateDrawerDesktop: React.FC<any> = ({
                   onChange={(val) => setProductId(val as string)}
                   options={productsList}
                   placeholder="Select Product"
-                  disabled={!!editingVariant || !!preselectedProductId}
+                  disabled={!!editingVariant}
                 />
               </div>
             </div>

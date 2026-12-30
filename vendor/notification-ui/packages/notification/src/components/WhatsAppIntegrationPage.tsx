@@ -1,15 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
+import { useIsMobile } from '@geeksman/core-ui';
+import { useWhatsAppIntegration } from '../hooks/useWhatsAppIntegration';
 import { WhatsAppIntegrationPageDesktop } from './WhatsAppIntegrationPage.desktop';
 import { WhatsAppIntegrationPageMobile } from './WhatsAppIntegrationPage.mobile';
 
 export const WhatsAppIntegrationPage: React.FC = () => {
-  const [isMobile, setIsMobile] = useState<boolean>(window.innerWidth <= 768);
+  const isMobile = useIsMobile();
+  const state = useWhatsAppIntegration();
 
-  useEffect(() => {
-    const handleResize = () => setIsMobile(window.innerWidth <= 768);
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
-  return isMobile ? <WhatsAppIntegrationPageMobile /> : <WhatsAppIntegrationPageDesktop />;
+  return isMobile ? (
+    <WhatsAppIntegrationPageMobile {...state} />
+  ) : (
+    <WhatsAppIntegrationPageDesktop {...state} />
+  );
 };

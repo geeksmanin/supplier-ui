@@ -48,6 +48,7 @@ export interface SerialPassportRenderProps {
   pageSize: number;
   setPageSize: (val: number) => void;
   fetchSerials: () => void;
+  onExportAll?: () => Promise<SerialListItem[]>;
   passportLoading: boolean;
   passportData: SerialPassportData | null;
   error: string | null;

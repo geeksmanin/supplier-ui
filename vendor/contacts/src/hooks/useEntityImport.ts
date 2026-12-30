@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { apiClient, useImportService } from '@geeksman/core-ui';
 
 export function useEntityImport(customClient?: any) {
-  const [loading, setLoading] = useState(false);
+  const loading = false;
   const client = customClient || apiClient;
   const {
     fetchImportHistory: coreFetchHistory,

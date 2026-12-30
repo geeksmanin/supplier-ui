@@ -1,4 +1,5 @@
 import React from 'react';
+import { SearchIcon, WrongIcon, FilterIcon } from '../../icons';
 
 export interface MobileSearchBarProps {
   value: string;
@@ -49,20 +50,12 @@ export const MobileSearchBar: React.FC<MobileSearchBarProps> = ({
         }}
       >
         {/* Search SVG Icon */}
-        <svg
-          width="16"
-          height="16"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="#64748b"
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+        <SearchIcon
+          size={16}
+          color="#64748b"
+          strokeWidth={2.2}
           style={{ flexShrink: 0, marginRight: '8px' }}
-        >
-          <circle cx="11" cy="11" r="8" />
-          <line x1="21" y1="21" x2="16.65" y2="16.65" />
-        </svg>
+        />
 
         <input
           type="text"
@@ -107,10 +100,7 @@ export const MobileSearchBar: React.FC<MobileSearchBarProps> = ({
             }}
             title="Clear search"
           >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
-              <line x1="18" y1="6" x2="6" y2="18" />
-              <line x1="6" y1="6" x2="18" y2="18" />
-            </svg>
+            <WrongIcon size={10} strokeWidth={3} />
           </button>
         )}
       </div>
@@ -137,9 +127,7 @@ export const MobileSearchBar: React.FC<MobileSearchBarProps> = ({
           }}
           title={activeFilterCount > 0 ? `${activeFilterCount} filters active` : 'Filter list'}
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-          </svg>
+          <FilterIcon size={18} />
 
           {activeFilterCount > 0 && (
             <span style={{

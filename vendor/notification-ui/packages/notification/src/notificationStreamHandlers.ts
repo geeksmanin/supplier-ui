@@ -43,7 +43,12 @@ export const buildNotificationStreamUrl = async (params: {
 
   try {
     const watermark =
-      params.tenantCode && params.userId ? await getWatermark(params.tenantCode, params.userId) : 0;
+      params.tenantCode && params.userId
+        ? await Promise.race([
+            getWatermark(params.tenantCode, params.userId).catch(() => 0),
+            new Promise<number>((resolve) => setTimeout(() => resolve(0), 1500)),
+          ])
+        : 0;
     if (watermark > 0) {
       streamUrl += `&since_seq=${watermark}`;
     } else if (params.lastEventId) {

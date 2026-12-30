@@ -1,17 +1,6 @@
 import React from 'react';
-import { Button, DataTable } from '@geeksman/core-ui';
-
-interface InventoryItem {
-  id: number;
-  external_variant_id: number;
-  external_source: string;
-  sku_code: { String: string; Valid: boolean } | string | null;
-  barcode: { String: string; Valid: boolean } | string | null;
-  is_batch_tracking_enabled: boolean;
-  is_serial_tracking_enabled: boolean;
-  is_expiry_enabled: boolean;
-  status: string;
-}
+import { Button, DataTable, ImageIcon } from '@geeksman/core-ui';
+import type { InventoryItem } from './ItemList.types';
 
 interface ItemListDesktopProps {
   data: InventoryItem[];
@@ -30,6 +19,7 @@ interface ItemListDesktopProps {
   onItemClick: (item: any) => void;
   columnFilters: Record<string, string>;
   setColumnFilters: (filters: Record<string, string>) => void;
+  onExportAll?: () => Promise<InventoryItem[]>;
 }
 
 export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
@@ -49,6 +39,7 @@ export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
   onItemClick,
   columnFilters,
   setColumnFilters,
+  onExportAll,
 }) => {
   const getSkuString = (sku: any) => {
     if (sku === null || sku === undefined || sku === '') return '-';
@@ -87,11 +78,7 @@ export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
         }
         return (
           <div style={{ width: '40px', height: '40px', borderRadius: '6px', backgroundColor: '#f1f5f9', border: '1px solid #e2e8f0', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" strokeWidth="2">
-              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-              <circle cx="8.5" cy="8.5" r="1.5" />
-              <polyline points="21 15 16 10 5 21" />
-            </svg>
+            <ImageIcon size={18} color="#94a3b8" />
           </div>
         );
       }
@@ -184,6 +171,7 @@ export const ItemListDesktop: React.FC<ItemListDesktopProps> = ({
           currentPage={currentPage}
           setCurrentPage={setCurrentPage}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           onRefresh={fetchData}
           onRowClick={onItemClick}

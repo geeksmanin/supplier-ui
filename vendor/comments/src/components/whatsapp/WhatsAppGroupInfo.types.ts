@@ -12,6 +12,8 @@ export interface GroupMemberItem {
   isAdmin?: boolean;
   isSelf?: boolean;
   statusText?: string;
+  principalType?: 'user' | 'team';
+  memberNames?: string[];
 }
 
 export interface ThreadSettings {
@@ -60,7 +62,7 @@ export interface WhatsAppGroupInfoProps {
   createdAt?: string;
   members: GroupMemberItem[];
   currentUserId?: string;
-  staffList?: Array<{ id: string; name: string; role?: string; branch?: string; branchCode?: string; avatarText?: string; avatarBg?: string }>;
+  staffList?: Array<{ id: string; name: string; role?: string; branch?: string; branchCode?: string; avatarText?: string; avatarBg?: string; principalType?: 'user' | 'team'; memberNames?: string[] }>;
   isAdmin?: boolean;
   canDeleteGroup?: boolean;
   onUpdateGroupInfo?: (title: string, description?: string, icon?: string, color?: string) => Promise<void> | void;

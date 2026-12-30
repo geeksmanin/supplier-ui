@@ -28,6 +28,7 @@ export const PartyLedgerListDesktop: React.FC<PartyLedgerListViewProps> = ({
   setDrawerRef,
   updateParam,
   fetchLedgers,
+  onExportAll,
   openStatement,
   openNewEntry,
   openOpeningBalance,
@@ -151,6 +152,7 @@ export const PartyLedgerListDesktop: React.FC<PartyLedgerListViewProps> = ({
           currentPage={page}
           setCurrentPage={(p: number) => updateParam({ page: p })}
           totalItems={total}
+          onExportAll={onExportAll}
           loading={loading}
           onRefresh={fetchLedgers}
           onRowClick={(row: PartyBalanceResponse) => openStatement(row.organisation_id)}

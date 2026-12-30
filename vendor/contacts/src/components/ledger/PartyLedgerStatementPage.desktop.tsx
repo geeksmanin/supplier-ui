@@ -37,6 +37,7 @@ export const PartyLedgerStatementPageDesktop: React.FC<PartyLedgerStatementViewP
   setVoidReason,
   updateParam,
   fetchStatement,
+  onExportAll,
   goBackToList,
   openRecordEntry,
   openOpeningBalance,
@@ -292,6 +293,7 @@ export const PartyLedgerStatementPageDesktop: React.FC<PartyLedgerStatementViewP
           currentPage={page}
           setCurrentPage={(p: number) => updateParam({ page: p })}
           totalItems={activeTotal}
+          onExportAll={onExportAll}
           loading={loading}
           onRefresh={fetchStatement}
           onRowClick={(row: PartyStatementRow) => {

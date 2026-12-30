@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { useBranch, useRefreshOnVisible } from '@geeksman/core-ui';
+import { useBranch, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import { usePartyLedger } from '../../hooks/usePartyLedger';
 import type { PartyBalanceResponse, PartyBalanceType } from './partyLedger.types';
 
@@ -66,6 +66,20 @@ export function usePartyLedgerListPage() {
     setTotal(res.total);
     setTotalPages(Math.max(1, res.totalPages));
   }, [listPartyLedgers, urlSearch, organisationType, balanceType, selectedBranch, page, limit]);
+
+  const handleExportAll = useCallback(async () => {
+    return fetchAllPaginated(async (p, lim) => {
+      const res = await listPartyLedgers({
+        search: urlSearch,
+        organisation_type: organisationType,
+        balance_type: balanceType,
+        branch_code: selectedBranch === 'ALL' ? '' : selectedBranch,
+        page: p,
+        limit: lim,
+      });
+      return { items: res.items, total: res.total };
+    });
+  }, [listPartyLedgers, urlSearch, organisationType, balanceType, selectedBranch]);
 
   useEffect(() => {
     fetchLedgers();
@@ -170,6 +184,7 @@ export function usePartyLedgerListPage() {
     isMultiBranch,
     updateParam,
     fetchLedgers,
+    onExportAll: handleExportAll,
     openStatement,
     openNewEntry,
     openOpeningBalance,

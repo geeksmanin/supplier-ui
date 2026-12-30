@@ -2,7 +2,7 @@ import { useState, useCallback } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
 
 export function useMaxxERP() {
-  const [loading, setLoading] = useState(false);
+  const loading = false;
   const { showToast } = useToast();
 
   const fetchSyncStatus = useCallback(async () => {

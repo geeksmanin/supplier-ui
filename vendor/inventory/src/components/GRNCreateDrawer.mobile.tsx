@@ -32,6 +32,8 @@ export interface GRNCreateDrawerProps {
   saving: boolean;
   asyncSupplierConfig?: any;
   asyncSuppliersMap?: any;
+  supplierSelectConfig?: any;
+  suppliersMap?: any;
   purchaseOrders?: any[];
   attachmentUrls: string[];
   handleAttachmentChange: (urls: string[]) => void | Promise<void>;
@@ -60,6 +62,8 @@ export const GRNCreateDrawerMobile: React.FC<GRNCreateDrawerProps> = ({
   saving,
   asyncSupplierConfig,
   asyncSuppliersMap,
+  supplierSelectConfig,
+  suppliersMap,
   purchaseOrders = [],
   attachmentUrls,
   handleAttachmentChange,
@@ -214,7 +218,7 @@ export const GRNCreateDrawerMobile: React.FC<GRNCreateDrawerProps> = ({
                    supplier_name: selectedObj ? (selectedObj.display_name || selectedObj.name || '') : ''
                  });
                }}
-               async={asyncSupplierConfig}
+               async={supplierSelectConfig || asyncSupplierConfig}
                options={suppliers.map(s => ({
                  value: String(s.id),
                  label: `${s.display_name || s.name || ''} (${s.code || ''})`

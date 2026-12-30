@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useToast, DataTable, Column, useRefreshOnVisible, useMediaQuery, downloadFile } from '@geeksman/core-ui';
 import { useImportService } from '../../hooks/useImportService';
+import { DownloadIcon } from '../../icons';
 
 interface ImportJob {
   id: string;
@@ -38,28 +39,30 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const [totalItems, setTotalItems] = useState(0);
 
+  const getFilteredHistory = async (): Promise<ImportJob[]> => {
+    const allJobs = (await fetchImportHistory()) as ImportJob[];
+    if (!Array.isArray(allJobs)) return [];
+    return allJobs.filter(job => {
+      const matchEntity = entityType ? job.entity_type?.toLowerCase() === entityType.toLowerCase() : true;
+      const matchQuery = searchQuery ? (
+        job.filename?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.entity_type?.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        job.status?.toLowerCase().includes(searchQuery.toLowerCase())
+      ) : true;
+      return matchEntity && matchQuery;
+    });
+  };
+
   const fetchHistory = async () => {
     setLoading(true);
     setError('');
     try {
-      const allJobs = (await fetchImportHistory()) as ImportJob[];
-      if (Array.isArray(allJobs)) {
-        const filtered = allJobs.filter(job => {
-          const matchEntity = entityType ? job.entity_type?.toLowerCase() === entityType.toLowerCase() : true;
-          const matchQuery = searchQuery ? (
-            job.filename?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            job.entity_type?.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            job.status?.toLowerCase().includes(searchQuery.toLowerCase())
-          ) : true;
-          return matchEntity && matchQuery;
-        });
+      const filtered = await getFilteredHistory();
+      const start = (currentPage - 1) * pageSize;
+      const paginated = filtered.slice(start, start + pageSize);
 
-        const start = (currentPage - 1) * pageSize;
-        const paginated = filtered.slice(start, start + pageSize);
-        
-        setJobs(paginated);
-        setTotalItems(filtered.length);
-      }
+      setJobs(paginated);
+      setTotalItems(filtered.length);
     } catch (err) {
       console.error("Failed to fetch import history:", err);
       setError('Failed to load import history logs');
@@ -176,6 +179,7 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
           setCurrentPage={setCurrentPage}
           totalItems={totalItems}
           onRefresh={fetchHistory}
+          onExportAll={getFilteredHistory}
           loading={loading}
         />
       ) : (
@@ -263,11 +267,7 @@ export const ImportHistoryPage: React.FC<ImportHistoryPageProps> = ({
                     }}
                   >
                     <span>Download Error Report</span>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                      <polyline points="7 10 12 15 17 10" />
-                      <line x1="12" y1="15" x2="12" y2="3" />
-                    </svg>
+                    <DownloadIcon width="14" height="14" strokeWidth="2.5" />
                   </button>
                 </div>
               )}

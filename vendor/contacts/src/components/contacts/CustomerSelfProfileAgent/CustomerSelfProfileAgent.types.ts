@@ -235,8 +235,19 @@ export function mapProfileToForm(profile?: CustomerProfileData | null): SelfProf
 export function mapProfileFormToPayload(
   form: SelfProfileFormState,
   draftAddress?: SelfAddressFormState | null,
-  editingAddressKey?: string | null
+  editingAddressKey?: string | null,
+  includeMoreDetails = true
 ): CustomerProfileUpdatePayload {
+  const essentialPayload: CustomerProfileUpdatePayload = {
+    display_name: form.display_name.trim(),
+    mobile: form.mobile.trim(),
+    email: form.email.trim(),
+  };
+
+  if (!includeMoreDetails) {
+    return essentialPayload;
+  }
+
   const addressList: SelfAddressFormState[] = [...(form.addresses || [])];
   if (
     draftAddress &&
@@ -250,13 +261,11 @@ export function mapProfileFormToPayload(
   }
 
   return {
-    display_name: form.display_name.trim(),
+    ...essentialPayload,
     legal_name: form.legal_name.trim(),
     first_name: form.first_name.trim(),
     last_name: form.last_name.trim(),
-    email: form.email.trim(),
     phone: form.phone.trim(),
-    mobile: form.mobile.trim(),
     website: form.website.trim(),
     language: form.language.trim(),
     currency: form.currency.trim(),

@@ -176,6 +176,7 @@ export const QuickGstOnboardingCardDesktop: React.FC<
         <LinkedContactsSection
           contacts={form.linkedContacts}
           onChange={form.setLinkedContacts}
+          onSearchByPhone={form.searchCustomerByExactPhone}
           disabled={form.saving}
         />
 

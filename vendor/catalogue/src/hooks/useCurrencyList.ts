@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useToast, useRefreshOnVisible } from '@geeksman/core-ui';
+import { useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
 import {
   fetchCatalogueCurrencies,
   createCatalogueCurrency,
@@ -70,6 +70,16 @@ export function useCurrencyList() {
       setLoading(false);
     }
   }, [currentPage, pageSize, searchQuery, columnFilters]);
+
+  const handleExportAll = useCallback(async () => {
+    const searchVal = columnFilters.code || columnFilters.name || searchQuery;
+    return fetchAllPaginated(async (page, limit) => {
+      const res = await fetchCatalogueCurrencies({ page, limit, search: searchVal });
+      const items = res?.data || [];
+      const totalCount = res?.pagination_data?.total_results;
+      return { items, total: totalCount };
+    });
+  }, [searchQuery, columnFilters]);
 
   useEffect(() => {
     void fetchCurrencies();
@@ -184,6 +194,7 @@ export function useCurrencyList() {
     setSetBaseModalOpen,
     setCurrencyToSetBase,
     fetchCurrencies,
+    onExportAll: handleExportAll,
     handleOpenCreate,
     handleOpenEdit,
     handleDelete,
