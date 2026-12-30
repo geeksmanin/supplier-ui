@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, ArrowUpCircle, Download, Sparkles, X } from 'lucide-react';
-import { MobileBottomBanner } from '../components/Mobile/MobileBottomBanner';
+import { GooglePlayStyleUpdateSheet } from './GooglePlayStyleUpdateSheet';
 import { useWebAppUpdater, UseWebAppUpdaterOptions } from '../hooks/useWebAppUpdater';
 
 export interface WebBundleUpdateBannerProps extends UseWebAppUpdaterOptions {
   className?: string;
   style?: React.CSSProperties;
+  appName?: string;
+  appIconUrl?: string;
 }
 
 const cardSurfaceStyle: React.CSSProperties = {
@@ -42,6 +44,8 @@ const dismissButtonStyle: React.CSSProperties = {
 export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
   className,
   style,
+  appName,
+  appIconUrl,
   ...updaterOptions
 }) => {
   const {
@@ -120,73 +124,39 @@ export const WebBundleUpdateBanner: React.FC<WebBundleUpdateBannerProps> = ({
 
   if (playStoreUpdateReady) {
     return (
-      <MobileBottomBanner
+      <GooglePlayStyleUpdateSheet
         isOpen={true}
-        onClose={dismissPlayStoreUpdate}
-        title="App Update Downloaded"
-        subtitle="A new Google Play update is ready to install"
-      >
-        <div style={{ padding: '0.5rem 0 1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <button
-            type="button"
-            onClick={completePlayStoreUpdate}
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              borderRadius: '10px',
-              border: 'none',
-              background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
-              color: 'var(--text-inverse, #ffffff)',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              cursor: 'pointer',
-            }}
-          >
-            <RefreshCw size={16} />
-            Restart to Install Update
-          </button>
-        </div>
-      </MobileBottomBanner>
+        source="playstore"
+        appName={appName}
+        appIconUrl={appIconUrl}
+        title="Update ready to install"
+        description="A new Google Play update has been downloaded. Restart the app to finish installing."
+        primaryLabel="Restart & Update"
+        secondaryLabel="Later"
+        onPrimaryAction={completePlayStoreUpdate}
+        onDismiss={dismissPlayStoreUpdate}
+        testId="playstore-update-ready-sheet"
+      />
     );
   }
 
   if (updateAvailable && isMobile) {
     return (
-      <MobileBottomBanner
+      <GooglePlayStyleUpdateSheet
         isOpen={true}
-        onClose={dismissUpdate}
-        title="App Update Ready"
-        subtitle={`Version ${newVersion} downloaded for offline use`}
-      >
-        <div style={{ padding: '0.5rem 0 1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <button
-            type="button"
-            onClick={applyUpdate}
-            style={{
-              width: '100%',
-              padding: '0.75rem 1rem',
-              borderRadius: '10px',
-              border: 'none',
-              background: 'linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%)',
-              color: 'var(--text-inverse, #ffffff)',
-              fontWeight: 600,
-              fontSize: '0.9rem',
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              cursor: 'pointer',
-            }}
-          >
-            <RefreshCw size={16} />
-            Restart &amp; Apply Update
-          </button>
-        </div>
-      </MobileBottomBanner>
+        source="ota"
+        appName={appName}
+        appIconUrl={appIconUrl}
+        version={newVersion}
+        sizeLabel="Offline Ready"
+        title="Update available"
+        description={`Version ${newVersion} is downloaded and ready. Restart now to apply the latest updates.`}
+        primaryLabel="Update"
+        secondaryLabel="Later"
+        onPrimaryAction={applyUpdate}
+        onDismiss={dismissUpdate}
+        testId="ota-update-ready-sheet"
+      />
     );
   }
 

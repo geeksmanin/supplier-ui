@@ -21,6 +21,7 @@
     "@geeksman/sales": "file:./vendor/sales",
     "@geeksman/tenant": "file:./vendor/tenant",
     "@geeksman/ticketing": "file:./vendor/ticketing",
+    "@sqlite.org/sqlite-wasm": "^3.55.0-build1",
     "axios": "^1.7.0",
     "framer-motion": "^11.11.1",
     "lucide-react": "^0.446.0",

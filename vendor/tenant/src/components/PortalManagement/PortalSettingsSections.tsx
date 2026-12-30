@@ -4,6 +4,7 @@ import type { NotificationCapabilities, PortalAgentOption, TenantPortalRecord } 
 import type { PortalFormState } from './PortalManagement.types';
 import { getPortalDisplayName } from './PortalLogoAvatar';
 import { PortalAuthSettingsSection } from './PortalAuthSettingsSection';
+import { PortalDistributionSettingsSection } from './PortalDistributionSettingsSection';
 import {
   AGENT_SETTINGS_MAP,
   AGENT_SCOPED_SETTING_KEYS,
@@ -217,6 +218,16 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
       <PortalAuthSettingsSection
         settings={formData.settings}
         authCapabilities={authCapabilities}
+        saving={saving}
+        onSave={onSave}
+        onSettingChange={onSettingChange}
+      />
+
+      {/* App Distribution, Web URL & Store Links */}
+      <PortalDistributionSettingsSection
+        portalCode={selectedPortal.portal_code}
+        tenantCode={selectedPortal.tenant_code}
+        settings={formData.settings}
         saving={saving}
         onSave={onSave}
         onSettingChange={onSettingChange}

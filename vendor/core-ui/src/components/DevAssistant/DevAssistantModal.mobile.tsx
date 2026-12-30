@@ -43,7 +43,7 @@ export const DevAssistantModalMobile: React.FC<Props> = ({ isOpen, onClose, init
             if (!wasDrag) state.setIsMinimized(false);
           }}
         >
-          <DevAssistantLogo size={48} animated />
+          <DevAssistantLogo size={70} animated />
           {state.crashes.length > 0 && <span className="gdev-fab-badge">{state.crashes.length}</span>}
         </div>
       </div>

@@ -142,6 +142,24 @@ const SalesWorkspaceTab: React.FC<{ context?: any; onNavigateToTab?: (tabId: str
     setActiveView(normalized);
   };
 
+  useEffect(() => {
+    if (activeView === 'chat') {
+      window.dispatchEvent(new CustomEvent('geeksman:agent-subview', { detail: null }));
+    } else {
+      window.dispatchEvent(
+        new CustomEvent('geeksman:agent-subview', {
+          detail: {
+            title: VIEW_LABELS[activeView] || 'Orders',
+            onBack: () => handleNavigate('chat'),
+          },
+        })
+      );
+    }
+    return () => {
+      window.dispatchEvent(new CustomEvent('geeksman:agent-subview', { detail: null }));
+    };
+  }, [activeView]);
+
   if (activeView === 'chat') {
     return (
       <SalesChatTab
@@ -160,42 +178,7 @@ const SalesWorkspaceTab: React.FC<{ context?: any; onNavigateToTab?: (tabId: str
   else if (activeView === 'subscriptions') ViewComponent = CustomerSubscriptions;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0 }}>
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          padding: '8px 14px',
-          backgroundColor: '#f8fafc',
-          borderBottom: '1px solid #e2e8f0',
-          flexShrink: 0,
-        }}
-      >
-        <button
-          type="button"
-          onClick={() => handleNavigate('chat')}
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: '6px',
-            padding: '5px 10px',
-            borderRadius: '8px',
-            border: '1px solid #cbd5e1',
-            backgroundColor: '#ffffff',
-            color: '#0f172a',
-            fontSize: '12px',
-            fontWeight: 600,
-            cursor: 'pointer',
-          }}
-        >
-          <ArrowLeft size={14} />
-          Back to Chat
-        </button>
-        <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
-          {VIEW_LABELS[activeView]}
-        </span>
-      </div>
+    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', minHeight: 0, backgroundColor: '#ffffff' }}>
       <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
         <ViewComponent context={context} onNavigateToTab={handleNavigate} />
       </div>
@@ -208,14 +191,14 @@ export { SalesAgentView };
 export const customerSalesAgentConfig: AgentConfig = {
   id: 'agent-sales',
   slug: 'sales',
-  name: 'Sales & Orders Agent',
+  name: 'Orders',
   description: 'Place orders, browse catalog, instant checkout, view quotations and invoices, and track dispatches.',
   subtitle: 'Your 24/7 Ordering & Account Assistant',
   isVerified: true,
   isPinned: true,
   avatarBg: '#dcfce7',
   avatarIcon: '🛍️',
-  searchPlaceholder: 'Search items or ask Sales Agent...',
+  searchPlaceholder: 'Search items or ask Orders Agent...',
   applications: ['customer'],
   tags: ['customer', 'sales', 'orders'],
   tabs: [
@@ -226,30 +209,6 @@ export const customerSalesAgentConfig: AgentConfig = {
     { id: 'cart', label: '🛒 View Cart', prompt: 'View my shopping cart' },
     { id: 'subscriptions', label: '📜 Subscriptions', prompt: 'Show my active software subscriptions and license keys' },
     { id: 'track', label: '🚚 Track Orders', prompt: 'Track my recent orders' },
-  ],
-  headerActions: [
-    {
-      id: 'view_cart',
-      label: '🛒 Cart',
-      action: (ctx) => {
-        if (ctx.navigate) {
-          ctx.navigate('/agent/sales/cart');
-        } else {
-          window.location.hash = '#/agent/sales/cart';
-        }
-      },
-    },
-    {
-      id: 'view_orders',
-      label: '📦 Orders',
-      action: (ctx) => {
-        if (ctx.navigate) {
-          ctx.navigate('/agent/sales/orders');
-        } else {
-          window.location.hash = '#/agent/sales/orders';
-        }
-      },
-    },
   ],
 };
 

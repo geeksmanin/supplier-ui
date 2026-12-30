@@ -329,10 +329,11 @@ export const AppInstallBannerDesktop: React.FC<AppInstallBannerProps> = ({
               <MonitorIcon width="15" height="15" strokeWidth="2.2" />
               <span>Install App</span>
             </button>
-            {platform !== 'ios' && platform !== 'unknown' && nativeDownloadUrls?.[platform] && (
+            {platform !== 'unknown' && nativeDownloadUrls?.[platform] && (
               <a
                 href={nativeDownloadUrls[platform]}
-                download
+                target="_blank"
+                rel="noopener noreferrer"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
@@ -349,7 +350,17 @@ export const AppInstallBannerDesktop: React.FC<AppInstallBannerProps> = ({
                   cursor: 'pointer',
                 }}
               >
-                <span>Download ({platform === 'macos' ? 'macOS' : platform === 'windows' ? 'Windows' : platform === 'linux' ? 'Linux' : 'APK'})</span>
+                <span>
+                  {platform === 'windows'
+                    ? 'Microsoft Store'
+                    : platform === 'macos'
+                      ? 'macOS App'
+                      : platform === 'linux'
+                        ? 'Linux App'
+                        : platform === 'ios'
+                          ? 'App Store'
+                          : 'Play Store'}
+                </span>
               </a>
             )}
           </>

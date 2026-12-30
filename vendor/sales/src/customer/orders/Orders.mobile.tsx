@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { CachedImage } from '@geeksman/core-ui';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronDown,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 import { OrdersProps, Order } from './Orders';
 import { styles } from './Orders.mobile.styles';
+import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../utils/salesPortalPolicy';
 
 export const OrdersMobile: React.FC<OrdersProps> = ({
   orders,
@@ -372,7 +374,7 @@ export const OrdersMobile: React.FC<OrdersProps> = ({
                           return (
                             <div key={line.id || idx} className="mob-draft-card">
                               <div className="mob-flex-row-sm">
-                                <img
+                                <CachedImage
                                   src={variantImg}
                                   alt={line.sku}
                                   style={{ width: '48px', height: '48px', objectFit: 'cover', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg-card)', flexShrink: 0 }}
@@ -427,12 +429,19 @@ export const OrdersMobile: React.FC<OrdersProps> = ({
                       </div>
 
                       {/* Submit Button */}
+                      {!getSalesPortalPolicy().allow_place_order && (
+                        <div style={{ padding: '0.6rem 0.75rem', borderRadius: '8px', backgroundColor: '#fef3c7', border: '1px solid #fcd34d', color: '#92400e', fontSize: '0.78rem', fontWeight: 600, marginTop: '0.75rem' }}>
+                          {ORDERS_DISABLED_MESSAGE}
+                        </div>
+                      )}
                       <div style={{ display: 'flex', justifyContent: 'stretch', marginTop: '1rem' }}>
                         <button
                           onClick={() => submitDraftOrder()}
+                          disabled={!getSalesPortalPolicy().allow_place_order}
                           className="mob-submit-btn"
+                          style={!getSalesPortalPolicy().allow_place_order ? { opacity: 0.6, cursor: 'not-allowed' } : undefined}
                         >
-                          Place Order
+                          {getSalesPortalPolicy().allow_place_order ? 'Place Order' : 'Orders Paused'}
                         </button>
                       </div>
                     </div>

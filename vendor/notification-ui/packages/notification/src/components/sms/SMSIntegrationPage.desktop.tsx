@@ -37,8 +37,19 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
     accounts,
     templates,
     logs,
+    accountsTotal,
+    templatesTotal,
+    logsTotal,
     activeTab,
     setActiveTab,
+    search,
+    setSearch,
+    page,
+    setPage,
+    pageSize,
+    setPageSize,
+    columnFilters,
+    setColumnFilters,
     showAccountForm,
     openNewAccount,
     openEditAccount,
@@ -51,6 +62,9 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
     inspectLog,
     setInspectLog,
     refreshAll,
+    exportAllAccounts,
+    exportAllTemplates,
+    exportAllLogs,
   } = props;
 
   const tabButton = (tab: SMSActiveTab, label: string) => {
@@ -78,13 +92,48 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
   };
 
   const accountColumns: Column<SMSAccount>[] = [
-    { key: 'connection_name', label: 'Connection Name', render: (_val, row) => <strong>{row.connection_name}</strong> },
-    { key: 'provider', label: 'Provider', render: (_val, row) => <span>{row.provider}</span> },
-    { key: 'sender_id', label: 'Sender ID', render: (_val, row) => <code>{row.sender_id}</code> },
-    { key: 'route', label: 'Route / Country', render: (_val, row) => <span>{row.route} / {row.country}</span> },
+    {
+      key: 'connection_name',
+      label: 'Connection Name',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter connection...',
+      render: (_val, row) => <strong>{row.connection_name}</strong>,
+    },
+    {
+      key: 'provider',
+      label: 'Provider',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter provider...',
+      render: (_val, row) => <span>{row.provider}</span>,
+    },
+    {
+      key: 'sender_id',
+      label: 'Sender ID',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter sender ID...',
+      render: (_val, row) => <code>{row.sender_id}</code>,
+    },
+    {
+      key: 'route',
+      label: 'Route / Country',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter route...',
+      render: (_val, row) => <span>{row.route} / {row.country}</span>,
+    },
     {
       key: 'status',
       label: 'Status',
+      sortable: true,
+      filterType: 'select',
+      filterOptions: [
+        { label: 'Active (Default)', value: 'ACTIVE (DEFAULT)' },
+        { label: 'Active', value: 'ACTIVE' },
+        { label: 'Inactive', value: 'INACTIVE' },
+      ],
       render: (_val, row) => (
         <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>
           {row.is_active ? (row.is_default ? 'ACTIVE (DEFAULT)' : 'ACTIVE') : 'INACTIVE'}
@@ -127,9 +176,29 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
   ];
 
   const templateColumns: Column<SMSTemplate>[] = [
-    { key: 'name', label: 'Template Name', render: (_val, row) => <strong>{row.name}</strong> },
-    { key: 'dlt_template_id', label: 'DLT Template ID', render: (_val, row) => <code>{row.dlt_template_id}</code> },
-    { key: 'content', label: 'Content', render: (_val, row) => <span style={{ fontSize: '0.82rem' }}>{row.content}</span> },
+    {
+      key: 'name',
+      label: 'Template Name',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter template...',
+      render: (_val, row) => <strong>{row.name}</strong>,
+    },
+    {
+      key: 'dlt_template_id',
+      label: 'DLT Template ID',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter DLT ID...',
+      render: (_val, row) => <code>{row.dlt_template_id}</code>,
+    },
+    {
+      key: 'content',
+      label: 'Content',
+      filterType: 'text',
+      filterPlaceholder: 'Filter content...',
+      render: (_val, row) => <span style={{ fontSize: '0.82rem' }}>{row.content}</span>,
+    },
     {
       key: 'actions',
       label: 'Actions',
@@ -166,11 +235,49 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
   ];
 
   const logColumns: Column<SMSMessageLog>[] = [
-    { key: 'recipient_phone', label: 'Recipient', render: (_val, row) => <span>{row.recipient_phone}</span> },
-    { key: 'template_name', label: 'Template', render: (_val, row) => <span>{row.template_name || '-'}</span> },
-    { key: 'dlt_template_id', label: 'DLT ID', render: (_val, row) => <code>{row.dlt_template_id || '-'}</code> },
-    { key: 'content', label: 'Message', render: (_val, row) => <span style={{ fontSize: '0.82rem' }}>{row.content}</span> },
-    { key: 'status', label: 'Status', render: (_val, row) => <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{row.status}</span> },
+    {
+      key: 'recipient_phone',
+      label: 'Recipient',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter recipient...',
+      render: (_val, row) => <span>{row.recipient_phone}</span>,
+    },
+    {
+      key: 'template_name',
+      label: 'Template',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter template...',
+      render: (_val, row) => <span>{row.template_name || '-'}</span>,
+    },
+    {
+      key: 'dlt_template_id',
+      label: 'DLT ID',
+      sortable: true,
+      filterType: 'text',
+      filterPlaceholder: 'Filter DLT ID...',
+      render: (_val, row) => <code>{row.dlt_template_id || '-'}</code>,
+    },
+    {
+      key: 'content',
+      label: 'Message',
+      filterType: 'text',
+      filterPlaceholder: 'Filter message...',
+      render: (_val, row) => <span style={{ fontSize: '0.82rem' }}>{row.content}</span>,
+    },
+    {
+      key: 'status',
+      label: 'Status',
+      sortable: true,
+      filterType: 'select',
+      filterOptions: [
+        { label: 'Sent', value: 'SENT' },
+        { label: 'Failed', value: 'FAILED' },
+        { label: 'Pending', value: 'PENDING' },
+      ],
+      render: (_val, row) => <span style={{ fontSize: '0.75rem', fontWeight: 600 }}>{row.status}</span>,
+    },
     {
       key: 'actions',
       label: 'Actions',
@@ -195,9 +302,9 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
   return (
     <div style={{ width: '100%', padding: '0.5rem 1.25rem 1.5rem', boxSizing: 'border-box' }}>
       <div style={{ display: 'flex', gap: '0.5rem', borderBottom: '1px solid var(--color-border)', marginBottom: '1rem' }}>
-        {tabButton('accounts', `SMS Gateways (${accounts.length})`)}
-        {tabButton('templates', `DLT Templates (${templates.length})`)}
-        {tabButton('send', `Send & Logs (${logs.length})`)}
+        {tabButton('accounts', `SMS Gateways (${accountsTotal})`)}
+        {tabButton('templates', `DLT Templates (${templatesTotal})`)}
+        {tabButton('send', `Send & Logs (${logsTotal})`)}
       </div>
 
       {activeTab === 'accounts' && (
@@ -207,7 +314,18 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
             columns={accountColumns}
             data={accounts}
             rowId={(row) => row.id}
+            searchVal={search}
+            setSearchVal={setSearch}
+            currentPage={page}
+            setCurrentPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalItems={accountsTotal}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
+            searchPlaceholder="Search connections, providers, sender IDs..."
             onRefresh={refreshAll}
+            onExportAll={exportAllAccounts}
             onRowClick={(row) => openEditAccount(row)}
             actionButton={
               <Button id="btn-new-sms-account" variant="primary" onClick={openNewAccount}>
@@ -225,7 +343,18 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
             columns={templateColumns}
             data={templates}
             rowId={(row) => row.id}
+            searchVal={search}
+            setSearchVal={setSearch}
+            currentPage={page}
+            setCurrentPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalItems={templatesTotal}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
+            searchPlaceholder="Search DLT templates, IDs, content..."
             onRefresh={refreshAll}
+            onExportAll={exportAllTemplates}
             onRowClick={(row) => openEditTemplate(row)}
             actionButton={
               <Button id="btn-new-sms-template" variant="primary" onClick={openNewTemplate}>
@@ -243,7 +372,18 @@ export const SMSIntegrationPageDesktop: React.FC<SMSGatewayViewProps> = (props) 
             columns={logColumns}
             data={logs}
             rowId={(row) => row.id}
+            searchVal={search}
+            setSearchVal={setSearch}
+            currentPage={page}
+            setCurrentPage={setPage}
+            pageSize={pageSize}
+            setPageSize={setPageSize}
+            totalItems={logsTotal}
+            columnFilters={columnFilters}
+            setColumnFilters={setColumnFilters}
+            searchPlaceholder="Search recipients, templates, messages..."
             onRefresh={refreshAll}
+            onExportAll={exportAllLogs}
             onRowClick={(row) => setInspectLog(row)}
           />
         </div>

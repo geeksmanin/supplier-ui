@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast, resolveMediaUrl } from '@geeksman/core-ui';
+import { useToast, resolveMediaUrl, CachedImage } from '@geeksman/core-ui';
 import {
   Clock,
   ShoppingBag,
@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { OrderCartProps } from './OrderCart';
 import { styles } from './OrderCart.mobile.styles';
+import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../utils/salesPortalPolicy';
 
 interface CustomSelectProps {
   value: string;
@@ -258,7 +259,7 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
                 return (
                   <div key={line.id || idx} style={styles.itemCard}>
                     <div style={styles.itemHeader}>
-                      <img 
+                      <CachedImage 
                         src={variantImg} 
                         alt={line.sku} 
                         style={styles.itemImg} 
@@ -396,17 +397,35 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
             </span>
           </div>
           
+          {!getSalesPortalPolicy().allow_place_order && (
+            <div
+              style={{
+                width: '100%',
+                padding: '0.5rem 0.65rem',
+                borderRadius: '8px',
+                backgroundColor: '#fef3c7',
+                border: '1px solid #fcd34d',
+                color: '#92400e',
+                fontSize: '0.75rem',
+                fontWeight: 600,
+                boxSizing: 'border-box',
+              }}
+            >
+              {ORDERS_DISABLED_MESSAGE}
+            </div>
+          )}
+
           <button 
             onClick={() => submitDraftOrder(remarks, billingAddress, shippingAddress)}
-            disabled={resolvedDraftLines.length === 0}
+            disabled={resolvedDraftLines.length === 0 || !getSalesPortalPolicy().allow_place_order}
             style={{
               ...styles.checkoutButton,
-              cursor: resolvedDraftLines.length === 0 ? 'not-allowed' : 'pointer',
-              opacity: resolvedDraftLines.length === 0 ? 0.6 : 1,
+              cursor: resolvedDraftLines.length === 0 || !getSalesPortalPolicy().allow_place_order ? 'not-allowed' : 'pointer',
+              opacity: resolvedDraftLines.length === 0 || !getSalesPortalPolicy().allow_place_order ? 0.6 : 1,
             }}
           >
             <CheckCircle size={15} />
-            Place Order
+            {getSalesPortalPolicy().allow_place_order ? 'Place Order' : 'Orders Paused'}
           </button>
         </div>
       )}
