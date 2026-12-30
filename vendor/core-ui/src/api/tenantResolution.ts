@@ -8,10 +8,8 @@ export const resolveTenantCodeFromServer = async (): Promise<string> => {
 
   // Generic "business.*" / ?workspace=business entrypoints remain in workspace-selection mode
   if (isBusinessWorkspace(config.tenantCode) || resolveTenantFromUrl() === 'business') {
-    if (isBusinessWorkspace(config.tenantCode)) {
-      storeTenantCode('business');
-      return 'business';
-    }
+    storeTenantCode('business');
+    return 'business';
   }
 
   return resolveTenantCodeFromServerBase();
