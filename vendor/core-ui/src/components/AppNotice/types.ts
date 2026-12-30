@@ -23,8 +23,8 @@ export interface AppNoticeProps {
   /** Download URL for the native APK (e.g. "/downloads/app.apk") */
   apkDownloadUrl?: string;
 
-  /** Platform-specific native installer download URLs */
-  nativeDownloadUrls?: Partial<Record<Exclude<ClientPlatform, 'ios' | 'unknown'>, string>>;
+  /** Platform-specific native installer or store download URLs */
+  nativeDownloadUrls?: Partial<Record<Exclude<ClientPlatform, 'unknown'>, string>>;
 
   /** Custom URL scheme to open the installed native app (e.g. "geeksman://open") */
   appProtocolUrl?: string;
