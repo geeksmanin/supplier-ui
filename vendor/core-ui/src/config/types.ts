@@ -34,6 +34,9 @@ export interface BaseAppConfig {
   commentsApiBaseUrl?: string;
   notificationApiBaseUrl?: string;
   backendPort?: string;
+  appName?: string;
+  otaBaseUrl?: string;
+  stagingOtaBaseUrl?: string;
 }
 
 /**

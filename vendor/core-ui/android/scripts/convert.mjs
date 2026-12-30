@@ -371,9 +371,21 @@ async function main() {
         showSpinner: false,
       },
       StatusBar: {
+<<<<<<< HEAD
+        style: 'DARK',
+        backgroundColor: '#00000000',
+        overlaysWebView: true,
+        animated: true,
+      },
+      SystemBars: {
+        insetsHandling: 'css',
+        style: 'DARK',
+        initialViewportFitValueHint: 'cover',
+=======
         overlaysWebView: false,
         style: 'LIGHT',
         backgroundColor: opts.themeColor,
+>>>>>>> origin/dev
       },
     },
   };

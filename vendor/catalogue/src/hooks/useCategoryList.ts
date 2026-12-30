@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { fetchCatalogueCategories } from './useCatalogueMasterApi';
+<<<<<<< HEAD
+import { useIsMobile, apiClient, useToast, useRefreshOnVisible } from '@geeksman/core-ui';
+=======
 import { useIsMobile, apiClient, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
+>>>>>>> origin/dev
 import { CategoryItem, CategoryListDesktop } from '../components/CategoryList/CategoryList.desktop';
 
 export const useCategoryList = () => {
@@ -49,6 +53,8 @@ export const useCategoryList = () => {
     }
   };
 
+<<<<<<< HEAD
+=======
   const handleExportAll = async () => {
     const searchVal = columnFilters.name || searchQuery;
     return fetchAllPaginated(async (page, limit) => {
@@ -59,6 +65,7 @@ export const useCategoryList = () => {
     });
   };
 
+>>>>>>> origin/dev
   useEffect(() => {
     fetchCategories();
   }, [currentPage, pageSize, searchQuery, columnFilters]);
@@ -139,7 +146,10 @@ export const useCategoryList = () => {
     setCurrentPage,
     totalItems,
     onRefresh: fetchCategories,
+<<<<<<< HEAD
+=======
     onExportAll: handleExportAll,
+>>>>>>> origin/dev
     handleOpenCreate,
     handleOpenEdit,
     handleDelete,
