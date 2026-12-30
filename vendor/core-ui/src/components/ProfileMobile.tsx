@@ -1,84 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { apiClient } from '../api/client';
-import { getCurrentUser } from '../utils/auth';
+import React from 'react';
 import { useDevModeTrigger } from '../hooks/useDevModeTrigger';
+import { useProfileView } from '../hooks/useProfileView';
 import { DevServerModal } from './DevServerModal';
 
 export const ProfileMobile: React.FC = () => {
   const { handleTap: handleVersionTap, isDevModalOpen, setIsDevModalOpen } = useDevModeTrigger();
-  const [appVersion, setAppVersion] = useState<string>('Loading...');
-  const [checking, setChecking] = useState<boolean>(false);
-  const [updating, setUpdating] = useState<boolean>(false);
-  const [updateResult, setUpdateResult] = useState<any>(null);
-  const [error, setError] = useState<string>('');
-  const [updateSuccessMsg, setUpdateSuccessMsg] = useState<string>('');
-
-  const currentUser = getCurrentUser();
-  const userEmail = currentUser.userEmail || localStorage.getItem('user_email') || 'admin@geeksman.com';
-  const tenantCode = currentUser.tenantCode || localStorage.getItem('tenant_code') || '';
-
-  useEffect(() => {
-    const fetchVersion = async () => {
-      try {
-        const res = await apiClient.get('/tenant/setup-status');
-        if (res.data && res.data.data) {
-          setAppVersion(res.data.data.app_version || '1.0.3');
-        }
-      } catch (err) {
-        console.error('Failed to fetch app version', err);
-        setAppVersion('1.0.3 (Fallback)');
-      }
-    };
-    fetchVersion();
-  }, []);
-
-  const handleCheckUpdates = async () => {
-    setChecking(true);
-    setError('');
-    setUpdateResult(null);
-    try {
-      const baseUrl = apiClient.defaults.baseURL || '';
-      const apiRoot = baseUrl.replace(/\/v1$/, '');
-      const res = await apiClient.get(`${apiRoot}/check-updates`);
-      if (res.data && res.data.data) {
-        setUpdateResult(res.data.data);
-      }
-    } catch (err: any) {
-      console.error('Update check failed', err);
-      setError('Could not connect to update server. Please try again later.');
-    } finally {
-      setChecking(false);
-    }
-  };
-
-  const handleTriggerUpdate = async () => {
-    setUpdating(true);
-    setError('');
-    // Safety timeout: if the app hasn't reloaded in 15s, reset spinner so user can retry
-    const safetyTimer = setTimeout(() => {
-      setUpdating(false);
-      setError('Update is taking longer than expected. Please try again or reload manually.');
-    }, 15000);
-    try {
-      const res = await apiClient.post('/runtime/trigger-update');
-      if (res.data && res.data.data) {
-        setUpdateSuccessMsg(res.data.data.message || 'Update started.');
-      } else {
-        setUpdateSuccessMsg('Update process started. The application will close and install the update.');
-      }
-      // App should reload itself; give it 3 extra seconds before clearing the spinner
-      setTimeout(() => {
-        clearTimeout(safetyTimer);
-        setUpdating(false);
-      }, 3000);
-    } catch (err: any) {
-      clearTimeout(safetyTimer);
-      console.error('Update failed to trigger', err);
-      const errMsg = err.response?.data?.message || err.response?.data?.error?.message || err.message;
-      setError(`Failed to trigger update: ${errMsg}`);
-      setUpdating(false);
-    }
-  };
+  const {
+    appVersion,
+    checking,
+    updating,
+    updateResult,
+    error,
+    updateSuccessMsg,
+    userEmail,
+    tenantCode,
+    handleCheckUpdates,
+    handleTriggerUpdate,
+  } = useProfileView();
 
   return (
     <div style={{

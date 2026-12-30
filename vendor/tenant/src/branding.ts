@@ -78,8 +78,20 @@ export const applyDynamicBranding = async (
 
   try {
     let info: any = null;
+    const recentlyResolved =
+      typeof window !== 'undefined' &&
+      Boolean((window as any).__TENANT_RESOLVED_AT__) &&
+      Date.now() - Number((window as any).__TENANT_RESOLVED_AT__) < 5000 &&
+      Boolean(localStorage.getItem('branding_name') || localStorage.getItem('tenant_name'));
     const hasResolvedStoredTenant = !!storedTenant && !isBusinessWorkspace(storedTenant) && storedTenant !== 'platform';
-    if (isCustomHost || hasResolvedStoredTenant) {
+    if (recentlyResolved) {
+      info = {
+        tenant_code: storedTenant,
+        workspace: localStorage.getItem('workspace_code') || storedTenant,
+        name: localStorage.getItem('branding_name') || localStorage.getItem('tenant_name') || '',
+        logo_url: localStorage.getItem('branding_logo') || localStorage.getItem('tenant_logo_url') || '',
+      };
+    } else if (isCustomHost || hasResolvedStoredTenant) {
       try {
         info = await fetchTenantResolution(
           isCustomHost ? { host } : { code: storedTenant }

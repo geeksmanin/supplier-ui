@@ -79,6 +79,18 @@ export const resolvePortalLandingPath = (
  * and portal hooks share one endpoint definition.
  */
 export const fetchTenantResolution = async (params: Record<string, string>): Promise<any> => {
+  if (typeof window !== 'undefined') {
+    const cached = (window as any).__CACHED_TENANT_RESOLUTION__;
+    if (
+      cached?.data &&
+      ((params.host && cached.host === params.host) || (params.code && cached.code === params.code))
+    ) {
+      if (cached.data?.tenant_code && cached.data?.portals) {
+        persistPortalConfigs(cached.data.tenant_code, cached.data.portals);
+      }
+      return cached.data;
+    }
+  }
   const res = await apiClient.get('/tenant/resolve', { params });
   const info = res.data?.data;
   if (info?.tenant_code && info?.portals) {
