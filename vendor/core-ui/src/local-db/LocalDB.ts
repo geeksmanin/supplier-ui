@@ -71,6 +71,17 @@ export class LocalDB {
     this.writeQueue = next;
     await prev;
     try {
+      if (
+        this.driver.platform === 'opfs' &&
+        typeof navigator !== 'undefined' &&
+        navigator.locks?.request
+      ) {
+        return await navigator.locks.request(
+          `geeksman-db-write-${this.dbName}`,
+          { mode: 'exclusive' },
+          () => fn()
+        );
+      }
       return await fn();
     } finally {
       release();
