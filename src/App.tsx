@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { ToastProvider, UIRegistry, PortalConfigModal, HelpGuide } from '@geeksman/core-ui';
+import { ToastProvider, UIRegistry, PortalConfigModal, HelpGuide, Loader } from '@geeksman/core-ui';
 import { PortalSettingsProvider, PortalPostLoginRedirect, PortalAppInstallBanner, usePortalSettings } from '@geeksman/tenant';
-const Login = React.lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
+import { Login } from './pages/Login';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { SupplierLayout } from './components/SupplierLayout';
 import { SupplierNotificationProvider } from './components/SupplierNotificationProvider';
@@ -140,7 +140,7 @@ export const App: React.FC = () => {
         <PortalAppInstallBanner portalCode="supplier" defaultAppName="Supplier Portal" dismissStorageKey="supplier_portal_install_dismissed_until" />
         <HashRouter>
           <PortalPostLoginRedirect portalCode="supplier" expectedDefault="/dashboard" />
-          <React.Suspense fallback={null}>
+          <React.Suspense fallback={<Loader fullscreen />}>
           <Routes>
             <Route path="/login" element={<Login />} />
 
