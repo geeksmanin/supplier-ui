@@ -292,6 +292,18 @@ export function registerTenantModule(options?: {
     });
 
     UIRegistry.registerRoute({
+      path: '/apps',
+      element: React.createElement(PortalManagement),
+      isProtected: true,
+    });
+
+    UIRegistry.registerRoute({
+      path: '/apps/:portalCode',
+      element: React.createElement(PortalManagement),
+      isProtected: true,
+    });
+
+    UIRegistry.registerRoute({
       path: '/settings/portals',
       element: React.createElement(PortalManagement),
       isProtected: true,
@@ -460,23 +472,12 @@ export function registerTenantModule(options?: {
     UIRegistry.registerNavItem({
       id: 'portals-main',
       label: 'Apps',
-      path: '/settings/portals',
+      path: '/apps',
       icon: React.createElement(Portals3DIcon),
       section: 'main',
       bgGradient: 'transparent',
       sublabel: 'Apps & Routing Config',
       iconColor: '#ffffff',
-    });
-
-    UIRegistry.registerNavItem({
-      id: 'portals-main',
-      label: 'Apps',
-      path: '/settings/portals',
-      icon: React.createElement(Portals3DIcon),
-      section: 'main',
-      bgGradient: 'transparent',
-      sublabel: 'Apps & Routing Config',
-      iconColor: '#ffffff'
     });
   }
 
@@ -525,7 +526,7 @@ export function registerTenantModule(options?: {
       description: 'Configure default landing pages, agents, and live settings for Customer, Samwad, Supplier, and POS apps',
       category: 'Settings',
       keywords: ['app', 'apps', 'pos', 'portal', 'portals', 'customer', 'samwad', 'supplier', 'marketplace', 'landing page', 'default agent'],
-      action: (navigate) => navigate('/settings/portals'),
+      action: (navigate) => navigate('/apps'),
     });
   }
 

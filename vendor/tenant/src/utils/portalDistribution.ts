@@ -26,27 +26,52 @@ export interface ResolvedPortalDistribution {
   nativeDownloadUrls: Partial<Record<Exclude<ClientPlatform, 'unknown'>, string>>;
 }
 
-const PORTAL_DEFAULT_PATH: Record<string, string> = {
-  customer: '/',
-  samwad: '/samwad',
-  pos: '/pos',
-  supplier: '/supplier',
-  supplier_marketplace: '/marketplace',
+const PORTAL_HOST_SUBDOMAIN: Record<string, string> = {
+  customer: 'customer',
+  admin: 'admin',
+  erp: 'admin',
+  staff: 'admin',
+  samwad: 'samwad',
+  pos: 'pos',
+  supplier: 'supplier',
+  supplier_marketplace: 'marketplace',
 };
 
+const COMMON_PORTAL_STORE_DEFAULTS: Record<string, Partial<PortalDistributionSettings>> = {
+  samwad: {
+    android_package_id: 'com.geeksmanos.samvad',
+    android_store_url: 'https://play.google.com/store/apps/details?id=com.geeksmanos.samvad',
+    ms_store_app_id: '9PM6PLF2MZDR',
+    ms_store_url: 'https://apps.microsoft.com/detail/9PM6PLF2MZDR',
+  },
+  pos: {
+    android_package_id: 'com.geeksmanos.pos',
+    android_store_url: 'https://play.google.com/store/apps/details?id=com.geeksmanos.pos',
+  },
+  admin: {
+    android_package_id: 'com.geeksmanos',
+    android_store_url: 'https://play.google.com/store/apps/details?id=com.geeksmanos',
+  },
+  erp: {
+    android_package_id: 'com.geeksmanos',
+    android_store_url: 'https://play.google.com/store/apps/details?id=com.geeksmanos',
+  },
+};
+
+export function getDefaultPortalStoreSettings(portalCode: PortalCode): Partial<PortalDistributionSettings> {
+  const code = String(portalCode || 'customer').trim().toLowerCase();
+  return COMMON_PORTAL_STORE_DEFAULTS[code] || {};
+}
+
 export function getDefaultPortalWebUrl(portalCode: PortalCode, tenantCode?: string): string {
-  const code = String(portalCode || 'customer').toLowerCase();
+  const code = String(portalCode || 'customer').trim().toLowerCase();
+  const hostKey = PORTAL_HOST_SUBDOMAIN[code] || code;
   const cleanTenant = String(tenantCode || '').trim().toLowerCase();
-  const suffix = PORTAL_DEFAULT_PATH[code] || '/';
-  if (cleanTenant && cleanTenant !== 'platform' && cleanTenant !== 'default') {
-    const base = `https://${cleanTenant}.business.geeksman.co.in`;
-    return suffix === '/' ? base : `${base}${suffix}`;
-  }
-  if (code === 'samwad') return 'https://samwad.geeksman.co.in';
-  if (code === 'pos') return 'https://pos.geeksman.co.in';
-  if (code === 'supplier') return 'https://supplier.geeksman.co.in';
-  if (code === 'supplier_marketplace') return 'https://marketplace.geeksman.co.in';
-  return 'https://customer.geeksman.co.in';
+  const prefix =
+    cleanTenant && cleanTenant !== 'platform' && cleanTenant !== 'default'
+      ? cleanTenant
+      : 'business';
+  return `https://${prefix}.${hostKey}.geeksman.co.in`;
 }
 
 export function resolvePortalDistribution(
@@ -57,15 +82,18 @@ export function resolvePortalDistribution(
   const dist = (settings.distribution || {}) as PortalDistributionSettings;
   const tenantCode = portal?.tenant_code || fallbackTenantCode;
   const portalCode = portal?.portal_code || 'customer';
+  const commonDefaults = getDefaultPortalStoreSettings(portalCode);
 
   const webUrl = String(dist.web_url || '').trim() || getDefaultPortalWebUrl(portalCode, tenantCode);
-  const androidPackageId = String(dist.android_package_id || '').trim();
+  const androidPackageId = String(dist.android_package_id || '').trim() || commonDefaults.android_package_id || '';
   const androidStoreUrl =
     String(dist.android_store_url || '').trim() ||
+    commonDefaults.android_store_url ||
     (androidPackageId ? `https://play.google.com/store/apps/details?id=${encodeURIComponent(androidPackageId)}` : '');
-  const msStoreAppId = String(dist.ms_store_app_id || '').trim();
+  const msStoreAppId = String(dist.ms_store_app_id || '').trim() || commonDefaults.ms_store_app_id || '';
   const msStoreUrl =
     String(dist.ms_store_url || '').trim() ||
+    commonDefaults.ms_store_url ||
     (msStoreAppId ? `https://apps.microsoft.com/detail/${encodeURIComponent(msStoreAppId)}` : '');
   const iosAppId = String(dist.ios_app_id || '').trim();
   const iosStoreUrl =

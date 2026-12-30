@@ -134,11 +134,45 @@ export const POS3DIcon: React.FC<Icon3DProps> = ({
   const finalW = size ? `${size}px` : typeof width === 'number' ? `${width}px` : width;
   const finalH = size ? `${size}px` : typeof height === 'number' ? `${height}px` : height;
   return (
-    <img
-      src="/pos-logo.png"
-      alt="POS"
-      style={{ width: finalW, height: finalH, objectFit: 'contain', display: 'block', ...style }}
-    />
+    <div
+      style={{
+        position: 'relative',
+        width: finalW,
+        height: finalH,
+        display: 'inline-flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        flexShrink: 0,
+        ...style,
+      }}
+    >
+      <span
+        aria-hidden="true"
+        style={{
+          position: 'absolute',
+          bottom: '2%',
+          left: '16%',
+          right: '16%',
+          height: '13%',
+          borderRadius: '50%',
+          background:
+            'radial-gradient(ellipse at center, rgba(15, 23, 42, 0.34) 0%, rgba(30, 41, 59, 0.14) 60%, rgba(15, 23, 42, 0) 100%)',
+          pointerEvents: 'none',
+        }}
+      />
+      <img
+        src="/pos-logo.png"
+        alt="POS"
+        style={{
+          position: 'relative',
+          width: '94%',
+          height: '94%',
+          objectFit: 'contain',
+          display: 'block',
+          filter: 'drop-shadow(0 6px 10px rgba(15, 23, 42, 0.16))',
+        }}
+      />
+    </div>
   );
 };
 

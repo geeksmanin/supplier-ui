@@ -10,7 +10,7 @@ import { VersionBadge } from '../VersionBadge';
 import { BranchSelector } from '../BranchSelector';
 import { getWorkspaceFromUrl } from '../../api/client';
 import { useShortcutAction, isInputElement, ShortcutProvider } from '../../shortcuts';
-import { BellIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, DownloadIcon, Grid3x3Icon, LayersIcon, LayoutDashboardIcon, LogOutIcon, MapPinIcon, PackageIcon, PulseIcon, RefreshIcon, SearchIcon, SettingsIcon, ShoppingCartIcon, TagIcon, UsersIcon, WifiIcon } from '../../icons';
+import { BellIcon, ChevronLeftIcon, ChevronRightIcon, CreditCardIcon, DownloadIcon, LayersIcon, LayoutDashboardIcon, LogOutIcon, MapPinIcon, PackageIcon, PulseIcon, RefreshIcon, SearchIcon, SettingsIcon, ShoppingCartIcon, TagIcon, UsersIcon, WifiIcon } from '../../icons';
 import {
   Location3DIcon,
   Contacts3DIcon,
@@ -41,6 +41,7 @@ import {
   SamwadMiniIcon,
   APM3DIcon,
 } from '../icons3d';
+import { ExportJobsHeaderWidget } from './ExportJobsHeaderWidget';
 
 
 export const LayoutDesktop: React.FC<any> = ({
@@ -592,48 +593,15 @@ export const LayoutDesktop: React.FC<any> = ({
         display: 'flex',
         flexDirection: 'column',
         alignItems: 'center',
-        padding: '1.25rem 0',
+        padding: '0.5rem 0',
         zIndex: 30,
       }}>
-        {/* Apps Grid Trigger Icon (nine dots) */}
-        <div
-          onClick={() => onNavigate('/dashboard')}
-          style={{
-            cursor: 'pointer',
-            width: '46px',
-            height: '46px',
-            borderRadius: '12px',
-            backgroundColor: isDashboard ? '#eff6ff' : 'transparent', // Light blue active highlight
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: isDashboard ? 'var(--primary)' : '#4b5563',
-            marginBottom: '1.5rem',
-            transition: 'all var(--transition-fast)',
-            border: isDashboard ? '1px solid #dbeafe' : '1px solid transparent',
-          }}
-          onMouseEnter={(e) => {
-            if (!isDashboard) {
-              e.currentTarget.style.backgroundColor = '#f3f4f6';
-              e.currentTarget.style.color = '#111827';
-            }
-          }}
-          onMouseLeave={(e) => {
-            if (!isDashboard) {
-              e.currentTarget.style.backgroundColor = 'transparent';
-              e.currentTarget.style.color = '#4b5563';
-            }
-          }}
-          title="All Applications"
-        >
-          {/* 3x3 Grid Icon */}
-          <Grid3x3Icon width="22" height="22" fill="currentColor" />
-        </div>
-
         {/* Vertical Icon Menu List */}
-        <div className="custom-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', flex: 1, width: '100%', alignItems: 'center', overflowY: 'auto', paddingRight: '2px' }}>
+        <div className="custom-scrollbar" style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem', flex: 1, width: '100%', alignItems: 'center', overflowY: 'auto', paddingRight: '2px' }}>
           {mainNavItems.map((item) => {
-            const isActive = activeMainMenuId === item.id && !isDashboard;
+            const isActive =
+              (item.path === '/dashboard' && isDashboard) ||
+              (activeMainMenuId === item.id && !isDashboard);
 
             // Map item to a beautiful, modern, colored SVG icon matching the main dashboard look
             const getAppIcon = (id: string, label: string) => {
@@ -706,17 +674,18 @@ export const LayoutDesktop: React.FC<any> = ({
                 style={{
                   cursor: 'pointer',
                   width: '58px',
-                  height: '62px',
-                  borderRadius: '12px',
+                  height: '46px',
+                  borderRadius: '10px',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  gap: '0.2rem',
+                  gap: '0.1rem',
                   backgroundColor: isActive ? '#eff6ff' : 'transparent',
                   transition: 'all var(--transition-fast)',
                   border: isActive ? '1px solid #bfdbfe' : '1px solid transparent',
-                  padding: '4px 0',
+                  padding: '2px 0',
+                  flexShrink: 0,
                 }}
                 onMouseEnter={(e) => {
                   if (!isActive) {
@@ -732,8 +701,8 @@ export const LayoutDesktop: React.FC<any> = ({
               >
                 {/* Icon wrapper block */}
                 <div style={{
-                  width: '32px',
-                  height: '32px',
+                  width: '26px',
+                  height: '26px',
                   borderRadius: (item.bgGradient && item.bgGradient !== 'transparent' && item.bgGradient !== 'none') ? '8px' : '0px',
                   background: (item.bgGradient && item.bgGradient !== 'transparent' && item.bgGradient !== 'none') ? item.bgGradient : 'transparent',
                   display: 'flex',
@@ -746,8 +715,8 @@ export const LayoutDesktop: React.FC<any> = ({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
-                    width: '28px',
-                    height: '28px',
+                    width: '22px',
+                    height: '22px',
                   }}>
                     {React.isValidElement(item.icon) && typeof item.icon.type === 'string' && item.icon.type !== 'svg' ? (
                       item.icon
@@ -782,31 +751,6 @@ export const LayoutDesktop: React.FC<any> = ({
           })}
         </div>
 
-        {/* PWA Update Banner Icon Action */}
-        {showUpdateBanner && (
-          <div
-            onClick={onUpdate}
-            style={{
-              cursor: 'pointer',
-              width: '46px',
-              height: '46px',
-              borderRadius: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              backgroundColor: '#3b82f6', // Glowing blue update badge
-              boxShadow: '0 0 12px #3b82f6',
-              marginBottom: '0.6rem',
-              transition: 'all var(--transition-fast)',
-              animation: 'pulse-dot 1.5s infinite ease-in-out',
-            }}
-            title="A new version of Geeksman OS is available! Click to update."
-          >
-            <RefreshIcon width="20" height="20" strokeWidth="2.5" />
-          </div>
-        )}
-
         {/* PWA Install Banner Icon Action */}
         {showInstallBanner && (
           <div
@@ -831,42 +775,6 @@ export const LayoutDesktop: React.FC<any> = ({
             <DownloadIcon width="20" height="20" strokeWidth="2.5" />
           </div>
         )}
-
-        {/* UI Version Badge & Trigger in Left Sidebar */}
-        <div
-          onClick={() => setVersionModalOpen(true)}
-          style={{
-            cursor: 'pointer',
-            padding: '4px 6px',
-            borderRadius: '8px',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            backgroundColor: updateReady ? '#fee2e2' : '#f1f5f9',
-            border: updateReady ? '1px solid #fecaca' : '1px solid #e2e8f0',
-            color: updateReady ? '#b91c1c' : '#64748b',
-            fontSize: '0.65rem',
-            fontWeight: 800,
-            fontFamily: 'monospace, sans-serif',
-            marginBottom: '0.6rem',
-            transition: 'all var(--transition-fast)',
-            maxWidth: '54px',
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'nowrap',
-          }}
-          onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = updateReady ? '#fecaca' : '#e2e8f0';
-            e.currentTarget.style.color = '#0f172a';
-          }}
-          onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = updateReady ? '#fee2e2' : '#f1f5f9';
-            e.currentTarget.style.color = updateReady ? '#b91c1c' : '#64748b';
-          }}
-          title={`Active UI Version: ${uiVersion}\nClick for full system diagnostics`}
-        >
-          {uiVersion.replace('geeksman-os-', '').replace('erp-staff-', '')}
-        </div>
 
         {/* Logout Bottom Icon */}
         <div
@@ -901,8 +809,8 @@ export const LayoutDesktop: React.FC<any> = ({
       {/* 3. Main content frame */}
       <div style={{
         marginLeft: mainMarginLeft,
-        height: isFullScreenTab ? '100vh' : undefined,
-        maxHeight: isFullScreenTab ? '100vh' : undefined,
+        height: '100vh',
+        maxHeight: '100vh',
         minHeight: '100vh',
         display: 'flex',
         flexDirection: 'column',
@@ -910,7 +818,7 @@ export const LayoutDesktop: React.FC<any> = ({
         transition: 'margin-left var(--transition-normal)',
         flexGrow: 1,
         maxWidth: `calc(100vw - ${mainMarginLeft})`,
-        overflow: isFullScreenTab ? 'hidden' : undefined,
+        overflow: 'hidden',
       }}>
         {/* Top Header containing Search Bar & Profile drop */}
         <header style={{
@@ -1131,6 +1039,9 @@ export const LayoutDesktop: React.FC<any> = ({
                 </div>
               </div>
             )}
+
+            {/* Background Exports Status & Progress */}
+            <ExportJobsHeaderWidget />
 
             {/* Samwad Mini Header Quick Opener */}
             <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
@@ -2004,7 +1915,12 @@ export const LayoutDesktop: React.FC<any> = ({
         }}>
           {/* Apps Dashboard View */}
           <div style={{ width: '100%', height: '100%', display: isDashboard ? 'block' : 'none' }}>
-            <AppsDashboard navItems={mainNavItems} onNavigate={onNavigate} />
+            <AppsDashboard
+              navItems={mainNavItems.filter(
+                (item) => item.path !== '/dashboard' && item.id !== 'tenant-dashboard'
+              )}
+              onNavigate={onNavigate}
+            />
           </div>
 
           {/* Open Tabs Container - preserved in background */}

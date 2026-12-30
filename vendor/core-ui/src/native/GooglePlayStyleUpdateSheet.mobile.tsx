@@ -30,6 +30,15 @@ const GooglePlayTriangleIcon: React.FC<{ size?: number }> = ({ size = 19 }) => (
   </svg>
 );
 
+function resolveDefaultAppIconUrl(): string {
+  if (typeof document === 'undefined') return '/favicon.png';
+  const linkEl = document.querySelector(
+    'link[rel="apple-touch-icon"], link[rel="icon"], link[rel="shortcut icon"]'
+  ) as HTMLLinkElement | null;
+  const href = linkEl?.getAttribute('href')?.trim();
+  return href || '/favicon.png';
+}
+
 export const GooglePlayStyleUpdateSheetMobile: React.FC<GooglePlayStyleUpdateSheetProps> = ({
   isOpen,
   source,
@@ -50,6 +59,7 @@ export const GooglePlayStyleUpdateSheetMobile: React.FC<GooglePlayStyleUpdateShe
 }) => {
   const [isDark, setIsDark] = useState<boolean>(() => detectDarkMode());
   const [expanded, setExpanded] = useState(false);
+  const [imgFailed, setImgFailed] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -68,11 +78,13 @@ export const GooglePlayStyleUpdateSheetMobile: React.FC<GooglePlayStyleUpdateShe
 
   if (!isOpen) return null;
 
-  const resolvedAppName =
-    appName ||
-    (typeof document !== 'undefined' && document.title ? document.title.split('—')[0].split('|')[0].trim() : '') ||
-    'Geeksman App';
+  const rawDocTitle =
+    typeof document !== 'undefined' && document.title
+      ? document.title.replace(/^\(\d+\)\s*/, '').split('—')[0].split('|')[0].trim()
+      : '';
+  const resolvedAppName = appName || rawDocTitle || 'Geeksman App';
   const resolvedInitial = resolvedAppName.charAt(0).toUpperCase() || 'G';
+  const resolvedIconUrl = appIconUrl || resolveDefaultAppIconUrl();
   const resolvedDate =
     lastUpdated ||
     new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' });
@@ -235,8 +247,13 @@ export const GooglePlayStyleUpdateSheetMobile: React.FC<GooglePlayStyleUpdateShe
               color: palette.secondaryText,
             }}
           >
-            {appIconUrl ? (
-              <img src={appIconUrl} alt={resolvedAppName} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+            {resolvedIconUrl && !imgFailed ? (
+              <img
+                src={resolvedIconUrl}
+                alt={resolvedAppName}
+                onError={() => setImgFailed(true)}
+                style={{ width: '100%', height: '100%', objectFit: 'contain', padding: '4px' }}
+              />
             ) : (
               resolvedInitial
             )}

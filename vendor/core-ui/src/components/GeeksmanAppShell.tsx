@@ -7,6 +7,7 @@ import { WebBundleUpdateBanner } from '../native/WebBundleUpdateBanner';
 export interface GeeksmanAppShellProps {
   children: React.ReactNode;
   appName?: string;
+  appIconUrl?: string;
   appPrefix: string;
   otaBaseUrl?: string;
   defaultProductionUrl?: string;
@@ -25,6 +26,7 @@ export interface GeeksmanAppShellProps {
 export const GeeksmanAppShell: React.FC<GeeksmanAppShellProps> = ({
   children,
   appName,
+  appIconUrl,
   appPrefix,
   otaBaseUrl,
   defaultProductionUrl,
@@ -43,6 +45,8 @@ export const GeeksmanAppShell: React.FC<GeeksmanAppShellProps> = ({
         {children}
       </AppErrorBoundary>
       <WebBundleUpdateBanner
+        appName={resolvedAppName}
+        appIconUrl={appIconUrl}
         appPrefix={appPrefix}
         otaBaseUrl={resolvedOtaBaseUrl}
         suppressAutoOnNative={suppressAutoOtaOnNative}
