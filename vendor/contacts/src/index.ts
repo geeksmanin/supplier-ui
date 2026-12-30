@@ -27,8 +27,8 @@ export { BankAccountSection, BankAccountSectionDesktop, BankAccountSectionMobile
 export type { BankAccountItem, BankAccountSectionProps } from './components/common/BankAccount.types';
 export { OrganisationSelect, formatOrganisationLocation, getOrganisationPrimaryContact } from './components/organisations/OrganisationSelect';
 export type { OrganisationSelectProps } from './components/organisations/OrganisationSelect';
-export { useOrganisations } from './components/organisations/useOrganisations';
-export type { UseOrganisationsOptions, UseOrganisationsReturn } from './components/organisations/useOrganisations';
+export { useOrganisations } from './components/organisations/useOrganisationsView';
+export type { UseOrganisationsOptions, UseOrganisationsReturn } from './components/organisations/useOrganisationsView';
 export type { Organisation, OrganisationAddress, OrganisationContact, OrganisationBaseFilter, UpsertOrganisationOptions } from './components/organisations/types';
 export * from './components/organisations';
 export { useCustomerContacts } from './hooks/useCustomerContacts';

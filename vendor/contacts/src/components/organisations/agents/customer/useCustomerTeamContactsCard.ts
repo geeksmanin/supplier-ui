@@ -1,5 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useBusinessProfileAgent } from '../../hooks/useBusinessProfileAgent';
+import { useBusinessProfileAgent } from '../../../../hooks/useBusinessProfileAgent';
 import { ContactPersonItemData, ContactPersonsCardProps } from '../../cards/types';
 
 export interface CustomerTeamConfirmState {
