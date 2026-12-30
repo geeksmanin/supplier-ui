@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { User, Settings, Info, LogOut } from 'lucide-react';
 import { LayoutProps, NavItem, TabContentWrapper } from './Layout';
 import { SearchItemConfig } from '../../registry/registry';
 import { AppsDashboard } from './AppsDashboard';
@@ -1174,15 +1175,15 @@ export const LayoutDesktop: React.FC<any> = ({
                   borderRadius: '10px',
                   boxShadow: 'var(--shadow-lg)',
                   zIndex: 100,
-                  width: '210px',
+                  width: '220px',
                   textAlign: 'left',
                   overflow: 'hidden',
-                  padding: '4px'
+                  padding: '6px'
                 }}>
-                  <div style={{ padding: '0.6rem 0.8rem', borderBottom: '1px solid #f1f5f9', backgroundColor: '#f8fafc', borderRadius: '6px 6px 0 0' }}>
-                    <div style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>Workspace</div>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 800, color: '#0f172a' }}>{activeTenant.toUpperCase()}</div>
-                    <div style={{ marginTop: '0.35rem' }}>
+                  <div style={{ padding: '0.65rem 0.75rem', borderBottom: '1px solid #f1f5f9', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '0.68rem', color: '#64748b', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.04em' }}>Workspace</div>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.5rem', marginTop: '2px' }}>
+                      <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>{activeTenant.toUpperCase()}</span>
                       <VersionBadge
                         version={uiVersion}
                         updateReady={updateReady}
@@ -1195,43 +1196,40 @@ export const LayoutDesktop: React.FC<any> = ({
                   </div>
                   <div
                     onClick={() => { setProfileMenuOpen(false); onNavigate('/settings/profile'); }}
-                    style={{ padding: '0.6rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', borderRadius: '6px', color: '#374151' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.55rem 0.75rem', fontSize: '0.84rem', fontWeight: 500, cursor: 'pointer', borderRadius: '6px', color: '#334155' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   >
-                    👤 My Profile
+                    <User size={15} color="#64748b" />
+                    <span>My Profile</span>
                   </div>
                   <div
                     onClick={() => { setProfileMenuOpen(false); onNavigate('/settings/workspace'); }}
-                    style={{ padding: '0.6rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', borderRadius: '6px', color: '#374151' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f3f4f6'}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.55rem 0.75rem', fontSize: '0.84rem', fontWeight: 500, cursor: 'pointer', borderRadius: '6px', color: '#334155' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   >
-                    ⚙️ Workspace Settings
+                    <Settings size={15} color="#64748b" />
+                    <span>Workspace Settings</span>
                   </div>
                   <div
                     onClick={() => { setProfileMenuOpen(false); setVersionModalOpen(true); }}
-                    style={{ padding: '0.6rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', borderRadius: '6px', color: '#0284c7', fontWeight: 600 }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f0f9ff'}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.55rem 0.75rem', fontSize: '0.84rem', fontWeight: 500, cursor: 'pointer', borderRadius: '6px', color: '#334155' }}
+                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#f1f5f9'}
                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   >
-                    🛡️ System & Version Info
+                    <Info size={15} color="#64748b" />
+                    <span>Version Info</span>
                   </div>
-                  <div
-                    onClick={() => { setProfileMenuOpen(false); setDiagOpen(true); }}
-                    style={{ padding: '0.6rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', borderRadius: '6px', color: '#2563eb', fontWeight: 600, borderBottom: '1px solid #e5e7eb' }}
-                    onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#eff6ff'}
-                    onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
-                  >
-                    🛠️ System Assistant (SQLite, Cache, OTA)
-                  </div>
+                  <div style={{ height: '1px', backgroundColor: '#f1f5f9', margin: '4px 0' }} />
                   <div
                     onClick={() => { setProfileMenuOpen(false); onLogout(); }}
-                    style={{ padding: '0.6rem 0.8rem', fontSize: '0.85rem', cursor: 'pointer', borderRadius: '6px', color: '#ef4444', fontWeight: 600 }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', padding: '0.55rem 0.75rem', fontSize: '0.84rem', fontWeight: 600, cursor: 'pointer', borderRadius: '6px', color: '#dc2626' }}
                     onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#fef2f2'}
                     onMouseLeave={(e) => e.currentTarget.style.backgroundColor = 'transparent'}
                   >
-                    🚪 Sign Out
+                    <LogOut size={15} color="#dc2626" />
+                    <span>Sign Out</span>
                   </div>
                 </div>
               )}
