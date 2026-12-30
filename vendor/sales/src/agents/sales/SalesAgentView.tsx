@@ -39,7 +39,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
     {
       id: 'welcome-sales',
       sender_type: 'agent',
-      sender_name: 'Sales & Orders Agent',
+      sender_name: 'Orders',
       body: `Hello ${context?.userName || 'there'}! I am your 24/7 Ordering Assistant. You can browse our product catalogue, configure quantities, and checkout directly here in this chat.`,
       created_at: new Date().toISOString(),
     },
@@ -77,7 +77,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
       {
         id: `cart-alert-${Date.now()}`,
         sender_type: 'agent',
-        sender_name: 'Sales & Orders Agent',
+        sender_name: 'Orders',
         body: `Added ${qty} × ${product.name} to your cart. Total items: ${totalCount + qty} (₹${(subtotal + product.price * qty).toLocaleString('en-IN')}).`,
         created_at: new Date().toISOString(),
         card_type: 'cart_summary',
@@ -114,7 +114,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
         {
           id: `receipt-${Date.now()}`,
           sender_type: 'agent',
-          sender_name: 'Sales & Orders Agent',
+          sender_name: 'Orders',
           body: `🎉 Order Confirmed! We have created order #${createdOrder.order_number} for ₹${createdOrder.total_amount.toLocaleString('en-IN')}. Dispatch will initiate within 24 hours.`,
           created_at: new Date().toISOString(),
           card_type: 'order_receipt',
@@ -164,7 +164,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
           {
             id: `reply-${Date.now()}`,
             sender_type: 'agent',
-            sender_name: 'Sales & Orders Agent',
+            sender_name: 'Orders',
             body: fetched.length > 0
               ? 'Here are our verified catalogue items available for direct ordering. Adjust quantities and tap Add to Cart:'
               : 'Our catalogue is currently updating with new items. Please check back shortly or type your required item name.',
@@ -178,7 +178,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
           {
             id: `reply-${Date.now()}`,
             sender_type: 'agent',
-            sender_name: 'Sales & Orders Agent',
+            sender_name: 'Orders',
             body: items.length > 0
               ? `You have ${totalCount} items in your order cart:`
               : 'Your shopping cart is currently empty. Tap Browse Catalog below to select items.',
@@ -194,7 +194,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
             {
               id: `reply-${Date.now()}`,
               sender_type: 'agent',
-              sender_name: 'Sales & Orders Agent',
+              sender_name: 'Orders',
               body: `Here is the current tracking status for order #${orderInfo.order_number}:`,
               created_at: new Date().toISOString(),
               card_type: 'order_receipt',
@@ -212,7 +212,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
             {
               id: `reply-${Date.now()}`,
               sender_type: 'agent',
-              sender_name: 'Sales & Orders Agent',
+              sender_name: 'Orders',
               body: 'You do not have any active or past orders on record. Tap Browse Catalog to place your first order!',
               created_at: new Date().toISOString(),
             },
@@ -227,7 +227,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
             {
               id: `reply-${Date.now()}`,
               sender_type: 'agent',
-              sender_name: 'Sales & Orders Agent',
+              sender_name: 'Orders',
               body: `Found ${searchMatches.length} catalogue item(s) matching "${textToSend}":`,
               created_at: new Date().toISOString(),
               card_type: 'catalog_carousel',
@@ -239,7 +239,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
             {
               id: `reply-${Date.now()}`,
               sender_type: 'agent',
-              sender_name: 'Sales & Orders Agent',
+              sender_name: 'Orders',
               body: `I can help you browse products, calculate tiered pricing, track shipments, and confirm orders directly. Try tapping one of the quick options below:`,
               created_at: new Date().toISOString(),
             },
@@ -305,7 +305,7 @@ export const SalesAgentView: React.FC<SalesAgentViewProps> = ({
           <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '15px', fontWeight: 600, color: '#ffffff' }}>
-                Sales & Orders Agent
+                Orders
               </span>
               <VerifiedBlueTick size={14} />
             </div>

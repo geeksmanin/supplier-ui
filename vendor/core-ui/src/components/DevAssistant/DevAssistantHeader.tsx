@@ -29,10 +29,10 @@ export const DevAssistantHeader: React.FC<DevAssistantHeaderProps> = ({
     onPointerUp={onDragPointerUp}
   >
     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-      <DevAssistantLogo size={36} animated />
+      <DevAssistantLogo size={42} animated />
       <div style={{ minWidth: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, whiteSpace: 'nowrap' }}>Dev Assistant</h3>
+          <h3 style={{ margin: 0, fontSize: '14px', fontWeight: 700, color: '#FFFFFF', whiteSpace: 'nowrap' }}>Senior Dev Ajay</h3>
           <span className="gdev-kbd">Ctrl+Shift+G</span>
         </div>
         <p style={{ margin: '1px 0 0', fontSize: '10px', color: '#CBD5E1', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>

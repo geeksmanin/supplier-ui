@@ -82,15 +82,21 @@ export const useTenantWorkspaceInit = ({
               faviconLink.href = tenantData.favicon_url || '/favicon.png';
             }
 
-            const manifestApiUrl = `${apiBaseUrl}/tenant/manifest${ws !== 'platform' && ws !== '' ? `?workspace=${ws}` : ''}`;
-            let manifestLink = document.querySelector('link[rel="manifest"]');
-            if (!manifestLink) {
-              manifestLink = document.createElement('link');
-              manifestLink.setAttribute('rel', 'manifest');
-              document.head.appendChild(manifestLink);
+            const isNativeShell =
+              typeof window !== 'undefined' &&
+              Boolean((window as any).Capacitor?.isNativePlatform?.() || (window as any).__TAURI__ || (window as any).__WAILS__);
+            if (!isNativeShell) {
+              const manifestBase = apiBaseUrl.endsWith('/api/v1') ? apiBaseUrl : `${apiBaseUrl.replace(/\/$/, '')}/api/v1`;
+              const manifestApiUrl = `${manifestBase}/tenant/manifest${ws !== 'platform' && ws !== '' ? `?workspace=${ws}` : ''}`;
+              let manifestLink = document.querySelector('link[rel="manifest"]');
+              if (!manifestLink) {
+                manifestLink = document.createElement('link');
+                manifestLink.setAttribute('rel', 'manifest');
+                document.head.appendChild(manifestLink);
+              }
+              manifestLink.setAttribute('href', manifestApiUrl);
+              manifestLink.setAttribute('crossorigin', 'use-credentials');
             }
-            manifestLink.setAttribute('href', manifestApiUrl);
-            manifestLink.setAttribute('crossorigin', 'use-credentials');
 
             setWorkspaceExists(true);
           } else {

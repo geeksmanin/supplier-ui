@@ -243,14 +243,6 @@
   cursor: pointer;
   flex-shrink: 0;
 }
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  cursor: pointer;
-  flex-shrink: 0;
-}
 
 .task-done-btn.done {
   background-color: var(--color-success, #059669);

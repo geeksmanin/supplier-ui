@@ -7,8 +7,9 @@ import {
   RefreshCw,
   Sparkles,
   ChevronRight,
+  ArrowLeft,
 } from 'lucide-react';
-import { resolveMediaUrl } from '@geeksman/core-ui';
+import { resolveMediaUrl, VerifiedBlueTick } from '@geeksman/core-ui';
 import { BusinessWorkspaceViewProps } from './useBusinessWorkspace';
 import { QuickGstOnboardingCard } from '../cards/QuickGstOnboardingCard';
 import { BusinessProfileStream } from '../agents/staff/BusinessProfileStream';
@@ -16,7 +17,7 @@ import { BusinessOnboardingChatStream } from '../agents/staff/BusinessOnboarding
 import './BusinessWorkspace.css';
 import '../cards/ProfileAgentCards.css';
 
-export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
+export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps & { onBack?: () => void }> = ({
   organisations,
   filteredOrganisations,
   activeBusiness,
@@ -31,6 +32,7 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
   handleFormSuccess,
   handleRefresh,
   handleSetPrimary,
+  onBack,
 }) => {
   if (viewMode === 'create') {
     return (
@@ -75,12 +77,31 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
 
   return (
     <div className="business-workspace-container">
-      <header className="business-full-header" style={{ padding: '0 16px' }}>
+      <header className="business-full-header" style={{ padding: '0 12px' }}>
         <div className="business-full-header-left">
+          <button
+            type="button"
+            onClick={() => (onBack ? onBack() : (window.location.hash = '#/home'))}
+            aria-label="Back"
+            style={{
+              background: 'none',
+              border: 'none',
+              color: '#ffffff',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              padding: '4px',
+              marginLeft: '-4px',
+              borderRadius: '50%',
+            }}
+          >
+            <ArrowLeft size={20} />
+          </button>
           <Building2 size={20} color="var(--header-icon, #ffffff)" />
           <div>
             <div className="business-full-header-title">
               <span>My Businesses</span>
+              <VerifiedBlueTick size={14} />
               {organisations.length > 0 && (
                 <span className="business-pill-badge business-badge-translucent">
                   {organisations.length}
@@ -88,7 +109,7 @@ export const BusinessWorkspaceMobile: React.FC<BusinessWorkspaceViewProps> = ({
               )}
             </div>
             <div className="business-full-header-sub">
-              Select an organisation to view details
+              Manage companies, GSTIN & billing entities
             </div>
           </div>
         </div>

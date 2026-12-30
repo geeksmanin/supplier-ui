@@ -1,5 +1,6 @@
 import React from 'react';
 import { Plus, Minus, ShoppingCart } from 'lucide-react';
+import { CachedImage } from '@geeksman/core-ui';
 import { CatalogueItem } from '../hooks/useCatalogue';
 import { resolveProductImageUrl } from './CustomerCatalogView.ProductCard';
 import { chatRowStyles } from './ProductChatRow.styles';
@@ -76,7 +77,7 @@ export const ProductChatRow: React.FC<ProductChatRowProps> = ({
     >
       {/* Left: Product Thumbnail (Click opens bottom sheet) */}
       <div style={chatRowStyles.thumbnailWrapper}>
-        <img
+        <CachedImage
           src={displayImg}
           alt={product.name}
           loading="lazy"

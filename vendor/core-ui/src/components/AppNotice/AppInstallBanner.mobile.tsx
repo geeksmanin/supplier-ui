@@ -9,6 +9,7 @@ export const AppInstallBannerMobile: React.FC<AppInstallBannerProps> = ({
   appIcon,
   hasNativeApk = false,
   apkDownloadUrl = '/downloads/app.apk',
+  nativeDownloadUrls,
   dismissStorageKey,
   snoozeHours = 24,
   onInstallPwa,
@@ -22,6 +23,7 @@ export const AppInstallBannerMobile: React.FC<AppInstallBannerProps> = ({
   const {
     isStandalone,
     isDismissed,
+    platform,
     installPwa,
     downloadApk,
     dismiss,
@@ -36,6 +38,12 @@ export const AppInstallBannerMobile: React.FC<AppInstallBannerProps> = ({
     onDownloadApk,
   });
 
+  const resolvedMobileStoreUrl =
+    (platform === 'ios' ? nativeDownloadUrls?.ios : undefined) ||
+    (platform === 'android' ? nativeDownloadUrls?.android || (hasNativeApk ? apkDownloadUrl : '') : '') ||
+    (hasNativeApk ? apkDownloadUrl : '');
+  const showStoreButton = Boolean(resolvedMobileStoreUrl);
+
   const isVisible =
     forceShowInstall ||
     (controlledIsOpen !== undefined ? controlledIsOpen : !isStandalone && !isDismissed);
@@ -49,11 +57,20 @@ export const AppInstallBannerMobile: React.FC<AppInstallBannerProps> = ({
 
   const handleDownloadApkClick = () => {
     setDownloadingApk(true);
-    downloadApk();
+    if (
+      resolvedMobileStoreUrl &&
+      (resolvedMobileStoreUrl.includes('play.google.com') ||
+        resolvedMobileStoreUrl.includes('apps.apple.com') ||
+        !resolvedMobileStoreUrl.toLowerCase().endsWith('.apk'))
+    ) {
+      window.open(resolvedMobileStoreUrl, '_blank', 'noopener,noreferrer');
+    } else {
+      downloadApk();
+    }
     setTimeout(() => {
       setDownloadingApk(false);
       handleClose();
-    }, 1800);
+    }, 1200);
   };
 
   const handleInstallPwaClick = async () => {
@@ -204,9 +221,9 @@ export const AppInstallBannerMobile: React.FC<AppInstallBannerProps> = ({
 
       {/* Action Buttons Row */}
       <div style={{ display: 'flex', gap: '0.55rem', marginTop: '0.1rem' }}>
-        {hasNativeApk ? (
+        {showStoreButton ? (
           <>
-            {/* Option 1: Native Android APK */}
+            {/* Option 1: Native Store / APK */}
             <button
               type="button"
               onClick={handleDownloadApkClick}
@@ -228,14 +245,15 @@ export const AppInstallBannerMobile: React.FC<AppInstallBannerProps> = ({
                 transition: 'transform 0.1s ease',
               }}
             >
-              {/* Android robot icon */}
-              <AndroidIcon width="16" height="16" fill="currentColor" />
+              {platform === 'ios' ? <SmartphoneIcon width="16" height="16" /> : <AndroidIcon width="16" height="16" fill="currentColor" />}
               <span>
                 {downloadingApk
                   ? 'Opening...'
-                  : apkDownloadUrl.includes('play.google.com')
-                    ? 'Play Store'
-                    : 'Android APK'}
+                  : platform === 'ios' || resolvedMobileStoreUrl.includes('apps.apple.com')
+                    ? 'App Store'
+                    : resolvedMobileStoreUrl.includes('play.google.com')
+                      ? 'Play Store'
+                      : 'Android APK'}
               </span>
             </button>
 

@@ -79,7 +79,7 @@ export const EnquiriesMobile: React.FC<EnquiriesProps> = ({
   });
 
   return (
-    <div style={{ padding: '1rem', paddingTop: '0.5rem', paddingBottom: '100px', backgroundColor: '#f9fafb', fontFamily: '"Outfit", "Inter", sans-serif', minHeight: '100vh', boxSizing: 'border-box' }}>
+    <div style={{ padding: '0 1rem 100px 1rem', backgroundColor: '#ffffff', fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif', minHeight: '100vh', boxSizing: 'border-box' }}>
       {selectedEnquiry && (
         <style>{`
           main {
@@ -88,20 +88,20 @@ export const EnquiriesMobile: React.FC<EnquiriesProps> = ({
         `}</style>
       )}
       
-      {/* Sticky Search & Refresh Bar */}
+      {/* Sticky WhatsApp-style Search & Refresh Bar */}
       <div style={{
         position: 'sticky',
         top: 0,
         zIndex: 100,
-        backgroundColor: '#f9fafb',
-        padding: '0.75rem 1rem',
-        borderBottom: '1px solid #e5e7eb',
-        margin: '0 -1rem 1.5rem -1rem',
+        backgroundColor: '#ffffff',
+        padding: '0.65rem 1rem',
+        borderBottom: '1px solid #e9edef',
+        margin: '0 -1rem 0.75rem -1rem',
         boxSizing: 'border-box'
       }}>
         <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
           <div style={{ position: 'relative', flex: 1 }}>
-            <Search style={{ position: 'absolute', left: '1rem', top: '50%', transform: 'translateY(-50%)', color: '#9ca3af' }} size={18} />
+            <Search style={{ position: 'absolute', left: '0.95rem', top: '50%', transform: 'translateY(-50%)', color: '#54656F' }} size={17} />
             <input
               type="text"
               placeholder="Search by Enquiry ID or Status..."
@@ -109,13 +109,14 @@ export const EnquiriesMobile: React.FC<EnquiriesProps> = ({
               onChange={(e) => setSearch(e.target.value)}
               style={{
                 width: '100%',
-                padding: '0.85rem 1rem 0.85rem 2.75rem',
-                borderRadius: '1rem',
-                border: '1px solid #e5e7eb',
-                background: '#fff',
-                fontSize: '0.95rem',
+                height: '40px',
+                padding: '0 1rem 0 2.6rem',
+                borderRadius: '9999px',
+                border: 'none',
+                background: '#f0f2f5',
+                color: '#111b21',
+                fontSize: '0.92rem',
                 outline: 'none',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
                 boxSizing: 'border-box'
               }}
             />
@@ -124,17 +125,16 @@ export const EnquiriesMobile: React.FC<EnquiriesProps> = ({
             onClick={refreshEnquiries}
             disabled={loading}
             style={{
-              background: '#fff',
-              border: '1px solid #e5e7eb',
-              borderRadius: '1rem',
-              width: '42px',
-              height: '42px',
+              background: '#f0f2f5',
+              border: 'none',
+              borderRadius: '50%',
+              width: '40px',
+              height: '40px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               cursor: 'pointer',
-              color: '#1a56db',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.02)',
+              color: '#008069',
               flexShrink: 0,
               transition: 'all 0.2s'
             }}
