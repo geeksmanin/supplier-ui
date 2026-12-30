@@ -93,6 +93,12 @@ function getTauriInvoke(): (<T = unknown>(cmd: string, args?: Record<string, unk
   return typeof inv === 'function' ? inv : null;
 }
 
+function isWailsRuntime(): boolean {
+  if (typeof window === 'undefined') return false;
+  const w = window as any;
+  return Boolean(w.__WAILS__ || w.wails || w.runtime);
+}
+
 /**
  * Shared OTA updater hook for web & hybrid apps in @geeksman/core-ui.
  * Checks both Service Worker cache version and remote version.json (`bundle_sha256` / `web_version`),
@@ -149,7 +155,8 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
       window.location.protocol === 'capacitor:' ||
       window.location.protocol === 'appbundle:' ||
       Boolean(getTauriInvoke()) ||
-      Boolean(getCapacitorWebBundle());
+      Boolean(getCapacitorWebBundle()) ||
+      isWailsRuntime();
     return isLocalOrigin ? cleanOta : '';
   }, [otaBaseUrl]);
 
@@ -208,10 +215,11 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
       setIsChecking(true);
 
       try {
-        // 1. Native Shell OTA Bundle Path (Capacitor WebBundle or Tauri web_bundle_*)
+        // 1. Native Shell OTA Bundle Path (Capacitor WebBundle, Tauri web_bundle_*, or Wails /ota/*)
         const capBundle = getCapacitorWebBundle();
         const tauriInvoke = getTauriInvoke();
-        if (capBundle || tauriInvoke) {
+        const wailsMode = isWailsRuntime();
+        if (capBundle || tauriInvoke || wailsMode) {
           const base = resolveRemoteBase();
           const vMeta = await fetchVersionJson();
           if (tauriInvoke && vMeta) {
@@ -276,6 +284,38 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
                     return true;
                   } catch (dlErr) {
                     console.warn('[AppUpdater] Tauri OTA download/stage failed:', dlErr);
+                    throw dlErr;
+                  } finally {
+                    setDownloadProgress(null);
+                  }
+                }
+              }
+            } else if (wailsMode) {
+              const stRes = await fetch('/ota/status').catch(() => null);
+              const st = stRes && stRes.ok ? await stRes.json().catch(() => null) : null;
+              if (st) {
+                activeSha = String(st.activeSha || '').trim().toLowerCase();
+                if (activeSha !== remoteSha) {
+                  setDownloadProgress({ stage: 'downloading', downloadedBytes: 0, totalBytes: Number(vMeta?.bundle_size || 0), percent: 0 });
+                  try {
+                    const stageRes = await fetch('/ota/stage', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({
+                        url: fullBundleUrl,
+                        sha256: remoteSha,
+                        version: String(vMeta?.web_version || remoteSha.slice(0, 12)),
+                      }),
+                    });
+                    if (!stageRes.ok) {
+                      throw new Error(`Wails OTA stage failed (${stageRes.status})`);
+                    }
+                    setBundleReady(true);
+                    setUpdateAvailable(true);
+                    setNewVersion(String(vMeta?.web_version || remoteSha.slice(0, 12)));
+                    return true;
+                  } catch (dlErr) {
+                    console.warn('[AppUpdater] Wails OTA download/stage failed:', dlErr);
                     throw dlErr;
                   } finally {
                     setDownloadProgress(null);
@@ -396,6 +436,13 @@ export function useWebAppUpdater(options: UseWebAppUpdaterOptions = {}): WebAppU
     if (tauriInvoke) {
       tauriInvoke('web_bundle_apply_and_reload').catch(() => doReload());
       setTimeout(() => doReload(), 800);
+      return;
+    }
+
+    if (isWailsRuntime()) {
+      fetch('/ota/apply', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' })
+        .catch(() => {})
+        .finally(() => setTimeout(() => doReload(), 300));
       return;
     }
 
