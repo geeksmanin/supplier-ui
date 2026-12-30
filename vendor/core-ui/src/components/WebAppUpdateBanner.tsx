@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { RefreshCw, ArrowUpCircle, X } from 'lucide-react';
-import { MobileBottomBanner } from './Mobile/MobileBottomBanner';
+import { GooglePlayStyleUpdateSheet } from '../native/GooglePlayStyleUpdateSheet';
 import { GeeksmanOSLoader } from './GeeksmanOSLoader';
 import { useWebAppUpdater } from '../hooks/useWebAppUpdater';
 
@@ -111,76 +111,19 @@ export const WebAppUpdateBanner: React.FC<WebAppUpdateBannerProps> = ({
 
   if (isMobile) {
     return (
-      <MobileBottomBanner isOpen={true} onClose={dismissUpdate} title="App Update Available">
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, padding: '4px 0 12px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: 10,
-                backgroundColor: '#EFF6FF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                flexShrink: 0,
-              }}
-            >
-              <ArrowUpCircle size={22} color={accentColor} />
-            </div>
-            <div>
-              <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A' }}>
-                New version ready {newVersion ? `(${newVersion})` : ''}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: '#475569' }}>
-                Update now to get the latest fixes and improvements.
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 8 }}>
-            <button
-              type="button"
-              onClick={dismissUpdate}
-              style={{
-                flex: 1,
-                padding: '10px 12px',
-                borderRadius: 10,
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                color: '#475569',
-                fontSize: '0.84rem',
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              Later
-            </button>
-            <button
-              type="button"
-              onClick={handleApplyUpdate}
-              style={{
-                flex: 2,
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 6,
-                padding: '10px 12px',
-                borderRadius: 10,
-                border: 'none',
-                backgroundColor: accentColor,
-                color: '#FFFFFF',
-                fontSize: '0.84rem',
-                fontWeight: 700,
-                cursor: 'pointer',
-              }}
-            >
-              <RefreshCw size={14} />
-              <span>Update Now</span>
-            </button>
-          </div>
-        </div>
-      </MobileBottomBanner>
+      <GooglePlayStyleUpdateSheet
+        isOpen={true}
+        source="ota"
+        appName={appName}
+        version={newVersion}
+        title="Update available"
+        description={`A new version${newVersion ? ` (${newVersion})` : ''} is ready. Update now to get the latest fixes and improvements.`}
+        primaryLabel="Update"
+        secondaryLabel="Later"
+        onPrimaryAction={handleApplyUpdate}
+        onDismiss={dismissUpdate}
+        testId="web-app-update-sheet"
+      />
     );
   }
 

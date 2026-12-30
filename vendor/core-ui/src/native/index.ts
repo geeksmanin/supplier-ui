@@ -14,3 +14,4 @@ export * from './appInstallSource';
 export * from './PlayStoreUpdateBanner';
 export * from './NativeStoreUpdateBanner';
 export * from './WebBundleUpdateBanner';
+export * from './GooglePlayStyleUpdateSheet';

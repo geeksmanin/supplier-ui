@@ -70,6 +70,8 @@ export { NativeStoreUpdateBanner } from './native/NativeStoreUpdateBanner';
 export type { NativeStoreUpdateBannerProps } from './native/NativeStoreUpdateBanner';
 export { WebBundleUpdateBanner } from './native/WebBundleUpdateBanner';
 export type { WebBundleUpdateBannerProps } from './native/WebBundleUpdateBanner';
+export { GooglePlayStyleUpdateSheet } from './native/GooglePlayStyleUpdateSheet';
+export type { GooglePlayStyleUpdateSheetProps } from './native/GooglePlayStyleUpdateSheet';
 export { WebAppUpdateBanner } from './components/WebAppUpdateBanner';
 export type { WebAppUpdateBannerProps } from './components/WebAppUpdateBanner';
 export { StorageExplorerPanel } from './components/StorageExplorer/StorageExplorerPanel';
