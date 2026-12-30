@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { X, Plus, Minus, ShoppingCart, Check, Layers, ShieldCheck } from 'lucide-react';
+import { CachedImage } from '@geeksman/core-ui';
 import { CatalogueItem } from '../hooks/useCatalogue';
 import { resolveProductImageUrl } from './CustomerCatalogView.ProductCard';
 import { sheetStyles } from './ProductDetailBottomSheet.styles';
@@ -120,7 +121,7 @@ export const ProductDetailBottomSheet: React.FC<ProductDetailBottomSheetProps> =
         <div style={sheetStyles.scrollBody}>
           {/* Main Product Image Banner */}
           <div style={sheetStyles.imageSection}>
-            <img
+            <CachedImage
               src={displayImg}
               alt={product.name}
               onError={(e) => {

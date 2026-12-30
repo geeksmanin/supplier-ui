@@ -1,3 +1,4 @@
+mod store_update;
 mod web_bundle;
 
 use std::process::Command;
@@ -158,6 +159,8 @@ pub fn run() {
             web_bundle::web_bundle_status,
             web_bundle::web_bundle_mark_booted,
             web_bundle::web_bundle_download_and_stage,
+            store_update::check_ms_store_update,
+            store_update::install_ms_store_update,
             web_bundle::web_bundle_apply_and_reload
         ])
         .run(tauri::generate_context!())

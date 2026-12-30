@@ -208,14 +208,14 @@ export { SalesAgentView };
 export const customerSalesAgentConfig: AgentConfig = {
   id: 'agent-sales',
   slug: 'sales',
-  name: 'Sales & Orders Agent',
+  name: 'Orders',
   description: 'Place orders, browse catalog, instant checkout, view quotations and invoices, and track dispatches.',
   subtitle: 'Your 24/7 Ordering & Account Assistant',
   isVerified: true,
   isPinned: true,
   avatarBg: '#dcfce7',
   avatarIcon: '🛍️',
-  searchPlaceholder: 'Search items or ask Sales Agent...',
+  searchPlaceholder: 'Search items or ask Orders Agent...',
   applications: ['customer'],
   tags: ['customer', 'sales', 'orders'],
   tabs: [
@@ -226,30 +226,6 @@ export const customerSalesAgentConfig: AgentConfig = {
     { id: 'cart', label: '🛒 View Cart', prompt: 'View my shopping cart' },
     { id: 'subscriptions', label: '📜 Subscriptions', prompt: 'Show my active software subscriptions and license keys' },
     { id: 'track', label: '🚚 Track Orders', prompt: 'Track my recent orders' },
-  ],
-  headerActions: [
-    {
-      id: 'view_cart',
-      label: '🛒 Cart',
-      action: (ctx) => {
-        if (ctx.navigate) {
-          ctx.navigate('/agent/sales/cart');
-        } else {
-          window.location.hash = '#/agent/sales/cart';
-        }
-      },
-    },
-    {
-      id: 'view_orders',
-      label: '📦 Orders',
-      action: (ctx) => {
-        if (ctx.navigate) {
-          ctx.navigate('/agent/sales/orders');
-        } else {
-          window.location.hash = '#/agent/sales/orders';
-        }
-      },
-    },
   ],
 };
 

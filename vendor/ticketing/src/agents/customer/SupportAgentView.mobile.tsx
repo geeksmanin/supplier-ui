@@ -119,6 +119,7 @@ export const SupportAgentViewMobile: React.FC<SupportAgentMobileViewProps> = ({
           selectTicket(id);
           setMobileScreen('TICKET_CHAT');
         }}
+        onBack={onBack}
         onOpenCreateCard={() => {
           selectCommonChat();
           openOpCard();

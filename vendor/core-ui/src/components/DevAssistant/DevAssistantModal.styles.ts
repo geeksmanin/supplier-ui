@@ -25,7 +25,8 @@ export const DEV_ASSISTANT_STYLES = `
     50% { box-shadow: 0 14px 32px rgba(15,23,42,0.52), 0 0 0 8px rgba(245,158,11,0); }
   }
   .gdev-chat-pop { animation: gdev-chat-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1); }
-  .gdev-fab-bubble { position: relative; width: 62px; height: 62px; border-radius: 999px; background: linear-gradient(135deg, #0F172A, #3B1E28); border: 2px solid rgba(255,255,255,0.22); display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; animation: gdev-bubble-pulse 2.6s ease-in-out infinite; user-select: none; }
+  .gdev-fab-bubble { position: relative; width: 74px; height: 74px; border-radius: 999px; background: transparent; border: none; display: flex; align-items: center; justify-content: center; cursor: grab; touch-action: none; animation: gdev-bubble-pulse 2.6s ease-in-out infinite; user-select: none; transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.24s ease; transform-origin: center center; }
+  .gdev-fab-bubble:hover { transform: scale(1.18); box-shadow: 0 18px 38px rgba(15,23,42,0.58); }
   .gdev-fab-bubble:active { cursor: grabbing; }
   .gdev-fab-badge { position: absolute; top: -4px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 999px; background: #EF4444; color: #FFFFFF; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; border: 2px solid #FFFFFF; }
   .gdev-header { padding: 11px 14px; background: linear-gradient(135deg, #0F172A 0%, #1E293B 55%, #3B1E28 100%); color: #FFFFFF; display: flex; align-items: center; justify-content: space-between; gap: 10px; user-select: none; touch-action: none; }

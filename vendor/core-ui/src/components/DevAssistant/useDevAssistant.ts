@@ -139,7 +139,10 @@ export function useDevAssistant(isOpen: boolean, initialTab: DevAssistantTab = '
       if (res.error) setTablesError(res.error);
       if (res.tables.length > 0) {
         const safeTbl = res.tables[0].name.replace(/"/g, '""');
-        setQuerySql(`SELECT * FROM "${safeTbl}" LIMIT 50;`);
+        const initialSql = `SELECT * FROM "${safeTbl}" LIMIT 50;`;
+        setQuerySql(initialSql);
+        const queryRes = await runOpfsSqliteQuery(path, initialSql);
+        setQueryResult(queryRes);
       }
     } finally {
       setIsLoadingSqlite(false);
