@@ -2,6 +2,7 @@ import { LocalDB } from './LocalDB';
 import { CapacitorSqliteDriver } from './drivers/capacitorDriver';
 import { TauriSqliteDriver } from './drivers/tauriDriver';
 import { WebSqliteDriver } from './drivers/webDriver';
+import { HttpSqliteDriver, type HttpSqliteConfig } from './drivers/httpDriver';
 import type { DBScope, Migration, StorageDriver } from './types';
 
 /**
@@ -22,18 +23,43 @@ function assertResolvedIdentifier(value: string, label: string): string {
 
 class LocalDBFactoryImpl {
   private instances = new Map<string, LocalDB>();
+  private tenantHttpConfig: HttpSqliteConfig | null = null;
   private migrations: Record<DBScope, Map<string, Migration[]>> = {
     app: new Map(),
     tenant: new Map(),
     user: new Map(),
   };
 
+  /**
+   * Configures optional Branch POS Node HTTP routing for the shared tenant DB scope.
+   * App and User DB scopes remain device/user-local.
+   */
+  configureTenantHttpNode(config: HttpSqliteConfig | null): void {
+    this.tenantHttpConfig = config;
+    for (const [key, db] of this.instances.entries()) {
+      if (key.startsWith('erp_') && !key.endsWith('_app.db') && key !== 'erp_app.db') {
+        const partCount = key.split('_').length;
+        if (partCount === 2) {
+          void db.close();
+          this.instances.delete(key);
+        }
+      }
+    }
+  }
+
+  getTenantHttpNodeConfig(): HttpSqliteConfig | null {
+    return this.tenantHttpConfig;
+  }
+
   registerMigrations(scope: DBScope, moduleName: string, list: Migration[]): void {
     const existing = this.migrations[scope].get(moduleName) ?? [];
     this.migrations[scope].set(moduleName, [...existing, ...list]);
   }
 
-  private createDriver(): StorageDriver {
+  private createDriver(scope: DBScope): StorageDriver {
+    if (scope === 'tenant' && this.tenantHttpConfig) {
+      return new HttpSqliteDriver(this.tenantHttpConfig);
+    }
     if (TauriSqliteDriver.isAvailable()) {
       return new TauriSqliteDriver();
     }
@@ -46,7 +72,7 @@ class LocalDBFactoryImpl {
   private getOrCreate(dbName: string, scope: DBScope): LocalDB {
     let db = this.instances.get(dbName);
     if (!db) {
-      db = new LocalDB(dbName, this.createDriver(), this.migrations[scope]);
+      db = new LocalDB(dbName, this.createDriver(scope), this.migrations[scope]);
       this.instances.set(dbName, db);
     }
     return db;

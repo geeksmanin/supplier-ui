@@ -16,6 +16,8 @@ export { emitResourceEvent, subscribeResourceEvent } from './ResourceEvents';
 export type { ResourceEvent, ResourceEventType } from './ResourceEvents';
 export { WebSqliteDriver } from './drivers/webDriver';
 export type { OpfsWorkerBridge } from './drivers/webDriver';
+export { HttpSqliteDriver } from './drivers/httpDriver';
+export type { HttpSqliteConfig } from './drivers/httpDriver';
 export { loadSqlMigrations } from './sqlMigrations';
 export {
   resolveCurrentUserDB,
@@ -25,6 +27,7 @@ export {
 } from './legacyIdbHelper';
 export type {
   DBScope,
+  LocalDBStatement,
   Migration,
   QueryResult,
   RuntimePlatform,
