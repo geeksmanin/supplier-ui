@@ -25,6 +25,7 @@ import {
   PORTAL_CONFIG_UPDATED_EVENT,
 } from '../utils/portalConfigStore';
 import type { PortalSummaryConfig } from '../utils/portalConfigStore';
+import { resolvePortalDistribution } from '../utils/portalDistribution';
 import type { PortalCode, PortalLandingMode } from '../types/portal';
 
 const FALLBACK_ROUTES: Record<string, string> = {
@@ -482,6 +483,7 @@ export function usePortalSettings(portalCode?: PortalCode) {
     defaultAgentId: portal?.default_agent_id || '',
     visibleAgents: portal?.visible_agents || [],
     settings: portal?.settings || {},
+    distribution: resolvePortalDistribution(portal, getAppConfig()?.tenantCode),
     loading,
     lastSyncedAt,
     isAgentVisible,

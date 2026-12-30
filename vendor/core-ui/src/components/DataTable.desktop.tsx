@@ -608,7 +608,7 @@ export const DataTable: React.FC<DataTableProps> = ({
       }
       return true;
     });
-  }, [data, columns, columnFilters, propSetColumnFilters]);
+  }, [data, columns, columnFilters, propSetColumnFilters, searchVal, localSearchVal]);
 
   // Local sorting
   const sortedData = React.useMemo(() => {

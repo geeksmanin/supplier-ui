@@ -32,5 +32,6 @@ export interface SalesChatTabViewProps {
   onAddProductCard: (product: any) => void;
   onOrderPlaced: (orderNumber: string, totalAmount: number) => void;
   quickActions: SalesQuickAction[];
+  onShowQuickActions: () => void;
   messagesEndRef: React.RefObject<HTMLDivElement>;
 }

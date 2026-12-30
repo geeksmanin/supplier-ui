@@ -8,6 +8,7 @@ import type { PortalManagementViewProps } from './PortalManagement.types';
 import { PortalSettingsPage } from './PortalSettingsPage';
 import { RegisterPortalModal } from './RegisterPortalModal';
 import { PortalLogoAvatar, getPortalDisplayName } from './PortalLogoAvatar';
+import { resolvePortalDistribution } from '../../utils/portalDistribution';
 import './PortalManagement.css';
 
 export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
@@ -52,6 +53,14 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
   const renderPortalCard = (portal: TenantPortalRecord) => {
     const isSelected = selectedPortal?.portal_code === portal.portal_code;
     const displayName = getPortalDisplayName(portal);
+    const dist = resolvePortalDistribution(portal);
+    const storeBadges = [
+      dist.androidStoreUrl ? { label: 'Android', url: dist.androidStoreUrl } : null,
+      dist.msStoreUrl ? { label: 'Windows', url: dist.msStoreUrl } : null,
+      dist.iosStoreUrl ? { label: 'iOS', url: dist.iosStoreUrl } : null,
+      dist.macosDownloadUrl ? { label: 'macOS', url: dist.macosDownloadUrl } : null,
+      dist.linuxDownloadUrl ? { label: 'Linux', url: dist.linuxDownloadUrl } : null,
+    ].filter(Boolean) as Array<{ label: string; url: string }>;
     return (
       <div
         key={portal.portal_code}
@@ -111,7 +120,37 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
               <span className="ptl-telemetry-label">Default Route:</span>
               <span className="ptl-telemetry-value ptl-code-font">{portal.default_route}</span>
             </div>
+            <div className="ptl-telemetry-row">
+              <span className="ptl-telemetry-label">Web URL:</span>
+              <a
+                href={dist.webUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="ptl-telemetry-value ptl-code-font"
+                style={{ color: '#2563eb', textDecoration: 'underline', overflow: 'hidden', textOverflow: 'ellipsis' }}
+              >
+                {dist.webUrl}
+              </a>
+            </div>
           </div>
+          {storeBadges.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginTop: '8px' }}>
+              {storeBadges.map((b) => (
+                <a
+                  key={b.label}
+                  href={b.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(e) => e.stopPropagation()}
+                  className="ptl-badge ptl-badge-mode"
+                  style={{ textDecoration: 'none' }}
+                >
+                  {b.label}
+                </a>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="ptl-datacard-footer">

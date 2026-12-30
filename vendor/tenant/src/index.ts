@@ -40,6 +40,10 @@ export {
   resolvePortalLandingPath,
   fetchTenantResolution,
 } from './hooks/usePortalSettings';
+export { PortalAppInstallBanner } from './components/PortalAppInstallBanner';
+export type { PortalAppInstallBannerProps } from './components/PortalAppInstallBanner';
+export { getDefaultPortalWebUrl, resolvePortalDistribution } from './utils/portalDistribution';
+export type { PortalDistributionSettings, ResolvedPortalDistribution } from './utils/portalDistribution';
 export type { PortalSettingsProviderProps, PortalPostLoginRedirectProps } from './hooks/usePortalSettings';
 export type {
   PortalCode,

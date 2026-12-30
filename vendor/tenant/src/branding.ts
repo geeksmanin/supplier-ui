@@ -134,19 +134,25 @@ export const applyDynamicBranding = async (
       }
       if (logoUrl) appleTouchIcon.href = logoUrl;
 
-      // Point the manifest link at the backend dynamic manifest endpoint
-      const manifestWs = info.workspace || storedTenant || 'platform';
-      const manifestApiUrl = `${backendBase}/tenant/manifest?portal=${target}${
-        manifestWs !== 'platform' ? `&workspace=${manifestWs}` : ''
-      }`;
-      let link = document.querySelector('link[rel="manifest"]');
-      if (!link) {
-        link = document.createElement('link');
-        link.setAttribute('rel', 'manifest');
-        document.head.appendChild(link);
+      // Point the manifest link at the backend dynamic manifest endpoint (web/PWA only)
+      const isNativeShell =
+        typeof window !== 'undefined' &&
+        Boolean((window as any).Capacitor?.isNativePlatform?.() || (window as any).__TAURI__ || (window as any).__WAILS__);
+      if (!isNativeShell) {
+        const manifestWs = info.workspace || storedTenant || 'platform';
+        const manifestBase = backendBase.endsWith('/api/v1') ? backendBase : `${backendBase}/api/v1`;
+        const manifestApiUrl = `${manifestBase}/tenant/manifest?portal=${target}${
+          manifestWs !== 'platform' ? `&workspace=${manifestWs}` : ''
+        }`;
+        let link = document.querySelector('link[rel="manifest"]');
+        if (!link) {
+          link = document.createElement('link');
+          link.setAttribute('rel', 'manifest');
+          document.head.appendChild(link);
+        }
+        link.setAttribute('href', manifestApiUrl);
+        link.setAttribute('crossorigin', 'use-credentials');
       }
-      link.setAttribute('href', manifestApiUrl);
-      link.setAttribute('crossorigin', 'use-credentials');
 
       if (logoUrl) localStorage.setItem('branding_logo', logoUrl);
       if (appName) localStorage.setItem('branding_name', appName);

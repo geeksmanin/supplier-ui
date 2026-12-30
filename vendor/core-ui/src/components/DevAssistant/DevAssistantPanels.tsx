@@ -1,6 +1,7 @@
 import React from 'react';
 import { getCurrentUser } from '../../utils/auth';
 import { formatBytes } from '../../utils/devStorageInspector';
+import { DevMediaCacheExplorer } from './DevMediaCacheExplorer';
 import { useDevAssistant } from './useDevAssistant';
 
 export type DevAssistantState = ReturnType<typeof useDevAssistant>;
@@ -31,12 +32,8 @@ export const DevAssistantPanels: React.FC<{ state: DevAssistantState }> = ({ sta
     mediaSearch,
     setMediaSearch,
     isLoadingMedia,
-    previewEntry,
-    previewUrl,
     setIsClearMediaConfirmOpen,
     refreshMedia,
-    openMediaPreview,
-    closeMediaPreview,
     deleteMediaItem,
     crashes,
     filteredCrashes,
@@ -129,36 +126,38 @@ export const DevAssistantPanels: React.FC<{ state: DevAssistantState }> = ({ sta
               </button>
             </div>
             {opfs?.error && <div className="gdev-alert-warn">{opfs.error}</div>}
-            {!opfs?.files.length ? (
+            {!(opfs?.files.some((f) => f.isSqlite)) ? (
               <div className="gdev-empty">
-                No OPFS files found in this browser origin yet. Total OPFS: {formatBytes(opfs?.totalBytes || 0)}.
+                No OPFS SQLite database files found in this browser origin yet. Total OPFS: {formatBytes(opfs?.totalBytes || 0)}.
               </div>
             ) : (
               <div className="gdev-list">
-                {opfs.files.map((file) => (
-                  <div
-                    key={file.path}
-                    className={`gdev-list-row ${selectedDbPath === file.path ? 'selected' : ''}`}
-                  >
-                    <div style={{ minWidth: 0, flex: 1 }}>
-                      <div style={{ fontWeight: 600, fontSize: '12px', wordBreak: 'break-all' }}>
-                        {file.path}
+                {opfs.files
+                  .filter((file) => file.isSqlite)
+                  .map((file) => (
+                    <div
+                      key={file.path}
+                      className={`gdev-list-row ${selectedDbPath === file.path ? 'selected' : ''}`}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontWeight: 600, fontSize: '12px', wordBreak: 'break-all' }}>
+                          {file.path}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#64748B' }}>
+                          {file.kind.toUpperCase()} • {formatBytes(file.size)}
+                        </div>
                       </div>
-                      <div style={{ fontSize: '11px', color: '#64748B' }}>
-                        {file.kind.toUpperCase()} • {formatBytes(file.size)}
-                      </div>
+                      {file.kind === 'db' && (
+                        <button
+                          type="button"
+                          className="gdev-btn-sm"
+                          onClick={() => selectOpfsDb(file.path)}
+                        >
+                          {selectedDbPath === file.path ? 'Selected' : 'Explore'}
+                        </button>
+                      )}
                     </div>
-                    {file.kind === 'db' && (
-                      <button
-                        type="button"
-                        className="gdev-btn-sm"
-                        onClick={() => selectOpfsDb(file.path)}
-                      >
-                        {selectedDbPath === file.path ? 'Selected' : 'Explore'}
-                      </button>
-                    )}
-                  </div>
-                ))}
+                  ))}
               </div>
             )}
           </div>
@@ -262,80 +261,17 @@ export const DevAssistantPanels: React.FC<{ state: DevAssistantState }> = ({ sta
       )}
 
       {activeTab === 'media' && (
-        <div className="gdev-stack">
-          <div className="gdev-section">
-            <div className="gdev-section-head">
-              <strong>Cached Media ({formatBytes(mediaCache?.totalBytes || 0)})</strong>
-              <div style={{ display: 'flex', gap: '6px' }}>
-                <button type="button" className="gdev-btn-sm" onClick={refreshMedia} disabled={isLoadingMedia}>
-                  {isLoadingMedia ? 'Loading...' : 'Refresh'}
-                </button>
-                <button
-                  type="button"
-                  className="gdev-btn-danger-sm"
-                  onClick={() => setIsClearMediaConfirmOpen(true)}
-                  disabled={!mediaCache?.entries.length}
-                >
-                  Clear All
-                </button>
-              </div>
-            </div>
-            <div style={{ fontSize: '11px', color: '#64748B', marginBottom: '8px' }}>
-              IndexedDB: {mediaCache?.idbCount || 0} ({formatBytes(mediaCache?.idbBytes || 0)}) • CacheStorage: {mediaCache?.cacheCount || 0} ({formatBytes(mediaCache?.cacheBytes || 0)})
-            </div>
-            <input
-              type="text"
-              value={mediaSearch}
-              onChange={(e) => setMediaSearch(e.target.value)}
-              placeholder="Filter cached media by key, URL, or MIME type..."
-              className="gdev-input"
-            />
-          </div>
-
-          {previewEntry && (
-            <div className="gdev-section">
-              <div className="gdev-section-head">
-                <strong>Preview: {previewEntry.key}</strong>
-                <button type="button" className="gdev-btn-sm" onClick={closeMediaPreview}>Close</button>
-              </div>
-              {previewUrl && previewEntry.mimeType.startsWith('image/') ? (
-                <img
-                  src={previewUrl}
-                  alt={previewEntry.key}
-                  style={{ maxHeight: '180px', borderRadius: '8px', objectFit: 'contain', background: '#0F172A' }}
-                />
-              ) : (
-                <div className="gdev-empty">Preview unavailable for {previewEntry.mimeType}</div>
-              )}
-            </div>
-          )}
-
-          {filteredMedia.length === 0 ? (
-            <div className="gdev-empty">No cached media items match the current filter.</div>
-          ) : (
-            <div className="gdev-list">
-              {filteredMedia.slice(0, 100).map((item) => (
-                <div key={item.id} className="gdev-list-row">
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div style={{ fontWeight: 600, fontSize: '12px', wordBreak: 'break-all' }}>{item.key}</div>
-                    <div style={{ fontSize: '11px', color: '#64748B' }}>
-                      {item.source} ({item.cacheName}) • {item.mimeType} • {formatBytes(item.size)}
-                    </div>
-                  </div>
-                  <div style={{ display: 'flex', gap: '6px', flexShrink: 0 }}>
-                    {item.mimeType.startsWith('image/') && (
-                      <button type="button" className="gdev-btn-sm" onClick={() => openMediaPreview(item)}>
-                        View
-                      </button>
-                    )}
-                    <button type="button" className="gdev-btn-danger-sm" onClick={() => deleteMediaItem(item)}>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+        <div className="gdev-section">
+          <DevMediaCacheExplorer
+            mediaCache={mediaCache}
+            filteredMedia={filteredMedia}
+            mediaSearch={mediaSearch}
+            onChangeSearch={setMediaSearch}
+            isLoading={isLoadingMedia}
+            onRefresh={refreshMedia}
+            onDeleteItem={deleteMediaItem}
+            onClearAll={() => setIsClearMediaConfirmOpen(true)}
+          />
         </div>
       )}
 

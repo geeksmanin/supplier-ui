@@ -13,6 +13,7 @@ export type {
   AppInstallBannerProps,
   AppUpdateBannerProps,
   DesktopInstallVariant,
+  ClientPlatform,
 } from './types';
 export type {
   UseAppInstallPromptOptions,

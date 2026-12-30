@@ -1,5 +1,5 @@
 import React from 'react';
-import { Send, ArrowRight, CheckCheck, Loader2 } from 'lucide-react';
+import { Send, ArrowRight, CheckCheck, Loader2, LayoutGrid } from 'lucide-react';
 import { SalesChatTabViewProps } from './SalesChatTab.types';
 import { SalesChatCartCard } from './SalesChatCartCard';
 
@@ -14,6 +14,7 @@ export const SalesChatTabDesktop: React.FC<SalesChatTabViewProps> = ({
   onAddProductCard,
   onOrderPlaced,
   quickActions,
+  onShowQuickActions,
   messagesEndRef,
 }) => {
   return (
@@ -67,6 +68,47 @@ export const SalesChatTabDesktop: React.FC<SalesChatTabViewProps> = ({
               <div style={{ fontSize: '14px', color: '#111b21', lineHeight: 1.45, whiteSpace: 'pre-wrap' }}>
                 {msg.body}
               </div>
+
+              {msg.card_data?.type === 'quick_actions' && (
+                <div
+                  style={{
+                    marginTop: '8px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    borderRadius: '10px',
+                    border: '1px solid #e2e8f0',
+                    overflow: 'hidden',
+                    backgroundColor: '#f8fafc',
+                  }}
+                >
+                  {quickActions.map((action, idx) => (
+                    <button
+                      key={action.id}
+                      type="button"
+                      onClick={action.onClick}
+                      style={{
+                        width: '100%',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '10px',
+                        padding: '9px 14px',
+                        backgroundColor: '#ffffff',
+                        border: 'none',
+                        borderTop: idx > 0 ? '1px solid #f1f5f9' : 'none',
+                        fontSize: '13px',
+                        fontWeight: 600,
+                        color: '#111b21',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <span>{action.label}</span>
+                      <ArrowRight size={14} color="#64748b" />
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {msg.card_data?.type === 'navigate_catalog' && (
                 <div style={{ marginTop: '8px' }}>
@@ -206,47 +248,6 @@ export const SalesChatTabDesktop: React.FC<SalesChatTabViewProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Chat Quick Actions Strip (Samwad-style) */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          flexWrap: 'wrap',
-          gap: '8px',
-          padding: '10px 18px',
-          backgroundColor: '#ffffff',
-          borderTop: '1px solid #e2e8f0',
-          flexShrink: 0,
-        }}
-      >
-        <span style={{ fontSize: '11px', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.04em', whiteSpace: 'nowrap' }}>
-          Quick Actions:
-        </span>
-        {quickActions.map((action) => (
-          <button
-            key={action.id}
-            type="button"
-            onClick={action.onClick}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              padding: '5px 12px',
-              borderRadius: '16px',
-              backgroundColor: '#f0f2f5',
-              border: '1px solid #e2e8f0',
-              fontSize: '12px',
-              fontWeight: 600,
-              color: '#111b21',
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {action.label}
-          </button>
-        ))}
-      </div>
-
       {/* Input Bar */}
       <div
         style={{
@@ -258,6 +259,28 @@ export const SalesChatTabDesktop: React.FC<SalesChatTabViewProps> = ({
           gap: '10px',
         }}
       >
+        <button
+          type="button"
+          onClick={onShowQuickActions}
+          aria-label="Quick Actions"
+          title="Show Quick Actions in chat"
+          style={{
+            width: '38px',
+            height: '38px',
+            borderRadius: '50%',
+            backgroundColor: '#ffffff',
+            color: '#008069',
+            border: '1px solid #cbd5e1',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            cursor: 'pointer',
+            flexShrink: 0,
+          }}
+        >
+          <LayoutGrid size={18} />
+        </button>
+
         <input
           type="text"
           value={inputText}

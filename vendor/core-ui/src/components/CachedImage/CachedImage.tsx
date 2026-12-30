@@ -29,7 +29,7 @@ export const CachedImage: React.FC<CachedImageProps> = ({
 
   return (
     <img
-      src={cachedSrc || src || ''}
+      src={cachedSrc || undefined}
       alt={alt}
       loading={loading}
       {...imgProps}

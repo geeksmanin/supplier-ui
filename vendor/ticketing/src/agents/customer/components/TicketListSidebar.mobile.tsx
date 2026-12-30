@@ -1,6 +1,6 @@
-import React from 'react';
-import { Search, Plus, RefreshCw } from 'lucide-react';
-import { HelpDeskIcon } from '@geeksman/core-ui';
+import React, { useState } from 'react';
+import { Search, Plus, RefreshCw, ArrowLeft } from 'lucide-react';
+import { HelpDeskIcon, VerifiedBlueTick, AgentInfoModal } from '@geeksman/core-ui';
 import { CustomerTicketStatus } from '../../../types/customerSupport';
 import { TicketListSidebarProps } from './TicketListSidebar.types';
 import { CommonAssistantRow } from './CommonAssistantRow';
@@ -30,9 +30,18 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
   onLoadMore,
   loadingMore,
   totalCount,
+  onBack,
   style,
 }) => {
+  const [showAgentInfo, setShowAgentInfo] = useState(false);
   const displayTotal = totalCount !== undefined && totalCount > 0 ? totalCount : tickets.length;
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else if (typeof window !== 'undefined') {
+      window.location.hash = '#/home';
+    }
+  };
 
   return (
     <div
@@ -45,48 +54,93 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
         ...style,
       }}
     >
-      {/* 1. Header Toolbar */}
-      <div
+      {/* 1. WhatsApp Group / Samvad Agent Green Header */}
+      <header
         style={{
           padding: '10px 12px',
-          borderBottom: '1px solid #f1f5f9',
+          backgroundColor: '#008069',
+          color: '#ffffff',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          backgroundColor: '#f8fafc',
+          boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+          flexShrink: 0,
+          zIndex: 20,
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <span style={{ fontSize: '14.5px', fontWeight: 700, color: '#0f172a' }}>
-            Help Desk
-          </span>
-          <span
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1 }}>
+          <button
+            type="button"
+            onClick={handleBack}
+            aria-label="Back"
             style={{
-              padding: '1px 5px',
-              borderRadius: '8px',
-              fontSize: '10.5px',
-              fontWeight: 700,
-              backgroundColor: '#e2e8f0',
-              color: '#475569',
+              background: 'none',
+              border: 'none',
+              color: '#ffffff',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              padding: '4px',
+              marginLeft: '-4px',
+              borderRadius: '50%',
+              flexShrink: 0,
             }}
           >
-            {displayTotal}
-          </span>
+            <ArrowLeft size={21} />
+          </button>
+
+          <div
+            onClick={() => setShowAgentInfo(true)}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') setShowAgentInfo(true); }}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flex: 1, cursor: 'pointer' }}
+          >
+            <HelpDeskIcon size={34} style={{ flexShrink: 0 }} />
+
+            <div style={{ display: 'flex', flexDirection: 'column', minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ fontSize: '15.5px', fontWeight: 700, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.15 }}>
+                  Help Desk
+                </span>
+                <VerifiedBlueTick size={14} />
+                <span
+                  style={{
+                    padding: '1px 6px',
+                    borderRadius: '10px',
+                    fontSize: '10.5px',
+                    fontWeight: 700,
+                    backgroundColor: 'rgba(255,255,255,0.2)',
+                    color: '#ffffff',
+                    flexShrink: 0,
+                  }}
+                >
+                  {displayTotal}
+                </span>
+              </div>
+              <span style={{ fontSize: '11.5px', color: 'rgba(255,255,255,0.85)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', lineHeight: 1.2 }}>
+                24/7 Customer Help Desk
+              </span>
+            </div>
+          </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
           <button
             type="button"
             onClick={() => onRefresh()}
             title="Refresh"
             style={{
-              background: 'none',
-              border: 'none',
+              background: 'rgba(255,255,255,0.14)',
+              border: '1px solid rgba(255,255,255,0.24)',
+              borderRadius: '50%',
+              width: '32px',
+              height: '32px',
               cursor: 'pointer',
-              padding: '6px',
-              color: '#64748b',
+              color: '#ffffff',
               display: 'flex',
               alignItems: 'center',
+              justifyContent: 'center',
             }}
           >
             <RefreshCw size={15} />
@@ -99,12 +153,12 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '4px',
-              padding: '5px 10px',
-              borderRadius: '6px',
-              backgroundColor: '#008069',
+              padding: '6px 10px',
+              borderRadius: '16px',
+              backgroundColor: 'rgba(255,255,255,0.2)',
               color: '#ffffff',
-              border: 'none',
-              fontSize: '11.5px',
+              border: '1px solid rgba(255,255,255,0.32)',
+              fontSize: '12px',
               fontWeight: 700,
               cursor: 'pointer',
             }}
@@ -113,7 +167,7 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
             <span>New</span>
           </button>
         </div>
-      </div>
+      </header>
 
       {/* 2. Search Bar (Above Pinned AI, matching Samwad / WhatsApp convention) */}
       <div style={{ padding: '6px 12px', borderBottom: '1px solid #f1f5f9', position: 'relative' }}>
@@ -241,6 +295,17 @@ export const TicketListSidebarMobile: React.FC<TicketListSidebarProps> = ({
           </>
         )}
       </div>
+
+      <AgentInfoModal
+        isOpen={showAgentInfo}
+        onClose={() => setShowAgentInfo(false)}
+        name="Help Desk"
+        subtitle="24/7 Customer Help Desk"
+        description="Log inquiries, raise support tickets with operational cards, track resolutions, and chat with technical engineers."
+        avatarIcon={<HelpDeskIcon size={56} />}
+        avatarBg="#e7f8f0"
+        isVerified
+      />
     </div>
   );
 };
