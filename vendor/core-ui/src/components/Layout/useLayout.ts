@@ -8,6 +8,7 @@ import { useNotification } from '@geeksman/notification';
 import { useToast } from '../Toast/Toast';
 import { hasDirtyTabGuard, checkDirtyTabs } from '../../hooks/useUnsavedChangesGuard';
 import { NavItem, LayoutTab, resolveTabTitle } from './LayoutTabUtils';
+import { triggerRuntimeUpdate } from '../../hooks/useProfileView';
 
 export function useLayout(children: React.ReactNode, customNavItems?: NavItem[]) {
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -359,7 +360,7 @@ export function useLayout(children: React.ReactNode, customNavItems?: NavItem[])
     const isDesktopMode = !!(window as any).wails || window.location.hostname === 'wails' || window.location.protocol === 'wails:' || window.location.hostname.includes('wails');
     if (isDesktopMode) {
       try {
-        await apiClient.post('/runtime/trigger-update');
+        await triggerRuntimeUpdate();
         setUpdateAvailable(false);
       } catch (err: any) {
         const errMsg = err.response?.data?.message || err.response?.data?.error?.message || err.message;
