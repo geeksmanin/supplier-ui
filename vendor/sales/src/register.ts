@@ -10,24 +10,27 @@ import {
   Settings3DIcon,
   CRM3DIcon 
 } from '@geeksman/core-ui';
-import { EnquiryList } from './components/EnquiryList';
-import { EnquiryFormPage } from './components/EnquiryFormPage';
-import { QuotationList } from './components/QuotationList';
-import { QuotationFormPage } from './components/QuotationFormPage';
-import { SalesOrderList } from './components/SalesOrderList';
-import { SalesOrderFormPage } from './components/SalesOrderFormPage';
-import { SalesChallanList } from './components/SalesChallanList';
-import { SalesChallanFormPage } from './components/SalesChallanFormPage';
-import { SalesInvoiceList } from './components/SalesInvoiceList';
-import { SalesInvoiceFormPage } from './components/SalesInvoiceFormPage';
-import { LeadsPipeline } from './components/LeadsPipeline';
-import { LeadDetail } from './components/LeadDetail';
-import { LeadFormPage } from './components/LeadFormPage';
-import { Subscriptions } from './components/Subscriptions';
-import { SubscriptionForm } from './components/SubscriptionForm';
-import { SubscriptionViewPage } from './components/SubscriptionViewPage';
-import { SalesSettings } from './components/SalesSettings';
-import { SalespersonPerformancePage } from './components/SalespersonPerformancePage';
+const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
+  React.lazy(() => loader().then((m) => ({ default: m[name] as React.ComponentType<any> })));
+
+const EnquiryList = lazyComp(() => import('./components/EnquiryList'), 'EnquiryList');
+const EnquiryFormPage = lazyComp(() => import('./components/EnquiryFormPage'), 'EnquiryFormPage');
+const QuotationList = lazyComp(() => import('./components/QuotationList'), 'QuotationList');
+const QuotationFormPage = lazyComp(() => import('./components/QuotationFormPage'), 'QuotationFormPage');
+const SalesOrderList = lazyComp(() => import('./components/SalesOrderList'), 'SalesOrderList');
+const SalesOrderFormPage = lazyComp(() => import('./components/SalesOrderFormPage'), 'SalesOrderFormPage');
+const SalesChallanList = lazyComp(() => import('./components/SalesChallanList'), 'SalesChallanList');
+const SalesChallanFormPage = lazyComp(() => import('./components/SalesChallanFormPage'), 'SalesChallanFormPage');
+const SalesInvoiceList = lazyComp(() => import('./components/SalesInvoiceList'), 'SalesInvoiceList');
+const SalesInvoiceFormPage = lazyComp(() => import('./components/SalesInvoiceFormPage'), 'SalesInvoiceFormPage');
+const LeadsPipeline = lazyComp(() => import('./components/LeadsPipeline'), 'LeadsPipeline');
+const LeadDetail = lazyComp(() => import('./components/LeadDetail'), 'LeadDetail');
+const LeadFormPage = lazyComp(() => import('./components/LeadFormPage'), 'LeadFormPage');
+const Subscriptions = lazyComp(() => import('./components/Subscriptions'), 'Subscriptions');
+const SubscriptionForm = lazyComp(() => import('./components/SubscriptionForm'), 'SubscriptionForm');
+const SubscriptionViewPage = lazyComp(() => import('./components/SubscriptionViewPage'), 'SubscriptionViewPage');
+const SalesSettings = lazyComp(() => import('./components/SalesSettings'), 'SalesSettings');
+const SalespersonPerformancePage = lazyComp(() => import('./components/SalespersonPerformancePage'), 'SalespersonPerformancePage');
 import { fetchSalesOrdersList } from './hooks/useSalesOrders';
 import { fetchSalesInvoicesList } from './hooks/useSalesInvoices';
 import { fetchSalesChallansList } from './hooks/useSalesChallans';
