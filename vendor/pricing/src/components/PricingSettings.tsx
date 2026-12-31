@@ -1,49 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { apiClient, useToast, Button, Input, useRefreshOnVisible } from '@geeksman/core-ui';
+import React from 'react';
+import { Button, Input } from '@geeksman/core-ui';
+import { usePricingSettings } from '../hooks/usePricingSettings';
 
 export const PricingSettings: React.FC = () => {
-  const { showToast } = useToast();
-  const [loading, setLoading] = useState(false);
-  const [priceLevels, setPriceLevels] = useState('PriceA,PriceB,PriceC');
-  const [fallbackToMaxBatchPrice, setFallbackToMaxBatchPrice] = useState(false);
-
-  const fetchSettings = async () => {
-    try {
-      const res = await apiClient.get('/pricing/pricelists/settings');
-      if (res.data?.data) {
-        setPriceLevels(res.data.data.price_levels?.String || 'PriceA,PriceB,PriceC');
-        setFallbackToMaxBatchPrice(!!res.data.data.fallback_to_max_batch_price?.Bool);
-      }
-    } catch (err) {
-      console.error('Failed to fetch pricing settings:', err);
-    }
-  };
-
-  useEffect(() => {
-    fetchSettings();
-  }, []);
-
-  // Refresh data and dropdowns when the browser tab regains visibility.
-  // User-entered filters and form state are never touched here.
-  useRefreshOnVisible(() => {
-    fetchSettings();
-  });
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      await apiClient.put('/pricing/pricelists/settings', {
-        price_levels: { String: priceLevels, Valid: true },
-        fallback_to_max_batch_price: { Bool: fallbackToMaxBatchPrice, Valid: true }
-      });
-      showToast('Settings updated successfully', 'success');
-    } catch (err) {
-      console.error('Failed to update settings:', err);
-      showToast('Failed to update settings', 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
+  const {
+    loading,
+    priceLevels,
+    setPriceLevels,
+    fallbackToMaxBatchPrice,
+    setFallbackToMaxBatchPrice,
+    handleSubmit,
+  } = usePricingSettings();
 
   return (
     <div style={{ padding: '2rem', fontFamily: 'Inter, sans-serif' }}>
