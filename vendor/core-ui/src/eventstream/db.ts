@@ -8,6 +8,7 @@ import {
 } from './types';
 import { LocalDB } from '../local-db/LocalDB';
 import { LocalDBFactory } from '../local-db/LocalDBFactory';
+import { ensureLocalDatabasesBooted } from '../local-db/boot';
 import { loadSqlMigrations } from '../local-db/sqlMigrations';
 import {
   deleteLegacyIndexedDB,
@@ -250,6 +251,7 @@ async function ensureMigrated(db: LocalDB): Promise<void> {
 
   const task = (async () => {
     try {
+      await ensureLocalDatabasesBooted();
       const marker = await db.query<{ payload_json: string }>(
         `SELECT payload_json FROM es_meta WHERE key = '__idb_migrated__' LIMIT 1`
       );

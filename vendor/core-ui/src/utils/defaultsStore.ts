@@ -1,4 +1,5 @@
 import { kvClearNamespace, kvDelete, kvGet, kvSet, migrateLegacyKvIndexedDB } from './kvStore';
+import { registerLocalDatabaseBootTask } from '../local-db/boot';
 
 const LEGACY_DB_NAME = 'GeeksmanErpFormDefaults';
 const LEGACY_STORE_NAME = 'form_defaults';
@@ -7,6 +8,8 @@ const KV_NAMESPACE = 'form_defaults';
 export async function migrateFormDefaultsFromIDB(): Promise<void> {
   await migrateLegacyKvIndexedDB('tenant', KV_NAMESPACE, LEGACY_DB_NAME, LEGACY_STORE_NAME);
 }
+
+registerLocalDatabaseBootTask('form_defaults', migrateFormDefaultsFromIDB);
 
 async function ensureMigrated(): Promise<void> {
   await migrateFormDefaultsFromIDB();
