@@ -133,13 +133,13 @@ export const WhatsAppBusinessCardMobile: React.FC<WhatsAppBusinessCardProps> = (
 
       {/* 2. Body Details (Stacked on Mobile) */}
       <div className="wa-business-card-body mobile">
-        {/* Legal Name */}
+        {/* Organisation Name */}
         <div className="wa-business-section mobile">
           <div className="wa-section-title mobile">
             <Building2 size={13} />
-            <span>Legal Name</span>
+            <span>Organisation Name</span>
           </div>
-          <div className="wa-field-value bold mobile">{business.name || '—'}</div>
+          <div className="wa-field-value bold mobile">{business.name || business.trade_name || '—'}</div>
         </div>
 
         {/* GSTIN & PAN */}
