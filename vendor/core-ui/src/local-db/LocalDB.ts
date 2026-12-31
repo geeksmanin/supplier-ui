@@ -55,10 +55,10 @@ export class LocalDB {
   private async init(): Promise<void> {
     await this.driver.open(this.dbName);
     if (this.driver.platform !== 'indexeddb') {
-      for (const pragma of WAL_PRAGMAS) {
-        await this.driver.execute(pragma);
-      }
       await this.withWriteLock(async () => {
+        for (const pragma of WAL_PRAGMAS) {
+          await this.driver.execute(pragma);
+        }
         await this.runRawTransaction(async (tx) => {
           await Migrator.run(tx, this.migrations);
         });
