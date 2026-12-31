@@ -1,4 +1,4 @@
-export type DBScope = 'app' | 'tenant' | 'user';
+export type DBScope = 'device' | 'app' | 'tenant' | 'user';
 
 export type RuntimePlatform = 'tauri' | 'capacitor' | 'opfs' | 'indexeddb' | 'http';
 

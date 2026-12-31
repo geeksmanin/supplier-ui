@@ -2,6 +2,11 @@ export { BaseRepository } from './BaseRepository';
 export type { RepositoryExecutor } from './BaseRepository';
 export { LocalDB } from './LocalDB';
 export { LocalDBFactory } from './LocalDBFactory';
+export {
+  getDeviceSetting,
+  setDeviceSetting,
+  deleteDeviceSetting,
+} from './DeviceSettingsStore';
 export { Migrator } from './Migrator';
 export { TauriSqliteDriver } from './drivers/tauriDriver';
 export { CapacitorSqliteDriver } from './drivers/capacitorDriver';
