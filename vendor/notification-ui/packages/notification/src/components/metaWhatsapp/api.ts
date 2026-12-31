@@ -109,6 +109,16 @@ export const sendDocumentMessage = async (data: {
   return await metaWaPost('/send-document', data);
 };
 
+export const uploadMediaFile = async (file: File, accountId?: string) => {
+  const form = new FormData();
+  form.append('file', file);
+  const accountParam = accountId ? `?account_id=${accountId}` : '';
+  return await metaWaUpload<{ data?: { media_url?: string }; media_url?: string }>(
+    `/upload-media${accountParam}`,
+    form
+  );
+};
+
 export const sendTemplateMessage = async (data: {
   account_id?: string;
   recipient_phone: string;

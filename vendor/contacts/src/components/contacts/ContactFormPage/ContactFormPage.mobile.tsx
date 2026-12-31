@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { Button, Input, Select, ImageUpload, fetchPostalCodeDetails, INDIAN_STATES_GST_OPTIONS, findMatchingStateOption, DraftBanner } from '@geeksman/core-ui';
+import { Button, Input, Select, ImageUpload, INDIAN_STATES_GST_OPTIONS, findMatchingStateOption, DraftBanner } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../../services/postalService';
 import { BankAccountSectionMobile } from '../../common/BankAccountSection';
 import { contactFormStyles } from './ContactForm.styles';
 

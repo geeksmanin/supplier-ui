@@ -15,7 +15,7 @@ export const Organisation360HeaderAndSummary: React.FC<any> = (p) => {
     setShowContactDrawer, setShowLicenseDrawer, setShowAddressDrawer,
     handleDeleteOrg, handleSaveBasicAccordion, handleSaveMailingAccordion, handleSaveStatutoryAccordion,
     handleSelectOrg, getRenewalAmount, fetchData, showToast, renderField,
-    onNavigate, saveOrgNameToSession, isPlatformTenant, children,
+    onNavigate, saveOrgNameToSession, children,
   } = p;
 
   return (

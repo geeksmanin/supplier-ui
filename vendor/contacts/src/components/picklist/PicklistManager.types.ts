@@ -1,5 +1,6 @@
-import React, { RefObject } from 'react';
-export interface MasterItem {
+import type React from 'react';
+
+export interface PicklistMasterItem {
   id: string;
   code: string;
   name: string;
@@ -8,20 +9,20 @@ export interface MasterItem {
   sort_order: number;
 }
 
-export interface PicklistManagerProps {
+export interface PicklistManagerMobileProps {
   selectedType: { label: string; endpoint: string };
   MASTER_TYPES: Array<{ label: string; endpoint: string }>;
   setSelectedType: (type: { label: string; endpoint: string }) => void;
-  data: MasterItem[];
+  data: PicklistMasterItem[];
   loading: boolean;
   showModal: boolean;
   setShowModal: (show: boolean) => void;
-  selectedItem: MasterItem | null;
+  selectedItem: PicklistMasterItem | null;
   formData: any;
   setFormData: (data: any) => void;
   handleOpenCreate: () => void;
-  handleOpenEdit: (item: MasterItem) => void;
-  handleOpenView?: (item: MasterItem) => void;
+  handleOpenEdit: (item: PicklistMasterItem) => void;
+  handleOpenView?: (item: PicklistMasterItem) => void;
   handleDelete: (id: string) => void;
   handleSubmit: (e: React.FormEvent) => void;
   fetchData: () => void;
@@ -29,32 +30,4 @@ export interface PicklistManagerProps {
   isValidatingCode?: boolean;
   hasValidatedCode?: boolean;
   isViewOnly?: boolean;
-  currentPage: number;
-  setCurrentPage: (page: number) => void;
-  pageSize: number;
-  setPageSize: (size: number) => void;
-  searchVal: string;
-  setSearchVal: (val: string) => void;
-  columnFilters: Record<string, string>;
-  setColumnFilters: (filters: Record<string, string>) => void;
-  total: number;
-  onExportAll?: () => Promise<MasterItem[]>;
-}
-
-export interface PicklistManagerFormModalProps {
-  selectedType: { label: string; endpoint: string };
-  showModal: boolean;
-  setShowModal: (show: boolean) => void;
-  selectedItem: MasterItem | null;
-  formData: any;
-  setFormData: (data: any) => void;
-  handleSubmit: (e: React.FormEvent) => void;
-  codeExists?: boolean;
-  isValidatingCode?: boolean;
-  hasValidatedCode?: boolean;
-  isViewOnly?: boolean;
-  isIndustry: boolean;
-  isOwnerSpecific: boolean;
-  singularLabel: string;
-  nameInputRef: RefObject<HTMLInputElement | null>;
 }

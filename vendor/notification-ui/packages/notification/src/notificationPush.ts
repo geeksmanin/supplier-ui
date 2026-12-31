@@ -58,3 +58,23 @@ export const unsubscribePushWithApi = async (api: any): Promise<void> => {
     console.error('Failed to unsubscribe from Web Push:', err);
   }
 };
+
+export const registerPushDeviceWithApi = async (
+  api: any,
+  payload: Record<string, any>,
+  headers?: Record<string, string>,
+): Promise<void> => {
+  await api.post('/notification/devices/register', payload, headers ? { headers } : undefined);
+};
+
+export const unregisterPushDeviceWithApi = async (
+  api: any,
+  deviceToken: string,
+  headers?: Record<string, string>,
+): Promise<void> => {
+  await api.post(
+    '/notification/devices/unregister',
+    { device_token: deviceToken },
+    headers ? { headers } : undefined,
+  );
+};

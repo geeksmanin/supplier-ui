@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { MapPin, Loader2, Plus, Edit2, Trash2, Check, X, Building } from 'lucide-react';
-import { Select, fetchPostalCodeDetails, INDIAN_STATES_GST_OPTIONS, findMatchingStateOption } from '@geeksman/core-ui';
+import { Select, INDIAN_STATES_GST_OPTIONS, findMatchingStateOption } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../../services/postalService';
 import { PrimaryAddressSectionProps, AdditionalAddressItem } from './PrimaryAddressSection.types';
 import { primaryAddressStyles as styles } from './PrimaryAddressSection.styles';
 

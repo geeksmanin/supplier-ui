@@ -1,113 +1,45 @@
-import React, { useState } from 'react';
-import { Button, useToast, Select, Loader, useMediaUpload } from '@geeksman/core-ui';
-import { EnterpriseProfileData, ProfileAddress, ProfileDocument } from './EnterpriseProfile';
+import React from 'react';
+import { Button, Select } from '@geeksman/core-ui';
 import { OrganisationLogoUpload } from './OrganisationLogoUpload';
 import { enterpriseStyles } from './EnterpriseProfile.styles';
+import { ShimmerCardList } from '../common/ShimmerSkeleton';
+import type { EnterpriseProfileViewProps } from './EnterpriseProfile.types';
 
-interface EnterpriseProfileMobileProps {
-  loading: boolean;
-  saving: boolean;
-  profile: EnterpriseProfileData;
-  setProfile: React.Dispatch<React.SetStateAction<EnterpriseProfileData>>;
-  handleSaveProfile: (data: EnterpriseProfileData) => Promise<void>;
-  refreshProfile: () => Promise<void>;
-}
-
-export const EnterpriseProfileMobile: React.FC<EnterpriseProfileMobileProps> = ({
+export const EnterpriseProfileMobile: React.FC<EnterpriseProfileViewProps> = ({
   loading,
   saving,
   profile,
   setProfile,
-  handleSaveProfile,
-  refreshProfile,
+  name,
+  setName,
+  regNum,
+  setRegNum,
+  taxNum,
+  setTaxNum,
+  remark,
+  setRemark,
+  pan,
+  setPan,
+  gst,
+  setGst,
+  tan,
+  setTan,
+  billing,
+  setBilling,
+  shipping,
+  setShipping,
+  documents,
+  onSave,
+  copyBillingToShipping,
+  addDocumentRow,
+  removeDocumentRow,
+  handleDocumentChange,
+  handleFileUpload,
 }) => {
-  const { showToast } = useToast();
-  const { uploadMedia } = useMediaUpload();
-
-  const [name, setName] = useState(profile.name);
-  const [regNum, setRegNum] = useState(profile.registration_number);
-  const [taxNum, setTaxNum] = useState(profile.tax_number);
-  const [remark, setRemark] = useState(profile.remark);
-  const [pan, setPan] = useState(profile.pan);
-  const [gst, setGst] = useState(profile.gst);
-  const [tan, setTan] = useState(profile.tan);
-
-  const [billing, setBilling] = useState<ProfileAddress>({ ...profile.billing_address });
-  const [shipping, setShipping] = useState<ProfileAddress>({ ...profile.shipping_address });
-  const [documents, setDocuments] = useState<ProfileDocument[]>([...profile.documents]);
-
-  React.useEffect(() => {
-    setName(profile.name);
-    setRegNum(profile.registration_number);
-    setTaxNum(profile.tax_number);
-    setRemark(profile.remark);
-    setPan(profile.pan);
-    setGst(profile.gst);
-    setTan(profile.tan);
-    setBilling({ ...profile.billing_address });
-    setShipping({ ...profile.shipping_address });
-    setDocuments([...profile.documents]);
-  }, [profile]);
-
-  const onSave = () => {
-    handleSaveProfile({
-      id: profile.id,
-      name,
-      registration_number: regNum,
-      tax_number: taxNum,
-      remark,
-      logo: profile.logo,
-      pan,
-      gst,
-      tan,
-      billing_address: billing,
-      shipping_address: shipping,
-      documents,
-    });
-  };
-
-  const copyBillingToShipping = () => {
-    setShipping({ ...billing });
-    showToast('Billing address copied', 'success');
-  };
-
-  const addDocumentRow = () => {
-    setDocuments([...documents, { name: '', document_type: 'GST', file_id: '', number: '' }]);
-  };
-
-  const removeDocumentRow = (index: number) => {
-    setDocuments(documents.filter((_, idx) => idx !== index));
-  };
-
-  const handleDocumentChange = (index: number, field: keyof ProfileDocument, value: string) => {
-    const updated = [...documents];
-    updated[index] = { ...updated[index], [field]: value };
-    setDocuments(updated);
-  };
-
-  const handleFileUpload = async (index: number, e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    try {
-      showToast('Uploading file...', 'info');
-      const res = await uploadMedia(file, 'organisation-documents');
-      if (res?.filename) {
-        const updated = [...documents];
-        updated[index].file_id = res.filename;
-        setDocuments(updated);
-        showToast('File uploaded successfully', 'success');
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('File upload failed', 'error');
-    }
-  };
-
   if (loading) {
     return (
       <div style={enterpriseStyles.loadingContainer}>
-        <Loader message="Loading profile..." size="sm" variant="spinner" />
+        <ShimmerCardList count={4} height={64} />
       </div>
     );
   }

@@ -1,5 +1,17 @@
 import { useState, useCallback } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
+
+export async function updateContactResource(endpoint: string, id: string, payload: any) {
+  const subpath = endpoint.replace(/^\/+contacts\/?/, '').replace(/\/+$/, '') || 'contacts';
+  const res = await apiClient.put(`/contacts/${subpath}/${id}`, payload);
+  return res.data?.data || res.data;
+}
+
+export async function deleteContactResource(endpoint: string, id: string) {
+  const subpath = endpoint.replace(/^\/+contacts\/?/, '').replace(/\/+$/, '') || 'contacts';
+  const res = await apiClient.delete(`/contacts/${subpath}/${id}`);
+  return res.data?.data || res.data;
+}
 import { extractCredentialErrorMessage } from '../utils/portalCredentials';
 
 export interface ContactFetchParams {
@@ -121,9 +133,7 @@ export function useContacts() {
     setLoading(true);
     setError(null);
     try {
-      const subpath = endpoint.replace(/^\/+contacts\/?/, '').replace(/\/+$/, '') || 'contacts';
-      const res = await apiClient.put(`/contacts/${subpath}/${id}`, payload);
-      return res.data?.data || res.data;
+      return await updateContactResource(endpoint, id, payload);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to update contact';
       setError(msg);
@@ -138,9 +148,7 @@ export function useContacts() {
     setLoading(true);
     setError(null);
     try {
-      const subpath = endpoint.replace(/^\/+contacts\/?/, '').replace(/\/+$/, '') || 'contacts';
-      const res = await apiClient.delete(`/contacts/${subpath}/${id}`);
-      return res.data?.data || res.data;
+      return await deleteContactResource(endpoint, id);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to delete contact';
       setError(msg);

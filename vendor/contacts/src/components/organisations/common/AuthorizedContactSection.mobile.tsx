@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { UserCheck, CheckCircle2, Link2 } from 'lucide-react';
 import { AuthorizedContactSectionProps, ExistingContactMatch } from './AuthorizedContactSection.types';
+import { ShimmerBar } from '../../common/ShimmerSkeleton';
 
 export const AuthorizedContactSectionMobile: React.FC<AuthorizedContactSectionProps> = ({
   contactPerson,
@@ -170,7 +171,7 @@ export const AuthorizedContactSectionMobile: React.FC<AuthorizedContactSectionPr
             }}
           />
           {searching && (
-            <div style={{ fontSize: 11, color: '#64748B', marginTop: 2 }}>Checking contact existence...</div>
+            <ShimmerBar width={140} height={12} style={{ marginTop: 4 }} />
           )}
           {matchedContact && (
             <div

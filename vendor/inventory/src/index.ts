@@ -34,7 +34,12 @@ export type {
   ProductDamageAnalysisRow,
   RecordSalespersonDamageInput,
 } from './hooks/useSalespersonDamages';
-export { useInventoryStock, fetchStockBreakdown } from './hooks/useInventoryStock';
+export {
+  useInventoryStock,
+  fetchStockBreakdown,
+  fetchLiveStockLedgers,
+  fetchHierarchicalStockBalance,
+} from './hooks/useInventoryStock';
 export type {
   StockSummaryRecord,
   BatchStockDetail,

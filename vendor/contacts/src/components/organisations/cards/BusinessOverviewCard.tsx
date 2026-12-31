@@ -1,19 +1,23 @@
 import React from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { BusinessOverviewCardProps } from './types';
-import { BusinessOverviewCardDesktop } from './BusinessOverviewCard.desktop';
-import { BusinessOverviewCardMobile } from './BusinessOverviewCard.mobile';
+import { useBusinessOverviewCard } from './useBusinessOverviewCard';
+import { BusinessOverviewCardDesktopView } from './BusinessOverviewCard.desktop';
+import { BusinessOverviewCardMobileView } from './BusinessOverviewCard.mobile';
+
+export const BusinessOverviewCardDesktop: React.FC<BusinessOverviewCardProps> = (props) => {
+  const state = useBusinessOverviewCard(props);
+  return <BusinessOverviewCardDesktopView {...props} state={state} />;
+};
+
+export const BusinessOverviewCardMobile: React.FC<BusinessOverviewCardProps> = (props) => {
+  const state = useBusinessOverviewCard(props);
+  return <BusinessOverviewCardMobileView {...props} state={state} />;
+};
 
 export const BusinessOverviewCard: React.FC<BusinessOverviewCardProps> = (props) => {
   const isMobile = useMediaQuery('(max-width: 768px)');
-
-  if (isMobile) {
-    return <BusinessOverviewCardMobile {...props} />;
-  }
-
-  return <BusinessOverviewCardDesktop {...props} />;
+  return isMobile ? <BusinessOverviewCardMobile {...props} /> : <BusinessOverviewCardDesktop {...props} />;
 };
 
-export { BusinessOverviewCardDesktop } from './BusinessOverviewCard.desktop';
-export { BusinessOverviewCardMobile } from './BusinessOverviewCard.mobile';
 export type { BusinessOverviewCardProps } from './types';

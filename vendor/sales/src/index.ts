@@ -24,6 +24,8 @@ export { SalesOrderFormPageMobileView } from './components/SalesOrderFormPage.mo
 export * from './hooks/useSalesInvoices';
 export * from './hooks/useSalesOrders';
 export * from './hooks/useSalesReferenceLookup';
+export { useSalesOrderLookup } from './hooks/useSalesOrderLookup';
+export type { SalesOrderLookupResult } from './hooks/useSalesOrderLookup';
 export { SalesChallanFormPage } from './components/SalesChallanFormPage';
 export { SalesInvoiceFormPage } from './components/SalesInvoiceFormPage';
 export { SalesSettings } from './components/SalesSettings';

@@ -54,8 +54,19 @@ export const BranchesListMobile: React.FC<BranchesListMobileProps> = ({
 
       {/* Branch Cards */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '3rem 1rem', color: '#64748b' }}>
-          Loading branches...
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {[1, 2, 3, 4].map((idx) => (
+            <div
+              key={idx}
+              style={{
+                height: '82px',
+                borderRadius: '14px',
+                border: '1px solid #e2e8f0',
+                backgroundColor: '#f1f5f9',
+                animation: 'pulse 1.5s ease-in-out infinite',
+              }}
+            />
+          ))}
         </div>
       ) : filtered.length === 0 ? (
         <div style={{

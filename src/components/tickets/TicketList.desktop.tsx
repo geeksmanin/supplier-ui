@@ -24,6 +24,8 @@ export interface TicketListDesktopProps {
   getStatusStyle: (status: Ticket['status']) => any;
   formatDate: (dateStr: string) => string;
   notifications?: any[];
+  searchParams?: any;
+  setSearchParams?: any;
 }
 
 export const TicketListDesktop: React.FC<TicketListDesktopProps> = ({
@@ -194,7 +196,16 @@ export const TicketListDesktop: React.FC<TicketListDesktopProps> = ({
         flex: 1,
         overflowY: 'auto'
       }}>
-        {loading && <div style={{ textAlign: 'center', padding: '1rem', color: '#6b7280' }}>Loading tickets...</div>}
+        {loading && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {[1, 2, 3, 4].map((n) => (
+              <div key={n} style={{ height: '72px', borderRadius: '0.75rem', backgroundColor: '#f8fafc', border: '1px solid #f1f5f9', padding: '0.75rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', justifyContent: 'center' }}>
+                <div style={{ width: '55%', height: '14px', borderRadius: '4px', backgroundColor: '#e2e8f0' }} />
+                <div style={{ width: '35%', height: '12px', borderRadius: '4px', backgroundColor: '#f1f5f9' }} />
+              </div>
+            ))}
+          </div>
+        )}
 
         {!loading && (() => {
           const now = new Date();

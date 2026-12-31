@@ -1,0 +1,27 @@
+{
+  "short_name": "Samvad",
+  "name": "संवाद (Samvad) Staff Operations & Chat",
+  "icons": [
+    {
+      "src": "/samwad-icon-3d.png",
+      "type": "image/png",
+      "sizes": "192x192 512x512 1024x1024",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/favicon.png",
+      "type": "image/png",
+      "sizes": "64x64"
+    },
+    {
+      "src": "/logo.png",
+      "type": "image/png",
+      "sizes": "192x192 512x512 1024x1024"
+    }
+  ],
+  "start_url": "/",
+  "background_color": "#008069",
+  "theme_color": "#008069",
+  "display": "standalone",
+  "orientation": "portrait"
+}

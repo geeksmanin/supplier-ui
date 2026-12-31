@@ -1,12 +1,12 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import {
-  apiClient,
   useToast,
   INDIAN_STATES_GST_OPTIONS,
   useFormDraft,
   useFormDefaults,
   updateTabTitle,
 } from '@geeksman/core-ui';
+import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
 import {
   OfficialGstTaxpayerDetails,
   fetchOfficialGstCaptcha,
@@ -96,6 +96,7 @@ export function useOrganisationForm(options: UseOrganisationFormOptions = {}) {
   } = options;
 
   const { showToast } = useToast();
+  const { fetchPicklist } = usePicklistMaster();
 
   const { defaults: formDefaults, loaded: defaultsLoaded } = useFormDefaults('contacts_organisation_form');
   const { defaults: constitutionRules } = useFormDefaults('contacts_constitution_rules');
@@ -473,16 +474,16 @@ export function useOrganisationForm(options: UseOrganisationFormOptions = {}) {
       const [
         grps, inds, cats, typs, cnts, orgs, addrTyps, docTyps, consts, bizCats
       ] = await Promise.all([
-        apiClient.get('/contacts/organisation-groups').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/industries').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/organisation-categories').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/organisation-types').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/picklist').catch(() => ({ data: { data: [] } })),
+        fetchPicklist('organisation-groups').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('industries').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('organisation-categories').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('organisation-types').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('picklist').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
         organisationService.fetchOrganisations(orgParams).then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/address-types').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/document-types').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/constitution-types').catch(() => ({ data: { data: [] } })),
-        apiClient.get('/contacts/business-categories').catch(() => ({ data: { data: [] } }))
+        fetchPicklist('address-types').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('document-types').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('constitution-types').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } })),
+        fetchPicklist('business-categories').then((data: any) => ({ data: { data } })).catch(() => ({ data: { data: [] } }))
       ]);
 
       if (consts.data?.data) {

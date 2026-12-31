@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
+import { apiClient, useToast, uploadMediaFile } from '@geeksman/core-ui';
 import { fetchContactsList } from './useContacts';
 import { organisationService } from '../components/organisations/services/organisationService';
 
@@ -77,12 +77,13 @@ export function useCRMLeads() {
 
   const uploadLeadAttachment = useCallback(async (formData: FormData) => {
     try {
-      const res = await apiClient.post('/media/upload', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      return res.data;
+      const file = formData.get('file') as File | null;
+      const bucket = String(formData.get('bucket') || 'crm_leads');
+      if (!file) throw new Error('No file provided');
+      const url = await uploadMediaFile(file, bucket);
+      return { url };
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Upload failed';
+      const msg = err.response?.data?.message || err.message || 'Upload failed';
       showToast(msg, 'error');
       throw err;
     }

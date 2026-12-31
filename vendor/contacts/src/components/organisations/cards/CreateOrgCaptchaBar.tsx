@@ -1,5 +1,6 @@
 import React from 'react';
-import { Loader2, RefreshCw, Zap, Check } from 'lucide-react';
+import { RefreshCw, Zap, Check } from 'lucide-react';
+import { useCaptchaImageUrl } from '../../../utils/captchaUrl';
 
 export interface CreateOrgCaptchaBarProps {
   gstin: string;
@@ -40,6 +41,7 @@ export const CreateOrgCaptchaBar: React.FC<CreateOrgCaptchaBarProps> = (props) =
   const onCaptchaChange = onCaptchaInputChange || setCaptchaInput || (() => {});
   const onReload = onRefreshCaptcha || loadCaptcha || (() => {});
   const onVerify = onVerifyWithCaptcha || handleVerifyGstWithCaptcha || (() => {});
+  const captchaImageUrl = useCaptchaImageUrl(captchaBase64);
   return (
     <div style={{ background: 'var(--bg-secondary)', padding: '12px 16px', borderRadius: 10, border: '1.5px solid var(--border-color)', marginBottom: 18 }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -75,10 +77,10 @@ export const CreateOrgCaptchaBar: React.FC<CreateOrgCaptchaBarProps> = (props) =
               }}
             >
               {loadingCaptcha ? (
-                <span style={{ fontSize: 11, color: 'var(--text-secondary)' }}>Loading...</span>
-              ) : captchaBase64 ? (
+                <div style={{ width: '100%', height: '100%', background: 'var(--bg-secondary, #e2e8f0)', borderRadius: 4, animation: 'pulse 1.5s infinite' }} />
+              ) : captchaImageUrl ? (
                 <img
-                  src={`data:image/png;base64,${captchaBase64}`}
+                  src={captchaImageUrl}
                   alt="GST Captcha"
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />

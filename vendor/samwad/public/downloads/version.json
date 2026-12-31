@@ -1,0 +1,10 @@
+{
+  "app_name": "Samvad",
+  "package_id": "com.geeksmanos.samvad",
+  "version": "1.0.49",
+  "version_code": 37,
+  "min_version": "1.0.0",
+  "apk_url": "/downloads/samwad.apk",
+  "changelog": "Release v1.0.49: Add native Android SamvadShare plugin for WhatsApp image, PDF, audio, and text sharing together.",
+  "force_update": false
+}

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast, useMediaQuery, useFormDefaults, uploadMediaFile, fetchPostalCodeDetails } from '@geeksman/core-ui';
+import { useToast, useMediaQuery, useFormDefaults, uploadMediaFile } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../services/postalService';
 import { usePicklistMaster } from '../../hooks/usePicklistMaster';
 import { useOrganisations } from '../../hooks/useOrganisations';
 

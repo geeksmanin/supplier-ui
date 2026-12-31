@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { ArrowLeft, Save, Trash2, Building2 } from 'lucide-react';
-import { Button, Select, ImageUpload, DraftBanner, fetchPostalCodeDetails, findMatchingStateOption, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
+import { Button, Select, ImageUpload, DraftBanner, findMatchingStateOption, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../../services/postalService';
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
 import { BankAccountSectionDesktop } from '../../common/BankAccountSection';
 import { contactFormStyles } from './ContactForm.styles';

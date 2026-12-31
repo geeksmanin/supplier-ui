@@ -1,4 +1,5 @@
-import { Button, Input, Select, uploadMediaFile, fetchPostalCodeDetails, INDIAN_STATES_OPTIONS } from '@geeksman/core-ui';
+import { Button, Input, Select, uploadMediaFile, INDIAN_STATES_OPTIONS } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../services/postalService';
 import { usePicklistMaster } from '../../hooks/usePicklistMaster';
 import { orgDrawerStyles } from './OrganisationCreateDrawer.styles';
 

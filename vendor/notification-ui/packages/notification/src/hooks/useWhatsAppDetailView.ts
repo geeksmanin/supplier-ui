@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useToast } from '@geeksman/core-ui';
+import { useToast, formatWhatsAppTime } from '@geeksman/core-ui';
 import { WhatsAppConnectionInfo, waApiGet, waApiPost } from '../components/WhatsAppIntegrationPage.desktop';
 import { fileToBase64 } from '../utils/whatsappFile';
 
@@ -142,7 +142,7 @@ export function useWhatsAppDetailView({
       const data = resp.data.data || resp.data;
       setLastResult({
         status: 'success',
-        timestamp: new Date().toLocaleTimeString(),
+        timestamp: formatWhatsAppTime(new Date()),
         payload: JSON.stringify(data, null, 2),
       });
       showToast('WhatsApp message dispatched successfully!', 'success');
@@ -154,7 +154,7 @@ export function useWhatsAppDetailView({
       const errMsg = err?.response?.data?.error || err?.message || 'Failed to send WhatsApp message';
       setLastResult({
         status: 'error',
-        timestamp: new Date().toLocaleTimeString(),
+        timestamp: formatWhatsAppTime(new Date()),
         payload: errMsg,
       });
       showToast(errMsg, 'error');

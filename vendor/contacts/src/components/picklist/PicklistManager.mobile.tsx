@@ -1,39 +1,9 @@
 import React from 'react';
 import { Button, Input, Select } from '@geeksman/core-ui';
+import { ShimmerCardList } from '../common/ShimmerSkeleton';
+import type { PicklistManagerMobileProps } from './PicklistManager.types';
 
-interface MasterItem {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  status: string;
-  sort_order: number;
-}
-
-interface Props {
-  selectedType: { label: string; endpoint: string };
-  MASTER_TYPES: Array<{ label: string; endpoint: string }>;
-  setSelectedType: (type: { label: string; endpoint: string }) => void;
-  data: MasterItem[];
-  loading: boolean;
-  showModal: boolean;
-  setShowModal: (show: boolean) => void;
-  selectedItem: MasterItem | null;
-  formData: any;
-  setFormData: (data: any) => void;
-  handleOpenCreate: () => void;
-  handleOpenEdit: (item: MasterItem) => void;
-  handleOpenView?: (item: MasterItem) => void;
-  handleDelete: (id: string) => void;
-  handleSubmit: (e: React.FormEvent) => void;
-  fetchData: () => void;
-  codeExists?: boolean;
-  isValidatingCode?: boolean;
-  hasValidatedCode?: boolean;
-  isViewOnly?: boolean;
-}
-
-export const PicklistManagerMobile: React.FC<Props> = ({
+export const PicklistManagerMobile: React.FC<PicklistManagerMobileProps> = ({
   selectedType,
   data,
   loading,
@@ -105,7 +75,7 @@ export const PicklistManagerMobile: React.FC<Props> = ({
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</div>
+        <ShimmerCardList count={4} height={68} />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {data.map(item => (

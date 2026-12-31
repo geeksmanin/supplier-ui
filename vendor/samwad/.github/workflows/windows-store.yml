@@ -1,0 +1,137 @@
+name: Build Windows Desktop (MSIX)
+
+permissions:
+  contents: write
+
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: 'GitHub Actions runner target'
+        required: true
+        type: choice
+        default: 'self-hosted-linux'
+        options:
+          - self-hosted-linux
+          - windows-latest
+
+jobs:
+  build-windows:
+    runs-on: ${{ inputs.runner == 'windows-latest' && 'windows-latest' || fromJSON('["self-hosted", "Linux", "X64"]') }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-pc-windows-msvc
+
+      - name: Cache Rust/Cargo & Tauri build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop-shell/src-tauri
+          cache-on-failure: true
+
+      - name: Install cross-compile tools (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          if ! command -v cargo-xwin >/dev/null 2>&1; then
+            cargo install cargo-xwin --locked
+          fi
+          if ! command -v clang >/dev/null 2>&1 || ! command -v lld >/dev/null 2>&1 || ! command -v makensis >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq clang lld llvm nsis
+          fi
+
+      - name: Install frontend dependencies & build web app
+        env:
+          VITE_APP_ENV: production
+          VITE_OTA_BASE_URL: https://business.samwad.geeksman.co.in
+          VITE_API_BASE_URL: https://erpapi.geeksman.co.in/api/v1
+        run: |
+          rm -f package-lock.json
+          npm install --include=dev --legacy-peer-deps --no-package-lock --no-audit --no-fund
+          NODE_ENV=production npx vite build --mode production
+
+      - name: Install desktop-shell dependencies & inject app config
+        run: |
+          mkdir -p desktop-shell
+          cp -r vendor/core-ui/desktop-shell/* desktop-shell/
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("desktop-shell.config.json", "utf8"));
+            cfg.version = `1.0.${process.env.GITHUB_RUN_NUMBER || 1}`;
+            fs.writeFileSync("desktop-shell/desktop-shell.config.json", JSON.stringify(cfg, null, 2) + "\n");
+            console.log("Auto-bumped MSIX version to", cfg.version + ".0");
+          '
+          cd desktop-shell
+          npm install --no-audit --no-fund
+          node configure.mjs desktop-shell.config.json
+          npx tauri icon ../public/samwad-icon-3d.png
+          node generate-msix-assets.mjs ../public/samwad-icon-3d.png src-tauri/msix/Assets
+
+      - name: Build Tauri Windows binary (Windows runner)
+        if: runner.os == 'Windows'
+        working-directory: desktop-shell
+        run: npm run build
+
+      - name: Build Tauri Windows binary (Linux cross-compile)
+        if: runner.os == 'Linux'
+        working-directory: desktop-shell
+        run: npx tauri build --runner cargo-xwin --target x86_64-pc-windows-msvc --no-bundle
+
+      - name: Package MSIX for Microsoft Store (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\makeappx.exe" | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx) { throw "makeappx.exe not found" }
+          $staging = "desktop-shell\msix-staging"
+          New-Item -ItemType Directory -Force -Path "$staging\Assets" | Out-Null
+          Copy-Item "desktop-shell\src-tauri\msix\AppxManifest.xml" "$staging\AppxManifest.xml"
+          Copy-Item "desktop-shell\src-tauri\target\release\*.exe" "$staging\"
+          Copy-Item "desktop-shell\src-tauri\msix\Assets\*" "$staging\Assets\" -Force
+          & $makeappx.FullName pack /d $staging /p "desktop-shell\app-store.msix" /o
+
+      - name: Package MSIX for Microsoft Store (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          STAGING="desktop-shell/msix-staging"
+          mkdir -p "$STAGING/Assets"
+          cp desktop-shell/src-tauri/msix/AppxManifest.xml "$STAGING/AppxManifest.xml"
+          cp desktop-shell/src-tauri/target/x86_64-pc-windows-msvc/release/geeksman-desktop-shell.exe "$STAGING/"
+          cp desktop-shell/src-tauri/msix/Assets/*.png "$STAGING/Assets/"
+          python3 desktop-shell/pack-msix.py "$STAGING" "desktop-shell/app-store.msix"
+
+      - name: Publish MSIX to GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          VER="1.0.${{ github.run_number }}"
+          TAG="msix-v${VER}"
+          MSIX="desktop-shell/app-store.msix"
+          EXE="desktop-shell/src-tauri/target/x86_64-pc-windows-msvc/release/geeksman-desktop-shell.exe"
+          gh release delete "$TAG" --repo "${{ github.repository }}" --yes 2>/dev/null || true
+          FILES=("$MSIX")
+          if [ -f "$EXE" ]; then
+            FILES+=("$EXE")
+          fi
+          gh release create "$TAG" "${FILES[@]}" \
+            --repo "${{ github.repository }}" \
+            --title "Samwad Windows MSIX v${VER}.0" \
+            --notes "Automated Windows Desktop (MSIX) build for Samwad (OTA: https://business.samwad.geeksman.co.in)."
+
+      - name: Upload MSIX & NSIS artifacts
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-desktop-build
+          path: |
+            desktop-shell/app-store.msix
+            desktop-shell/src-tauri/target/**/bundle/nsis/*.exe

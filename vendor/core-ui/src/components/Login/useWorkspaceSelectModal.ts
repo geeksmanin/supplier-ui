@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { resolveTenantByCode, TenantMetadata } from '../../api/client';
 import { useToast } from '../Toast/Toast';
-import { useAppConfig } from '../../hooks/useAppConfig';
+import { isBusinessWorkspace } from '../../config';
 
 export const cleanWorkspaceCode = (raw: string): string => {
   let clean = raw.trim().toLowerCase();
@@ -41,8 +41,8 @@ export function useWorkspaceSelectModal(
   onClose: () => void
 ) {
   const { showToast } = useToast();
-  const { storeTenantCode, isBusinessTenant: checkIsBusinessTenant } = useAppConfig();
-  const isLocked = checkIsBusinessTenant(currentWorkspace);
+  const { storeTenantCode } = useAppConfig();
+  const isLocked = isBusinessWorkspace(currentWorkspace);
   const [workspaceInput, setWorkspaceInput] = useState(isLocked ? '' : currentWorkspace);
   const [isScannerOpen, setIsScannerOpen] = useState(false);
   const [validating, setValidating] = useState(false);

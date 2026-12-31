@@ -3,7 +3,6 @@ import {
   DataTable,
   Column,
   Button,
-  TableRowActions,
   PhoneIcon,
   FileTextIcon,
   ActivityIcon,
@@ -13,6 +12,7 @@ import {
   RefreshIcon,
   QrCodeIcon,
   XCircleIcon,
+  MoreVerticalIcon as MoreVertical,
 } from '@geeksman/core-ui';
 import { WhatsAppConnectionInfo } from '../api/whatsappApi';
 import { WhatsAppIntegrationViewProps } from './WhatsAppIntegrationPage.types';
@@ -52,6 +52,7 @@ export const WhatsAppIntegrationPageDesktop: React.FC<WhatsAppIntegrationViewPro
   handleReconnect,
   handleDelete,
 }) => {
+  const [openActionRowId, setOpenActionRowId] = React.useState<string | null>(null);
   const columns: Column<WhatsAppConnectionInfo>[] = [
     {
       key: 'phone_number',
@@ -124,47 +125,109 @@ export const WhatsAppIntegrationPageDesktop: React.FC<WhatsAppIntegrationViewPro
       align: 'right',
       render: (_, row) => {
         const isConnected = row.status === 'CONNECTED';
+        const isMenuOpen = openActionRowId === row.connection_id;
         return (
-          <TableRowActions
-            onView={() => setSelectedConnection(row)}
-            onDelete={() => setConfirmDeleteId(row.connection_id)}
-            customActions={
-              !isConnected ? (
-                <>
-                  <Button
-                    variant="secondary"
-                    title="Reconnect Session"
-                    style={{ padding: '4px 6px' }}
-                    onClick={() => { void handleReconnect(row.connection_id, row.phone_number); }}
-                    disabled={reconnectingId === row.connection_id}
-                  >
-                    <RefreshIcon size={14} />
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    title="Re-pair QR Code"
-                    style={{ padding: '4px 6px' }}
-                    onClick={() => {
-                      setPairingPhone(row.phone_number || row.connection_id);
-                      setIsPairingOpen(true);
-                    }}
-                  >
-                    <QrCodeIcon size={14} />
-                  </Button>
-                </>
-              ) : (
-                <Button
-                  variant="secondary"
-                  title="Disconnect Session"
-                  style={{ padding: '4px 6px' }}
-                  onClick={() => { void handleDisconnect(row.connection_id); }}
-                  disabled={disconnectingId === row.connection_id}
+          <div style={{ position: 'relative', display: 'inline-block' }} onClick={(e) => e.stopPropagation()}>
+            <button
+              type="button"
+              title="Row Actions"
+              aria-label="Row Actions"
+              onClick={() => setOpenActionRowId(isMenuOpen ? null : row.connection_id)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                padding: '6px',
+                borderRadius: '6px',
+                border: '1px solid #cbd5e1',
+                backgroundColor: '#ffffff',
+                color: '#475569',
+                cursor: 'pointer',
+              }}
+            >
+              <MoreVertical size={16} />
+            </button>
+            {isMenuOpen && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 0,
+                  top: '100%',
+                  marginTop: '4px',
+                  minWidth: '170px',
+                  backgroundColor: '#ffffff',
+                  borderRadius: '8px',
+                  border: '1px solid #e2e8f0',
+                  boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                  zIndex: 50,
+                  padding: '4px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '2px',
+                  textAlign: 'left',
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenActionRowId(null);
+                    setSelectedConnection(row);
+                  }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '7px 10px', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.82rem', color: '#0f172a', borderRadius: '6px' }}
                 >
-                  <XCircleIcon size={14} />
-                </Button>
-              )
-            }
-          />
+                  View Details
+                </button>
+                {!isConnected ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={reconnectingId === row.connection_id}
+                      onClick={() => {
+                        setOpenActionRowId(null);
+                        void handleReconnect(row.connection_id, row.phone_number);
+                      }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '7px 10px', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.82rem', color: '#0f172a', borderRadius: '6px' }}
+                    >
+                      <RefreshIcon size={14} /> Reconnect Session
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setOpenActionRowId(null);
+                        setPairingPhone(row.phone_number || row.connection_id);
+                        setIsPairingOpen(true);
+                      }}
+                      style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '7px 10px', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.82rem', color: '#0f172a', borderRadius: '6px' }}
+                    >
+                      <QrCodeIcon size={14} /> Re-pair QR Code
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={disconnectingId === row.connection_id}
+                    onClick={() => {
+                      setOpenActionRowId(null);
+                      void handleDisconnect(row.connection_id);
+                    }}
+                    style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '7px 10px', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.82rem', color: '#0f172a', borderRadius: '6px' }}
+                  >
+                    <XCircleIcon size={14} /> Disconnect Session
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpenActionRowId(null);
+                    setConfirmDeleteId(row.connection_id);
+                  }}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px', width: '100%', padding: '7px 10px', border: 'none', background: 'none', cursor: 'pointer', fontSize: '0.82rem', color: '#dc2626', borderRadius: '6px' }}
+                >
+                  <DeleteIcon size={14} /> Delete
+                </button>
+              </div>
+            )}
+          </div>
         );
       },
     },

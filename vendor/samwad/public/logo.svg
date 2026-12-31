@@ -1,0 +1,158 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Premium Dark-to-Teal Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0D2137"/>
+      <stop offset="45%" stop-color="#065947"/>
+      <stop offset="100%" stop-color="#00A884"/>
+    </linearGradient>
+
+    <!-- Gloss Top Sheen -->
+    <linearGradient id="glossGrad" x1="20%" y1="0%" x2="80%" y2="60%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.28"/>
+      <stop offset="55%" stop-color="#ffffff" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <!-- Main Bubble Premium Gradient (deep green → bright teal) -->
+    <linearGradient id="bubbleMainGrad" x1="10%" y1="5%" x2="90%" y2="95%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="50%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </linearGradient>
+
+    <!-- Small Accent Bubble -->
+    <linearGradient id="bubbleAccentGrad" x1="10%" y1="10%" x2="90%" y2="90%">
+      <stop offset="0%" stop-color="#ECFDF5"/>
+      <stop offset="60%" stop-color="#A7F3D0"/>
+      <stop offset="100%" stop-color="#6EE7B7"/>
+    </linearGradient>
+
+    <!-- Node radial glow -->
+    <radialGradient id="nodeGlow" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="45%" stop-color="#D1FAE5"/>
+      <stop offset="100%" stop-color="#10B981"/>
+    </radialGradient>
+
+    <radialGradient id="nodeGlowDark" cx="30%" cy="30%" r="70%">
+      <stop offset="0%" stop-color="#34D399"/>
+      <stop offset="70%" stop-color="#059669"/>
+      <stop offset="100%" stop-color="#064E3B"/>
+    </radialGradient>
+
+    <!-- Outer glow ring for premium depth -->
+    <radialGradient id="outerGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="60%" stop-color="transparent"/>
+      <stop offset="100%" stop-color="#00A884" stop-opacity="0.3"/>
+    </radialGradient>
+
+    <!-- Shadows -->
+    <filter id="iconShadow" x="-15%" y="-15%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="20" stdDeviation="24" flood-color="#0D1F2D" flood-opacity="0.65"/>
+      <feDropShadow dx="0" dy="4" stdDeviation="6" flood-color="#000000" flood-opacity="0.2"/>
+    </filter>
+
+    <filter id="bubbleShadow" x="-25%" y="-25%" width="160%" height="165%">
+      <feDropShadow dx="0" dy="14" stdDeviation="16" flood-color="#022c22" flood-opacity="0.5"/>
+      <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#000" flood-opacity="0.18"/>
+    </filter>
+
+    <filter id="accentBubbleShadow" x="-25%" y="-25%" width="160%" height="165%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#065947" flood-opacity="0.4"/>
+    </filter>
+
+    <filter id="innerGlow" x="-5%" y="-5%" width="115%" height="115%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feComposite in="SourceGraphic" in2="blur" operator="over"/>
+    </filter>
+  </defs>
+
+  <!-- Outer ambient glow -->
+  <ellipse cx="256" cy="280" rx="230" ry="200" fill="url(#outerGlow)"/>
+
+  <!-- App Icon Squircle Base with 3D shadow -->
+  <rect x="20" y="20" width="472" height="472" rx="115" fill="url(#bgGrad)" filter="url(#iconShadow)"/>
+
+  <!-- Inner bevel ring (subtle light edge) -->
+  <rect x="22" y="22" width="468" height="468" rx="113" fill="none" stroke="#FFFFFF" stroke-opacity="0.18" stroke-width="3"/>
+
+  <!-- Top specular gloss half (gives 3D convex illusion) -->
+  <rect x="22" y="22" width="468" height="240" rx="113" fill="url(#glossGrad)"/>
+
+  <!-- Fine inner rim sparkle highlight at very top -->
+  <path d="M135 28 Q256 20 377 28 Q420 32 460 58 Q480 75 488 100 Q460 60 420 38 Q340 22 256 22 Q172 22 92 38 Q52 60 24 100 Q32 75 52 58 Q92 32 135 28 Z" fill="#FFFFFF" fill-opacity="0.22"/>
+
+  <!-- ======= MAIN LARGE SPEECH BUBBLE (back) ======= -->
+  <g filter="url(#bubbleShadow)">
+    <!-- Bubble body -->
+    <path d="M126 138 
+             C126 138 360 138 360 138 
+             C403 138 436 171 436 214 
+             C436 257 403 290 360 290 
+             L264 290 
+             L198 348 
+             L210 290 
+             L126 290 
+             C83 290 50 257 50 214 
+             C50 171 83 138 126 138 Z"
+          fill="url(#bubbleMainGrad)"/>
+
+    <!-- Specular bevel highlight on top-left of bubble -->
+    <path d="M126 140
+             C200 140 360 140 360 140
+             C401 140 434 172 434 214
+             C434 224 432 234 428 243
+             C422 188 382 148 336 148
+             L126 148
+             C87 148 58 172 52 204
+             C56 168 87 140 126 140 Z"
+          fill="#FFFFFF" fill-opacity="0.38"/>
+
+    <!-- Subtle inner rim -->
+    <path d="M126 138 C200 138 360 138 360 138 C403 138 436 171 436 214 C436 257 403 290 360 290 L264 290 L198 348 L210 290 L126 290 C83 290 50 257 50 214 C50 171 83 138 126 138 Z"
+          fill="none" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="2"/>
+
+    <!-- 3 glowing communication nodes -->
+    <circle cx="166" cy="214" r="16" fill="url(#nodeGlow)" filter="url(#innerGlow)"/>
+    <circle cx="228" cy="214" r="16" fill="url(#nodeGlow)" filter="url(#innerGlow)"/>
+    <circle cx="290" cy="214" r="16" fill="url(#nodeGlow)" filter="url(#innerGlow)"/>
+
+    <!-- Node micro-highlights -->
+    <circle cx="161" cy="208" r="5" fill="#FFFFFF" fill-opacity="0.7"/>
+    <circle cx="223" cy="208" r="5" fill="#FFFFFF" fill-opacity="0.7"/>
+    <circle cx="285" cy="208" r="5" fill="#FFFFFF" fill-opacity="0.7"/>
+  </g>
+
+  <!-- ======= SMALL ACCENT BUBBLE (front, overlapping) ======= -->
+  <g filter="url(#accentBubbleShadow)">
+    <path d="M258 236
+             C258 236 390 236 390 236
+             C424 236 452 264 452 298
+             C452 332 424 360 390 360
+             L360 360
+             L336 402
+             L328 360
+             L258 360
+             C224 360 196 332 196 298
+             C196 264 224 236 258 236 Z"
+          fill="url(#bubbleAccentGrad)"/>
+
+    <!-- Specular bevel on accent bubble -->
+    <path d="M258 238
+             C320 238 390 238 390 238
+             C422 238 450 265 450 298
+             C450 306 448 314 445 321
+             C440 276 410 244 374 244
+             L258 244
+             C226 244 200 266 198 295
+             C201 265 226 238 258 238 Z"
+          fill="#FFFFFF" fill-opacity="0.65"/>
+
+    <!-- 2 dark teal dots in accent bubble -->
+    <circle cx="292" cy="298" r="12" fill="url(#nodeGlowDark)"/>
+    <circle cx="348" cy="298" r="12" fill="url(#nodeGlowDark)"/>
+    <circle cx="288" cy="293" r="4" fill="#FFFFFF" fill-opacity="0.6"/>
+    <circle cx="344" cy="293" r="4" fill="#FFFFFF" fill-opacity="0.6"/>
+  </g>
+</svg>

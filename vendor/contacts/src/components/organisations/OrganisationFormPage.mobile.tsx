@@ -7,6 +7,7 @@ import { OrganisationIdentitySection, LinkedContactsSection } from './common';
 import { SharedStatutoryWarningBanner } from './common/TradeNameCombobox';
 import { OrganisationLogoUpload } from './OrganisationLogoUpload';
 import { orgFormStyles } from './OrganisationForm.styles';
+import { ShimmerBar } from '../common/ShimmerSkeleton';
 
 export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (props) => {
   const {
@@ -248,7 +249,7 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
                   Primary Mobile / Phone
                 </label>
                 {isPhoneSearching && (
-                  <span style={orgFormStyles.mobileSearchingText}>Searching...</span>
+                  <ShimmerBar width={64} height={12} />
                 )}
               </div>
               <input
@@ -375,7 +376,7 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
               <div>
                 <label style={orgFormStyles.mobileModalLabel}>Code *</label>
                 <Input value={masterCreateConfig.code} onChange={e => setMasterCreateConfig({ ...masterCreateConfig, code: e.target.value })} required />
-                {isMasterValidatingCode && <span style={{ display: 'block', color: '#f59e0b', fontSize: '0.7rem' }}>Checking...</span>}
+                {isMasterValidatingCode && <ShimmerBar width={56} height={10} style={{ marginTop: 4 }} />}
                 {!isMasterValidatingCode && hasMasterValidatedCode && masterCodeExists && <span style={{ display: 'block', color: '#ef4444', fontSize: '0.7rem' }}>Code in use</span>}
               </div>
               <div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { apiClient } from '../api/client';
+import { fetchBackendVersion } from '../config/branding';
 import { useToast } from '../components/Toast/Toast';
 import { isNativePlatform, getCapacitor, waitForCapacitor } from '../native/platform';
 
@@ -206,8 +206,7 @@ export const useAppVersion = (apkVersionUrl: string = '/downloads/version.json')
 
     const fetchBackendVersion = async () => {
       try {
-        const res = await apiClient.get('/version');
-        const data = res.data?.data || res.data;
+        const data = await fetchBackendVersion();
         if (isMounted && data) {
           setBackendVersion(data);
         }

@@ -31,4 +31,8 @@ export * from './components/metaWhatsapp';
 export * from './components/sms';
 export { useSMSGateway } from './hooks/useSMSGateway';
 export * from './register';
+export {
+  registerPushDeviceWithApi,
+  unregisterPushDeviceWithApi,
+} from './notificationPush';
 

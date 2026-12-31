@@ -135,8 +135,8 @@ export const OrganisationImportHistoryTable: React.FC<OrganisationImportHistoryT
             cursor: loadingHistory ? 'not-allowed' : 'pointer',
           }}
         >
-          <RefreshCw size={13} />
-          <span>{loadingHistory ? 'Refreshing...' : 'Refresh Logs'}</span>
+          <RefreshCw size={13} className={loadingHistory ? 'animate-spin' : undefined} />
+          <span>Refresh Logs</span>
         </button>
       </div>
 

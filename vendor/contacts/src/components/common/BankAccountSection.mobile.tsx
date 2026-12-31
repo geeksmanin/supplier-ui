@@ -1,12 +1,12 @@
 import React from 'react';
 import { Landmark, Plus, Trash2, Edit2, Star, CheckCircle, Copy, Check, AlertCircle, Loader2, X } from 'lucide-react';
 import { Button, Input, Select } from '@geeksman/core-ui';
-import { BankAccountSectionProps, ACCOUNT_TYPE_OPTIONS, useBankAccountManager } from './BankAccount.types';
+import { BankAccountSectionProps, ACCOUNT_TYPE_OPTIONS, UseBankAccountManagerReturn } from './BankAccount.types';
 import { bankStyles } from './BankAccountSection.styles';
+import { ShimmerCardList } from './ShimmerSkeleton';
 
-export const BankAccountSectionMobile: React.FC<BankAccountSectionProps> = (props) => {
-  const { readonly = false, defaultAccountHolderName = '' } = props;
-  const manager = useBankAccountManager(props);
+export const BankAccountSectionMobileView: React.FC<BankAccountSectionProps & { manager: UseBankAccountManagerReturn }> = (props) => {
+  const { readonly = false, defaultAccountHolderName = '', manager } = props;
 
   return (
     <div style={bankStyles.containerMobile}>
@@ -39,10 +39,7 @@ export const BankAccountSectionMobile: React.FC<BankAccountSectionProps> = (prop
 
       {/* Content */}
       {manager.loading ? (
-        <div style={bankStyles.loadingMobile}>
-          <Loader2 size={18} className="animate-spin" />
-          <span>Loading...</span>
-        </div>
+        <ShimmerCardList count={2} height={64} />
       ) : manager.activeAccounts.length === 0 ? (
         <div style={bankStyles.emptyStateMobile}>
           <Landmark size={32} style={bankStyles.emptyIconMobile} />

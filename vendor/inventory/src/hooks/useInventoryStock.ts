@@ -190,6 +190,10 @@ export async function fetchLiveStockLedgers(params: Record<string, any>): Promis
   return res;
 }
 
+export async function fetchHierarchicalStockBalance(params?: { location_id?: string }): Promise<any> {
+  return apiClient.get('/inventory/stocks/hierarchical-balance', { params });
+}
+
 export interface UseInventoryStockOptions {
   warehouseId?: string;
   locationId?: string;

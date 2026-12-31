@@ -1,6 +1,7 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
 import { apiClient, useToast, fetchLocationsList } from '@geeksman/core-ui';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
+import { fetchHierarchicalStockBalance } from './useInventoryStock';
 
 export interface MappedCatalogueProduct {
   id: string;
@@ -362,7 +363,7 @@ async function handleExpiringBatchesQuery(post: (msg: string) => Promise<void>) 
 }
 
 async function handleSummaryQuery(post: (msg: string) => Promise<void>, warehousesCount: number) {
-  const res = await apiClient.get('/inventory/stocks/hierarchical-balance')
+  const res = await fetchHierarchicalStockBalance()
     .catch(() => apiClient.get('/inventory/stock-ledgers/total'))
     .catch(() => ({ data: { data: { total_on_hand: 0, total_available: 0 } } }));
   const data = res?.data?.data || {};

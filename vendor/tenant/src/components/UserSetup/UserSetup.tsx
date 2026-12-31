@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Input, useToast, apiClient, Select } from '@geeksman/core-ui';
+import { Button, Input, useToast, Select } from '@geeksman/core-ui';
+import { useTenantApi } from '../../hooks/useTenantApi';
 import { User, Role } from '../Dashboard/Dashboard';
 
 interface UserSetupProps {
@@ -17,6 +18,7 @@ export const UserSetup: React.FC<UserSetupProps> = ({
   onClose,
 }) => {
   const { showToast } = useToast();
+  const { checkUserPhoneUnique } = useTenantApi();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -56,18 +58,11 @@ export const UserSetup: React.FC<UserSetupProps> = ({
   const checkPhoneUniqueness = async () => {
     if (!phone) return;
     try {
-      const response = await apiClient.get('/tenant/users/check-phone', {
-        params: {
-          phone,
-          exclude_id: user?.id || undefined
-        }
-      });
-      if (response.data && response.data.data) {
-        if (!response.data.data.unique) {
-          setPhoneError('This phone number is already taken.');
-        } else {
-          setPhoneError('');
-        }
+      const isUnique = await checkUserPhoneUnique(phone, user?.id);
+      if (!isUnique) {
+        setPhoneError('This phone number is already taken.');
+      } else {
+        setPhoneError('');
       }
     } catch (err) {
       console.error('Error checking phone uniqueness:', err);

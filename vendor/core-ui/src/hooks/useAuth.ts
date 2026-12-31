@@ -2,6 +2,7 @@ import { useState, useCallback, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { apiClient, resolveTenantByCode, TenantMetadata } from '../api/client';
 import { useAppConfig } from './useAppConfig';
+import { isBusinessWorkspace } from '../config';
 import { setAuthToken, setCurrentUser, clearCurrentUser, clearAuthToken } from '../utils/auth';
 
 export type AuthRole = 'staff' | 'customer' | 'vendor' | 'universal';
@@ -30,7 +31,7 @@ export interface UseLoginReturn {
   workspaceName: string;
   setWorkspaceName: (name: string) => void;
   resolvedTenantMeta: TenantMetadata | null;
-  isResolvingTenant: boolean;
+  isResolvingWorkspace: boolean;
   resolveTenant: (code: string) => Promise<TenantMetadata | null>;
   login: (params: LoginParams) => Promise<LoginResult>;
   sendOTP: (params: {
@@ -63,16 +64,15 @@ export function useLogin(): UseLoginReturn {
     lastUsedWorkspace,
     lastUsedWorkspaceName,
     storeTenantCode,
-    isBusinessTenant,
   } = useAppConfig();
 
   const [activeWorkspace, setActiveWorkspace] = useState<string>(() => {
     // If config has resolved an explicit non-business workspace, use it
-    if (!isBusinessTenant(configTenantCode)) {
+    if (!isBusinessWorkspace(configTenantCode)) {
       return configTenantCode;
     }
     // If current resolved is business or empty, prefill with last used workspace
-    if (!isBusinessTenant(lastUsedWorkspace)) {
+    if (!isBusinessWorkspace(lastUsedWorkspace)) {
       return lastUsedWorkspace;
     }
     return '';
@@ -84,18 +84,18 @@ export function useLogin(): UseLoginReturn {
 
   // Sync activeWorkspace whenever config resolves a new tenant or fires workspace update events
   useEffect(() => {
-    if (configTenantCode && !isBusinessTenant(configTenantCode)) {
+    if (configTenantCode && !isBusinessWorkspace(configTenantCode)) {
       setActiveWorkspace(configTenantCode);
     }
     if (configTenantName) {
       setWorkspaceName(configTenantName);
     }
-  }, [configTenantCode, configTenantName, isBusinessTenant]);
+  }, [configTenantCode, configTenantName]);
 
   useEffect(() => {
     const handleWorkspaceChangeEvent = (e: any) => {
       const code = e?.detail;
-      if (code && !isBusinessTenant(code)) {
+      if (code && !isBusinessWorkspace(code)) {
         setActiveWorkspace(code);
         const savedName = localStorage.getItem('tenant_name') || localStorage.getItem('branding_name');
         if (savedName) setWorkspaceName(savedName);
@@ -105,10 +105,10 @@ export function useLogin(): UseLoginReturn {
     return () => {
       window.removeEventListener('app_workspace_change_event', handleWorkspaceChangeEvent);
     };
-  }, [isBusinessTenant]);
+  }, []);
 
   const [resolvedTenantMeta, setResolvedTenantMeta] = useState<TenantMetadata | null>(null);
-  const [isResolvingTenant, setIsResolvingTenant] = useState<boolean>(false);
+  const [isResolvingWorkspace, setIsResolvingWorkspace] = useState<boolean>(false);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -117,12 +117,12 @@ export function useLogin(): UseLoginReturn {
    */
   const resolveTenant = useCallback(async (code: string): Promise<TenantMetadata | null> => {
     const cleaned = code.trim().toLowerCase();
-    if (isBusinessTenant(cleaned)) {
+    if (isBusinessWorkspace(cleaned)) {
       setResolvedTenantMeta(null);
       return null;
     }
 
-    setIsResolvingTenant(true);
+    setIsResolvingWorkspace(true);
     try {
       const meta = await resolveTenantByCode(cleaned);
       setResolvedTenantMeta(meta);
@@ -146,9 +146,9 @@ export function useLogin(): UseLoginReturn {
       storeTenantCode(cleaned, cleaned.toUpperCase());
       return fallbackMeta;
     } finally {
-      setIsResolvingTenant(false);
+      setIsResolvingWorkspace(false);
     }
-  }, [isBusinessTenant, storeTenantCode]);
+  }, [storeTenantCode]);
 
   const finalizeAuthSession = useCallback((
     token: string,
@@ -176,16 +176,16 @@ export function useLogin(): UseLoginReturn {
     const userName = responseData.name || decoded.user_alias || decoded.name || '';
     const userEmail = responseData.email || decoded.user_email || identifier;
     const tokenTenant = decoded.tenant_alias || decoded.tenant_code || decoded.tenant || decoded.workspace_code || decoded.workspace;
-    const tenantCode = (!isBusinessTenant(responseData.tenant_code))
+    const tenantCode = (!isBusinessWorkspace(responseData.tenant_code))
       ? responseData.tenant_code
-      : (!isBusinessTenant(tokenTenant))
+      : (!isBusinessWorkspace(tokenTenant))
       ? tokenTenant
-      : (!isBusinessTenant(targetWorkspace))
+      : (!isBusinessWorkspace(targetWorkspace))
       ? targetWorkspace
       : '';
 
     setAuthToken(token);
-    if (!isBusinessTenant(tenantCode)) {
+    if (!isBusinessWorkspace(tenantCode)) {
       storeTenantCode(tenantCode, workspaceName);
     }
 
@@ -208,7 +208,7 @@ export function useLogin(): UseLoginReturn {
       tenantCode,
       rawResponse: responseData,
     };
-  }, [isBusinessTenant, storeTenantCode, workspaceName]);
+  }, [storeTenantCode, workspaceName]);
 
   const sendOTP = useCallback(async (params: {
     phone: string;
@@ -217,7 +217,7 @@ export function useLogin(): UseLoginReturn {
     workspaceCode?: string;
   }) => {
     const targetWorkspace = (params.workspaceCode || activeWorkspace || '').trim().toLowerCase();
-    if (isBusinessTenant(targetWorkspace)) {
+    if (isBusinessWorkspace(targetWorkspace)) {
       const errMsg = 'Please select or scan your organization workspace first.';
       setError(errMsg);
       throw new Error(errMsg);
@@ -250,7 +250,7 @@ export function useLogin(): UseLoginReturn {
     } finally {
       setLoading(false);
     }
-  }, [activeWorkspace, isBusinessTenant]);
+  }, [activeWorkspace]);
 
   const loginWithOTP = useCallback(async (params: {
     phone: string;
@@ -261,7 +261,7 @@ export function useLogin(): UseLoginReturn {
     role?: string;
   }): Promise<LoginResult> => {
     const targetWorkspace = (params.workspaceCode || activeWorkspace || '').trim().toLowerCase();
-    if (isBusinessTenant(targetWorkspace)) {
+    if (isBusinessWorkspace(targetWorkspace)) {
       const errMsg = 'Please select or scan your organization workspace first.';
       setError(errMsg);
       throw new Error(errMsg);
@@ -305,7 +305,7 @@ export function useLogin(): UseLoginReturn {
     } finally {
       setLoading(false);
     }
-  }, [activeWorkspace, finalizeAuthSession, isBusinessTenant]);
+  }, [activeWorkspace, finalizeAuthSession]);
 
   /**
    * Performs authentication against the backend with tenant scoping.
@@ -318,7 +318,7 @@ export function useLogin(): UseLoginReturn {
     loginEndpoint,
   }: LoginParams): Promise<LoginResult> => {
     const targetWorkspace = (workspaceCode || activeWorkspace || '').trim().toLowerCase();
-    if (isBusinessTenant(targetWorkspace)) {
+    if (isBusinessWorkspace(targetWorkspace)) {
       const errMsg = 'Please select or scan your organization workspace first.';
       setError(errMsg);
       throw new Error(errMsg);
@@ -369,7 +369,7 @@ export function useLogin(): UseLoginReturn {
     workspaceName,
     setWorkspaceName,
     resolvedTenantMeta,
-    isResolvingTenant,
+    isResolvingWorkspace,
     resolveTenant,
     login,
     sendOTP,

@@ -128,7 +128,7 @@ export const AutoLinkByPhoneModalDesktop: React.FC<AutoLinkByPhoneModalReturn> =
                   style={autoLinkStyles.searchActionBtn}
                 >
                   <Search size={16} />
-                  <span>{searching ? 'Searching...' : 'Search Mobile'}</span>
+                  <span>Search Mobile</span>
                 </Button>
               </div>
 

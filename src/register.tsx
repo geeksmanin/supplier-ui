@@ -1,8 +1,8 @@
 import React from 'react';
 import { UIRegistry } from '@geeksman/core-ui';
 import { Dashboard } from './pages/Dashboard';
-import { ProductList } from './pages/Products/ProductList';
-import { ProductForm } from './pages/Products/ProductForm';
+import { VendorListingsPage } from './pages/Listings/VendorListingsPage';
+import { VendorListingEditor } from './pages/Listings/VendorListingEditor';
 import { Tickets } from './pages/Tickets';
 
 export function registerSupplierPortalModule() {
@@ -21,19 +21,19 @@ export function registerSupplierPortalModule() {
 
   UIRegistry.registerRoute({
     path: '/products',
-    element: React.createElement(ProductList),
+    element: React.createElement(VendorListingsPage),
     isProtected: true,
   });
 
   UIRegistry.registerRoute({
     path: '/products/new',
-    element: React.createElement(ProductForm),
+    element: React.createElement(VendorListingEditor),
     isProtected: true,
   });
 
   UIRegistry.registerRoute({
     path: '/products/:id/edit',
-    element: React.createElement(ProductForm),
+    element: React.createElement(VendorListingEditor),
     isProtected: true,
   });
 

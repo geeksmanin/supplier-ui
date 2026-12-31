@@ -1,4 +1,4 @@
-export interface CustomerContact {
+export interface CustomerContactItem {
   id: string;
   code: string;
   display_name: string;
@@ -14,18 +14,10 @@ export interface CustomerContact {
   } | null;
 }
 
-export interface CustomerListDesktopProps {
-  data: CustomerContact[];
-  total: number;
+export interface CustomerListMobileProps {
+  data: CustomerContactItem[];
   loading: boolean;
-  currentPage: number;
-  setCurrentPage: (p: number) => void;
-  pageSize: number;
-  setPageSize: (size: number) => void;
   searchVal: string;
   setSearchVal: (val: string) => void;
-  onRefresh: () => void;
   handleOpenCreate: () => void;
-  onExportAll?: () => Promise<CustomerContact[]>;
-  onRowClick?: (row: CustomerContact) => void;
 }

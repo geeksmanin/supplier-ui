@@ -43,7 +43,7 @@ export const TableRowActions: React.FC<TableRowActionsProps> = ({
     backgroundColor: '#ffffff',
     color: '#475569',
     cursor: 'pointer',
-    transition: 'all 0.15s ease-in-out',
+    transition: 'all 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
     outline: 'none',
     boxSizing: 'border-box'
   };
