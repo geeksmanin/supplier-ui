@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { apiClient, getCurrentUser, registerNotificationConsumer } from '@geeksman/core-ui';
-import { requestSamwadThreads } from '@geeksman/samwad';
+import { apiClient, getCurrentUser, registerNotificationConsumer, getThreadTransport } from '@geeksman/core-ui';
+
+const requestSamwadThreads = (params?: Record<string, any>) =>
+  getThreadTransport().requestThreads(params);
 import { fetchTicketsPage } from './useStaffTicketing';
 import {
   resolveTicketPriority,
