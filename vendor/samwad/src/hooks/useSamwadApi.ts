@@ -2,6 +2,7 @@ import { useState, useCallback } from 'react';
 import {
   apiClient,
   useTenantUsers,
+  registerThreadTransport,
 } from '@geeksman/core-ui';
 
 export interface SamwadThreadsParams {
@@ -39,6 +40,12 @@ export async function requestThreadMessages(threadId: string, params?: Record<st
 export async function postThreadMessage(threadId: string, payload: any) {
   return apiClient.post(`/samwad/threads/${threadId}/messages`, payload);
 }
+
+registerThreadTransport({
+  requestThreads: requestSamwadThreads,
+  requestThreadMessages,
+  postThreadMessage,
+});
 
 export const getSamwadThreadsApi = requestSamwadThreads;
 
