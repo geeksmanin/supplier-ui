@@ -1,10 +1,31 @@
 import React, { useMemo, useState } from 'react';
-import { Search, X, ChevronRight, Zap } from 'lucide-react';
+import { Search, X, ChevronRight, Zap, Pin, Clock } from 'lucide-react';
 import type { AppConfig } from './AppsDashboard';
 import type { NavItem } from './LayoutTabUtils';
 import type { SearchItemConfig } from '../../registry/registry';
 import { APM3DIcon } from '../icons3d';
 import { DownloadIcon, LogOutIcon, RefreshIcon } from '../../icons';
+
+const PINNED_STORAGE_KEY = 'geeksman_mobile_pinned_agents';
+const RECENT_STORAGE_KEY = 'geeksman_mobile_recent_agents';
+
+function readStoredIds(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeStoredIds(key: string, ids: string[]) {
+  try {
+    localStorage.setItem(key, JSON.stringify(ids));
+  } catch {
+    // ignore storage quota errors
+  }
+}
 
 interface AppsDashboardMobileProps {
   navItems: AppConfig[];
@@ -32,6 +53,8 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
   onInstall,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+  const [pinnedIds, setPinnedIds] = useState<string[]>(() => readStoredIds(PINNED_STORAGE_KEY));
+  const [recentIds, setRecentIds] = useState<string[]>(() => readStoredIds(RECENT_STORAGE_KEY));
   const trimmedQuery = searchQuery.trim().toLowerCase();
 
   const mainAgents = useMemo(() => {
@@ -59,6 +82,28 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
     }
     return map;
   }, [mainAgents]);
+
+  const pinnedAgents = useMemo(() => {
+    const set = new Set(pinnedIds);
+    return mainAgents.filter((a) => {
+      const key = a.id || a.path;
+      return set.has(key);
+    });
+  }, [mainAgents, pinnedIds]);
+
+  const recentAgents = useMemo(() => {
+    const pinnedSet = new Set(pinnedIds);
+    const byKey = new Map(mainAgents.map((a) => [a.id || a.path, a]));
+    return recentIds
+      .filter((id) => !pinnedSet.has(id) && byKey.has(id))
+      .map((id) => byKey.get(id)!)
+      .slice(0, 3);
+  }, [mainAgents, pinnedIds, recentIds]);
+
+  const remainingAgents = useMemo(() => {
+    const pinnedSet = new Set(pinnedIds);
+    return mainAgents.filter((a) => !pinnedSet.has(a.id || a.path));
+  }, [mainAgents, pinnedIds]);
 
   const filteredMainAgents = useMemo(() => {
     if (!trimmedQuery) return mainAgents;
@@ -95,13 +140,173 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
       .slice(0, 8);
   }, [searchItems, trimmedQuery]);
 
+  const togglePin = (agentKey: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setPinnedIds((prev) => {
+      const next = prev.includes(agentKey) ? prev.filter((id) => id !== agentKey) : [agentKey, ...prev];
+      writeStoredIds(PINNED_STORAGE_KEY, next);
+      return next;
+    });
+  };
+
   const handleOpenMainAgent = (agent: AppConfig) => {
+    const agentKey = agent.id || agent.path;
+    setRecentIds((prev) => {
+      const next = [agentKey, ...prev.filter((id) => id !== agentKey)].slice(0, 5);
+      writeStoredIds(RECENT_STORAGE_KEY, next);
+      return next;
+    });
+
     const subs = agent.id ? subNavsByParent.get(agent.id) || [] : [];
     if (subs.length > 0 && agent.id) {
       onNavigate(`/agent/${encodeURIComponent(agent.id)}`);
     } else {
       onNavigate(agent.path);
     }
+  };
+
+  const renderMainAgentRow = (item: AppConfig, isPinned: boolean) => {
+    const agentKey = item.id || item.path;
+    const isTelemetry =
+      (item.id || '').toLowerCase().includes('telemetry') ||
+      (item.id || '').toLowerCase().includes('apm') ||
+      (item.path || '').toLowerCase().includes('telemetry') ||
+      (item.label || '').toLowerCase().includes('apm');
+    const bgGradient = isTelemetry
+      ? 'transparent'
+      : item.bgGradient || 'linear-gradient(135deg, #008069 0%, #059669 100%)';
+    const isTransparentBg = bgGradient === 'transparent' || bgGradient === 'none' || isTelemetry;
+    const iconColor = item.iconColor || '#ffffff';
+    const appIcon = item.icon || (isTelemetry ? <APM3DIcon size={40} /> : null);
+    const subs = item.id ? subNavsByParent.get(item.id) || [] : [];
+    const subPreview =
+      subs.length > 0
+        ? subs
+            .slice(0, 3)
+            .map((s) => s.label)
+            .join(', ') + (subs.length > 3 ? ` +${subs.length - 3}` : '')
+        : item.sublabel || 'Tap to open workspace';
+
+    return (
+      <div
+        key={agentKey}
+        data-testid="whatsapp-main-agent-item"
+        data-agent-id={agentKey}
+        role="button"
+        tabIndex={0}
+        onClick={() => handleOpenMainAgent(item)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleOpenMainAgent(item);
+          }
+        }}
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          padding: '11px 14px',
+          borderBottom: '1px solid #F0F2F5',
+          backgroundColor: '#FFFFFF',
+          cursor: 'pointer',
+          userSelect: 'none',
+        }}
+      >
+        <div
+          style={{
+            width: '46px',
+            height: '46px',
+            borderRadius: '50%',
+            background: isTransparentBg ? '#F0F2F5' : bgGradient,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            color: iconColor,
+            flexShrink: 0,
+            boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+          }}
+        >
+          {appIcon}
+        </div>
+
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+            }}
+          >
+            <span
+              style={{
+                fontSize: '0.96rem',
+                fontWeight: 600,
+                color: '#111B21',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {item.label}
+            </span>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
+              <button
+                type="button"
+                data-testid={`pin-agent-${agentKey}`}
+                aria-label={isPinned ? `Unpin ${item.label}` : `Pin ${item.label}`}
+                onClick={(e) => togglePin(agentKey, e)}
+                style={{
+                  border: 'none',
+                  background: 'transparent',
+                  color: isPinned ? '#008069' : '#94A3B8',
+                  cursor: 'pointer',
+                  padding: '2px',
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <Pin size={14} fill={isPinned ? '#008069' : 'none'} />
+              </button>
+
+              {subs.length > 0 && (
+                <span
+                  style={{
+                    fontSize: '0.68rem',
+                    fontWeight: 700,
+                    color: '#FFFFFF',
+                    backgroundColor: '#25D366',
+                    minWidth: '20px',
+                    height: '20px',
+                    padding: '0 6px',
+                    borderRadius: '10px',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {subs.length}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div
+            style={{
+              fontSize: '0.78rem',
+              color: '#667781',
+              marginTop: '2px',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            {subPreview}
+          </div>
+        </div>
+      </div>
+    );
   };
 
   return (
@@ -454,127 +659,67 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
         </div>
       ) : (
         <div data-testid="whatsapp-main-agents-list" style={{ flex: 1, overflowY: 'auto' }}>
-          {mainAgents.map((item) => {
-            const isTelemetry =
-              (item.id || '').toLowerCase().includes('telemetry') ||
-              (item.id || '').toLowerCase().includes('apm') ||
-              (item.path || '').toLowerCase().includes('telemetry') ||
-              (item.label || '').toLowerCase().includes('apm');
-            const bgGradient = isTelemetry
-              ? 'transparent'
-              : item.bgGradient || 'linear-gradient(135deg, #008069 0%, #059669 100%)';
-            const isTransparentBg = bgGradient === 'transparent' || bgGradient === 'none' || isTelemetry;
-            const iconColor = item.iconColor || '#ffffff';
-            const appIcon = item.icon || (isTelemetry ? <APM3DIcon size={40} /> : null);
-            const subs = item.id ? subNavsByParent.get(item.id) || [] : [];
-            const subPreview =
-              subs.length > 0
-                ? subs
-                    .slice(0, 3)
-                    .map((s) => s.label)
-                    .join(', ') + (subs.length > 3 ? ` +${subs.length - 3}` : '')
-                : item.sublabel || 'Tap to open workspace';
-
-            return (
+          {/* Pinned Agents Section */}
+          {pinnedAgents.length > 0 && (
+            <div data-testid="whatsapp-pinned-agents-section">
               <div
-                key={item.id || item.path}
-                data-testid="whatsapp-main-agent-item"
-                data-agent-id={item.id || item.path}
-                role="button"
-                tabIndex={0}
-                onClick={() => handleOpenMainAgent(item)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleOpenMainAgent(item);
-                  }
-                }}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '12px',
-                  padding: '11px 14px',
-                  borderBottom: '1px solid #F0F2F5',
-                  backgroundColor: '#FFFFFF',
-                  cursor: 'pointer',
-                  userSelect: 'none',
+                  padding: '8px 14px 4px',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  color: '#008069',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  backgroundColor: '#F8FAFC',
                 }}
               >
-                <div
+                Pinned Agents
+              </div>
+              {pinnedAgents.map((item) => renderMainAgentRow(item, true))}
+            </div>
+          )}
+
+          {/* Recent Agents Chips */}
+          {recentAgents.length > 0 && (
+            <div
+              data-testid="whatsapp-recent-agents-strip"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                padding: '8px 12px',
+                overflowX: 'auto',
+                borderBottom: '1px solid #F0F2F5',
+                backgroundColor: '#FAFAFA',
+              }}
+            >
+              <Clock size={14} color="#667781" style={{ flexShrink: 0 }} />
+              {recentAgents.map((agent) => (
+                <button
+                  key={`recent-${agent.id || agent.path}`}
+                  type="button"
+                  onClick={() => handleOpenMainAgent(agent)}
                   style={{
-                    width: '46px',
-                    height: '46px',
-                    borderRadius: '50%',
-                    background: isTransparentBg ? '#F0F2F5' : bgGradient,
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    color: iconColor,
+                    padding: '4px 10px',
+                    borderRadius: '14px',
+                    border: '1px solid #E2E8F0',
+                    backgroundColor: '#FFFFFF',
+                    color: '#111B21',
+                    fontSize: '0.74rem',
+                    fontWeight: 600,
+                    whiteSpace: 'nowrap',
+                    cursor: 'pointer',
                     flexShrink: 0,
-                    boxShadow: 'inset 0 0 0 1px rgba(0,0,0,0.06)',
                   }}
                 >
-                  {appIcon}
-                </div>
+                  {agent.label}
+                </button>
+              ))}
+            </div>
+          )}
 
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '8px',
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: '0.96rem',
-                        fontWeight: 600,
-                        color: '#111B21',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {item.label}
-                    </span>
-                    {subs.length > 0 && (
-                      <span
-                        style={{
-                          fontSize: '0.68rem',
-                          fontWeight: 700,
-                          color: '#FFFFFF',
-                          backgroundColor: '#25D366',
-                          minWidth: '20px',
-                          height: '20px',
-                          padding: '0 6px',
-                          borderRadius: '10px',
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          flexShrink: 0,
-                        }}
-                      >
-                        {subs.length}
-                      </span>
-                    )}
-                  </div>
-                  <div
-                    style={{
-                      fontSize: '0.78rem',
-                      color: '#667781',
-                      marginTop: '2px',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {subPreview}
-                  </div>
-                </div>
-              </div>
-            );
-          })}
+          {/* All Remaining Main Agents */}
+          {remainingAgents.map((item) => renderMainAgentRow(item, false))}
 
           {/* User Session Profile & Logout Footer */}
           <div

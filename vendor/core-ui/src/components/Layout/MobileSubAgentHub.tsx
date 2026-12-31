@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowLeft, Search, X, ChevronRight, Zap } from 'lucide-react';
+import { ArrowLeft, Search, X, ChevronRight, Zap, Plus } from 'lucide-react';
 import type { NavItem } from './LayoutTabUtils';
 import type { SearchItemConfig } from '../../registry/registry';
 
@@ -230,92 +230,129 @@ export const MobileSubAgentHub: React.FC<MobileSubAgentHubProps> = ({
             No sub-agents match "{query}"
           </div>
         ) : (
-          filteredSubNavs.map((sub) => (
-            <div
-              key={sub.id || sub.path}
-              data-testid="whatsapp-subagent-item"
-              data-subagent-id={sub.id || sub.path}
-              role="button"
-              tabIndex={0}
-              onClick={() => onNavigate(sub.path)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' || e.key === ' ') {
-                  e.preventDefault();
-                  onNavigate(sub.path);
-                }
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                padding: '12px 14px',
-                borderBottom: '1px solid #F0F2F5',
-                cursor: 'pointer',
-                backgroundColor: '#FFFFFF',
-              }}
-            >
+          filteredSubNavs.map((sub) => {
+            const subLabelLower = sub.label.toLowerCase();
+            const quickCreate = searchItems.find((act) => {
+              const t = act.title.toLowerCase();
+              const isCreate = t.startsWith('create ') || t.startsWith('new ') || t.startsWith('add ');
+              return isCreate && (t.includes(subLabelLower) || subLabelLower.includes(t.replace(/^(create|new|add)\s+/, '')));
+            });
+
+            return (
               <div
+                key={sub.id || sub.path}
+                data-testid="whatsapp-subagent-item"
+                data-subagent-id={sub.id || sub.path}
+                role="button"
+                tabIndex={0}
+                onClick={() => onNavigate(sub.path)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    onNavigate(sub.path);
+                  }
+                }}
                 style={{
-                  width: '44px',
-                  height: '44px',
-                  borderRadius: '50%',
-                  background: sub.bgGradient || '#E7FCE3',
-                  color: sub.iconColor || '#008069',
                   display: 'flex',
                   alignItems: 'center',
-                  justifyContent: 'center',
-                  flexShrink: 0,
+                  gap: '12px',
+                  padding: '12px 14px',
+                  borderBottom: '1px solid #F0F2F5',
+                  cursor: 'pointer',
+                  backgroundColor: '#FFFFFF',
                 }}
               >
-                {sub.icon}
-              </div>
+                <div
+                  style={{
+                    width: '44px',
+                    height: '44px',
+                    borderRadius: '50%',
+                    background: sub.bgGradient || '#E7FCE3',
+                    color: sub.iconColor || '#008069',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                  }}
+                >
+                  {sub.icon}
+                </div>
 
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                  <span
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span
+                      style={{
+                        fontSize: '0.94rem',
+                        fontWeight: 600,
+                        color: '#111B21',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {sub.label}
+                    </span>
+                    <span
+                      style={{
+                        fontSize: '0.6rem',
+                        fontWeight: 700,
+                        color: '#008069',
+                        backgroundColor: '#E7FCE3',
+                        padding: '1px 6px',
+                        borderRadius: '10px',
+                        letterSpacing: '0.03em',
+                        flexShrink: 0,
+                      }}
+                    >
+                      SUB-AGENT
+                    </span>
+                  </div>
+                  <div
                     style={{
-                      fontSize: '0.94rem',
-                      fontWeight: 600,
-                      color: '#111B21',
+                      fontSize: '0.78rem',
+                      color: '#667781',
+                      marginTop: '2px',
                       overflow: 'hidden',
                       textOverflow: 'ellipsis',
                       whiteSpace: 'nowrap',
                     }}
                   >
-                    {sub.label}
-                  </span>
-                  <span
+                    {sub.sublabel || `Open ${sub.label} chat list & actions`}
+                  </div>
+                </div>
+
+                {quickCreate && (
+                  <button
+                    type="button"
+                    data-testid={`subagent-new-${sub.id || sub.path}`}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      quickCreate.action(onNavigate);
+                    }}
                     style={{
-                      fontSize: '0.6rem',
-                      fontWeight: 700,
-                      color: '#008069',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '2px',
+                      padding: '4px 9px',
+                      borderRadius: '14px',
+                      border: '1px solid #008069',
                       backgroundColor: '#E7FCE3',
-                      padding: '1px 6px',
-                      borderRadius: '10px',
-                      letterSpacing: '0.03em',
+                      color: '#008069',
+                      fontSize: '0.72rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
                       flexShrink: 0,
                     }}
                   >
-                    SUB-AGENT
-                  </span>
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.78rem',
-                    color: '#667781',
-                    marginTop: '2px',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {sub.sublabel || `Open ${sub.label} chat list & actions`}
-                </div>
-              </div>
+                    <Plus size={12} />
+                    New
+                  </button>
+                )}
 
-              <ChevronRight size={18} color="#8696A0" style={{ flexShrink: 0 }} />
-            </div>
-          ))
+                <ChevronRight size={18} color="#8696A0" style={{ flexShrink: 0 }} />
+              </div>
+            );
+          })
         )}
 
         {/* Quick Actions for this Agent */}

@@ -12,10 +12,13 @@ test.describe('Core UI Mobile WhatsApp Agent & Sub-Agent Shell', () => {
     await admin.page.waitForLoadState('networkidle');
     await expect(admin.page.locator('[data-testid="whatsapp-main-agents-list"]')).toHaveCount(0);
 
-    await qa.step('2. Switch to Mobile viewport (390x844) and verify Main Agents list');
+    await qa.step('2. Switch to Mobile viewport (390x844) and verify Main Agents list + Pinning');
     await admin.page.setViewportSize({ width: 390, height: 844 });
     await expect(admin.page.locator('[data-testid="whatsapp-main-agents-list"]')).toBeVisible({ timeout: 10_000 });
     expect(await admin.page.locator('[data-testid="whatsapp-main-agent-item"]').count()).toBeGreaterThan(2);
+    const contactsRow = admin.page.locator('[data-testid="whatsapp-main-agent-item"]', { hasText: /Contacts/i }).first();
+    await contactsRow.locator('button[data-testid^="pin-agent-"]').first().click();
+    await expect(admin.page.locator('[data-testid="whatsapp-pinned-agents-section"]')).toBeVisible();
 
     await qa.step('3. Filter inline via WhatsApp global search bar');
     const searchInput = admin.page.locator('[data-testid="whatsapp-agent-search-input"]');
