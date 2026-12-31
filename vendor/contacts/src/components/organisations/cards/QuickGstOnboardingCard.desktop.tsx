@@ -1,4 +1,6 @@
 import React from 'react';
+import { ConfirmModal } from '@geeksman/core-ui';
+import { TradeNameCombobox, SharedStatutoryWarningBanner } from '../common/TradeNameCombobox';
 import { CheckCircle2, RefreshCw, AlertCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { UseQuickGstOnboardingFormReturn } from './useQuickGstOnboardingForm';
 import { QuickGstOnboardingViewProps } from './quickGstOnboarding.helpers';
@@ -202,6 +204,19 @@ export const QuickGstOnboardingCardDesktop: React.FC<
           </div>
         )}
 
+        <div style={{ marginBottom: 14 }}>
+          <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
+            Trade / Brand Name
+          </label>
+          <TradeNameCombobox
+            value={form.tradeName}
+            onChange={form.setTradeName}
+            options={form.tradeNameOptions}
+            placeholder="e.g. Swastik Foods"
+          />
+        </div>
+
+        <SharedStatutoryWarningBanner matches={form.sharedStatutoryMatches} />
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 10, marginTop: 16 }}>
           {onDismiss && (
             <button type="button" onClick={onDismiss} className="profile-card-btn-cancel">
@@ -227,6 +242,16 @@ export const QuickGstOnboardingCardDesktop: React.FC<
           </button>
         </div>
       </form>
+      <ConfirmModal
+        key={form.gstin || form.pan || 'quick-shared-statutory'}
+        isOpen={form.showSharedConfirmModal}
+        title="Shared GSTIN / PAN Confirmation"
+        message={form.sharedConflictMessage}
+        confirmText="Save Anyway"
+        cancelText="Cancel"
+        onConfirm={form.handleConfirmSharedStatutory}
+        onCancel={() => form.setShowSharedConfirmModal(false)}
+      />
     </div>
   );
 };
