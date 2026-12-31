@@ -2,11 +2,13 @@ import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   isMessageFromSelf,
   formatTime,
+  getThreadTransport,
 } from '@geeksman/core-ui';
-import {
-  requestThreadMessages,
-  postThreadMessage,
-} from '@geeksman/samwad';
+
+const requestThreadMessages = (threadId: string, params?: Record<string, any>) =>
+  getThreadTransport().requestThreadMessages(threadId, params);
+const postThreadMessage = (threadId: string, payload: any) =>
+  getThreadTransport().postThreadMessage(threadId, payload);
 import { useOrganisations } from '@geeksman/contacts';
 import { useSubscription } from '@geeksman/sales';
 import {

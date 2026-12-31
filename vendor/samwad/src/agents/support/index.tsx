@@ -44,7 +44,4 @@ export function getSupportAgentConfig(): SamwadAgent {
   };
 }
 
-// Defer registration until ES module evaluation finishes so ticketing <-> samwad circular import never hits TDZ
-queueMicrotask(() => {
-  registerSamwadAgent(getSupportAgentConfig());
-});
+registerSamwadAgent(getSupportAgentConfig());

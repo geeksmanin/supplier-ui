@@ -4,6 +4,8 @@ export { applyNativePackageTenantLock } from './native/tenantPackage';
 export type { TenantMetadata } from './api/client';
 export { fetchSelectOptions } from './api/selectService';
 export type { FetchSelectOptionsParams } from './api/selectService';
+export { registerThreadTransport, getThreadTransport } from './api/threadTransport';
+export type { ThreadTransport } from './api/threadTransport';
 export { useMediaQuery, useIsMobile } from './hooks/useMediaQuery';
 export { useRefreshOnVisible } from './hooks/useRefreshOnVisible';
 export { useClipboardImageUpload } from './hooks/useClipboardImageUpload';
