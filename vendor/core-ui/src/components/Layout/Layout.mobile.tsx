@@ -7,8 +7,8 @@ import { VersionModal } from '../VersionModal';
 import { SystemDiagnosticsModal } from '../SystemDiagnostics';
 import { Dashboard3DIcon } from '../icons3d';
 import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
-import { MessageSquare, Bell, Settings, Info } from 'lucide-react';
-import { DownloadIcon, RefreshIcon, SearchIcon } from '../../icons';
+import { MessageSquare, Bell, Settings, User, X } from 'lucide-react';
+import { DownloadIcon, LogOutIcon, RefreshIcon, SearchIcon } from '../../icons';
 
 export const LayoutMobile: React.FC<any> = ({
   navItems,
@@ -78,6 +78,7 @@ export const LayoutMobile: React.FC<any> = ({
 
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [diagOpen, setDiagOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
 
   useEffect(() => {
     const onOpenDiag = () => setDiagOpen(true);
@@ -468,6 +469,7 @@ export const LayoutMobile: React.FC<any> = ({
 
       {/* Bottom Navigation Bar: WhatsApp-style fixed bar on /dashboard, floating sub-nav bar inside apps */}
       {isDashboard ? (
+        <>
         <nav
           data-testid="whatsapp-bottom-nav"
           style={{
@@ -590,8 +592,8 @@ export const LayoutMobile: React.FC<any> = ({
 
           <button
             type="button"
-            data-testid="whatsapp-bottom-tab-system"
-            onClick={() => setVersionModalOpen(true)}
+            data-testid="whatsapp-bottom-tab-profile"
+            onClick={() => setProfileOpen(true)}
             style={{
               display: 'flex',
               flexDirection: 'column',
@@ -602,15 +604,136 @@ export const LayoutMobile: React.FC<any> = ({
               background: 'transparent',
               cursor: 'pointer',
               flex: 1,
-              color: '#54656F',
+              color: profileOpen ? '#008069' : '#54656F',
             }}
           >
             <div style={{ padding: '4px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-              <Info size={18} strokeWidth={2} />
+              <User size={18} strokeWidth={2} />
             </div>
-            <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>System</span>
+            <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Profile</span>
           </button>
         </nav>
+
+        {/* Profile & Logout Bottom Sheet */}
+        {profileOpen && (
+          <div
+            data-testid="whatsapp-profile-sheet"
+            onClick={() => setProfileOpen(false)}
+            style={{
+              position: 'fixed',
+              inset: 0,
+              zIndex: 1000,
+              backgroundColor: 'rgba(15, 23, 42, 0.4)',
+              display: 'flex',
+              alignItems: 'flex-end',
+            }}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{
+                width: '100%',
+                backgroundColor: '#FFFFFF',
+                borderTopLeftRadius: '20px',
+                borderTopRightRadius: '20px',
+                padding: '20px 16px 28px',
+                boxShadow: '0 -4px 24px rgba(0, 0, 0, 0.14)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '14px',
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', minWidth: 0 }}>
+                  <div
+                    style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '50%',
+                      backgroundColor: '#008069',
+                      color: '#FFFFFF',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      fontWeight: 700,
+                      fontSize: '1.1rem',
+                      flexShrink: 0,
+                    }}
+                  >
+                    {userEmail ? userEmail[0].toUpperCase() : 'U'}
+                  </div>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ fontSize: '1rem', fontWeight: 700, color: '#111B21' }}>
+                      {userEmail ? userEmail.split('@')[0] : 'Logged In User'}
+                    </div>
+                    <div style={{ fontSize: '0.8rem', color: '#667781', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                      {userEmail || 'Active Session'}
+                    </div>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  aria-label="Close profile"
+                  onClick={() => setProfileOpen(false)}
+                  style={{ border: 'none', background: '#F0F2F5', borderRadius: '50%', width: '32px', height: '32px', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', color: '#54656F' }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setProfileOpen(false);
+                  setVersionModalOpen(true);
+                }}
+                style={{
+                  width: '100%',
+                  padding: '12px 14px',
+                  borderRadius: '12px',
+                  border: '1px solid #E2E8F0',
+                  backgroundColor: '#F8FAFC',
+                  color: '#111B21',
+                  fontSize: '0.9rem',
+                  fontWeight: 600,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                }}
+              >
+                System & App Version ({uiVersion})
+              </button>
+
+              {onLogout && (
+                <button
+                  type="button"
+                  data-testid="whatsapp-profile-logout"
+                  onClick={() => {
+                    setProfileOpen(false);
+                    onLogout();
+                  }}
+                  style={{
+                    width: '100%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: '8px',
+                    padding: '12px 16px',
+                    borderRadius: '12px',
+                    backgroundColor: '#FEF2F2',
+                    border: '1px solid #FECACA',
+                    color: '#DC2626',
+                    fontSize: '0.92rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <LogOutIcon width="16" height="16" strokeWidth="2.2" />
+                  Logout
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+        </>
       ) : (
       <footer className="glass hide-scrollbar" style={{
         position: 'fixed',
