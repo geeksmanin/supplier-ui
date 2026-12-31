@@ -4,6 +4,7 @@ import type { AppConfig } from './AppsDashboard';
 import type { NavItem } from './LayoutTabUtils';
 import type { SearchItemConfig } from '../../registry/registry';
 import { APM3DIcon } from '../icons3d';
+import { geeksmanLogoUrl } from '../../assets';
 import { DownloadIcon, LogOutIcon, RefreshIcon } from '../../icons';
 
 const PINNED_STORAGE_KEY = 'geeksman_mobile_pinned_agents';
@@ -324,12 +325,31 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
             boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           }}
         >
-          <div>
-            <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15 }}>
-              Geeksman OS
-            </div>
-            <div style={{ fontSize: '0.7rem', opacity: 0.85, marginTop: '2px' }}>
-              {mainAgents.length} active applications
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <img
+              src={geeksmanLogoUrl}
+              alt="Geeksman OS"
+              data-testid="geeksman-os-header-logo"
+              onError={(e) => {
+                (e.currentTarget as HTMLImageElement).style.display = 'none';
+              }}
+              style={{
+                width: '30px',
+                height: '30px',
+                borderRadius: '8px',
+                objectFit: 'contain',
+                backgroundColor: 'rgba(255, 255, 255, 0.16)',
+                padding: '2px',
+                flexShrink: 0,
+              }}
+            />
+            <div>
+              <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15 }}>
+                Geeksman OS
+              </div>
+              <div style={{ fontSize: '0.7rem', opacity: 0.85, marginTop: '2px' }}>
+                {mainAgents.length} active applications
+              </div>
             </div>
           </div>
 
