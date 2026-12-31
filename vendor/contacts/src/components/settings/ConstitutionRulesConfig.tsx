@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { Button, useToast, useFormKeyboardShortcuts, saveStoredFormDefaults, getStoredFormDefaults } from '@geeksman/core-ui';
 import { ShieldCheck, RefreshCw, CheckCircle2, Users, AlertCircle, Info } from 'lucide-react';
 import { usePicklistMaster } from '../../hooks/usePicklistMaster';
+import { ShimmerCardList } from '../common/ShimmerSkeleton';
 
 interface ConstitutionTypeItem {
   id: string;
@@ -247,9 +248,7 @@ export const ConstitutionRulesConfig: React.FC = () => {
         {/* Rules Table Body */}
         <div style={{ padding: '1.5rem 1.75rem 4rem 1.75rem' }}>
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b', fontSize: '0.9rem' }}>
-              Loading constitution types and rules...
-            </div>
+            <ShimmerCardList count={5} height={48} />
           ) : constitutions.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b', fontSize: '0.9rem' }}>
               No constitution types found. Please configure constitution types in Masters.

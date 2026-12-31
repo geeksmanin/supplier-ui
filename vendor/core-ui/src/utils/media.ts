@@ -1,5 +1,5 @@
 import { apiClient, getBaseUrl, getWorkspaceFromUrl } from '../api/client';
-import { getAppConfig } from '../config';
+import { getAppConfig, isBusinessWorkspace } from '../config';
 import { getCurrentUser } from './auth';
 
 export interface ResolveMediaOptions {
@@ -31,20 +31,20 @@ export function getActiveTenant(optionsTenant?: string): string {
   // 3. Fallback: heal from active JWT token claims
   try {
     const user = getCurrentUser();
-    if (user?.tenantCode && user.tenantCode !== 'business') {
+    if (user?.tenantCode && !isBusinessWorkspace(user.tenantCode)) {
       return user.tenantCode.trim();
     }
   } catch {}
 
   // 4. Subdomain / URL workspace
   const fromUrl = getWorkspaceFromUrl();
-  if (fromUrl && fromUrl !== 'business') {
+  if (fromUrl && !isBusinessWorkspace(fromUrl)) {
     return fromUrl.trim();
   }
 
   // 5. AppConfig default (if valid)
   const config = getAppConfig();
-  if (config?.tenantCode && config.tenantCode !== 'business') {
+  if (config?.tenantCode && !isBusinessWorkspace(config.tenantCode)) {
     return config.tenantCode.trim();
   }
   if (config?.defaultTenant && config.defaultTenant !== 'business') {

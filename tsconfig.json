@@ -32,7 +32,15 @@
       "@geeksman/pricing": ["./vendor/pricing/src"],
       "@geeksman/pricing/*": ["./vendor/pricing/src/*"],
       "@geeksman/tenant": ["./vendor/tenant/src"],
-      "@geeksman/tenant/*": ["./vendor/tenant/src/*"]
+      "@geeksman/tenant/*": ["./vendor/tenant/src/*"],
+      "@geeksman/rfq": ["./vendor/rfq/src"],
+      "@geeksman/rfq/*": ["./vendor/rfq/src/*"],
+      "@geeksman/locations": ["./vendor/locations/src"],
+      "@geeksman/locations/*": ["./vendor/locations/src/*"],
+      "@geeksman/samwad": ["./vendor/samwad/src"],
+      "@geeksman/samwad/*": ["./vendor/samwad/src/*"],
+      "@geeksman/tags": ["./vendor/tags/src"],
+      "@geeksman/tags/*": ["./vendor/tags/src/*"]
     }
   },
   "include": ["src"]

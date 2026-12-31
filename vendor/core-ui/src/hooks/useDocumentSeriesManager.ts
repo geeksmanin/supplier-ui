@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { useToast } from '../components/Toast/Toast';
-import { CoreLocationItem, fetchLocationsList } from '../services/locationService';
+import { useBranch } from '../context/BranchContext';
 import {
   DocumentSeries,
   DocumentType,
@@ -56,6 +56,7 @@ export interface UseDocumentSeriesManagerOptions {
 export function useDocumentSeriesManager(options: UseDocumentSeriesManagerOptions = {}) {
   const { domain, initialDocumentType } = options;
   const { showToast } = useToast();
+  const { availableBranches } = useBranch();
 
   const [documentTypes, setDocumentTypes] = useState<DocumentTypeMeta[]>([]);
   const [selectedDocType, setSelectedDocType] = useState<DocumentType | 'ALL'>(
@@ -63,7 +64,6 @@ export function useDocumentSeriesManager(options: UseDocumentSeriesManagerOption
   );
   const [branchFilter, setBranchFilter] = useState<string>('ALL');
   const [searchTerm, setSearchTerm] = useState<string>('');
-  const [locations, setLocations] = useState<CoreLocationItem[]>([]);
   const [seriesList, setSeriesList] = useState<DocumentSeries[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [saving, setSaving] = useState<boolean>(false);
@@ -76,7 +76,7 @@ export function useDocumentSeriesManager(options: UseDocumentSeriesManagerOption
   const loadMetadataAndList = useCallback(async () => {
     setLoading(true);
     try {
-      const [types, listRes, locs] = await Promise.all([
+      const [types, listRes] = await Promise.all([
         fetchDocumentSeriesTypes(domain),
         fetchDocumentSeriesList({
           domain,
@@ -84,11 +84,9 @@ export function useDocumentSeriesManager(options: UseDocumentSeriesManagerOption
           business_code: branchFilter !== 'ALL' ? branchFilter : undefined,
           include_all: branchFilter === 'ALL',
         }),
-        fetchLocationsList({ limit: 500 }),
       ]);
       setDocumentTypes(types);
       setSeriesList(listRes.items || []);
-      setLocations(locs || []);
     } catch (err: any) {
       showToast(err?.response?.data?.message || 'Failed to load document series', 'error');
     } finally {
@@ -105,14 +103,14 @@ export function useDocumentSeriesManager(options: UseDocumentSeriesManagerOption
     const opts: { value: string; label: string }[] = [
       { value: '*', label: 'All Branches (* Global)' },
     ];
-    for (const loc of locations) {
-      const code = (loc.business_code || loc.code || '').trim();
+    for (const branch of availableBranches) {
+      const code = (branch.code || '').trim();
       if (!code || code === '*' || seen.has(code)) continue;
       seen.add(code);
-      opts.push({ value: code, label: `${loc.name || code} (${code})` });
+      opts.push({ value: code, label: `${branch.name || code} (${code})` });
     }
     return opts;
-  }, [locations]);
+  }, [availableBranches]);
 
   const filteredSeries = useMemo(() => {
     const q = searchTerm.trim().toLowerCase();

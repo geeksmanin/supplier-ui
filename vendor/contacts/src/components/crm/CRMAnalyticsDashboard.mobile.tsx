@@ -1,64 +1,33 @@
 import React from 'react';
-
 import { styles } from './CRMAnalyticsDashboard.mobile.styles';
-interface LeadMetrics {
-  total_leads: number;
-  active_leads: number;
-  converted_leads: number;
-  conversion_rate: number;
-  status_breakdown: Record<string, number>;
-}
+import { ShimmerCardList } from '../common/ShimmerSkeleton';
+import type { CRMAnalyticsDashboardViewProps } from './CRMAnalyticsDashboard.types';
 
-interface TaskMetrics {
-  total_tasks: number;
-  pending_tasks: number;
-  completed_tasks: number;
-  overdue_tasks: number;
-}
-
-interface TicketMetrics {
-  total_tickets: number;
-  open_tickets: number;
-  closed_tickets: number;
-  sla_breached: number;
-  sla_compliant: number;
-}
-
-interface CommunicationMetrics {
-  total_logs: number;
-  type_breakdown: Record<string, number>;
-}
-
-interface AnalyticsData {
-  leads: LeadMetrics;
-  tasks: TaskMetrics;
-  tickets: TicketMetrics;
-  communications: CommunicationMetrics;
-}
-
-interface ObservatoryLog {
-  id: string;
-  customer_id: string;
-  type: string;
-  message: string;
-  created_at: string;
-}
-
-interface CRMAnalyticsDashboardMobileProps {
-  analytics: AnalyticsData;
-  logs: ObservatoryLog[];
-  isLive: boolean;
-  onToggleLive: () => void;
-  onRefresh: () => void;
-}
-
-export const CRMAnalyticsDashboardMobile: React.FC<CRMAnalyticsDashboardMobileProps> = ({
+export const CRMAnalyticsDashboardMobile: React.FC<CRMAnalyticsDashboardViewProps> = ({
   analytics,
   logs,
+  loading,
+  error,
   isLive,
   onToggleLive,
   onRefresh,
 }) => {
+  if (loading && !analytics) {
+    return (
+      <div style={{ padding: '1rem', backgroundColor: '#0f172a', minHeight: '100vh' }}>
+        <ShimmerCardList count={4} height={80} />
+      </div>
+    );
+  }
+  if (error || !analytics) {
+    return (
+      <div style={{ padding: '2rem', textAlign: 'center', backgroundColor: '#0f172a', minHeight: '100vh', color: '#f87171' }}>
+        <h3>Observatory Connection Failed</h3>
+        <p style={{ color: '#94a3b8', marginBottom: '1rem' }}>{error || 'Failed to load analytics'}</p>
+        <button onClick={onRefresh} style={{ backgroundColor: '#ef4444', color: '#fff', border: 'none', padding: '0.6rem 1.2rem', borderRadius: 8, cursor: 'pointer' }}>Reconnect</button>
+      </div>
+    );
+  }
   const leads = analytics.leads;
   const tasks = analytics.tasks;
   const tickets = analytics.tickets;

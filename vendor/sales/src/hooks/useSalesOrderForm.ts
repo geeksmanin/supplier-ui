@@ -4,10 +4,10 @@ import {
   useToast,
   useFormKeyboardShortcuts,
   useFormDraft,
-  useSalesOrderLookup,
   INDIAN_STATES_GST_OPTIONS,
   useDocumentSeries,
 } from '@geeksman/core-ui';
+import { useSalesOrderLookup } from './useSalesOrderLookup';
 import { organisationService } from '@geeksman/contacts';
 import { fetchCatalogueVariants, fetchCatalogueVariantById, fetchCatalogueCurrencies } from '@geeksman/catalogue';
 import {

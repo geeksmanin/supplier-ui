@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
+import { registerPushDeviceWithApi, unregisterPushDeviceWithApi } from '@geeksman/notification';
 import { apiClient, getWorkspaceFromUrl } from '../api/client';
 import { isMobileDevice } from '../utils/device';
 import { DeviceRegistrationPayload, PushNotificationData } from './types';
@@ -176,11 +177,9 @@ export const usePushNotifications = (
         ...(detectedUserType ? { user_type: detectedUserType } : {}),
       };
 
-      await apiClient.post('/notification/devices/register', payload, {
-        headers: {
-          'X-Tenant-Code': getWorkspaceFromUrl(),
-          Authorization: `Bearer ${token}`,
-        },
+      await registerPushDeviceWithApi(apiClient, payload, {
+        'X-Tenant-Code': getWorkspaceFromUrl(),
+        Authorization: `Bearer ${token}`,
       });
       localStorage.setItem('fcm_token_registered', 'true');
     } catch (err) {
@@ -195,13 +194,9 @@ export const usePushNotifications = (
     try {
       const token = localStorage.getItem('token') || localStorage.getItem('staff_token') || localStorage.getItem('erp_user_token');
       if (token) {
-        await apiClient.post('/notification/devices/unregister', {
-          device_token: savedToken,
-        }, {
-          headers: {
-            'X-Tenant-Code': getWorkspaceFromUrl(),
-            Authorization: `Bearer ${token}`,
-          },
+        await unregisterPushDeviceWithApi(apiClient, savedToken, {
+          'X-Tenant-Code': getWorkspaceFromUrl(),
+          Authorization: `Bearer ${token}`,
         });
       }
       localStorage.removeItem('fcm_token_registered');

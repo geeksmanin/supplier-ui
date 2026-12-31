@@ -309,7 +309,7 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
           top: 0,
           left: 0,
           right: 0,
-          zIndex: 30,
+          zIndex: 110,
           backgroundColor: '#FFFFFF',
         }}
       >

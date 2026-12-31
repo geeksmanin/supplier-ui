@@ -1,10 +1,12 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useMediaQuery, useToast, registerNotificationConsumer } from '@geeksman/core-ui';
+import { useMediaQuery, useToast, useAppConfig, registerNotificationConsumer, getDefaultBackendUrl } from '@geeksman/core-ui';
 import { useNotification } from '@geeksman/notification';
-import { useCustomerTickets } from '@geeksman/ticketing';
+import { useCustomerTickets, resolveSubscriptionDisplayName } from '@geeksman/ticketing';
 import { useCustomerSales } from '@geeksman/sales';
 import { useCustomerComments } from '@geeksman/comments';
+import { useCustomerPortalSettings } from '@geeksman/tenant';
+import { ticketStatusStyles, ticketPriorityStyles } from '../theme/tokens';
 
 export interface Ticket {
   id: string;
@@ -92,36 +94,25 @@ const flattenComments = (commentsTree: any[]): any[] => {
     }
   };
   recurse(commentsTree);
-  return result.sort(
-    (a, b) => (a?.created_at ? new Date(a.created_at).getTime() : 0) - (b?.created_at ? new Date(b.created_at).getTime() : 0)
-  );
+  return result.sort((a, b) => (a?.created_at ? new Date(a.created_at).getTime() : 0) - (b?.created_at ? new Date(b.created_at).getTime() : 0));
 };
 
 export function useSupplierTicketsPage() {
+  const { apiBaseUrl, tenantCode } = useAppConfig();
+  const { defaultTicketReferenceType } = useCustomerPortalSettings();
   const isDesktop = useMediaQuery('(min-width: 1025px)');
   const location = useLocation();
   const { showToast } = useToast();
   const { notifications, markAsRead } = useNotification();
   const { fetchCustomerTickets, createCustomerTicket } = useCustomerTickets();
-  const {
-    fetchCustomerOrders,
-    fetchCustomerOrderDetail,
-    fetchCustomerInvoices,
-    fetchCustomerEnquiries,
-    fetchCustomerSubscriptions,
-  } = useCustomerSales();
+  const { fetchCustomerOrders, fetchCustomerOrderDetail, fetchCustomerInvoices, fetchCustomerEnquiries, fetchCustomerSubscriptions } = useCustomerSales();
   const { fetchCustomerComments, postCustomerComment } = useCustomerComments();
 
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [currentUserId] = useState<string>(() => {
     const token = localStorage.getItem('token');
     if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]));
-        return payload.user_id || payload.userId || '';
-      } catch (e) {
-        console.error(e);
-      }
+      try { const p = JSON.parse(atob(token.split('.')[1])); return p.user_id || p.userId || ''; } catch (e) { console.error(e); }
     }
     return '';
   });
@@ -131,7 +122,7 @@ export function useSupplierTicketsPage() {
   const [subject, setSubject] = useState('');
   const [description, setDescription] = useState('');
   const [priority, setPriority] = useState<'LOW' | 'MEDIUM' | 'HIGH'>('LOW');
-  const [selectedReferenceType, setSelectedReferenceType] = useState<'order' | 'invoice' | 'enquiry' | 'general' | 'subscription' | ''>('general');
+  const [selectedReferenceType, setSelectedReferenceType] = useState<'order' | 'invoice' | 'enquiry' | 'general' | 'subscription' | ''>(defaultTicketReferenceType || 'subscription');
   const [selectedReferenceID, setSelectedReferenceID] = useState('');
   const [subscriptions, setSubscriptions] = useState<any[]>([]);
   const [selectedSubscriptionID, setSelectedSubscriptionID] = useState('');
@@ -156,6 +147,15 @@ export function useSupplierTicketsPage() {
   const [commentText, setCommentText] = useState('');
   const [replyingTo, setReplyingTo] = useState<any | null>(null);
   const activeTicketIdRef = useRef<string | null>(null);
+
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewTitle, setPreviewTitle] = useState<string>('');
+  const [showDetailsDrawer, setShowDetailsDrawer] = useState<boolean>(false);
+  const [showModal, setShowModal] = useState(false);
+  const [showInfoDrawer, setShowInfoDrawer] = useState(false);
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [cachedTicket, setCachedTicket] = useState<any>(null);
+  const [visualHeight, setVisualHeight] = useState<number | null>(null);
 
   const handleSetSelectedTicket = (ticket: Ticket | null) => {
     setSelectedTicket(ticket);
@@ -184,9 +184,7 @@ export function useSupplierTicketsPage() {
       if (matched && (!selectedTicket || selectedTicket.id !== matched.id || selectedTicket.status !== matched.status || selectedTicket.priority !== matched.priority)) {
         setSelectedTicket(matched);
       }
-    } else {
-      setSelectedTicket(null);
-    }
+    } else setSelectedTicket(null);
   }, [location, tickets, selectedTicket]);
 
   const fetchTicketComments = async (ticketId: string, silent = false) => {
@@ -204,9 +202,9 @@ export function useSupplierTicketsPage() {
 
   useEffect(() => {
     if (selectedTicket) {
-      const unread = notifications.filter((n) => !n.is_read && n.link?.includes(selectedTicket.id));
+      const unread = notifications.filter(n => !n.is_read && n.link?.includes(selectedTicket.id));
       if (unread.length > 0) {
-        unread.forEach((n) => markAsRead(n.id));
+        unread.forEach(n => markAsRead(n.id));
         fetchTicketComments(selectedTicket.id, true);
       }
     }
@@ -214,22 +212,15 @@ export function useSupplierTicketsPage() {
 
   useEffect(() => {
     if (!showCreatePanel) {
-      setSubject('');
-      setDescription('');
-      setSelectedReferenceType('general');
-      setSelectedReferenceID('');
-      setSelectedProducts([]);
-      setUploadedImages([]);
+      setSubject(''); setDescription(''); setSelectedReferenceType('general');
+      setSelectedReferenceID(''); setSelectedProducts([]); setUploadedImages([]);
     }
   }, [showCreatePanel]);
 
   useEffect(() => {
     activeTicketIdRef.current = selectedTicket?.id || null;
     (window as any).activeTicketId = selectedTicket?.id || null;
-    return () => {
-      activeTicketIdRef.current = null;
-      (window as any).activeTicketId = null;
-    };
+    return () => { activeTicketIdRef.current = null; (window as any).activeTicketId = null; };
   }, [selectedTicket]);
 
   const fetchTicketsOnly = async () => {
@@ -237,28 +228,16 @@ export function useSupplierTicketsPage() {
       const data = await fetchCustomerTickets();
       const ticketList = Array.isArray(data) ? data : data?.items || [];
       setTickets(ticketList.map((t: any) => ({ ...t, subject: t.title || t.subject })));
-    } catch (err) {
-      console.error('Failed to refresh tickets list:', err);
-    }
+    } catch (err) { console.error('Failed to refresh tickets list:', err); }
   };
 
   useEffect(() => {
     return registerNotificationConsumer('*', (notif: any) => {
-      const isComment =
-        notif?.entity_name === 'ticket' ||
-        notif?.event_type === 'comment.created' ||
-        notif?.event_type === 'ticket.comment' ||
-        (notif?.link && notif.link.toLowerCase().includes('/tickets'));
+      const isComment = notif?.entity_name === 'ticket' || notif?.event_type === 'comment.created' || notif?.event_type === 'ticket.comment' || (notif?.link && notif.link.toLowerCase().includes('/tickets'));
       if (isComment) {
         fetchTicketsOnly();
-        const isSelfComment =
-          notif?.actor_id === currentUserId ||
-          notif?.created_by_id === currentUserId ||
-          notif?.created_by?.id === currentUserId ||
-          notif?.actor?.id === currentUserId;
-        if (selectedTicket && !isSelfComment) {
-          fetchTicketComments(selectedTicket.id, true);
-        }
+        const isSelfComment = notif?.actor_id === currentUserId || notif?.created_by_id === currentUserId || notif?.created_by?.id === currentUserId || notif?.actor?.id === currentUserId;
+        if (selectedTicket && !isSelfComment) fetchTicketComments(selectedTicket.id, true);
       }
     });
   }, [selectedTicket, currentUserId]);
@@ -268,18 +247,21 @@ export function useSupplierTicketsPage() {
     setError(null);
     try {
       const [ticketsData, ordersData, invoicesData, enquiriesData, subsData] = await Promise.all([
-        fetchCustomerTickets(),
-        fetchCustomerOrders(),
-        fetchCustomerInvoices(),
-        fetchCustomerEnquiries(),
-        fetchCustomerSubscriptions(),
+        fetchCustomerTickets(), fetchCustomerOrders(), fetchCustomerInvoices(), fetchCustomerEnquiries(), fetchCustomerSubscriptions(),
       ]);
       const ticketList = Array.isArray(ticketsData) ? ticketsData : ticketsData?.items || [];
       const fetchedTickets = ticketList.map((t: any) => ({ ...t, subject: t.title || t.subject }));
       const fetchedOrders = (ordersData || []).map((o: any) => ({ id: String(o.id), number: `${o.order_number}${o.notes ? ` - ${o.notes}` : ''}`, type: 'order' as const }));
       const fetchedInvoices = (invoicesData || []).map((i: any) => ({ id: String(i.id), number: `${i.invoice_number}${i.notes ? ` - ${i.notes}` : ''}`, type: 'invoice' as const }));
       const fetchedEnquiries = (enquiriesData || []).map((e: any) => ({ id: String(e.id), number: `${e.enquiry_number}${e.remarks ? ` - ${e.remarks}` : ''}`, type: 'enquiry' as const }));
-      const fetchedSubs = (subsData || []).map((s: any) => ({ id: String(s.id), number: `${s.subscription_name} (${s.license_number || ''})`, name: s.subscription_name, type: 'subscription' as const }));
+      const fetchedSubs = (subsData || []).map((s: any) => {
+        const displayName = resolveSubscriptionDisplayName(
+          s.subscription_name || s.product_name || s.name || 'Subscription',
+          s.plan_name || s.edition_name || s.edition || ''
+        );
+        const licenseSuffix = s.license_number ? ` (${s.license_number})` : '';
+        return { id: String(s.id), number: `${displayName}${licenseSuffix}`, name: displayName, type: 'subscription' as const };
+      });
 
       setTickets(fetchedTickets);
       setSubscriptions(subsData || []);
@@ -298,12 +280,8 @@ export function useSupplierTicketsPage() {
         const refType = params.get('ref_type');
         const refId = params.get('ref_id');
         if (refId) {
-          const match = combined.find((r) => r.id === refId && (refType ? r.type === refType : true));
-          if (match) {
-            setSelectedReferenceType(match.type);
-            setSelectedReferenceID(refId);
-            setShowCreatePanel(true);
-          }
+          const match = combined.find(r => r.id === refId && (refType ? r.type === refType : true));
+          if (match) { setSelectedReferenceType(match.type); setSelectedReferenceID(refId); setShowCreatePanel(true); }
         }
       }
     } catch (err) {
@@ -314,37 +292,23 @@ export function useSupplierTicketsPage() {
     }
   };
 
-  useEffect(() => {
-    fetchInitData();
-  }, []);
+  useEffect(() => { fetchInitData(); }, []);
 
   useEffect(() => {
-    if (!selectedReferenceID) {
-      setOrderLines([]);
-      setSelectedProducts([]);
-      return;
-    }
-    const ref = references.find((r) => r.id === selectedReferenceID);
-    if (!ref || ref.type !== 'order') {
-      setOrderLines([]);
-      setSelectedProducts([]);
-      return;
-    }
+    if (!selectedReferenceID) { setOrderLines([]); setSelectedProducts([]); return; }
+    const ref = references.find(r => r.id === selectedReferenceID);
+    if (!ref || ref.type !== 'order') { setOrderLines([]); setSelectedProducts([]); return; }
     setLoadingLines(true);
     fetchCustomerOrderDetail(selectedReferenceID)
-      .then((res) => setOrderLines(res?.lines || []))
-      .catch((err) => console.error(err))
+      .then(res => setOrderLines(res?.lines || []))
+      .catch(err => console.error(err))
       .finally(() => setLoadingLines(false));
     setSelectedProducts([]);
   }, [selectedReferenceID]);
 
   useEffect(() => {
-    if (selectedTicket) {
-      fetchTicketComments(selectedTicket.id);
-      setCommentText('');
-    } else {
-      setComments([]);
-    }
+    if (selectedTicket) { fetchTicketComments(selectedTicket.id); setCommentText(''); }
+    else setComments([]);
   }, [selectedTicket]);
 
   useEffect(() => {
@@ -359,12 +323,12 @@ export function useSupplierTicketsPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!subject.trim()) return;
-    if (selectedReferenceType && selectedReferenceType !== 'general' && !selectedReferenceID) return;
+    if (selectedReferenceType && selectedReferenceType !== 'general' && selectedReferenceType !== 'subscription' && !selectedReferenceID) return;
     setSubmitting(true);
     const selectedProductsSnapshots = orderLines
-      .filter((line) => selectedProducts.includes(line.id))
-      .map((line) => ({ product_id: line.product_id, product_name: line.product_name_snapshot, sku: line.sku }));
-    const selectedSub = selectedReferenceType === 'subscription' ? references.find((r) => r.id === selectedReferenceID && r.type === 'subscription') : null;
+      .filter(line => selectedProducts.includes(line.id))
+      .map(line => ({ product_id: line.product_id, product_name: line.product_name_snapshot, sku: line.sku }));
+    const selectedSub = selectedReferenceType === 'subscription' ? references.find(r => r.id === selectedReferenceID && r.type === 'subscription') : null;
     try {
       await createCustomerTicket({
         title: subject,
@@ -374,17 +338,11 @@ export function useSupplierTicketsPage() {
         subscription_name: selectedSub ? selectedSub.name : 'General',
         reference_type: selectedReferenceType && selectedReferenceType !== 'subscription' && selectedReferenceType !== 'general' ? selectedReferenceType : undefined,
         reference_id: selectedReferenceType && selectedReferenceType !== 'subscription' && selectedReferenceType !== 'general' ? selectedReferenceID : undefined,
-        images: uploadedImages.map((id) => ({ url: id })),
+        images: uploadedImages.map(id => ({ url: id })),
         metadata: { products: selectedProductsSnapshots },
       });
-      setSubject('');
-      setDescription('');
-      setPriority('LOW');
-      setSelectedReferenceType('general');
-      setSelectedReferenceID('');
-      setSelectedSubscriptionID('');
-      setSelectedProducts([]);
-      setUploadedImages([]);
+      setSubject(''); setDescription(''); setPriority('LOW'); setSelectedReferenceType(defaultTicketReferenceType || 'subscription');
+      setSelectedReferenceID(''); setSelectedSubscriptionID(''); setSelectedProducts([]); setUploadedImages([]);
       await fetchTicketsOnly();
       showToast('Ticket submitted successfully!', 'success');
     } catch (err: any) {
@@ -398,95 +356,46 @@ export function useSupplierTicketsPage() {
   const submitComment = async (e?: React.FormEvent) => {
     if (e && typeof e.preventDefault === 'function') e.preventDefault();
     if (!selectedTicket || (!commentText.trim() && uploadedCommentImages.length === 0)) return;
-    const imagePayload = uploadedCommentImages.map((id) => ({ url: id }));
+    const imagePayload = uploadedCommentImages.map(id => ({ url: id }));
     const fileName = imagePayload[0] ? decodeURIComponent(imagePayload[0].url).split('/').pop()?.split('?')[0] : '';
     const finalContent = commentText.trim() || (uploadedCommentImages.length > 0 ? `Sent attachment: ${fileName}` : 'Sent an attachment');
     const tempId = `temp-${Date.now()}`;
-    const optimisticComment = {
-      id: tempId,
-      entity_name: 'ticket',
-      entity_id: selectedTicket.id,
-      content: finalContent,
-      images: imagePayload,
-      parent_comment_id: replyingTo?.id,
-      created_at: new Date().toISOString(),
-      created_by: { id: currentUserId, name: 'You' },
-      status: 'sending',
-    };
-    setComments((prev) => [...prev, optimisticComment]);
-    setCommentText('');
-    setUploadedCommentImages([]);
-    setReplyingTo(null);
+    const optimisticComment = { id: tempId, entity_name: 'ticket', entity_id: selectedTicket.id, content: finalContent, images: imagePayload, parent_comment_id: replyingTo?.id, created_at: new Date().toISOString(), created_by: { id: currentUserId, name: 'You' }, status: 'sending' };
+    setComments(prev => [...prev, optimisticComment]); setCommentText(''); setUploadedCommentImages([]); setReplyingTo(null);
     try {
-      await postCustomerComment({
-        entity_name: 'ticket',
-        entity_id: selectedTicket.id,
-        content: finalContent,
-        images: imagePayload,
-        parent_comment_id: optimisticComment.parent_comment_id,
-      });
+      await postCustomerComment({ entity_name: 'ticket', entity_id: selectedTicket.id, content: finalContent, images: imagePayload, parent_comment_id: optimisticComment.parent_comment_id });
       await fetchTicketComments(selectedTicket.id, true);
     } catch (err: any) {
       console.error('Failed to post comment:', err);
-      setComments((prev) => prev.map((c) => (c.id === tempId ? { ...c, status: 'failed' } : c)));
+      setComments(prev => prev.map(c => c.id === tempId ? { ...c, status: 'failed' } : c));
       showToast(err?.response?.data?.error?.message || err?.response?.data?.message || 'Failed to submit comment. Please try again.', 'error');
     }
   };
 
   const retryComment = async (tempId: string) => {
-    const comment = comments.find((c) => c.id === tempId);
+    const comment = comments.find(c => c.id === tempId);
     if (!comment || !selectedTicket) return;
-    setComments((prev) => prev.map((c) => (c.id === tempId ? { ...c, status: 'sending' } : c)));
+    setComments(prev => prev.map(c => c.id === tempId ? { ...c, status: 'sending' } : c));
     try {
-      await postCustomerComment({
-        entity_name: 'ticket',
-        entity_id: selectedTicket.id,
-        content: comment.content,
-        images: comment.images,
-        parent_comment_id: comment.parent_comment_id,
-      });
+      await postCustomerComment({ entity_name: 'ticket', entity_id: selectedTicket.id, content: comment.content, images: comment.images, parent_comment_id: comment.parent_comment_id });
       await fetchTicketComments(selectedTicket.id, true);
     } catch (err) {
       console.error('Failed to retry post comment:', err);
-      setComments((prev) => prev.map((c) => (c.id === tempId ? { ...c, status: 'failed' } : c)));
+      setComments(prev => prev.map(c => c.id === tempId ? { ...c, status: 'failed' } : c));
       showToast('Retry failed. Please check connection.', 'error');
     }
   };
 
-  const getStatusStyle = (status: Ticket['status']) => {
-    switch (String(status).toUpperCase()) {
-      case 'OPEN': return { color: '#1e40af', backgroundColor: '#eff6ff', border: '1px solid #bfdbfe' };
-      case 'IN_PROGRESS': return { color: '#b45309', backgroundColor: '#fef3c7', border: '1px solid #fde68a' };
-      case 'RESOLVED': return { color: '#15803d', backgroundColor: '#dcfce7', border: '1px solid #bbf7d0' };
-      case 'CLOSED':
-      default: return { color: '#4b5563', backgroundColor: '#f3f4f6', border: '1px solid #e5e7eb' };
-    }
-  };
+  const getStatusStyle = (status: Ticket['status']) => ticketStatusStyles[String(status).toUpperCase()] || ticketStatusStyles.CLOSED;
+  const getPriorityStyle = (p: Ticket['priority']) => ticketPriorityStyles[String(p).toUpperCase()] || ticketPriorityStyles.DEFAULT;
+  const formatDate = (dateStr: string) => !dateStr ? '' : new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 
-  const getPriorityStyle = (p: Ticket['priority']) => {
-    switch (String(p).toUpperCase()) {
-      case 'HIGH': return { color: '#ef4444' };
-      case 'MEDIUM': return { color: '#f59e0b' };
-      default: return { color: '#10b981' };
-    }
-  };
-
-  const formatDate = (dateStr: string) =>
-    !dateStr ? '' : new Date(dateStr).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-
-  const filteredTickets = tickets.filter((t) => {
+  const filteredTickets = tickets.filter(t => {
     if (statusFilter && statusFilter !== 'ALL' && t.status.toUpperCase() !== statusFilter.toUpperCase()) return false;
     const query = searchQuery.toLowerCase().trim();
     if (query) {
       const subName = (t.subscription_name || '').toLowerCase();
-      const matched =
-        (t.ticket_number || '').toLowerCase().includes(query) ||
-        (t.id || '').toLowerCase().includes(query) ||
-        (t.subject || '').toLowerCase().includes(query) ||
-        (t.description || '').toLowerCase().includes(query) ||
-        subName.includes(query) ||
-        `ref: ${subName}`.includes(query) ||
-        `ref ${subName}`.includes(query);
+      const matched = (t.ticket_number || '').toLowerCase().includes(query) || (t.id || '').toLowerCase().includes(query) || (t.subject || '').toLowerCase().includes(query) || (t.description || '').toLowerCase().includes(query) || subName.includes(query) || `ref: ${subName}`.includes(query) || `ref ${subName}`.includes(query);
       if (!matched) return false;
     }
     if (dateRangeFilter === 'ALL' || !t.created_at) return true;
@@ -504,6 +413,140 @@ export function useSupplierTicketsPage() {
     return true;
   });
 
+  useEffect(() => {
+    setShowDetailsDrawer(false);
+  }, [selectedTicket]);
+
+  useEffect(() => {
+    if (!showModal) {
+      setSubject('');
+      setDescription('');
+      setSelectedReferenceType('');
+      setSelectedReferenceID('');
+      setSelectedProducts([]);
+      setUploadedImages([]);
+    }
+  }, [showModal]);
+
+  useEffect(() => {
+    if (selectedTicket) {
+      setCachedTicket(selectedTicket);
+    } else {
+      const timer = setTimeout(() => setCachedTicket(null), 300);
+      return () => clearTimeout(timer);
+    }
+  }, [selectedTicket]);
+
+  useEffect(() => {
+    if (selectedTicket) {
+      setDrafts((prev) => {
+        if (!commentText.trim()) {
+          const next = { ...prev };
+          delete next[selectedTicket.id];
+          return next;
+        }
+        return { ...prev, [selectedTicket.id]: commentText };
+      });
+    }
+  }, [commentText, selectedTicket]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    let lastHeight = vv.height;
+    setVisualHeight(vv.height);
+    const onResize = () => {
+      if (Math.abs(vv.height - lastHeight) > 10) {
+        lastHeight = vv.height;
+        setVisualHeight(vv.height);
+      }
+    };
+    vv.addEventListener('resize', onResize);
+    return () => vv.removeEventListener('resize', onResize);
+  }, []);
+
+  const isImageUrl = useCallback((url: string) => {
+    if (!url) return false;
+    const cleanUrl = url.toLowerCase().split('?')[0];
+    return cleanUrl.endsWith('.png') || cleanUrl.endsWith('.jpg') || cleanUrl.endsWith('.jpeg') || cleanUrl.endsWith('.gif') || cleanUrl.endsWith('.webp') || cleanUrl.endsWith('.svg') || cleanUrl.endsWith('.bmp') || url.startsWith('data:image/');
+  }, []);
+
+  const getFileIcon = useCallback((url: string) => {
+    if (!url) return 'file';
+    const cleanUrl = url.split('?')[0];
+    const ext = cleanUrl.split('.').pop()?.toLowerCase() || '';
+    if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'bmp'].includes(ext)) return 'image';
+    if (['xls', 'xlsx', 'csv'].includes(ext)) return 'spreadsheet';
+    if (ext === 'pdf') return 'pdf';
+    return 'file';
+  }, []);
+
+  const getFileName = useCallback((url: string) => {
+    if (!url) return '';
+    const decoded = decodeURIComponent(url);
+    const name = decoded.substring(decoded.lastIndexOf('/') + 1);
+    return name.split('?')[0];
+  }, []);
+
+  const getAbsoluteMediaUrl = useCallback((url: string) => {
+    if (!url) return '';
+    if (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('data:')) return url;
+    const config = window.runtimeConfig as any;
+    const backendBase = config?.apiBaseUrl || getDefaultBackendUrl();
+    let backendHost = '';
+    if (backendBase.startsWith('http://') || backendBase.startsWith('https://')) {
+      backendHost = backendBase.replace(/\/api\/v1\/?$/, '').replace(/\/$/, '');
+    }
+    if (url.startsWith('/')) {
+      if (url.startsWith('/api/v1')) return `${backendHost}${url}`;
+      return `${backendHost}/api/v1${url}`;
+    }
+    const tc = config?.tenantCode || 'platform';
+    return `${backendHost}/api/v1/media/${tc}/${url}`;
+  }, []);
+
+  const customFetchComments = useCallback(async (since?: string) => {
+    if (!selectedTicket) return [];
+    const data = await fetchCustomerComments(selectedTicket.id, 'ticket', since);
+    const result: any[] = [];
+    const recurse = (list: any[]) => {
+      if (!Array.isArray(list)) return;
+      for (const c of list) {
+        if (!c || c.is_discarded || c.metadata?.is_discarded) continue;
+        result.push(c);
+        if (c.replies && c.replies.length > 0) recurse(c.replies);
+      }
+    };
+    recurse(data);
+    return result.sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+  }, [selectedTicket, fetchCustomerComments]);
+
+  const customOnSendMessage = useCallback(async (content: string, parentId?: string | null, images?: any[]): Promise<any> => {
+    if (!selectedTicket) throw new Error('No selected ticket');
+    const res = await postCustomerComment({
+      entity_name: 'ticket',
+      entity_id: selectedTicket.id,
+      content,
+      parent_comment_id: parentId || null,
+      images: images || [],
+    });
+    return res as any;
+  }, [selectedTicket, postCustomerComment]);
+
+  const handleSelectTicket = useCallback((ticket: any) => {
+    handleSetSelectedTicket(ticket);
+  }, []);
+
+  const handleBack = useCallback(() => {
+    window.history.back();
+  }, []);
+
+  const onRefreshChat = useCallback(() => {
+    if (cachedTicket) {
+      void fetchTicketComments(cachedTicket.id);
+    }
+  }, [cachedTicket]);
+
   return {
     isDesktop,
     viewProps: {
@@ -514,7 +557,12 @@ export function useSupplierTicketsPage() {
       selectedTicket, setSelectedTicket: handleSetSelectedTicket, comments, loadingComments, commentText, setCommentText,
       submitComment, retryComment, replyingTo, setReplyingTo, getStatusStyle, getPriorityStyle, formatDate,
       searchQuery, setSearchQuery, statusFilter, setStatusFilter, dateRangeFilter, setDateRangeFilter, customStartDate, setCustomStartDate,
-      customEndDate, setCustomEndDate, showCreatePanel, setShowCreatePanel, refreshTickets: fetchInitData, fetchTicketComments, notifications,
+      customEndDate, setCustomEndDate, showCreatePanel, setShowCreatePanel, refreshTickets: fetchInitData, fetchTicketComments,
+      notifications, apiBaseUrl, tenantCode, userToken: localStorage.getItem('token') || '', organisationId: localStorage.getItem('organisation_id') || '',
+      previewUrl, setPreviewUrl, previewTitle, setPreviewTitle, showDetailsDrawer, setShowDetailsDrawer,
+      showModal, setShowModal, showInfoDrawer, setShowInfoDrawer, drafts, cachedTicket, visualHeight,
+      isImageUrl, getFileIcon, getFileName, getAbsoluteMediaUrl, customFetchComments, customOnSendMessage,
+      handleSelectTicket, handleBack, onRefreshChat,
     } as any,
   };
 }

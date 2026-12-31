@@ -241,12 +241,10 @@ export const CreateOrgChatWizardMobile: React.FC<CreateOrgChatWizardProps> = ({
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <div className="org-chat-captcha-img-box" style={{ flex: 1, width: 'auto' }}>
                         {loadingCaptcha ? (
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: '#64748b' }}>
-                            <Loader2 size={13} className="animate-spin" /> Loading...
-                          </div>
+                          <div style={{ width: '100%', height: '100%', background: '#e2e8f0', borderRadius: 4 }} />
                         ) : captchaBase64 ? (
                           <img
-                            src={`data:image/png;base64,${captchaBase64}`}
+                            src={captchaBase64}
                             alt="GST Captcha"
                             style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                           />

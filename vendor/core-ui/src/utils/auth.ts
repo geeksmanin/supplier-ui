@@ -1,3 +1,5 @@
+import { isBusinessWorkspace } from '../config';
+
 export interface CurrentUser {
   userId: string;
   userEmail: string;
@@ -25,7 +27,7 @@ export function getCurrentUser(): CurrentUser {
   let userEmail = localStorage.getItem('user_email') || '';
   let userName = localStorage.getItem('user_name') || localStorage.getItem('erp_username') || '';
   let tenantCode = localStorage.getItem('tenant_code') || localStorage.getItem('workspace_code') || '';
-  if (tenantCode === 'business') {
+  if (isBusinessWorkspace(tenantCode)) {
     tenantCode = '';
   }
   let roles: string[] = [];
@@ -67,13 +69,13 @@ export function getCurrentUser(): CurrentUser {
           localStorage.setItem('user_name', userName);
         }
         const tokenTenant = decoded.tenant_alias || decoded.tenant_code || decoded.tenant || decoded.workspace_code || decoded.workspace;
-        if (tokenTenant && tokenTenant !== 'business') {
+        if (tokenTenant && !isBusinessWorkspace(tokenTenant)) {
           tenantCode = tokenTenant;
           localStorage.setItem('tenant_code', tenantCode);
           localStorage.setItem('workspace_code', tenantCode);
         } else if (!tenantCode && (decoded.tenant_alias || decoded.tenant_code)) {
           tenantCode = decoded.tenant_alias || decoded.tenant_code;
-          if (tenantCode !== 'business') {
+          if (!isBusinessWorkspace(tenantCode)) {
             localStorage.setItem('tenant_code', tenantCode);
           }
         }
@@ -83,7 +85,7 @@ export function getCurrentUser(): CurrentUser {
     }
   }
 
-  if (tenantCode === 'business') {
+  if (isBusinessWorkspace(tenantCode)) {
     tenantCode = '';
   }
 
@@ -113,7 +115,7 @@ export function setCurrentUser(user: Partial<CurrentUser>): void {
     localStorage.setItem('user_name', user.userName);
     localStorage.setItem('erp_username', user.userName);
   }
-  if (user.tenantCode && user.tenantCode !== 'business') {
+  if (user.tenantCode && !isBusinessWorkspace(user.tenantCode)) {
     localStorage.setItem('tenant_code', user.tenantCode);
     localStorage.setItem('workspace_code', user.tenantCode);
   }

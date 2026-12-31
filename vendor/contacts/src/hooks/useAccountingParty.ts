@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
+import { apiClient, useToast, UIRegistry } from '@geeksman/core-ui';
 
 export function useAccountingParty() {
   const [loading, setLoading] = useState(false);
@@ -17,8 +17,9 @@ export function useAccountingParty() {
 
   const fetchCatalogueVariants = useCallback(async (limit: number = 100) => {
     try {
-      const res = await apiClient.get('/catalogue/variants', { params: { limit } });
-      return res.data?.data || [];
+      const bridgeFn = UIRegistry.getPartyDataBridge().fetchCatalogueVariants;
+      if (!bridgeFn) return [];
+      return (await bridgeFn(limit)) || [];
     } catch (err) {
       console.error('fetchCatalogueVariants error:', err);
       return [];

@@ -8,6 +8,7 @@ import {
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
 import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
 import { QuickGstOnboardingCardProps } from './types';
+import { useCaptchaImageUrl } from '../../../utils/captchaUrl';
 import { AdditionalAddressItem, LinkedContactItem, OrganisationDocItem } from '../common';
 import { BankAccountItem } from '../../common/BankAccountSection';
 import {
@@ -486,7 +487,7 @@ export function useQuickGstOnboardingForm({
     contactName, setContactName, contactPhone, setContactPhone, contactEmail, setContactEmail,
     linkedContacts, setLinkedContacts, bankAccounts, setBankAccounts,
     documentAttachments, setDocumentAttachments,
-    captchaBase64, captchaInput, setCaptchaInput, loadingCaptcha, verifyingGst,
+    captchaBase64: useCaptchaImageUrl(captchaBase64), captchaInput, setCaptchaInput, loadingCaptcha, verifyingGst,
     gstVerified, gstError, loadCaptcha, handleGstinChange, handleVerifyGstInline,
     hasDraft, draftTime, handleRestoreDraft, handleDismissDraft, handleSubmit,
     searchCustomerByExactPhone,

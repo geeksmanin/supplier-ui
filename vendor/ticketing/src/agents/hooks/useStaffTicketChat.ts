@@ -1,10 +1,12 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import {
   isMessageFromSelf,
-  requestThreadMessages,
-  postThreadMessage,
   formatTime,
 } from '@geeksman/core-ui';
+import {
+  requestThreadMessages,
+  postThreadMessage,
+} from '@geeksman/samwad';
 import { useOrganisations } from '@geeksman/contacts';
 import { useSubscription } from '@geeksman/sales';
 import {

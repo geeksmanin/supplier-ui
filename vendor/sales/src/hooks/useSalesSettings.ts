@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { apiClient, useToast, useFormKeyboardShortcuts, fetchLocationsList } from '@geeksman/core-ui';
+import { apiClient, useToast, useFormKeyboardShortcuts } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { SalesSettingsFormData, SalesSettingsProps } from '../components/SalesSettings/SalesSettings.types';
 
 const SALES_SETTINGS_PATH = ['/sales', 'settings'].join('/');

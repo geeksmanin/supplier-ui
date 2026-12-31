@@ -16,6 +16,10 @@ const sources = [
   { name: 'tenant', src: path.resolve(geeksmaninDir, 'tenant-ui/packages/tenant'), dest: path.resolve(rootDir, 'vendor/tenant') },
   { name: 'pricing', src: path.resolve(geeksmaninDir, 'pricing-ui'), dest: path.resolve(rootDir, 'vendor/pricing') },
   { name: 'purchase', src: path.resolve(geeksmaninDir, 'purchase-ui'), dest: path.resolve(rootDir, 'vendor/purchase') },
+  { name: 'rfq', src: path.resolve(geeksmaninDir, 'rfq-ui'), dest: path.resolve(rootDir, 'vendor/rfq') },
+  { name: 'locations', src: path.resolve(geeksmaninDir, 'locations-ui'), dest: path.resolve(rootDir, 'vendor/locations') },
+  { name: 'samwad', src: path.resolve(geeksmaninDir, 'samwad-ui'), dest: path.resolve(rootDir, 'vendor/samwad') },
+  { name: 'tags', src: path.resolve(geeksmaninDir, 'tags-ui'), dest: path.resolve(rootDir, 'vendor/tags') },
 ];
 
 function copyRecursiveSync(src, dest) {

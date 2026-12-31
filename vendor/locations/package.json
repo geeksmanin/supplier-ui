@@ -1,0 +1,17 @@
+{
+  "name": "@geeksman/locations",
+  "version": "1.0.0",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "@geeksman/core-ui": "file:../../core-ui",
+    "@geeksman/inventory": "file:../../inventory-ui"
+  },
+  "devDependencies": {
+    "typescript": "^5.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
+}

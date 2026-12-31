@@ -1,0 +1,544 @@
+/* Stock Chat Tab & Assistant Styling */
+.stock-chat-wrapper {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  width: 100%;
+  position: relative;
+  background-color: transparent;
+  overflow: hidden;
+}
+
+/* Prompt Chips Bar */
+.stock-prompt-chips-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background-color: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid #e9edef;
+  overflow-x: auto;
+  z-index: 5;
+}
+
+.stock-prompt-chip {
+  background-color: #f0f2f5;
+  border: 1px solid #d1d7db;
+  border-radius: 18px;
+  padding: 5px 12px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #111b21;
+  white-space: nowrap;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.stock-prompt-chip:hover {
+  background-color: #e9edef;
+  border-color: #8696a0;
+  transform: translateY(-1px);
+}
+
+.stock-prompt-chip:active {
+  transform: scale(0.97);
+}
+
+/* Messages Stream */
+.stock-messages-stream {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Message Bubble Generic */
+.stock-bubble {
+  max-width: 80%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  position: relative;
+  word-break: break-word;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+.stock-bubble.self {
+  align-self: flex-end;
+  background-color: #d9fdd3;
+  color: #111b21;
+}
+
+.stock-bubble.agent {
+  align-self: flex-start;
+  background-color: #ffffff;
+  color: #111b21;
+}
+
+.stock-bubble-time {
+  font-size: 10px;
+  color: #667781;
+  text-align: right;
+  margin-top: 4px;
+}
+
+/* Stock Voucher Card */
+.stock-voucher-card {
+  width: fit-content;
+  max-width: min(100%, 380px);
+  background-color: #ffffff;
+  border-radius: 12px;
+  border: 1px solid #e9edef;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.06);
+  overflow: hidden;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  display: flex;
+  flex-direction: column;
+  transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+/* Directional Alignment: Stock In (Left), Stock Out (Right), Stock Transfer (Center) */
+.stock-voucher-card.align-left {
+  align-self: flex-start;
+  margin-right: auto;
+  border-left: 4px solid #008069;
+}
+
+.stock-voucher-card.align-right {
+  align-self: flex-end;
+  margin-left: auto;
+  border-right: 4px solid #dc2626;
+}
+
+.stock-voucher-card.align-center {
+  align-self: center;
+  margin: 6px auto;
+  border-top: 3px solid #0284c7;
+  border-bottom: 3px solid #0284c7;
+}
+
+.stock-voucher-header {
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.stock-voucher-header.in {
+  background-color: #e7f7ed;
+  color: #1b5e20;
+  border-bottom: 1px solid #c6f6d5;
+}
+
+.stock-voucher-header.out {
+  background-color: #fde8e8;
+  color: #9b1c1c;
+  border-bottom: 1px solid #f8b4b4;
+}
+
+.stock-voucher-header.transfer {
+  background-color: #e0f2fe;
+  color: #0369a1;
+  border-bottom: 1px solid #bae6fd;
+}
+
+.stock-voucher-body {
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stock-voucher-item-name {
+  font-size: 15px;
+  font-weight: 700;
+  color: #111b21;
+}
+
+.stock-voucher-detail-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: #54656f;
+}
+
+.stock-voucher-photos-grid {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+
+.stock-voucher-photo-thumb {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+  cursor: pointer;
+  transition: transform 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
+}
+
+.stock-voucher-photo-thumb:hover {
+  transform: scale(1.05);
+}
+
+.stock-voucher-footer {
+  padding: 8px 14px;
+  background-color: #f8fafc;
+  border-top: 1px solid #e9edef;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stock-voucher-action-btn {
+  background: transparent;
+  border: none;
+  color: #008069;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border-radius: 6px;
+  transition: background-color 0.2s;
+}
+
+.stock-voucher-action-btn:hover {
+  background-color: rgba(0, 128, 105, 0.08);
+}
+
+/* Chat Input Dock */
+.stock-chat-bottom-dock {
+  display: flex;
+  flex-direction: column;
+  background-color: #f0f2f5;
+  border-top: 1px solid #e9edef;
+  z-index: 10;
+  flex-shrink: 0;
+}
+
+.stock-chat-pills-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 4px 14px;
+  overflow-x: auto;
+  white-space: nowrap;
+  scrollbar-width: none;
+}
+
+.stock-chat-pills-row::-webkit-scrollbar {
+  display: none;
+}
+
+.stock-chat-input-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 10px 14px;
+  background-color: transparent;
+  border-top: none;
+  z-index: 10;
+}
+
+.stock-chat-action-btn {
+  background: transparent;
+  border: none;
+  color: #54656f;
+  cursor: pointer;
+  padding: 8px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s;
+}
+
+.stock-chat-action-btn:hover {
+  background-color: #e9edef;
+  color: #111b21;
+}
+
+.stock-chat-input {
+  flex: 1;
+  background-color: #ffffff;
+  border: none;
+  border-radius: 20px;
+  padding: 9px 16px;
+  font-size: 14px;
+  color: #111b21;
+  outline: none;
+}
+
+.stock-chat-send-btn {
+  background-color: #008069;
+  border: none;
+  color: #ffffff;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 0.2s, transform 0.15s;
+}
+
+.stock-chat-send-btn:hover {
+  background-color: #00a884;
+}
+
+.stock-chat-send-btn:active {
+  transform: scale(0.95);
+}
+
+/* Bottom Sheet Drawer */
+.stock-drawer-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(11, 20, 26, 0.45);
+  backdrop-filter: blur(2px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
+
+.stock-drawer-sheet {
+  background-color: #ffffff;
+  border-top-left-radius: 16px;
+  border-top-right-radius: 16px;
+  padding: 16px 20px 28px;
+  max-height: 85%;
+  overflow-y: auto;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.12);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: slideUpSheet 0.24s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+}
+
+@keyframes slideUpSheet {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.stock-drawer-handle {
+  width: 36px;
+  height: 4px;
+  background-color: #d1d7db;
+  border-radius: 2px;
+  margin: 0 auto 6px;
+}
+
+.stock-drawer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.stock-drawer-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111b21;
+}
+
+.stock-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stock-form-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #54656f;
+}
+
+.stock-form-input {
+  border: 1px solid #d1d7db;
+  border-radius: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+  color: #111b21;
+  outline: none;
+}
+
+.stock-form-input:focus {
+  border-color: #008069;
+}
+
+/* Photo Lightbox */
+.stock-lightbox-modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background-color: rgba(0, 0, 0, 0.88);
+  backdrop-filter: blur(8px);
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.stock-lightbox-close {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  color: #ffffff;
+  padding: 8px;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.stock-lightbox-img {
+  max-width: 90vw;
+  max-height: 85vh;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+}
+
+/* WhatsApp-like Floating Scroll-to-bottom FAB */
+.stock-scroll-bottom-container {
+  position: absolute;
+  right: 20px;
+  bottom: 80px;
+  z-index: 20;
+}
+
+.stock-scroll-bottom-btn {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #ffffff;
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.stock-scroll-bottom-btn:hover {
+  background-color: #f0f2f5;
+  transform: scale(1.05);
+}
+
+.stock-scroll-bottom-btn:active {
+  transform: scale(0.95);
+}
+
+/* Agent Stock Dual Loading Card Animation (Green Left, Red Right) */
+@keyframes stock-card-pulse {
+  0% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0.6;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes stock-card-shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.stock-loading-cards-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+  padding: 6px 0;
+}
+
+.stock-loading-card-left {
+  align-self: flex-start;
+  width: 240px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #e8f5e9 0%, #f1f8e9 50%, #e8f5e9 100%);
+  background-size: 200% 100%;
+  border-left: 4px solid #008069;
+  box-shadow: 0 2px 8px rgba(0, 128, 105, 0.12);
+  animation: stock-card-pulse 1.8s ease-in-out infinite, stock-card-shimmer 2.2s linear infinite;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stock-loading-card-right {
+  align-self: flex-end;
+  width: 240px;
+  padding: 12px;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #ffebee 0%, #fff5f5 50%, #ffebee 100%);
+  background-size: 200% 100%;
+  border-right: 4px solid #dc2626;
+  box-shadow: 0 2px 8px rgba(220, 38, 38, 0.12);
+  animation: stock-card-pulse 1.8s ease-in-out infinite, stock-card-shimmer 2.2s linear infinite;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.stock-loading-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+}
+
+.stock-loading-card-left .stock-loading-card-header {
+  color: #008069;
+}
+
+.stock-loading-card-right .stock-loading-card-header {
+  color: #dc2626;
+}
+
+.stock-loading-card-line {
+  height: 8px;
+  border-radius: 4px;
+  background-color: rgba(0, 0, 0, 0.08);
+}

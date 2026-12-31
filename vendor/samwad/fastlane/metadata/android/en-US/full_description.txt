@@ -1,0 +1,20 @@
+Samwad is a unified business communication and ERP workspace app built for modern teams. Stay connected with colleagues, customers, and suppliers while managing your day-to-day operations—all from one fast, mobile-first app.
+
+KEY FEATURES
+
+• Real-Time Team & Business Messaging
+Collaborate in structured chat rooms with instant message delivery, media & document sharing, and offline outbox sync so you never lose a message.
+
+• Integrated ERP Workflows
+Access Sales, Purchase, Inventory, Catalogue, Contacts, and Ticketing directly inside your workspace without switching apps.
+
+• Instant Push Notifications
+Stay updated on new messages, order approvals, and support ticket activity in real time.
+
+• Multi-Branch & Role-Based Access
+Secure, organization-scoped workspaces with granular permissions for staff, managers, and partners.
+
+• Seamless Mobile & Web Sync
+Pick up right where you left off across Android and web.
+
+Note: Samwad requires an active Geeksman ERP organization account to sign in.

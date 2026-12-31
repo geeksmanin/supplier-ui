@@ -33,6 +33,10 @@ export type { Organisation, OrganisationAddress, OrganisationContact, Organisati
 export * from './components/organisations';
 export { useCustomerContacts } from './hooks/useCustomerContacts';
 export { useContacts } from './hooks/useContacts';
+export { fetchPostalCodeDetails, fetchPostalStates } from './services/postalService';
+export type { PostalCodeDetails, PostalArea, PostalCodeQueryOptions } from './services/postalService';
+export { usePostalCode } from './hooks/usePostalCode';
+export type { UsePostalCodeOptions, UsePostalCodeReturn } from './hooks/usePostalCode';
 export { useCustomerOrganisations } from './hooks/useCustomerOrganisations';
 export type {
   CustomerAddress,
@@ -120,6 +124,7 @@ export type {
   QuickContactLockedContext,
 } from './components/quick-contact/QuickContactModal.types';
 export { useQuickContactForm } from './hooks/useQuickContactForm';
+export { useCRMLeads } from './hooks/useCRMLeads';
 
 import { registerQuickModalRenderer } from '@geeksman/core-ui';
 import { QuickOrganisationModal } from './components/quick-organisation/QuickOrganisationModal';

@@ -376,6 +376,29 @@ export function useOrganisationFormPage() {
   const handleSave = () => submitOrganisationForm(false);
   const handleConfirmSharedStatutory = () => submitOrganisationForm(true);
 
+  const handleMasterCreateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!masterCreateConfig?.name?.trim() || !masterCreateConfig?.code?.trim() || masterCodeExists) {
+      return;
+    }
+    const payload: any = {
+      code: masterCreateConfig.code,
+      name: masterCreateConfig.name,
+      description: masterCreateConfig.description,
+      sort_order: masterCreateConfig.sort_order,
+      status: masterCreateConfig.status,
+    };
+    if (masterCreateConfig.type === 'document-types' || masterCreateConfig.type === 'address-types') {
+      payload.owner_entity = 'ORGANISATION';
+    }
+    void handleCreateMaster(masterCreateConfig.type, payload).then((newName) => {
+      if (newName) {
+        masterCreateConfig.onSuccess(newName);
+      }
+      setMasterCreateConfig(null);
+    });
+  };
+
   const asyncParentConfig = {
     url: '/contacts/organisations',
     mapResponse: (res: any) => {
@@ -402,7 +425,7 @@ export function useOrganisationFormPage() {
     additionalAddresses, setAdditionalAddresses, addressTypeOptions, setAddressTypeOptions, documentAttachments, setDocumentAttachments,
     documentTypeOptions, setDocumentTypeOptions, bankAccounts, setBankAccounts, handleContactSearchBackend, handleSave, handleFormKeyDown,
     onCancel: handleCancelForm, masterCreateConfig, setMasterCreateConfig, masterCodeExists, setMasterCodeExists, isMasterValidatingCode, setIsMasterValidatingCode,
-    hasMasterValidatedCode, setHasMasterValidatedCode, triggerCreateMaster, handleCreateMaster,
+    hasMasterValidatedCode, setHasMasterValidatedCode, triggerCreateMaster, handleCreateMaster, handleMasterCreateSubmit,
     hasDraft, handleRestoreDraft, draftRestored, draftTime, discardDraft, handleClearForm: () => resetFormState(true),
     organisationsList, setShowCaptchaModal: gstState.setShowCaptchaModal,
     captchaBase64: gstState.captchaBase64, captchaInput: gstState.captchaInput, setCaptchaInput: gstState.setCaptchaInput,

@@ -12,11 +12,10 @@ import {
   clearTenantCode,
   clearWorkspace,
   isBusinessWorkspace,
-  isBusinessTenant,
   AppConfig,
 } from '../config';
 
-export { isBusinessTenant, isBusinessWorkspace } from '../config';
+export { isBusinessWorkspace } from '../config';
 
 export interface UseAppConfigReturn<T = Record<string, any>> {
   /** The active resolved application configuration */
@@ -40,8 +39,6 @@ export interface UseAppConfigReturn<T = Record<string, any>> {
   isTenantResolved: boolean;
   /** True if the current tenant is the generic "business" placeholder */
   isBusinessWorkspace: boolean;
-  /** Function to check whether a given code (or active tenant if omitted) is a generic business placeholder */
-  isBusinessTenant: (code?: string) => boolean;
   /** True if the UI needs to display a workspace selection prompt */
   requiresWorkspaceSelection: boolean;
 
@@ -149,10 +146,6 @@ export const useAppConfig = <T = Record<string, any>>(): UseAppConfigReturn<T> =
     setAppConfig<T>(updates);
   }, []);
 
-  const handleIsBusinessTenant = useCallback((code?: string): boolean => {
-    return isBusinessTenant(code);
-  }, []);
-
   const isBusiness = isBusinessWorkspace(config.tenantCode);
 
   return {
@@ -167,7 +160,6 @@ export const useAppConfig = <T = Record<string, any>>(): UseAppConfigReturn<T> =
 
     isTenantResolved: !isBusiness && !!config.tenantCode,
     isBusinessWorkspace: isBusiness,
-    isBusinessTenant: handleIsBusinessTenant,
     requiresWorkspaceSelection: isBusiness,
 
     lastUsedWorkspace: config.lastUsedWorkspace,

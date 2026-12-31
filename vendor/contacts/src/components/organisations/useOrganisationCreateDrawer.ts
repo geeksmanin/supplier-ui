@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useToast, useMediaQuery, useFormDefaults, uploadMediaFile, fetchPostalCodeDetails } from '@geeksman/core-ui';
+import { useToast, useMediaQuery, useFormDefaults, uploadMediaFile } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../services/postalService';
 import { usePicklistMaster } from '../../hooks/usePicklistMaster';
 import { useOrganisations } from '../../hooks/useOrganisations';
 
@@ -245,6 +246,104 @@ export function useOrganisationCreateDrawer(
     });
   };
 
+  const handleMasterCreateSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!masterCreateConfig?.name?.trim() || !masterCreateConfig?.code?.trim() || masterCodeExists) return;
+    const payload: any = {
+      code: masterCreateConfig.code,
+      name: masterCreateConfig.name,
+      description: masterCreateConfig.description,
+      sort_order: masterCreateConfig.sort_order,
+      status: masterCreateConfig.status,
+    };
+    if (masterCreateConfig.type === 'document-types' || masterCreateConfig.type === 'address-types') {
+      payload.owner_entity = 'ORGANISATION';
+    }
+    void handleCreateMaster(masterCreateConfig.type, payload).then((newId) => {
+      if (newId) {
+        masterCreateConfig.onSuccess(newId);
+      }
+      setMasterCreateConfig(null);
+    });
+  };
+
+  const handleLogoFileChange = (file: File | null) => {
+    if (!file) return;
+    void uploadMediaFile(file, 'organisations')
+      .then((uploadedUrl) => {
+        if (uploadedUrl) {
+          setFormData((prev: any) => ({ ...prev, logo: uploadedUrl }));
+        }
+      })
+      .catch((err) => {
+        showToast(err?.message || 'Failed to upload logo', 'error');
+      });
+  };
+
+  const handleDocFileChange = (idx: number, file: File | null) => {
+    if (!file) return;
+    void uploadMediaFile(file, 'general')
+      .then((uploadedUrl) => {
+        if (uploadedUrl) {
+          setFormData((prev: any) => {
+            const updatedDocs = [...(prev.documents || [])];
+            if (updatedDocs[idx]) {
+              updatedDocs[idx] = { ...updatedDocs[idx], file_id: uploadedUrl, file_url: uploadedUrl };
+            }
+            return { ...prev, documents: updatedDocs };
+          });
+        }
+      })
+      .catch((err) => {
+        showToast(err?.message || 'Document upload error', 'error');
+      });
+  };
+
+  const handleAddressPinChange = (addressKey: 'billing_address' | 'shipping_address', rawPin: string) => {
+    const pin = rawPin.replace(/\D/g, '').slice(0, 6);
+    setFormData((prev: any) => ({
+      ...prev,
+      [addressKey]: { ...prev[addressKey], postal_code: pin },
+    }));
+    if (pin.length === 6) {
+      void fetchPostalCodeDetails(pin).then((details) => {
+        if (details) {
+          setFormData((prev: any) => ({
+            ...prev,
+            [addressKey]: {
+              ...prev[addressKey],
+              district:
+                details.districts && details.districts.length > 0
+                  ? details.districts[0]
+                  : details.city || prev[addressKey]?.district || '',
+              city: details.city || prev[addressKey]?.city,
+              state: details.state || prev[addressKey]?.state,
+              country: prev[addressKey]?.country || 'India',
+            },
+          }));
+        }
+      });
+    }
+  };
+
+  const handleCreateDocumentTypeForRow = (idx: number) => {
+    triggerCreateMaster('document-types', 'Document Type', (newId) => {
+      void fetchPicklist('/contacts/document-types').then((res: any) => {
+        const list = res.data || [];
+        const found = list.find((d: any) => d.id === newId);
+        if (found) {
+          setFormData((prev: any) => {
+            const updatedDocs = [...(prev.documents || [])];
+            if (updatedDocs[idx]) {
+              updatedDocs[idx] = { ...updatedDocs[idx], document_type: found.name, name: found.name };
+            }
+            return { ...prev, documents: updatedDocs };
+          });
+        }
+      });
+    });
+  };
+
   const handleSubmitOrg = async (e: React.FormEvent) => {
     e.preventDefault();
     const selectedConstObj = constitutions.find((c: any) => c.id === formData.constitution_type_id || c.name === formData.constitution_type_id);
@@ -359,6 +458,11 @@ export function useOrganisationCreateDrawer(
       triggerCreateMaster,
       handleCreateMaster,
       handleSubmitOrg,
+      handleMasterCreateSubmit,
+      handleLogoFileChange,
+      handleDocFileChange,
+      handleAddressPinChange,
+      handleCreateDocumentTypeForRow,
       onRefreshPicklist: fetchPicklist,
       onLookupPostalCode: fetchPostalCodeDetails,
       onUploadLogo: (file: File) => uploadMediaFile(file, 'organisations'),

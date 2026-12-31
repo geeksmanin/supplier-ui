@@ -318,3 +318,5 @@ export function useBankAccountManager({
     handleSetPrimary,
   };
 }
+
+export type UseBankAccountManagerReturn = ReturnType<typeof useBankAccountManager>;

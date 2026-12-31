@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { SelectOption, fetchLocationsList, apiClient, useToast } from '@geeksman/core-ui';
+import { SelectOption, apiClient, useToast } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import { ItemSlottingRecord } from './useItemSlotting';
 

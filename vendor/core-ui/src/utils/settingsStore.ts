@@ -1,7 +1,6 @@
 /**
- * SQLite Key-Value Store for System & Warehouse Settings Persistence on Boot
+ * SQLite Key-Value Store for System Settings Persistence on Boot
  */
-import { apiClient } from '../api/client';
 import { kvGet, kvSet, migrateLegacyKvIndexedDB } from './kvStore';
 
 const LEGACY_DB_NAME = 'GeeksmanErpSettings';
@@ -42,21 +41,5 @@ export async function getStoredSettings<T = any>(settingKey: string): Promise<T 
   } catch (err) {
     console.warn('[SQLite] Failed to read settings:', err);
     return null;
-  }
-}
-
-/**
- * Fetch and sync Warehouse Settings on boot with SQLite cache fallback
- */
-export async function fetchAndCacheWarehouseSettings(): Promise<any> {
-  try {
-    const res = await apiClient.get('/inventory/settings');
-    const settings = res.data?.data || {};
-    await saveStoredSettings('warehouse_settings', settings);
-    return settings;
-  } catch (err) {
-    console.warn('[WarehouseSettings] Failed to fetch live settings, using SQLite fallback:', err);
-    const cached = await getStoredSettings('warehouse_settings');
-    return cached || { inbound_workflow_mode: 'SIMPLE' };
   }
 }

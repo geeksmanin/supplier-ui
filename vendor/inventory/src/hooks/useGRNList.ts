@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createApiClient, SelectOption, useToast, useRefreshOnVisible, useMediaQuery, fetchAllPaginated, fetchLocationsList } from '@geeksman/core-ui';
+import { createApiClient, SelectOption, useToast, useRefreshOnVisible, useMediaQuery, fetchAllPaginated } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants, fetchCatalogueVariantById, fetchCatalogueProductById } from '@geeksman/catalogue';
 import { useContacts } from '@geeksman/contacts';
 import { usePurchaseOrders } from '@geeksman/purchase';

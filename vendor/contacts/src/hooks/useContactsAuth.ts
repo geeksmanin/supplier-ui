@@ -131,7 +131,7 @@ function emitEvent(eventName: string, detail?: any) {
 function buildTenantHeaders(tenantCode?: string): { targetTenant: string; headers: Record<string, string> } {
   const targetTenant = (tenantCode || localStorage.getItem('tenant_code') || '').trim().toLowerCase();
   const headers: Record<string, string> = {};
-  if (targetTenant && targetTenant !== 'business') {
+  if (targetTenant) {
     headers['X-Tenant-Code'] = targetTenant;
   }
   const fp = getDeviceFingerprint();
@@ -195,20 +195,14 @@ function persistCustomerSession(responseData: any, targetTenant: string, fallbac
   const userId = user.id || responseData.user_id || responseData.customer_id || decoded.user_id || decoded.id || '';
   const userName = user.name || responseData.name || decoded.user_alias || decoded.name || '';
   const userEmail = user.email || responseData.email || decoded.user_email || fallbackEmail;
-  const tenantCode = (responseData.tenant_code && responseData.tenant_code !== 'business')
-    ? responseData.tenant_code
-    : (decoded.tenant_alias && decoded.tenant_alias !== 'business')
-    ? decoded.tenant_alias
-    : (targetTenant && targetTenant !== 'business')
-    ? targetTenant
-    : 'platform';
+  const tenantCode = responseData.tenant_code || decoded.tenant_alias || targetTenant || 'platform';
 
   localStorage.setItem('token', token);
   localStorage.setItem('user', JSON.stringify(user));
   if (userId) localStorage.setItem('user_id', userId);
   if (userName) localStorage.setItem('user_name', userName);
   if (userEmail) localStorage.setItem('user_email', userEmail);
-  if (tenantCode && tenantCode !== 'business') {
+  if (tenantCode) {
     localStorage.setItem('tenant_code', tenantCode);
     localStorage.setItem('workspace_code', tenantCode);
     localStorage.setItem('current_tenant_code', tenantCode);
@@ -371,7 +365,7 @@ export function logoutCustomer(): void {
 export async function loginVendor(payload: ContactsLoginPayload): Promise<ContactsLoginResult> {
   const targetTenant = (payload.tenant_code || localStorage.getItem('tenant_code') || '').trim().toLowerCase();
   const headers: Record<string, string> = {};
-  if (targetTenant && targetTenant !== 'business') {
+  if (targetTenant) {
     headers['X-Tenant-Code'] = targetTenant;
   }
 
@@ -387,13 +381,7 @@ export async function loginVendor(payload: ContactsLoginPayload): Promise<Contac
   const userId = user.id || responseData.user_id || decoded.user_id || decoded.id || '';
   const userName = user.name || responseData.name || decoded.user_alias || decoded.name || '';
   const userEmail = user.email || responseData.email || decoded.user_email || payload.email;
-  const tenantCode = (responseData.tenant_code && responseData.tenant_code !== 'business')
-    ? responseData.tenant_code
-    : (decoded.tenant_alias && decoded.tenant_alias !== 'business')
-    ? decoded.tenant_alias
-    : (targetTenant && targetTenant !== 'business')
-    ? targetTenant
-    : 'platform';
+  const tenantCode = responseData.tenant_code || decoded.tenant_alias || targetTenant || 'platform';
 
   // Persist session to localStorage
   localStorage.setItem('token', token);
@@ -401,7 +389,7 @@ export async function loginVendor(payload: ContactsLoginPayload): Promise<Contac
   if (userId) localStorage.setItem('user_id', userId);
   if (userName) localStorage.setItem('user_name', userName);
   if (userEmail) localStorage.setItem('user_email', userEmail);
-  if (tenantCode && tenantCode !== 'business') {
+  if (tenantCode) {
     localStorage.setItem('tenant_code', tenantCode);
     localStorage.setItem('workspace_code', tenantCode);
     localStorage.setItem('current_tenant_code', tenantCode);

@@ -1,0 +1,66 @@
+name: Development CI
+
+on:
+  push:
+    branches:
+      - dev
+  pull_request:
+    branches:
+      - dev
+      - staging
+      - main
+
+jobs:
+  build-and-verify:
+    name: Frontend AST + E2E Route + Diff Unused-Locals + Build
+    runs-on: ${{ vars.RUNNER_TYPE || 'ubuntu-latest' }}
+
+    steps:
+      - name: Checkout samwad-ui repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          path: samwad-ui
+
+      - name: Checkout core audit tooling
+        uses: actions/checkout@v4
+        with:
+          repository: geeksmanin/core
+          token: ${{ secrets.GH_PAT || github.token }}
+          ref: ${{ github.head_ref || github.ref_name }}
+          fetch-depth: 0
+          path: core
+        continue-on-error: true
+
+      - name: Fallback core checkout to base branch if PR branch absent
+        if: hashFiles('core/go.mod') == ''
+        uses: actions/checkout@v4
+        with:
+          repository: geeksmanin/core
+          token: ${{ secrets.GH_PAT || github.token }}
+          ref: ${{ github.base_ref || 'dev' }}
+          fetch-depth: 0
+          path: core
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: core/go.mod
+          cache: true
+          cache-dependency-path: core/go.sum
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Dependencies
+        working-directory: samwad-ui
+        run: npm install --legacy-peer-deps
+
+      - name: Run Multi-Agent Frontend Gate (AST + Route-to-E2E + Diff noUnusedLocals + Build)
+        working-directory: core
+        run: |
+          BASE_BRANCH="${{ github.base_ref || 'dev' }}"
+          git -C ../samwad-ui fetch origin "$BASE_BRANCH" || true
+          go run scripts/sync.go verify-frontend samwad-ui --base="origin/$BASE_BRANCH"
