@@ -155,15 +155,9 @@ export const WhatsAppBusinessCardDesktop: React.FC<WhatsAppBusinessCardProps> = 
             <Building2 size={14} />
             <span>Company Identity</span>
           </div>
-          <div className="wa-grid-2col">
-            <div className="wa-data-field">
-              <span className="wa-field-label">Legal Name</span>
-              <span className="wa-field-value bold">{business.name || '—'}</span>
-            </div>
-            <div className="wa-data-field">
-              <span className="wa-field-label">Trade Name</span>
-              <span className="wa-field-value">{business.trade_name || business.name || '—'}</span>
-            </div>
+          <div className="wa-data-field">
+            <span className="wa-field-label">Organisation Name</span>
+            <span className="wa-field-value bold">{business.name || business.trade_name || '—'}</span>
           </div>
         </div>
 

@@ -36,38 +36,38 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
 }) => {
   return (
     <div className="business-workspace-container">
-      <header className="business-full-header">
-        <div className="business-full-header-left">
-          <Building2 size={22} color="var(--header-icon, #ffffff)" />
-          <div>
-            <div className="business-full-header-title">
-              <span>My Businesses</span>
-              {organisations.length > 0 && (
-                <span className="business-pill-badge business-badge-translucent">
-                  {organisations.length}
-                </span>
-              )}
-            </div>
-            <div className="business-full-header-sub">
-              Manage corporate profiles, statutory GSTIN, billing addresses & bank accounts
-            </div>
-          </div>
-        </div>
-
-        <div className="business-full-header-right">
-          <button
-            type="button"
-            onClick={handleRefresh}
-            title="Refresh Directory"
-            className="business-btn-update business-btn-translucent"
-          >
-            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-          </button>
-        </div>
-      </header>
-
       <div className="business-split-body business-workspace-body">
         <aside className="business-left-selector business-left-panel">
+          <header className="business-full-header">
+            <div className="business-full-header-left">
+              <Building2 size={20} color="var(--header-icon, #ffffff)" style={{ flexShrink: 0 }} />
+              <div style={{ minWidth: 0 }}>
+                <div className="business-full-header-title">
+                  <span>My Businesses</span>
+                  {organisations.length > 0 && (
+                    <span className="business-pill-badge business-badge-translucent">
+                      {organisations.length}
+                    </span>
+                  )}
+                </div>
+                <div className="business-full-header-sub">
+                  Corporate profiles & GSTIN
+                </div>
+              </div>
+            </div>
+
+            <div className="business-full-header-right">
+              <button
+                type="button"
+                onClick={handleRefresh}
+                title="Refresh Directory"
+                className="business-btn-update business-btn-translucent"
+              >
+                <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+              </button>
+            </div>
+          </header>
+
           <div className="business-left-search-wrap">
             <Search size={15} color="var(--text-secondary)" />
             <input
@@ -79,27 +79,35 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
             />
           </div>
 
-          <div className="profile-pinned-onboard">
-            <button
-              id="pinned-onboard-business-btn"
-              type="button"
-              className="profile-pinned-onboard-btn"
-              onClick={() => setViewMode('create')}
-            >
-              <div className="profile-pinned-avatar-wrap">
-                <Plus size={16} />
-              </div>
-
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="profile-pinned-title">Onboard New Business</div>
-                <div className="profile-pinned-subtitle">Instant KYC & statutory setup</div>
-              </div>
-
-              <ChevronRight size={14} color="var(--primary)" />
-            </button>
-          </div>
-
           <div className="business-directory-list">
+            <div
+              id="pinned-onboard-business-btn"
+              role="button"
+              tabIndex={0}
+              className="business-card-item business-card-onboard-row"
+              onClick={() => setViewMode('create')}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  setViewMode('create');
+                }
+              }}
+            >
+              <div className="business-avatar-badge onboard">
+                <Plus size={18} />
+              </div>
+
+              <div className="business-item-info">
+                <div className="business-item-name">
+                  <span className="business-item-name-text" style={{ color: 'var(--primary, #008069)' }}>
+                    Onboard New Business
+                  </span>
+                  <ChevronRight size={14} color="var(--primary, #008069)" style={{ flexShrink: 0 }} />
+                </div>
+                <div className="business-item-sub">Instant KYC & statutory setup</div>
+              </div>
+            </div>
+
             {loading && organisations.length === 0 && !searchQuery ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10, padding: '12px' }}>
                 {[0, 1, 2].map((idx) => (
@@ -148,19 +156,15 @@ export const BusinessWorkspaceDesktop: React.FC<BusinessWorkspaceViewProps> = ({
 
                     <div className="business-item-info">
                       <div className="business-item-name">
-                        <span>{org.trade_name || org.name}</span>
-                        {org.is_primary && <CheckCircle size={14} color="var(--success)" />}
+                        <span className="business-item-name-text">{org.name || org.trade_name}</span>
+                        {org.is_primary && (
+                          <span className="business-pill-badge primary" style={{ flexShrink: 0 }}>Primary</span>
+                        )}
                       </div>
 
-                      {org.short_address && (
-                        <div className="business-item-sub">{org.short_address}</div>
-                      )}
-
-                      {org.is_primary && (
-                        <div className="business-item-badges">
-                          <span className="business-pill-badge primary">Primary</span>
-                        </div>
-                      )}
+                      <div className="business-item-sub">
+                        {org.short_address || (org.gstin ? `GSTIN: ${org.gstin}` : 'Business Profile')}
+                      </div>
                     </div>
                   </div>
                 );
