@@ -89,6 +89,9 @@ export class LocalDB {
   }
 
   private async runRawTransaction<R>(fn: (tx: Transaction) => Promise<R>): Promise<R> {
+    if (this.driver.platform === 'http' && this.driver.executeTransaction) {
+      return this.runHttpTransaction(fn);
+    }
     const useSqlTx = this.driver.platform !== 'indexeddb' && this.driver.platform !== 'tauri';
     if (useSqlTx) {
       await this.driver.execute('BEGIN IMMEDIATE');
@@ -112,6 +115,37 @@ export class LocalDB {
       }
       throw err;
     }
+  }
+
+  private async runHttpTransaction<R>(fn: (tx: Transaction) => Promise<R>): Promise<R> {
+    const queued: Array<{ sql: string; params?: unknown[] }> = [];
+    let usedDirectIO = false;
+
+    const flushQueued = async () => {
+      if (queued.length > 0 && this.driver.executeTransaction) {
+        await this.driver.executeTransaction(queued.splice(0, queued.length));
+      }
+    };
+
+    const tx: Transaction = {
+      execute: async (sql, params) => {
+        if (usedDirectIO) {
+          return this.driver.execute(sql, params);
+        }
+        queued.push({ sql, params });
+        return { rows: [], rowsAffected: 0 };
+      },
+      query: async <T = Record<string, unknown>>(sql: string, params?: unknown[]) => {
+        usedDirectIO = true;
+        await flushQueued();
+        return this.driver.query<T>(sql, params);
+      },
+      transaction: async <NR>(nestedFn: (nestedTx: Transaction) => Promise<NR>) => nestedFn(tx),
+    };
+
+    const result = await fn(tx);
+    await flushQueued();
+    return result;
   }
 
   private async runSavepoint<R>(

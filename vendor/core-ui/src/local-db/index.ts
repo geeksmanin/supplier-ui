@@ -2,6 +2,11 @@ export { BaseRepository } from './BaseRepository';
 export type { RepositoryExecutor } from './BaseRepository';
 export { LocalDB } from './LocalDB';
 export { LocalDBFactory } from './LocalDBFactory';
+export {
+  getDeviceSetting,
+  setDeviceSetting,
+  deleteDeviceSetting,
+} from './DeviceSettingsStore';
 export { Migrator } from './Migrator';
 export { TauriSqliteDriver } from './drivers/tauriDriver';
 export { CapacitorSqliteDriver } from './drivers/capacitorDriver';
@@ -16,6 +21,8 @@ export { emitResourceEvent, subscribeResourceEvent } from './ResourceEvents';
 export type { ResourceEvent, ResourceEventType } from './ResourceEvents';
 export { WebSqliteDriver } from './drivers/webDriver';
 export type { OpfsWorkerBridge } from './drivers/webDriver';
+export { HttpSqliteDriver } from './drivers/httpDriver';
+export type { HttpSqliteConfig } from './drivers/httpDriver';
 export { loadSqlMigrations } from './sqlMigrations';
 export {
   resolveCurrentUserDB,
@@ -25,6 +32,7 @@ export {
 } from './legacyIdbHelper';
 export type {
   DBScope,
+  LocalDBStatement,
   Migration,
   QueryResult,
   RuntimePlatform,
