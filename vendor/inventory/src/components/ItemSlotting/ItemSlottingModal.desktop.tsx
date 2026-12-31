@@ -157,7 +157,12 @@ export const ItemSlottingModalDesktop: React.FC<ItemSlottingModalDesktopProps> =
                       autoFocus
                       style={{ flex: 1, border: 'none', background: 'transparent', outline: 'none', fontSize: 13, color: 'var(--text-primary, #0f172a)' }}
                     />
-                    {form.searching && <span style={{ fontSize: 11, color: 'var(--text-secondary, #64748b)' }}>Searching...</span>}
+                    {form.searching && (
+                      <div
+                        className="animate-pulse"
+                        style={{ width: 48, height: 14, borderRadius: 6, backgroundColor: '#e2e8f0', flexShrink: 0 }}
+                      />
+                    )}
                   </div>
 
                   {form.searchResults.length > 0 && (

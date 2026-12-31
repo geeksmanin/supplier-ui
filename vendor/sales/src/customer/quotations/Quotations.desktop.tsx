@@ -88,11 +88,10 @@ export const QuotationsDesktop: React.FC<QuotationsProps> = ({
           {/* List Content */}
           <div style={styles.listScroll}>
             {loading && quotations.length === 0 ? (
-              <div style={styles.loadingCenter}>
-                <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginBottom: '1rem' }}>
-                  <Clock size={32} />
-                </div>
-                <div>Loading quotations...</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem' }}>
+                {[1, 2, 3, 4].map((k) => (
+                  <div key={k} style={{ height: '72px', borderRadius: '0.75rem', backgroundColor: 'var(--bg-muted, #f1f5f9)' }} />
+                ))}
               </div>
             ) : filteredQuotations.length === 0 ? (
               <div style={styles.emptyBox}>

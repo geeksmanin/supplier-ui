@@ -37,6 +37,37 @@ export const organisationService = {
     return res?.data?.data || res?.data || [];
   },
 
+  async fetchVendors(
+    params?: any,
+    options?: OrganisationServiceOptions
+  ): Promise<any[]> {
+    const headers: Record<string, string> = {};
+    if (options?.token) {
+      headers.Authorization = `Bearer ${options.token}`;
+    }
+    const res = await apiClient.get('/contacts/vendors', {
+      params,
+      headers,
+      ...(options?.baseURL ? { baseURL: options.baseURL } : {}),
+    });
+    return res?.data?.data || res?.data || [];
+  },
+
+  async createVendor(
+    payload: any,
+    options?: OrganisationServiceOptions
+  ): Promise<any> {
+    const headers: Record<string, string> = {};
+    if (options?.token) {
+      headers.Authorization = `Bearer ${options.token}`;
+    }
+    const res = await apiClient.post('/contacts/vendors', payload, {
+      headers,
+      ...(options?.baseURL ? { baseURL: options.baseURL } : {}),
+    });
+    return res?.data?.data || res?.data || null;
+  },
+
   /**
    * Search organisations with optional filtering and pagination
    */

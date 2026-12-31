@@ -1,6 +1,8 @@
 import React from 'react';
-import { Button, Input } from '@geeksman/core-ui';
+import { Button } from '@geeksman/core-ui';
 import { LeadDetailSubProps, DETAIL_STAGES } from './LeadDetail.types';
+import { leadDetailStyles as s } from './LeadDetail.styles';
+import { LeadDetailActivitiesSection } from './LeadDetailActivitiesSection';
 
 export const LeadDetailMobile: React.FC<LeadDetailSubProps> = ({
   lead,
@@ -28,20 +30,9 @@ export const LeadDetailMobile: React.FC<LeadDetailSubProps> = ({
   const currentStageIdx = DETAIL_STAGES.findIndex(s => s.key === lead.stage);
 
   return (
-    <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', paddingBottom: '6rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={s.mobilePage}>
       {/* Mobile Top Header */}
-      <div style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 100,
-        backgroundColor: 'rgba(255, 255, 255, 0.95)',
-        backdropFilter: 'blur(8px)',
-        borderBottom: '1px solid #e2e8f0',
-        padding: '0.75rem 1rem',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between'
-      }}>
+      <div style={s.mobileHeader}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
           <button
             type="button"
@@ -80,14 +71,7 @@ export const LeadDetailMobile: React.FC<LeadDetailSubProps> = ({
       </div>
 
       {/* Stage Stepper Bar */}
-      <div style={{
-        backgroundColor: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
-        padding: '0.6rem 1rem',
-        overflowX: 'auto',
-        display: 'flex',
-        gap: '0.4rem'
-      }}>
+      <div style={s.mobileStageBar}>
         {DETAIL_STAGES.map((s, idx) => {
           const isCurrent = s.key === lead.stage;
           const isPast = currentStageIdx > idx;
@@ -263,88 +247,17 @@ export const LeadDetailMobile: React.FC<LeadDetailSubProps> = ({
           </form>
         </div>
 
-        {/* Tasks List */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          <h3 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 750, color: '#0f172a' }}>
-            ✅ Follow-up Tasks ({tasks.filter(t => t.status !== 'COMPLETED').length})
-          </h3>
-
-          <form onSubmit={onAddTask} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-            <Input
-              value={taskTitle}
-              onChange={e => setTaskTitle(e.target.value)}
-              placeholder="e.g. Call client regarding proposal"
-            />
-            <div style={{ display: 'flex', gap: '0.5rem' }}>
-              <Input
-                type="date"
-                value={taskDueDate}
-                onChange={e => setTaskDueDate(e.target.value)}
-              />
-              <Button type="submit" variant="secondary" disabled={savingTask || !taskTitle.trim()} style={{ padding: '0.35rem 0.6rem', fontSize: '0.75rem' }}>
-                + Add
-              </Button>
-            </div>
-          </form>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', marginTop: '0.25rem' }}>
-            {tasks.map(t => (
-              <div
-                key={t.id}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '0.4rem 0.6rem',
-                  borderRadius: '6px',
-                  backgroundColor: '#f8fafc',
-                  border: '1px solid #e2e8f0',
-                  fontSize: '0.775rem'
-                }}
-              >
-                <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer', flex: 1 }}>
-                  <input
-                    type="checkbox"
-                    checked={t.status === 'COMPLETED'}
-                    onChange={() => onToggleTaskStatus(t)}
-                  />
-                  <span style={{ textDecoration: t.status === 'COMPLETED' ? 'line-through' : 'none', color: t.status === 'COMPLETED' ? '#94a3b8' : '#0f172a' }}>
-                    {t.title}
-                  </span>
-                </label>
-                {t.due_date && (
-                  <span style={{ fontSize: '0.675rem', color: '#64748b' }}>
-                    {new Date(t.due_date).toLocaleDateString()}
-                  </span>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Activity Logs */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <h3 style={{ margin: 0, fontSize: '0.875rem', fontWeight: 750, color: '#0f172a' }}>
-            📜 Activity History
-          </h3>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', maxHeight: '250px', overflowY: 'auto' }}>
-            {logs.length === 0 ? (
-              <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                No activity logged yet.
-              </div>
-            ) : (
-              logs.map(l => (
-                <div key={l.id} style={{ padding: '0.5rem', borderRadius: '6px', backgroundColor: '#f8fafc', borderLeft: '3px solid #3b82f6', fontSize: '0.75rem' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 700, marginBottom: '0.15rem' }}>
-                    <span>{l.type}</span>
-                    <span style={{ fontSize: '0.65rem', color: '#64748b' }}>{l.created_at ? new Date(l.created_at).toLocaleDateString() : ''}</span>
-                  </div>
-                  <div>{l.message}</div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
+        <LeadDetailActivitiesSection
+          tasks={tasks}
+          logs={logs}
+          taskTitle={taskTitle}
+          setTaskTitle={setTaskTitle}
+          taskDueDate={taskDueDate}
+          setTaskDueDate={setTaskDueDate}
+          savingTask={savingTask}
+          onAddTask={onAddTask}
+          onToggleTaskStatus={onToggleTaskStatus}
+        />
       </div>
 
       {/* Sticky Bottom Actions */}

@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { apiClient } from '@geeksman/core-ui';
+import { fetchSalesOrderById } from './useSalesOrders';
 
 export interface SalesOrderLookupResult {
   order: any;
@@ -14,8 +15,8 @@ export function useSalesOrderLookup() {
     if (!orderId) return null;
     setLoading(true);
     try {
-      const res = await apiClient.get(`/sales/salesorders/${orderId}`);
-      return res?.data?.data || res?.data || null;
+      const res = await fetchSalesOrderById(orderId);
+      return res?.data || res || null;
     } catch (e) {
       console.warn(`Failed to fetch sales order ${orderId}:`, e);
       return null;
@@ -29,8 +30,8 @@ export function useSalesOrderLookup() {
     setLoading(true);
     try {
       const res = await apiClient.get(`/sales/salesorders/ref/${referenceId}`)
-        .catch(() => apiClient.get(`/sales/salesorders/${referenceId}`));
-      return res?.data?.data || res?.data || null;
+        .catch(() => fetchSalesOrderById(referenceId));
+      return res?.data?.data || res?.data || res || null;
     } catch (e) {
       console.warn(`Failed to fetch sales order by ref ${referenceId}:`, e);
       return null;

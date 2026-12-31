@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { apiClient } from '@geeksman/core-ui';
+import { requestStaffTicketsRaw } from '../../hooks/useStaffTicketing';
 
 export interface CustomerTicketItem {
   id: string;
@@ -33,9 +34,7 @@ export function useTicketingAgent(customerId?: string) {
     try {
       let res: any;
       try {
-        res = await apiClient.get('/ticketing/tickets', {
-          params: { limit: 50 },
-        });
+        res = await requestStaffTicketsRaw({ limit: 50 });
       } catch (e) {
         res = await apiClient.get('/tickets', {
           params: { limit: 50 },

@@ -1,9 +1,8 @@
-import { apiClient } from '@geeksman/core-ui';
+import { fetchTenantUsersList } from '@geeksman/tenant';
 import type { TenantUser } from '../types/user';
 
 export async function fetchTenantUsers(): Promise<TenantUser[]> {
-  const res = await apiClient.get('/tenant/users');
-  const data = res.data?.data;
+  const data = await fetchTenantUsersList({ limit: 100 });
   if (!Array.isArray(data)) return [];
 
   return data.map((u: Record<string, unknown>) => ({

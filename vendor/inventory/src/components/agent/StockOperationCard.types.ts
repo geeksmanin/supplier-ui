@@ -1,3 +1,4 @@
+import type { useStockOperationCard } from '../../hooks/useStockOperationCard';
 import { AgentProductItem, StockMovementPayload } from '../../hooks/useInventoryAgent';
 
 export interface StockOperationCardProps {
@@ -26,4 +27,6 @@ export interface StockOperationCardProps {
   onClose: () => void;
   onZoomPhoto?: (url: string) => void;
 }
+
+export type StockOperationCardViewProps = StockOperationCardProps & ReturnType<typeof useStockOperationCard>;
 

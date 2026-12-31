@@ -85,7 +85,7 @@ export const CatalogueMastersPage: React.FC = () => {
                 color: isActive ? '#1d4ed8' : '#64748b',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease-in-out',
+                transition: 'all 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
               }}
             >
               {tab.icon}

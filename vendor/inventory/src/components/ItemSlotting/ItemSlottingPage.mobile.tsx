@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Select, SelectOption, ConfirmModal } from '@geeksman/core-ui';
+import React, { useState } from 'react';
+import { SelectOption, ConfirmModal } from '@geeksman/core-ui';
+import { ShimmerSkeleton } from '../ShimmerSkeleton';
 import { Search, MapPin, Star, Trash2, Filter, Plus, Edit2, X } from 'lucide-react';
 import { ItemSlottingRecord } from '../../hooks/useItemSlotting';
 import { ItemSlottingModal } from './ItemSlottingModal';
+import { ItemSlottingFilterDrawerMobile } from './ItemSlottingFilterDrawer.mobile';
 
 export interface ItemSlottingPageMobileProps {
   slottings: ItemSlottingRecord[];
@@ -21,6 +22,7 @@ export interface ItemSlottingPageMobileProps {
   setCurrentPage: (p: number) => void;
   pageSize: number;
   onRefresh: () => void;
+  onNavigate?: (path: string) => void;
   onDeleteSlotting: (variantId: string, locationId: string) => Promise<boolean>;
   onAssignSlotting: (
     variantId: string,
@@ -46,36 +48,17 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
   currentPage,
   setCurrentPage,
   pageSize,
-  onRefresh,
+  onNavigate,
   onDeleteSlotting,
   onAssignSlotting,
 }) => {
-  const navigate = useNavigate();
   const [showFilterDrawer, setShowFilterDrawer] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<ItemSlottingRecord | null>(null);
-  const [deleting, setDeleting] = useState<boolean>(false);
-
-  // Add / Edit Modal state
-  const [modalOpen, setModalOpen] = useState<boolean>(false);
-  const [modalMode, setModalMode] = useState<'create' | 'edit'>('create');
-  const [editingRecord, setEditingRecord] = useState<ItemSlottingRecord | null>(null);
-
-  // Debounced search state
-  const [localSearch, setLocalSearch] = useState<string>(searchQuery);
-
-  useEffect(() => {
-    setLocalSearch(searchQuery);
-  }, [searchQuery]);
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      if (localSearch !== searchQuery) {
-        setSearchQuery(localSearch);
-        setCurrentPage(1);
-      }
-    }, 280);
-    return () => clearTimeout(timer);
-  }, [localSearch, searchQuery, setSearchQuery, setCurrentPage]);
+  const [modalState, setModalState] = useState<{
+    modalOpen: boolean;
+    modalMode: 'create' | 'edit';
+    editingRecord: ItemSlottingRecord | null;
+  }>({ modalOpen: false, modalMode: 'create', editingRecord: null });
 
   const slotTypeOptions: SelectOption[] = [
     { value: '', label: 'All Slot Types' },
@@ -85,12 +68,11 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
     { value: 'STAGING', label: 'STAGING' },
   ];
 
-  const handleDeleteConfirm = async () => {
+  const handleDeleteConfirm = () => {
     if (!deleteTarget) return;
-    setDeleting(true);
-    await onDeleteSlotting(deleteTarget.variant_id, deleteTarget.location_id);
-    setDeleting(false);
-    setDeleteTarget(null);
+    void onDeleteSlotting(deleteTarget.variant_id, deleteTarget.location_id).finally(() => {
+      setDeleteTarget(null);
+    });
   };
 
   const activeFilterCount = (locationFilter ? 1 : 0) + (slotTypeFilter ? 1 : 0);
@@ -133,8 +115,11 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
           <input
             type="text"
             placeholder="Search SKU or item..."
-            value={localSearch}
-            onChange={(e) => setLocalSearch(e.target.value)}
+            value={searchQuery}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setCurrentPage(1);
+            }}
             style={{
               width: '100%',
               boxSizing: 'border-box',
@@ -145,11 +130,10 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
               backgroundColor: '#f8fafc',
             }}
           />
-          {localSearch && (
+          {searchQuery && (
             <button
               type="button"
               onClick={() => {
-                setLocalSearch('');
                 setSearchQuery('');
                 setCurrentPage(1);
               }}
@@ -214,9 +198,7 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
         <button
           type="button"
           onClick={() => {
-            setEditingRecord(null);
-            setModalMode('create');
-            setModalOpen(true);
+            setModalState({ modalOpen: true, modalMode: 'create', editingRecord: null });
           }}
           style={{
             padding: '8px 12px',
@@ -237,92 +219,16 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
         </button>
       </div>
 
-      {/* FILTER BOTTOM SHEET */}
-      {showFilterDrawer && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            backgroundColor: 'rgba(0,0,0,0.5)',
-            zIndex: 100,
-            display: 'flex',
-            alignItems: 'flex-end',
-          }}
-          onClick={() => setShowFilterDrawer(false)}
-        >
-          <div
-            style={{
-              width: '100%',
-              backgroundColor: '#ffffff',
-              borderTopLeftRadius: 16,
-              borderTopRightRadius: 16,
-              padding: '18px 16px 28px',
-              boxSizing: 'border-box',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: 15, fontWeight: 700, color: '#0f172a' }}>Filter Slottings</span>
-              <button
-                type="button"
-                onClick={() => {
-                  setLocationFilter('');
-                  setSlotTypeFilter('');
-                  setShowFilterDrawer(false);
-                }}
-                style={{ background: 'none', border: 'none', color: '#2563eb', fontSize: 13, fontWeight: 600 }}
-              >
-                Reset
-              </button>
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
-                Storage Room
-              </label>
-              <Select
-                value={locationFilter}
-                onChange={(val) => setLocationFilter(String(val || ''))}
-                options={roomOptions}
-                placeholder="All Storage Rooms"
-              />
-            </div>
-
-            <div>
-              <label style={{ display: 'block', fontSize: 12, fontWeight: 600, color: '#64748b', marginBottom: 6 }}>
-                Slot Type
-              </label>
-              <Select
-                value={slotTypeFilter}
-                onChange={(val) => setSlotTypeFilter(String(val || ''))}
-                options={slotTypeOptions}
-                placeholder="All Slot Types"
-              />
-            </div>
-
-            <button
-              type="button"
-              onClick={() => setShowFilterDrawer(false)}
-              style={{
-                width: '100%',
-                padding: '10px',
-                backgroundColor: '#2563eb',
-                color: '#ffffff',
-                border: 'none',
-                borderRadius: 8,
-                fontSize: 14,
-                fontWeight: 600,
-                marginTop: 6,
-              }}
-            >
-              Apply Filters
-            </button>
-          </div>
-        </div>
-      )}
+      <ItemSlottingFilterDrawerMobile
+        isOpen={showFilterDrawer}
+        onClose={() => setShowFilterDrawer(false)}
+        locationFilter={locationFilter}
+        setLocationFilter={setLocationFilter}
+        slotTypeFilter={slotTypeFilter}
+        setSlotTypeFilter={setSlotTypeFilter}
+        roomOptions={roomOptions}
+        slotTypeOptions={slotTypeOptions}
+      />
 
       {/* ERROR */}
       {error && (
@@ -333,11 +239,7 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
 
       {/* ITEMS LIST (Dense zebra cards with serial badge - Rule 4) */}
       <div style={{ padding: '8px 12px', display: 'flex', flexDirection: 'column', gap: 8 }}>
-        {loading && (
-          <div style={{ padding: 24, textAlign: 'center', color: '#64748b', fontSize: 13 }}>
-            Loading storage slottings...
-          </div>
-        )}
+        {loading && <ShimmerSkeleton rows={5} height={64} gap={8} padding="4px 0" />}
 
         {!loading && slottings.length === 0 && (
           <div style={{ padding: 32, textAlign: 'center', color: '#94a3b8', fontSize: 13 }}>
@@ -395,7 +297,7 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
                         color: '#0284c7',
                         cursor: 'pointer',
                       }}
-                      onClick={() => navigate(`/variants/${encodeURIComponent(item.variant_id)}`)}
+                      onClick={() => onNavigate?.(`/variants/${encodeURIComponent(item.variant_id)}`)}
                     >
                       {sku}
                     </span>
@@ -427,7 +329,7 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
                       marginTop: 2,
                       lineHeight: 1.3,
                     }}
-                    onClick={() => navigate(`/variants/${encodeURIComponent(item.variant_id)}`)}
+                    onClick={() => onNavigate?.(`/variants/${encodeURIComponent(item.variant_id)}`)}
                   >
                     {item.variant_name || `Variant #${item.variant_id}`}
                   </div>
@@ -469,9 +371,7 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      setEditingRecord(item);
-                      setModalMode('edit');
-                      setModalOpen(true);
+                      setModalState({ modalOpen: true, modalMode: 'edit', editingRecord: item });
                     }}
                     style={{
                       background: 'none',
@@ -506,13 +406,12 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
 
       {/* ADD / EDIT ITEM SLOTTING MODAL */}
       <ItemSlottingModal
-        isOpen={modalOpen}
+        isOpen={modalState.modalOpen}
         onClose={() => {
-          setModalOpen(false);
-          setEditingRecord(null);
+          setModalState((prev) => ({ ...prev, modalOpen: false, editingRecord: null }));
         }}
-        mode={modalMode}
-        initialRecord={editingRecord}
+        mode={modalState.modalMode}
+        initialRecord={modalState.editingRecord}
         roomOptions={roomOptions}
         onSave={onAssignSlotting}
       />
@@ -522,7 +421,7 @@ export const ItemSlottingPageMobile: React.FC<ItemSlottingPageMobileProps> = ({
         isOpen={Boolean(deleteTarget)}
         title="Remove Room Allotment"
         message={`Remove ${deleteTarget?.variant_name || deleteTarget?.variant_id} from ${deleteTarget?.location_name || deleteTarget?.location_id}?`}
-        confirmText={deleting ? 'Removing...' : 'Remove'}
+        confirmText="Remove"
         onConfirm={handleDeleteConfirm}
         onCancel={() => setDeleteTarget(null)}
       />

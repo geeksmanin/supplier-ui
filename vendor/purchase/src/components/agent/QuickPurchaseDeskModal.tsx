@@ -21,7 +21,7 @@ export const QuickPurchaseDeskModal: React.FC<QuickPurchaseDeskModalProps> = (pr
   return isDesktop ? (
     <QuickPurchaseDeskModalDesktop {...props} {...formState} />
   ) : (
-    <QuickPurchaseDeskModalMobile {...props} />
+    <QuickPurchaseDeskModalMobile {...props} {...formState} />
   );
 };
 

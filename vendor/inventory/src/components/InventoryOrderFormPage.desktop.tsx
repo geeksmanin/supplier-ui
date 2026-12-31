@@ -1,92 +1,11 @@
 import React from 'react';
-import {
-  Button,
-  Input,
-  Select,
-  SelectOption
-} from '@geeksman/core-ui';
-import { UNIT_PACKING_KEY, VariantPacking } from './GRNListTypes';
+import { Button, Select } from '@geeksman/core-ui';
+import type { InventoryOrderFormViewProps } from './InventoryOrderFormPage.types';
+import { InventoryOrderLineItems } from './InventoryOrderLineItems';
 
 const QC_TYPE_PASS = 'pass' as const;
 
-interface CatalogueVariant {
-  id: number | string;
-  name?: string;
-  sku_code?: string;
-}
-
-interface BatchOption {
-  id: number;
-  name: string;
-}
-
-interface LineItemForm {
-  key: string;
-  variant_id: string;
-  sku_code: string;
-  variant_name: string;
-  batch_id: string;
-  batch_name: string;
-  location_id: string;
-  location_name: string;
-  qc_type: 'pass' | 'fail';
-  quantity: number;
-  packaging_name?: string;
-  pack_count?: number;
-}
-
-interface InventoryOrderFormPageDesktopProps {
-  // Order Reference / Customer Name
-  orderReference: string;
-  setOrderReference: (val: string) => void;
-  openScanner: () => void;
-  openItemScanner: () => void;
-
-  // Line Items
-  lineItems: LineItemForm[];
-  removeLineItem: (idx: number) => void;
-
-  // Add Item Form
-  selectedVariantOptions: SelectOption[];
-  variantSelectAsync: {
-    url: string;
-    searchParam: string;
-    params: Record<string, string | number>;
-    debounceMs: number;
-    minSearchLength: number;
-    transform: (resBody: unknown) => SelectOption[];
-  };
-  resolveAndSelectVariant: (variantId: string) => void | Promise<void>;
-  formVariantId: string;
-  formBatchId: string;
-  setFormBatchId: (val: string) => void;
-  batchesByVariant: Record<string, BatchOption[]>;
-  formLocationId: string;
-  setFormLocationId: (val: string) => void;
-  locationOptions: SelectOption[];
-  formQuantity: number;
-  setFormQuantity: (val: number) => void;
-  itemPackings: VariantPacking[];
-  formPackagingKey: string;
-  setFormPackagingKey: (val: string) => void;
-  computedFinalQuantity: number;
-  quantityLabelSuffix: string;
-  handleAddLineItem: () => void;
-
-  // Actions
-  saving: boolean;
-  handleCancelClick: () => void;
-  handleSubmit: (e: React.FormEvent) => void;
-  availableStock: number;
-  matrixCounts: Record<string, number>;
-  updateMatrixCount: (key: string, count: number) => void;
-  updateSelectedPacking: (key: string) => void;
-  selectedMultiplier: { key: string; name: string; size: number };
-  availableMultipliers: { key: string; name: string; size: number }[];
-  clearVariantSelection: () => void;
-}
-
-export const InventoryOrderFormPageDesktop: React.FC<InventoryOrderFormPageDesktopProps> = ({
+export const InventoryOrderFormPageDesktop: React.FC<InventoryOrderFormViewProps> = ({
   orderReference,
   setOrderReference,
   openScanner,
@@ -468,79 +387,7 @@ export const InventoryOrderFormPageDesktop: React.FC<InventoryOrderFormPageDeskt
         {/* SECTION 2 & 3: ADD ITEM + LINE ITEMS */}
         <div style={cardStyle}>
           {renderAddItemForm()}
-
-          <div style={{
-            marginTop: '1.25rem',
-            padding: '1.25rem',
-            border: '1px solid #e2e8f0',
-            borderRadius: 12,
-            backgroundColor: '#fff',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.75rem',
-            minHeight: 200
-          }}>
-            <div style={{ fontWeight: 700, fontSize: '0.95rem', color: '#1e293b' }}>
-              Order Line Items ({lineItems.length})
-            </div>
-
-            {lineItems.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: '2rem 0', color: '#64748b', fontSize: '0.85rem' }}>
-                No items added to this order yet. Use the form above to add items.
-              </div>
-            ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead>
-                    <tr>
-                      <th style={thStyle}>#</th>
-                      <th style={thStyle}>Variant / SKU</th>
-                      <th style={{ ...thStyle, textAlign: 'right' }}>Qty</th>
-                      <th style={thStyle}>Batch</th>
-                      <th style={thStyle}>Location</th>
-                      <th style={{ ...thStyle, textAlign: 'center' }}>Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {lineItems.map((item, idx) => (
-                      <tr key={item.key}>
-                        <td style={tdStyle}>{idx + 1}</td>
-                        <td style={tdStyle}>
-                          <div style={{ fontWeight: 700, color: '#0f172a' }}>{item.variant_name || item.sku_code}</div>
-                          <div style={{ fontSize: '0.72rem', color: '#64748b', marginTop: 2 }}>{item.sku_code}</div>
-                        </td>
-                        <td style={{ ...tdStyle, textAlign: 'right', fontWeight: 700, color: '#2563eb' }}>
-                          {item.quantity.toLocaleString()}
-                          {item.packaging_name && item.pack_count
-                            ? ` (${item.pack_count} × ${item.packaging_name})`
-                            : ''}
-                        </td>
-                        <td style={tdStyle}>{item.batch_name || '—'}</td>
-                        <td style={tdStyle}>{item.location_name}</td>
-                        <td style={{ ...tdStyle, textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => removeLineItem(idx)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: '#dc2626',
-                              fontSize: '0.8rem',
-                              fontWeight: 600,
-                              cursor: 'pointer',
-                              padding: '4px 8px'
-                            }}
-                          >
-                            Remove
-                          </button>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </div>
+          <InventoryOrderLineItems lineItems={lineItems} removeLineItem={removeLineItem} variant="desktop" />
         </div>
 
       </div>

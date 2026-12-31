@@ -19,6 +19,7 @@ export type { DynamicBrandingOptions, TenantBranding } from './branding';
 export { useTenantAuth, logoutTenant, logoutStaff } from './hooks/useTenantAuth';
 export type { TenantLoginPayload } from './hooks/useTenantAuth';
 export { useTenantApi } from './hooks/useTenantApi';
+export { fetchTenantUsersList } from './hooks/useDashboardData';
 export { useTenantsList } from './hooks/useTenantsList';
 export { useTenantSettings } from './hooks/useTenantSettings';
 export { useTenantOnboarding } from './hooks/useTenantOnboarding';

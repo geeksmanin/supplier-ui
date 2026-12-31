@@ -33,6 +33,7 @@ export type { Organisation, OrganisationAddress, OrganisationContact, Organisati
 export * from './components/organisations';
 export { useCustomerContacts } from './hooks/useCustomerContacts';
 export { useContacts } from './hooks/useContacts';
+export { useMaxxERP } from './hooks/useMaxxERP';
 export { fetchPostalCodeDetails, fetchPostalStates } from './services/postalService';
 export type { PostalCodeDetails, PostalArea, PostalCodeQueryOptions } from './services/postalService';
 export { usePostalCode } from './hooks/usePostalCode';

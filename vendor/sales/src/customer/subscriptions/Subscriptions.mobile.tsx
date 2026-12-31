@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { Search, ShieldAlert, Award, Calendar, Key, CheckCircle, AlertTriangle, XCircle, ChevronDown, Copy, Check } from 'lucide-react';
 import { SubscriptionsProps } from './Subscriptions';
 import { styles } from './Subscriptions.mobile.styles';
@@ -14,17 +15,6 @@ export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
 }) => {
   const [isStatusDropdownOpen, setIsStatusDropdownOpen] = useState(false);
   const [copiedKeyId, setCopiedKeyId] = useState<string | null>(null);
-  const dropdownRef = React.useRef<HTMLDivElement>(null);
-
-  React.useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsStatusDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
 
   const getStatusTheme = (status: string) => {
     return statusThemes[status] || statusThemes.DEFAULT;
@@ -96,7 +86,14 @@ export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
       </div>
 
       {/* Filters */}
-      <div style={styles.filtersContainer} ref={dropdownRef}>
+      <div style={styles.filtersContainer}>
+        {isStatusDropdownOpen && createPortal(
+          <div
+            onClick={() => setIsStatusDropdownOpen(false)}
+            style={{ position: 'fixed', inset: 0, zIndex: 120 }}
+          />,
+          document.body
+        )}
         {/* Search */}
         <div style={styles.searchWrapper}>
           <Search size={18} style={styles.searchIcon} />

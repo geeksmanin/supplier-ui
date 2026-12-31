@@ -40,14 +40,13 @@ export const MaxxStockBadge: React.FC<MaxxStockBadgeProps> = ({
       >
         <span
           style={{
-            width: '6px',
-            height: '6px',
-            borderRadius: '50%',
-            backgroundColor: '#94a3b8',
-            animation: 'pulse 1.5s infinite',
+            width: '48px',
+            height: '10px',
+            borderRadius: '4px',
+            backgroundColor: '#e2e8f0',
+            display: 'inline-block',
           }}
         />
-        <span>Checking Maxx stock...</span>
       </span>
     );
   }

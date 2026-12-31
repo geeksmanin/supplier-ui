@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { OrganisationSelect } from '@geeksman/contacts';
 import { PurchaseOrder3DIcon, Invoices3DIcon } from '@geeksman/core-ui';
 import { 
@@ -13,70 +13,40 @@ import {
   Plus,
   Minus
 } from 'lucide-react';
-import { useQuickPurchaseDeskForm } from '../../hooks/useQuickPurchaseDeskForm';
-import { QuickPurchaseDeskModalProps } from './QuickPurchaseDeskModal';
+import type { useQuickPurchaseDeskForm } from '../../hooks/useQuickPurchaseDeskForm';
+import type { QuickPurchaseDeskModalProps } from './QuickPurchaseDeskModal';
 import './PurchaseAgent.css';
 
-export const QuickPurchaseDeskModalMobile: React.FC<QuickPurchaseDeskModalProps> = (props) => {
-  const { isOpen, onClose } = props;
-  const {
-    mode,
-    setMode,
-    selectedSupplier,
-    setSelectedSupplier,
-    items,
-    voucherDate,
-    setVoucherDate,
-    docNumber,
-    setDocNumber,
-    isSaving,
-    computedSummary,
-    handleAddItem,
-    handleUpdateItem,
-    handleRemoveItem,
-    searchVariants,
-    handleSave,
-  } = useQuickPurchaseDeskForm(props);
+export type QuickPurchaseDeskModalMobileProps = QuickPurchaseDeskModalProps &
+  ReturnType<typeof useQuickPurchaseDeskForm>;
 
-  const [itemQuery, setItemQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<any[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const searchWrapRef = useRef<HTMLDivElement>(null);
-
-  // Debounced search for catalogue variants
-  useEffect(() => {
-    if (!itemQuery.trim()) {
-      setSearchResults([]);
-      setIsDropdownOpen(false);
-      return;
-    }
-
-    setIsSearching(true);
-    const timer = setTimeout(async () => {
-      try {
-        const results = await searchVariants(itemQuery.trim());
-        setSearchResults(results);
-        setIsDropdownOpen(true);
-      } finally {
-        setIsSearching(false);
-      }
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [itemQuery, searchVariants]);
-
-  // Close dropdown on click outside
-  useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (searchWrapRef.current && !searchWrapRef.current.contains(e.target as Node)) {
-        setIsDropdownOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, []);
-
+export const QuickPurchaseDeskModalMobile: React.FC<QuickPurchaseDeskModalMobileProps> = ({
+  isOpen,
+  onClose,
+  mode,
+  setMode,
+  selectedSupplier,
+  setSelectedSupplier,
+  items,
+  voucherDate,
+  setVoucherDate,
+  docNumber,
+  setDocNumber,
+  isSaving,
+  computedSummary,
+  handleAddItem,
+  handleUpdateItem,
+  handleRemoveItem,
+  handleSave,
+  itemQuery,
+  setItemQuery,
+  searchResults,
+  setSearchResults,
+  isSearching,
+  isDropdownOpen,
+  setIsDropdownOpen,
+  searchWrapRef,
+}) => {
   if (!isOpen) return null;
 
   const handleSelectVariant = (v: any) => {

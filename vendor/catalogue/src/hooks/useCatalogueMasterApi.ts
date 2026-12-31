@@ -24,11 +24,7 @@ export const createCatalogueProduct = (payload: any) =>
 export const updateCatalogueProduct = (id: string, payload: any) =>
   apiClient.put(`/catalogue/products/${id}`, payload);
 
-export const createCatalogueAttribute = (payload: any) =>
-  apiClient.post('/catalogue/attributes', payload);
-
-export const fetchCatalogueAttributeById = (id: string) =>
-  apiClient.get(`/catalogue/attributes/${id}`);
+export { createCatalogueAttribute, fetchCatalogueAttributeById } from './useAttributesRepo';
 
 export const saveVariantSubscriptionRule = (variantId: string, payload: any) =>
   apiClient.post(`/catalogue/variants/${variantId}/subscription-rule`, payload);

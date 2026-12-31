@@ -1,16 +1,11 @@
 import React, { useState, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { DataListMobile, DataListFilterOption, DataListCardProps, DataListDetailConfig, apiClient, Contacts3DIcon, MobileBottomBanner, Select, useBranch } from '@geeksman/core-ui';
+import { DataListMobile, DataListCardProps, DataListDetailConfig, Contacts3DIcon, MobileBottomBanner, Select } from '@geeksman/core-ui';
 import { ExternalLink, Layers, Edit, Eye, Zap } from 'lucide-react';
 import { Quotation } from './QuotationList';
-import { CreateWithMaxxMobileModal, useMaxxStatus } from './CreateWithMaxxAction';
-import {
-  getQuotationStatusBadgeStyle,
-  formatQuotationStatus,
-  QUOTATION_STATUS_TABS,
-  QUOTATION_FILTER_OPTIONS,
-  isQuotationConvertible,
-} from '../utils/quotationStatus';
+import { CreateWithMaxxMobileModal } from './CreateWithMaxxAction';
+import { QuotationVersionsMobileModal, MOBILE_QUOTATION_STATUS_TABS as STATUS_TABS } from './QuotationVersionsMobileModal';
+import { parseAddressString } from '../utils/addressParser';
+import { getQuotationStatusBadgeStyle, formatQuotationStatus, QUOTATION_FILTER_OPTIONS, isQuotationConvertible } from '../utils/quotationStatus';
 
 interface QuotationListMobileProps {
   data: Quotation[];
@@ -38,20 +33,15 @@ interface QuotationListMobileProps {
   versionsList: Quotation[];
   onOpenCreateModal?: () => void;
   onOpenConvertModal?: (quotation: Quotation) => void;
+  activeBranch?: any;
+  isMultiBranch?: boolean;
+  availableBranches?: any[];
+  isMaxxEnabled?: boolean;
+  detailsCache?: Record<number, any>;
+  loadingDetails?: Record<number, boolean>;
+  fetchQuotationDetails?: (quotationId: number) => void;
+  onNavigate?: (path: string) => void;
 }
-
-const STATUS_TABS: DataListFilterOption[] = [
-  { label: 'All', value: '' },
-  { label: 'New', value: 'NEW' },
-  { label: 'Partially Processed', value: 'PARTIALLY_PROCESSED' },
-  { label: 'Processed', value: 'PROCESSED' },
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Sent', value: 'SENT' },
-  { label: 'Revised', value: 'REVISED' },
-  { label: 'Accepted', value: 'ACCEPTED' },
-  { label: 'Declined', value: 'DECLINED' },
-  { label: 'Cancelled', value: 'CANCELLED' },
-];
 
 export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
   data,
@@ -78,125 +68,22 @@ export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
   versionsList,
   onRefresh,
   onOpenConvertModal,
+  activeBranch,
+  isMultiBranch,
+  availableBranches = [],
+  isMaxxEnabled = false,
+  detailsCache = {},
+  loadingDetails = {},
+  fetchQuotationDetails = () => {},
+  onNavigate,
 }) => {
-  const navigate = useNavigate();
-  const { activeBranch, isMultiBranch, availableBranches } = useBranch();
-  const { isMaxxEnabled } = useMaxxStatus();
   const [isActionModalOpen, setIsActionModalOpen] = useState(false);
-  const [detailsCache, setDetailsCache] = useState<Record<number, any>>({});
-  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
 
   const handleCreateClick = () => {
     if (isMaxxEnabled) {
       setIsActionModalOpen(true);
     } else {
-      navigate(`/sales-quotations/new${window.location.search}`);
-    }
-  };
-
-  const parseAddressString = (val: any): string => {
-    if (!val) return '';
-    let obj = val;
-    if (typeof val === 'string') {
-      const trimmed = val.trim();
-      if (!trimmed) return '';
-      if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
-        try {
-          obj = JSON.parse(trimmed);
-        } catch (e) {
-          return trimmed;
-        }
-      } else {
-        return trimmed;
-      }
-    }
-    if (obj && typeof obj === 'object') {
-      if (Array.isArray(obj)) {
-        const parsedArray = obj.map(item => parseAddressString(item)).filter(Boolean);
-        return parsedArray.join(' | ');
-      }
-      if (obj.full_address && typeof obj.full_address === 'string') {
-        return obj.full_address;
-      }
-      if (obj.address) {
-        return parseAddressString(obj.address);
-      }
-      const parts = [
-        obj.door_no || obj.doorNo || obj.flat_no || obj.building,
-        obj.street || obj.street_name || obj.address_line1 || obj.line1 || obj.address1,
-        obj.address_line2 || obj.line2 || obj.address2,
-        obj.landmark,
-        obj.area || obj.locality,
-        obj.city || obj.town || obj.district,
-        obj.state || obj.province,
-        obj.postal_code || obj.pincode || obj.zip_code || obj.zip,
-        obj.country
-      ].filter(v => typeof v === 'string' && (v as string).trim().length > 0);
-
-      if (parts.length > 0) return parts.join(', ');
-
-      const genericParts = Object.entries(obj)
-        .filter(([k, v]) => typeof v === 'string' && (v as string).trim().length > 0 && !['id', 'created_at', 'updated_at', 'deleted_at', 'type', 'is_default'].includes(k))
-        .map(([, v]) => (v as string).trim());
-      if (genericParts.length > 0) return genericParts.join(', ');
-    }
-    return String(val || '').trim();
-  };
-
-  const fetchQuotationDetails = async (quotationId: number) => {
-    if (detailsCache[quotationId] || loadingDetails[quotationId]) return;
-    setLoadingDetails(prev => ({ ...prev, [quotationId]: true }));
-    try {
-      const res = await apiClient.get(`/sales/quotations/${quotationId}`);
-      const qData = res.data?.data?.quotation || res.data?.data;
-      const lines = res.data?.data?.lines || qData?.lines || qData?.items || [];
-      
-      let billing = qData?.billing_address_snapshot_json || qData?.billing_address;
-      let shipping = qData?.shipping_address_snapshot_json || qData?.shipping_address;
-
-      if (!billing && !shipping && qData?.customer_id) {
-        try {
-          const [orgRes, addrRes] = await Promise.allSettled([
-            apiClient.get(`/contacts/organisations/${qData.customer_id}`),
-            apiClient.get(`/contacts/organisations/${qData.customer_id}/addresses`)
-          ]);
-          
-          let addrs: any[] = [];
-          if (addrRes.status === 'fulfilled' && addrRes.value.data?.data) {
-            const val = addrRes.value.data.data;
-            if (Array.isArray(val)) addrs = val;
-            else if (val.addresses && Array.isArray(val.addresses)) addrs = val.addresses;
-          }
-          if (addrs.length === 0 && orgRes.status === 'fulfilled' && orgRes.value.data?.data) {
-            const orgData = orgRes.value.data.data;
-            if (Array.isArray(orgData.addresses)) addrs = orgData.addresses;
-            else if (orgData.address) billing = orgData.address;
-          }
-
-          if (addrs.length > 0) {
-            const b = addrs.find((a: any) => a.type === 'BILLING' || a.is_default) || addrs[0];
-            const s = addrs.find((a: any) => a.type === 'SHIPPING' || a.is_default) || addrs[0];
-            if (b) billing = b;
-            if (s) shipping = s;
-          }
-        } catch (e) {
-          // ignore
-        }
-      }
-
-      setDetailsCache(prev => ({
-        ...prev,
-        [quotationId]: {
-          ...qData,
-          lines,
-          billing_address_snapshot_json: billing,
-          shipping_address_snapshot_json: shipping,
-        },
-      }));
-    } catch (err) {
-      console.error('Failed to load quotation lines:', err);
-    } finally {
-      setLoadingDetails(prev => ({ ...prev, [quotationId]: false }));
+      onNavigate?.(`/sales-quotations/new${window.location.search}`);
     }
   };
 
@@ -238,7 +125,7 @@ export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
         icon: <Edit size={12} />,
         onClick: (e) => {
           e.stopPropagation();
-          navigate(`/sales-quotations/${item.id}/edit${window.location.search}`);
+          onNavigate?.(`/sales-quotations/${item.id}/edit${window.location.search}`);
         },
       }
     );
@@ -258,7 +145,7 @@ export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
             <span
               onClick={(e) => {
                 e.stopPropagation();
-                navigate(`/contacts-organisations/${item.customer_id}/360`);
+                onNavigate?.(`/contacts-organisations/${item.customer_id}/360`);
               }}
               style={{
                 color: '#2563eb',
@@ -323,7 +210,7 @@ export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
               <span
                 onClick={(e) => {
                   e.stopPropagation();
-                  navigate(`/contacts-organisations/${item.customer_id}/360`);
+                  onNavigate?.(`/contacts-organisations/${item.customer_id}/360`);
                 }}
                 style={{
                   color: '#2563eb',
@@ -402,7 +289,7 @@ export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
         label: 'Edit Quotation',
         icon: <Edit size={14} />,
         variant: 'primary',
-        onClick: () => navigate(`/sales-quotations/${item.id}/edit${window.location.search}`),
+        onClick: () => onNavigate?.(`/sales-quotations/${item.id}/edit${window.location.search}`),
       },
       {
         label: 'Versions History',
@@ -544,83 +431,16 @@ export const QuotationListMobile: React.FC<QuotationListMobileProps> = ({
         onRefresh={onRefresh}
       />
 
-      {showVersionModal && (
-        <div style={{
-          position: 'fixed',
-          top: 0,
-          left: 0,
-          right: 0,
-          bottom: 0,
-          backgroundColor: 'rgba(15, 23, 42, 0.4)',
-          backdropFilter: 'blur(8px)',
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          zIndex: 10005,
-          padding: '1rem',
-        }}>
-          <div style={{
-            backgroundColor: '#ffffff',
-            padding: '1.25rem',
-            borderRadius: '16px',
-            width: '100%',
-            maxWidth: '420px',
-            maxHeight: '80vh',
-            overflowY: 'auto',
-          }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-              <h3 style={{ margin: 0, fontSize: '1.05rem', fontWeight: 800 }}>Versions - {selectedQuotationNum}</h3>
-              <button
-                onClick={() => setShowVersionModal(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#94a3b8' }}
-              >
-                &times;
-              </button>
-            </div>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              {versionsList.map((ver) => (
-                <div
-                  key={ver.id}
-                  onClick={() => {
-                    setShowVersionModal(false);
-                    navigate(`/sales-quotations/${ver.id}${window.location.search}`);
-                  }}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    padding: '0.75rem',
-                    backgroundColor: ver.is_active ? '#f0fdf4' : '#f8fafc',
-                    borderRadius: '10px',
-                    border: ver.is_active ? '1px solid #bbf7d0' : '1px solid #e2e8f0',
-                    fontSize: '0.8rem',
-                    cursor: 'pointer',
-                  }}
-                >
-                  <div>
-                    <div style={{ fontWeight: 700 }}>
-                      Version {ver.version}{' '}
-                      {ver.is_active && (
-                        <span style={{ fontSize: '0.65rem', color: '#16a34a', backgroundColor: '#dcfce7', padding: '0.05rem 0.3rem', borderRadius: '4px', marginLeft: '0.4rem' }}>
-                          Active
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                      {ver.quotation_date ? new Date(ver.quotation_date).toLocaleDateString('en-GB') : '-'}
-                    </div>
-                  </div>
-                  <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontWeight: 700 }}>₹ {Number(ver.total_amount || 0).toFixed(2)}</div>
-                    <div style={{ fontSize: '0.7rem', color: '#475569' }}>{ver.status}</div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <QuotationVersionsMobileModal
+        isOpen={showVersionModal}
+        onClose={() => setShowVersionModal(false)}
+        selectedQuotationNum={selectedQuotationNum}
+        versionsList={versionsList}
+        onSelectVersion={(verId) => {
+          setShowVersionModal(false);
+          onNavigate?.(`/sales-quotations/${verId}${window.location.search}`);
+        }}
+      />
     </div>
   );
 };

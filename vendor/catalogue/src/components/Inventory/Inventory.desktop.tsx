@@ -163,6 +163,9 @@ export const InventoryDesktop: React.FC<InventoryDesktopProps> = ({
               currentPage={batchCurrentPage}
               setCurrentPage={setBatchCurrentPage}
               totalItems={batches.length}
+              onRowClick={(row: any) => {
+                if (row?.batch_number) setBatchSearchQuery(String(row.batch_number));
+              }}
             />
           </section>
         </div>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button, DataTable, Select } from '@geeksman/core-ui';
 import { LeadsPipelineSubProps, STAGES, Lead } from './LeadsPipeline.types';
+import { leadsPipelineStyles as s } from './LeadsPipeline.styles';
 
 export const LeadsPipelineDesktop: React.FC<LeadsPipelineSubProps> = ({
   leads,
@@ -146,14 +147,14 @@ export const LeadsPipelineDesktop: React.FC<LeadsPipelineSubProps> = ({
   ];
 
   return (
-    <div style={{ padding: '1.25rem 2rem', fontFamily: 'Inter, system-ui, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
+    <div style={s.page}>
       {/* Header Toolbar */}
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
+      <div style={s.headerToolbar}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+          <h1 style={s.title}>
             Leads & Opportunities
           </h1>
-          <div style={{ fontSize: '0.8rem', color: '#64748b', marginTop: '0.2rem' }}>
+          <div style={s.subtitle}>
             Track deals, pipeline values, customer prospects, and conversions
           </div>
         </div>
@@ -166,21 +167,12 @@ export const LeadsPipelineDesktop: React.FC<LeadsPipelineSubProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search leads, name, contact..."
-              style={{
-                width: '100%',
-                padding: '0.5rem 0.75rem',
-                borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.85rem',
-                backgroundColor: '#ffffff',
-                outline: 'none',
-                boxSizing: 'border-box'
-              }}
+              style={s.searchInput}
             />
           </div>
 
           {/* View Switcher Tabs */}
-          <div style={{ display: 'flex', border: '1px solid #cbd5e1', borderRadius: '8px', overflow: 'hidden', backgroundColor: '#ffffff' }}>
+          <div style={s.viewSwitcher}>
             <button
               type="button"
               onClick={() => setViewMode('pipeline')}
@@ -227,7 +219,7 @@ export const LeadsPipelineDesktop: React.FC<LeadsPipelineSubProps> = ({
       </div>
 
       {/* Stage Filter Chips */}
-      <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.75rem', marginBottom: '0.5rem' }}>
+      <div style={s.stageChipsRow}>
         <button
           type="button"
           onClick={() => setSelectedStage('ALL')}
@@ -271,12 +263,14 @@ export const LeadsPipelineDesktop: React.FC<LeadsPipelineSubProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', color: '#64748b', padding: '3rem', fontSize: '0.9rem' }}>
-          Loading Leads Pipeline...
+        <div style={s.kanbanGrid}>
+          {[1, 2, 3, 4].map((k) => (
+            <div key={k} style={s.skeletonCard} />
+          ))}
         </div>
       ) : viewMode === 'pipeline' ? (
         /* ─── Kanban Pipeline View ────────────────────────────────────────── */
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', alignItems: 'start', overflowX: 'auto', paddingBottom: '2rem' }}>
+        <div style={s.kanbanGrid}>
           {STAGES.map(stage => {
             const stageLeads = filteredLeads.filter(l => l.stage === stage.key);
             const totalValue = stageLeads.reduce((acc, curr) => acc + (Number(curr.value) || 0), 0);

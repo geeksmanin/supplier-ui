@@ -1,24 +1,14 @@
 import React from 'react';
-import { ArrowLeft, Save, FileText, Plus, Trash2, Edit } from 'lucide-react';
+import { ArrowLeft, Save, FileText, Edit } from 'lucide-react';
 import { Button, Input, Select, DraftBanner, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
 import { SalesChallanFormPageProps } from './SalesChallanFormPage.types';
-
-const STATUS_OPTIONS = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Dispatched', value: 'DISPATCHED' },
-  { label: 'Delivered', value: 'DELIVERED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-];
-
-const UOM_OPTIONS = [
-  { label: 'PCS (Pieces)', value: 'PCS' },
-  { label: 'NOS (Numbers)', value: 'NOS' },
-  { label: 'BOX (Boxes)', value: 'BOX' },
-  { label: 'KG (Kilograms)', value: 'KG' },
-  { label: 'LTR (Litres)', value: 'LTR' },
-  { label: 'MTR (Metres)', value: 'MTR' },
-  { label: 'SET (Sets)', value: 'SET' }
-];
+import {
+  CHALLAN_STATUS_OPTIONS as STATUS_OPTIONS,
+  getChallanStatusBadgeStyle,
+  challanStyles as s,
+} from './SalesChallanFormPage.styles';
+import { SalesChallanLinesSection } from './SalesChallanLinesSection';
+import { SalesChallanAddressesBox } from './SalesChallanAddressesBox';
 
 export const SalesChallanFormPageDesktop: React.FC<SalesChallanFormPageProps> = ({
   isEdit,
@@ -45,35 +35,12 @@ export const SalesChallanFormPageDesktop: React.FC<SalesChallanFormPageProps> = 
   handleSelectSalesOrder,
   onBack
 }) => {
-  const getStatusBadgeStyle = (statusVal: string) => {
-    switch (statusVal) {
-      case 'DRAFT':
-        return { bg: '#eff6ff', color: '#1d4ed8', border: '#bfdbfe' };
-      case 'DISPATCHED':
-        return { bg: '#fffbeb', color: '#b45309', border: '#fde68a' };
-      case 'DELIVERED':
-        return { bg: '#ecfdf5', color: '#047857', border: '#a7f3d0' };
-      case 'CANCELLED':
-        return { bg: '#fef2f2', color: '#b91c1c', border: '#fecaca' };
-      default:
-        return { bg: '#f1f5f9', color: '#475569', border: '#cbd5e1' };
-    }
-  };
-
-  const statusBadge = getStatusBadgeStyle(formData.status);
+  const statusBadge = getChallanStatusBadgeStyle(formData.status);
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'Inter, sans-serif' }}>
+    <div style={s.desktopPage}>
       {/* Sticky Header */}
-      <div style={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 20,
-        backgroundColor: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
-        padding: '0.85rem 2rem',
-        boxShadow: '0 1px 3px rgba(0,0,0,0.02)'
-      }}>
+      <div style={s.desktopHeader}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: '1400px', margin: '0 auto' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
             <button
@@ -353,7 +320,7 @@ export const SalesChallanFormPageDesktop: React.FC<SalesChallanFormPageProps> = 
 
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', gap: '0.75rem', alignItems: 'flex-end' }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.72rem', color: '#475569', fontWeight: 700, marginBottom: '0.25rem' }}>
+                  <label style={s.label}>
                     GSTIN / Tax ID
                   </label>
                   {isView ? (
@@ -377,25 +344,13 @@ export const SalesChallanFormPageDesktop: React.FC<SalesChallanFormPageProps> = 
                         }
                       }}
                       placeholder="e.g. 33AAAPJ1234A1Z5"
-                      style={{
-                        width: '100%',
-                        padding: '0.42rem 0.65rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '0.82rem',
-                        fontFamily: 'monospace',
-                        fontWeight: 600,
-                        color: '#1e293b',
-                        boxSizing: 'border-box',
-                        outline: 'none',
-                        backgroundColor: '#ffffff',
-                      }}
+                      style={s.monoInput}
                     />
                   )}
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.72rem', color: '#475569', fontWeight: 700, marginBottom: '0.25rem' }}>
+                  <label style={s.label}>
                     PAN Number
                   </label>
                   {isView ? (
@@ -408,25 +363,13 @@ export const SalesChallanFormPageDesktop: React.FC<SalesChallanFormPageProps> = 
                       value={formData.customer_pan || ''}
                       onChange={(e) => updateField('customer_pan', e.target.value.toUpperCase())}
                       placeholder="e.g. AAAPJ1234A"
-                      style={{
-                        width: '100%',
-                        padding: '0.42rem 0.65rem',
-                        borderRadius: '6px',
-                        border: '1px solid #cbd5e1',
-                        fontSize: '0.82rem',
-                        fontFamily: 'monospace',
-                        fontWeight: 600,
-                        color: '#1e293b',
-                        boxSizing: 'border-box',
-                        outline: 'none',
-                        backgroundColor: '#ffffff',
-                      }}
+                      style={s.monoInput}
                     />
                   )}
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: '0.72rem', color: '#475569', fontWeight: 700, marginBottom: '0.25rem' }}>
+                  <label style={s.label}>
                     Registration Type
                   </label>
                   {isView ? (
@@ -473,302 +416,25 @@ export const SalesChallanFormPageDesktop: React.FC<SalesChallanFormPageProps> = 
 
           {/* Addresses Row */}
           {formData.customer_id && (
-            <div style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '1rem',
-              backgroundColor: '#ffffff',
-              borderRadius: '8px',
-              border: '1px solid #f1f5f9',
-              padding: '0.85rem',
-            }}>
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
-                    📦 Shipping / Delivery Address
-                  </label>
-                  {!isView && orgAddresses.length > 0 && (
-                    <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                      {orgAddresses.length} address(es) saved
-                    </span>
-                  )}
-                </div>
-                {isView ? (
-                  <div style={{ fontSize: '0.82rem', color: '#334155', backgroundColor: '#f8fafc', padding: '0.5rem', borderRadius: '6px', minHeight: '42px' }}>
-                    {formData.shipping_address || 'No shipping address specified'}
-                  </div>
-                ) : (
-                  <textarea
-                    rows={2}
-                    placeholder="Enter shipping / delivery address..."
-                    value={formData.shipping_address || ''}
-                    onChange={(e) => updateField('shipping_address', e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.45rem 0.65rem',
-                      borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '0.8rem',
-                      boxSizing: 'border-box',
-                      fontFamily: 'inherit',
-                      outline: 'none'
-                    }}
-                  />
-                )}
-              </div>
-
-              <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.25rem' }}>
-                  <label style={{ fontSize: '0.75rem', fontWeight: 700, color: '#334155' }}>
-                    🧾 Billing Address
-                  </label>
-                </div>
-                {isView ? (
-                  <div style={{ fontSize: '0.82rem', color: '#334155', backgroundColor: '#f8fafc', padding: '0.5rem', borderRadius: '6px', minHeight: '42px' }}>
-                    {formData.billing_address || 'No billing address specified'}
-                  </div>
-                ) : (
-                  <textarea
-                    rows={2}
-                    placeholder="Enter billing address..."
-                    value={formData.billing_address || ''}
-                    onChange={(e) => updateField('billing_address', e.target.value)}
-                    style={{
-                      width: '100%',
-                      padding: '0.45rem 0.65rem',
-                      borderRadius: '6px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '0.8rem',
-                      boxSizing: 'border-box',
-                      fontFamily: 'inherit',
-                      outline: 'none'
-                    }}
-                  />
-                )}
-              </div>
-            </div>
+            <SalesChallanAddressesBox
+              isView={isView}
+              formData={formData}
+              orgAddresses={orgAddresses}
+              updateField={updateField}
+            />
           )}
         </div>
 
-        {/* Section 2: Items & Dispatch Lines */}
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          padding: '1.25rem 1.5rem',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
-          marginBottom: '1.5rem'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-            <h2 style={{ margin: 0, fontSize: '1rem', fontWeight: 650, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-              <span>📦</span> Items & Dispatch Lines ({formData.lines.length})
-            </h2>
-            {!isView && (
-              <Button
-                variant="secondary"
-                onClick={handleAddLine}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.82rem' }}
-              >
-                <Plus size={15} />
-                + Add Line Item
-              </Button>
-            )}
-          </div>
-
-          <div style={{ border: '1px solid #f1f5f9', borderRadius: '8px', minHeight: '360px', paddingBottom: '6rem', overflow: 'visible' }}>
-            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem' }}>
-              <thead>
-                <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', textAlign: 'left', color: '#475569' }}>
-                  <th style={{ padding: '0.65rem 0.75rem', width: '50px' }}>#</th>
-                  <th style={{ padding: '0.65rem 0.75rem', minWidth: '280px' }}>Product / Variant <span style={{ color: '#ef4444' }}>*</span></th>
-                  <th style={{ padding: '0.65rem 0.75rem', width: '120px' }}>Quantity <span style={{ color: '#ef4444' }}>*</span></th>
-                  <th style={{ padding: '0.65rem 0.75rem', width: '140px' }}>UOM</th>
-                  <th style={{ padding: '0.65rem 0.75rem', width: '120px' }}>Refillable?</th>
-                  <th style={{ padding: '0.65rem 0.75rem', width: '140px' }}>Issued Qty</th>
-                  <th style={{ padding: '0.65rem 0.75rem', width: '140px' }}>Returned Containers</th>
-                  {!isView && <th style={{ padding: '0.65rem 0.75rem', width: '60px', textAlign: 'center' }}>Action</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {formData.lines.length === 0 ? (
-                  <tr>
-                    <td colSpan={isView ? 7 : 8} style={{ padding: '2rem', textAlign: 'center', color: '#94a3b8' }}>
-                      No items added yet. Click "+ Add Line Item" above or select a Sales Order Reference to auto-fill products.
-                    </td>
-                  </tr>
-                ) : (
-                  formData.lines.map((line, idx) => (
-                    <tr key={line.id || line.variant_id || (line as any).line_id || `challan_line_${idx}`} style={{ borderBottom: '1px solid #f1f5f9', position: 'relative' }}>
-                      <td style={{ padding: '0.65rem 0.75rem', fontWeight: 600, color: '#64748b' }}>
-                        {idx + 1}
-                      </td>
-                      <td style={{ padding: '0.65rem 0.75rem', position: 'relative' }}>
-                        {isView ? (
-                          <div style={{ fontWeight: 600, color: '#1e293b' }}>
-                            {line.product_name_snapshot || (variants.find(v => String(v.id) === String(line.variant_id))?.name) || line.product_id}
-                          </div>
-                        ) : (
-                          <Select
-                            options={variants.map(v => ({
-                              label: `${v.product_name || v.name || 'Product'} (${v.sku || v.id})`,
-                              value: String(v.id)
-                            }))}
-                            value={line.variant_id ? String(line.variant_id) : ''}
-                            onChange={(val: any) => {
-                              const found = variants.find(v => String(v.id) === String(val));
-                              handleLineChange(idx, 'variant_id', val);
-                              handleLineChange(idx, 'product_id', found?.product_id ? String(found.product_id) : val);
-                              handleLineChange(idx, 'product_name_snapshot', found?.product_name || found?.name || '');
-                            }}
-                            placeholder="Select product..."
-                          />
-                        )}
-                      </td>
-                      <td style={{ padding: '0.65rem 0.75rem' }}>
-                        {isView ? (
-                          <span style={{ fontWeight: 600, color: '#1e293b' }}>{line.quantity}</span>
-                        ) : (
-                          <Input
-                            type="number"
-                            value={line.quantity}
-                            onChange={(e) => handleLineChange(idx, 'quantity', parseFloat(e.target.value) || 0)}
-                            min={0.01}
-                            step="any"
-                            style={{ width: '100%', height: '36px' }}
-                          />
-                        )}
-                      </td>
-                      <td style={{ padding: '0.65rem 0.75rem' }}>
-                        {isView ? (
-                          <span>{line.uom || 'PCS'}</span>
-                        ) : (
-                          <Select
-                            options={UOM_OPTIONS}
-                            value={line.uom || 'PCS'}
-                            onChange={(val: any) => handleLineChange(idx, 'uom', val)}
-                          />
-                        )}
-                      </td>
-                      <td style={{ padding: '0.65rem 0.75rem' }}>
-                        {isView ? (
-                          <span style={{
-                            padding: '0.2rem 0.5rem',
-                            borderRadius: '6px',
-                            fontSize: '0.75rem',
-                            fontWeight: 600,
-                            backgroundColor: line.is_refillable ? '#eff6ff' : '#f1f5f9',
-                            color: line.is_refillable ? '#1d4ed8' : '#64748b'
-                          }}>
-                            {line.is_refillable ? 'Yes' : 'No'}
-                          </span>
-                        ) : (
-                          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', cursor: 'pointer' }}>
-                            <input
-                              type="checkbox"
-                              checked={!!line.is_refillable}
-                              onChange={(e) => {
-                                const checked = e.target.checked;
-                                handleLineChange(idx, 'is_refillable', checked);
-                                if (!checked) {
-                                  // Default issued qty to delivery quantity; returned containers don't apply
-                                  handleLineChange(idx, 'issued_container_qty', line.quantity || 0);
-                                  handleLineChange(idx, 'returned_container_qty', 0);
-                                }
-                              }}
-                              style={{ width: '16px', height: '16px', accentColor: '#2563eb' }}
-                            />
-                            <span style={{ fontSize: '0.78rem', color: '#475569' }}>Refillable</span>
-                          </label>
-                        )}
-                      </td>
-                      <td style={{ padding: '0.65rem 0.75rem' }}>
-                        {isView ? (
-                          <span>{line.issued_container_qty ?? line.quantity ?? 0}</span>
-                        ) : (
-                          <Input
-                            type="number"
-                            value={line.issued_container_qty ?? line.quantity ?? 0}
-                            onChange={(e) => handleLineChange(idx, 'issued_container_qty', parseFloat(e.target.value) || 0)}
-                            min={0}
-                            step="any"
-                            style={{ width: '100%', height: '36px' }}
-                          />
-                        )}
-                      </td>
-                      <td style={{ padding: '0.65rem 0.75rem' }}>
-                        {isView ? (
-                          <span>{line.is_refillable ? (line.returned_container_qty || 0) : '—'}</span>
-                        ) : line.is_refillable ? (
-                          <Input
-                            type="number"
-                            value={line.returned_container_qty ?? 0}
-                            onChange={(e) => handleLineChange(idx, 'returned_container_qty', parseFloat(e.target.value) || 0)}
-                            min={0}
-                            style={{ width: '100%', height: '36px' }}
-                          />
-                        ) : (
-                          <span style={{ color: '#94a3b8', fontSize: '0.8rem', fontStyle: 'italic' }}>— (N/A)</span>
-                        )}
-                      </td>
-                      {!isView && (
-                        <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveLine(idx)}
-                            style={{
-                              border: 'none',
-                              backgroundColor: 'transparent',
-                              color: '#ef4444',
-                              cursor: 'pointer',
-                              padding: '0.25rem',
-                              borderRadius: '4px'
-                            }}
-                            title="Remove item"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </td>
-                      )}
-                    </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Section 3: Notes & Remarks */}
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          padding: '1.25rem 1.5rem',
-          boxShadow: '0 1px 3px rgba(0,0,0,0.05)'
-        }}>
-          <h2 style={{ margin: '0 0 0.85rem 0', fontSize: '1rem', fontWeight: 650, color: '#1e293b', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
-            <span>📝</span> Remarks & Dispatch Instructions
-          </h2>
-          <div>
-            <textarea
-              rows={3}
-              placeholder="Add dispatch instructions, transporter vehicle details, or gate pass remarks..."
-              value={formData.notes || ''}
-              onChange={(e) => updateField('notes', e.target.value)}
-              disabled={isView}
-              style={{
-                width: '100%',
-                padding: '0.65rem 0.85rem',
-                fontSize: '0.85rem',
-                border: '1px solid #cbd5e1',
-                borderRadius: '8px',
-                fontFamily: 'inherit',
-                outline: 'none',
-                boxSizing: 'border-box',
-                transition: 'border-color 0.15s ease'
-              }}
-            />
-          </div>
-        </div>
+        <SalesChallanLinesSection
+          variant="desktop"
+          isView={isView}
+          formData={formData}
+          variants={variants}
+          updateField={updateField}
+          handleAddLine={handleAddLine}
+          handleRemoveLine={handleRemoveLine}
+          handleLineChange={handleLineChange}
+        />
       </div>
     </div>
   );

@@ -1,58 +1,8 @@
 import React from 'react';
 import { Button, Input, Select, DraftBanner, INDIAN_STATES_OPTIONS, BranchTeamStaffPicker } from '@geeksman/core-ui';
 import { LeadFormSubProps } from './LeadFormPage.types';
-
-const STAGES = [
-  { value: 'PROSPECTING', label: 'Prospecting' },
-  { value: 'QUALIFICATION', label: 'Qualification' },
-  { value: 'PROPOSAL', label: 'Proposal' },
-  { value: 'NEGOTIATION', label: 'Negotiation' },
-  { value: 'CLOSED_WON', label: 'Closed Won' },
-  { value: 'CLOSED_LOST', label: 'Closed Lost' }
-];
-
-const PRIORITIES = [
-  { value: 'LOW', label: 'Low' },
-  { value: 'MEDIUM', label: 'Medium' },
-  { value: 'HIGH', label: 'High' },
-  { value: 'URGENT', label: 'Urgent' }
-];
-
-const RATINGS = [
-  { value: 'HOT', label: '🔥 Hot' },
-  { value: 'WARM', label: '⚡ Warm' },
-  { value: 'COLD', label: '❄️ Cold' }
-];
-
-const SOURCES = [
-  { value: 'Website', label: 'Website / Inbound' },
-  { value: 'Referral', label: 'Referral' },
-  { value: 'Cold Call', label: 'Cold Call / Outbound' },
-  { value: 'Social Media', label: 'Social Media' },
-  { value: 'Exhibition', label: 'Trade Show / Exhibition' },
-  { value: 'Partner', label: 'Channel Partner' },
-  { value: 'Advertisement', label: 'Advertisement' },
-  { value: 'Other', label: 'Other' }
-];
-
-const INDUSTRIES = [
-  { value: 'Technology', label: 'Technology / IT' },
-  { value: 'Manufacturing', label: 'Manufacturing' },
-  { value: 'Healthcare', label: 'Healthcare & Pharma' },
-  { value: 'Retail', label: 'Retail & E-commerce' },
-  { value: 'Construction', label: 'Construction & Real Estate' },
-  { value: 'Financial Services', label: 'Financial Services' },
-  { value: 'Education', label: 'Education' },
-  { value: 'Services', label: 'Professional Services' },
-  { value: 'Other', label: 'Other' }
-];
-
-const BUSINESS_TYPES = [
-  { value: 'B2B', label: 'B2B (Business to Business)' },
-  { value: 'B2C', label: 'B2C (Business to Consumer)' },
-  { value: 'Enterprise', label: 'Enterprise' },
-  { value: 'SMB', label: 'SMB / Small Business' }
-];
+import { LeadFormExtraSections } from './LeadFormExtraSections';
+import { STAGES, PRIORITIES, RATINGS, INDUSTRIES, BUSINESS_TYPES } from './LeadFormPage.constants';
 
 export const LeadFormPageMobile: React.FC<LeadFormSubProps> = ({
   formData,
@@ -449,114 +399,20 @@ export const LeadFormPageMobile: React.FC<LeadFormSubProps> = ({
             </div>
           </div>
 
-          {/* Card 5: Source */}
-          <div style={cardStyle}>
-            <h2 style={sectionHeaderStyle}>
-              <span>🎯</span> Source & Attribution
-            </h2>
-
-            <div>
-              <label style={labelStyle}>Lead Source</label>
-              <Select
-                value={formData.source}
-                onChange={val => updateField('source', String(val))}
-                options={SOURCES}
-                disabled={isView}
-              />
-            </div>
-
-            <div>
-              <label style={labelStyle}>UTM Campaign</label>
-              <Input
-                value={formData.utm_campaign}
-                onChange={e => updateField('utm_campaign', e.target.value)}
-                placeholder="e.g. google_q3_search"
-                disabled={isView}
-              />
-            </div>
-          </div>
-
-          {/* Card 6: Attachments */}
-          <div style={cardStyle}>
-            <h2 style={sectionHeaderStyle}>
-              <span>📎</span> Attachments
-            </h2>
-
-            {!isView && (
-              <div style={{ display: 'flex', gap: '0.5rem' }}>
-                <input
-                  ref={galleryInputRef}
-                  type="file"
-                  multiple
-                  accept="image/*,application/pdf"
-                  onChange={handleFileUpload}
-                  style={{ display: 'none' }}
-                />
-                <input
-                  ref={cameraInputRef}
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={handleFileUpload}
-                  style={{ display: 'none' }}
-                />
-
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => galleryInputRef.current?.click()}
-                  disabled={uploadingMedia}
-                  style={{ flex: 1, fontSize: '0.8rem' }}
-                >
-                  {uploadingMedia ? 'Uploading...' : '📁 Gallery / Files'}
-                </Button>
-                <Button
-                  type="button"
-                  variant="secondary"
-                  onClick={() => cameraInputRef.current?.click()}
-                  disabled={uploadingMedia}
-                  style={{ fontSize: '0.8rem' }}
-                >
-                  📷 Camera
-                </Button>
-              </div>
-            )}
-
-            {formData.media.length > 0 && (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))', gap: '0.5rem', marginTop: '0.5rem' }}>
-                {formData.media.map((url, idx) => (
-                  <div key={idx} style={{ position: 'relative', width: '70px', height: '70px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #e2e8f0' }}>
-                    <img src={url} alt={`Media ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-                    {!isView && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveMedia(idx)}
-                        style={{
-                          position: 'absolute',
-                          top: '2px',
-                          right: '2px',
-                          backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                          color: '#ffffff',
-                          border: 'none',
-                          borderRadius: '50%',
-                          width: '18px',
-                          height: '18px',
-                          cursor: 'pointer',
-                          fontSize: '0.7rem',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          padding: 0
-                        }}
-                      >
-                        &times;
-                      </button>
-                    )}
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+          <LeadFormExtraSections
+            variant="mobile"
+            formData={formData}
+            updateField={updateField}
+            isView={isView}
+            uploadingMedia={uploadingMedia}
+            galleryInputRef={galleryInputRef}
+            cameraInputRef={cameraInputRef}
+            handleFileUpload={handleFileUpload}
+            handleRemoveMedia={handleRemoveMedia}
+            labelStyle={labelStyle}
+            sectionStyle={sectionHeaderStyle}
+            cardStyle={cardStyle}
+          />
         </form>
       </div>
 

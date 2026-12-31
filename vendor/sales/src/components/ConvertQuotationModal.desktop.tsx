@@ -3,6 +3,7 @@ import { Button, Contacts3DIcon, Input } from '@geeksman/core-ui';
 import { X, Calendar, FileText, CheckCircle2, AlertCircle } from 'lucide-react';
 import { ConvertQuotationModalSubProps } from './ConvertQuotationModal.types';
 import { getQuotationStatusBadgeStyle, formatQuotationStatus } from '../utils/quotationStatus';
+import { convertQuotationModalStyles as s } from './ConvertQuotationModal.styles';
 
 export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProps> = ({
   isOpen,
@@ -28,67 +29,24 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(15, 23, 42, 0.65)',
-        backdropFilter: 'blur(4px)',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        padding: '1.5rem',
-      }}
+      style={s.desktopOverlay}
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
       <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '16px',
-          width: '100%',
-          maxWidth: '860px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-          border: '1px solid #e2e8f0',
-          overflow: 'hidden',
-          animation: 'fadeInScale 0.2s ease-out',
-        }}
+        style={s.desktopCard}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div
-          style={{
-            padding: '1.25rem 1.5rem',
-            borderBottom: '1px solid #e2e8f0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: '#f8fafc',
-          }}
-        >
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-            <div
-              style={{
-                width: '40px',
-                height: '40px',
-                borderRadius: '10px',
-                backgroundColor: '#eff6ff',
-                color: '#2563eb',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 2px 4px rgba(37, 99, 235, 0.1)',
-              }}
-            >
+        <div style={s.desktopHeader}>
+          <div style={s.headerLeft}>
+            <div style={s.desktopHeaderIcon}>
               ⚡
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h2 style={{ margin: 0, fontSize: '1.15rem', fontWeight: 700, color: '#0f172a' }}>
+              <div style={s.headerTitleRow}>
+                <h2 style={s.headerTitle}>
                   Convert Quotation to Sales Order
                 </h2>
                 <span
@@ -105,21 +63,12 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                   {formatQuotationStatus(quotation.status)}
                 </span>
               </div>
-              <div
-                style={{
-                  fontSize: '0.82rem',
-                  color: '#64748b',
-                  marginTop: '3px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                }}
-              >
+              <div style={s.headerSubtitle}>
                 <span>Doc: <strong>{quotation.quotation_number}</strong> (v{quotation.version})</span>
                 <span>•</span>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                <span style={s.customerMeta}>
                   <Contacts3DIcon size={16} />
-                  <span style={{ color: '#2563eb', fontWeight: 600 }}>
+                  <span style={s.customerName}>
                     {quotation.customer_name_snapshot || `Customer #${quotation.customer_id}`}
                   </span>
                 </span>
@@ -147,17 +96,18 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
         </div>
 
         {/* Body Content */}
-        <div style={{ padding: '1.25rem 1.5rem', overflowY: 'auto', flex: 1, display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+        <div style={s.desktopBody}>
           {loading ? (
-            <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-              <div className="spinner" style={{ margin: '0 auto 1rem', width: '28px', height: '28px', border: '3px solid #e2e8f0', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-              <span>Loading quotation details and line items...</span>
+            <div style={s.skeletonList}>
+              {[1, 2, 3, 4].map((k) => (
+                <div key={k} style={s.skeletonRow} />
+              ))}
             </div>
           ) : lines.length === 0 ? (
-            <div style={{ padding: '2.5rem', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+            <div style={s.emptyBox}>
               <AlertCircle size={32} color="#94a3b8" style={{ margin: '0 auto 0.5rem' }} />
-              <div style={{ fontWeight: 600, color: '#334155' }}>No Convertible Line Items Found</div>
-              <div style={{ fontSize: '0.82rem', color: '#64748b', marginTop: '4px' }}>
+              <div style={s.emptyTitle}>No Convertible Line Items Found</div>
+              <div style={s.emptySubtitle}>
                 All quantities in this quotation have already been converted or no items exist.
               </div>
             </div>
@@ -165,20 +115,20 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
             <>
               {/* Line Items Table */}
               <div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.6rem' }}>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#334155' }}>
+                <div style={s.tableHeaderRow}>
+                  <span style={s.tableSectionTitle}>
                     Select Line Items to Convert ({totalSelectedItems} selected)
                   </span>
-                  <span style={{ fontSize: '0.78rem', color: '#64748b' }}>
+                  <span style={s.tableSectionHint}>
                     You can convert partial quantities per item
                   </span>
                 </div>
 
-                <div style={{ border: '1px solid #e2e8f0', borderRadius: '10px', overflow: 'hidden' }}>
-                  <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.82rem', textAlign: 'left' }}>
-                    <thead style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0' }}>
+                <div style={s.tableWrap}>
+                  <table style={s.table}>
+                    <thead style={s.thead}>
                       <tr>
-                        <th style={{ padding: '0.6rem 0.75rem', width: '40px', textAlign: 'center' }}>
+                        <th style={s.thCheckbox}>
                           <input
                             type="checkbox"
                             checked={lines.length > 0 && lines.every((l) => l.selected || (l.quantity - l.converted_quantity <= 0))}
@@ -193,13 +143,13 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                             style={{ cursor: 'pointer' }}
                           />
                         </th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600 }}>Item & SKU</th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600, textAlign: 'center' }}>Quoted</th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600, textAlign: 'center' }}>Converted</th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600, textAlign: 'center' }}>Remaining</th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600, textAlign: 'right' }}>Rate</th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600, width: '160px', textAlign: 'center' }}>Convert Qty</th>
-                        <th style={{ padding: '0.6rem 0.75rem', color: '#475569', fontWeight: 600, textAlign: 'right' }}>Line Total</th>
+                        <th style={s.thCell}>Item & SKU</th>
+                        <th style={s.thCellCenter}>Quoted</th>
+                        <th style={s.thCellCenter}>Converted</th>
+                        <th style={s.thCellCenter}>Remaining</th>
+                        <th style={s.thCellRight}>Rate</th>
+                        <th style={{ ...s.thCellCenter, width: '160px' }}>Convert Qty</th>
+                        <th style={s.thCellRight}>Line Total</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -216,7 +166,7 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                               opacity: isFullyConverted ? 0.6 : 1,
                             }}
                           >
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
+                            <td style={s.tdCellCenter}>
                               <input
                                 type="checkbox"
                                 checked={l.selected}
@@ -225,39 +175,39 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                                 style={{ cursor: isFullyConverted ? 'not-allowed' : 'pointer' }}
                               />
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem' }}>
-                              <div style={{ fontWeight: 600, color: '#1e293b' }}>
+                            <td style={s.tdCell}>
+                              <div style={s.itemName}>
                                 {l.product_name_snapshot || 'Item'}
                               </div>
                               {l.sku && (
-                                <div style={{ fontSize: '0.73rem', color: '#64748b' }}>
+                                <div style={s.itemSku}>
                                   SKU: {l.sku}
                                 </div>
                               )}
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center', color: '#334155' }}>
+                            <td style={s.tdCellCenter}>
                               {l.quantity}
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center', color: '#b45309', fontWeight: 500 }}>
+                            <td style={{ ...s.tdCellCenter, color: '#b45309', fontWeight: 500 }}>
                               {l.converted_quantity || 0}
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
+                            <td style={s.tdCellCenter}>
                               {isFullyConverted ? (
-                                <span style={{ fontSize: '0.73rem', fontWeight: 600, color: '#15803d', backgroundColor: '#ecfdf5', padding: '2px 6px', borderRadius: '4px' }}>
+                                <span style={s.fulfilledBadge}>
                                   Fulfilled
                                 </span>
                               ) : (
-                                <span style={{ fontWeight: 600, color: '#1d4ed8' }}>
+                                <span style={s.remainingQty}>
                                   {remaining}
                                 </span>
                               )}
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', color: '#334155' }}>
+                            <td style={s.tdCellRight}>
                               ₹ {Number(l.unit_price || 0).toFixed(2)}
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'center' }}>
+                            <td style={s.tdCellCenter}>
                               {!isFullyConverted ? (
-                                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                <div style={s.qtyControlWrap}>
                                   <input
                                     type="number"
                                     min="0.01"
@@ -285,16 +235,7 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                                     onClick={() => onQuickFillMax(l.id)}
                                     disabled={!l.selected || submitting}
                                     title="Fill remaining balance"
-                                    style={{
-                                      border: '1px solid #e2e8f0',
-                                      borderRadius: '4px',
-                                      backgroundColor: '#f8fafc',
-                                      color: '#475569',
-                                      fontSize: '0.68rem',
-                                      padding: '3px 5px',
-                                      cursor: 'pointer',
-                                      fontWeight: 600,
-                                    }}
+                                    style={s.maxBtn}
                                   >
                                     Max
                                   </button>
@@ -303,7 +244,7 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                                 <span style={{ color: '#94a3b8' }}>-</span>
                               )}
                             </td>
-                            <td style={{ padding: '0.65rem 0.75rem', textAlign: 'right', fontWeight: 600, color: '#0f172a' }}>
+                            <td style={{ ...s.tdCellRight, fontWeight: 600, color: '#0f172a' }}>
                               ₹ {(l.selected && !isFullyConverted ? (l.convertQuantity * l.unit_price) : 0).toFixed(2)}
                             </td>
                           </tr>
@@ -315,19 +256,9 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
               </div>
 
               {/* Order Metadata Form Fields */}
-              <div
-                style={{
-                  display: 'grid',
-                  gridTemplateColumns: '1fr 2fr',
-                  gap: '1rem',
-                  backgroundColor: '#f8fafc',
-                  padding: '1rem',
-                  borderRadius: '10px',
-                  border: '1px solid #e2e8f0',
-                }}
-              >
+              <div style={s.metadataGrid}>
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
+                  <label style={s.fieldLabel}>
                     <Calendar size={13} color="#475569" />
                     Expected Delivery Date
                   </label>
@@ -340,7 +271,7 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                 </div>
 
                 <div>
-                  <label style={{ fontSize: '0.78rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', gap: '4px', marginBottom: '4px' }}>
+                  <label style={s.fieldLabel}>
                     <FileText size={13} color="#475569" />
                     Conversion Notes / Reference
                   </label>
@@ -350,13 +281,7 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="e.g. Converted partial quantities from Quotation"
                     disabled={submitting}
-                    style={{
-                      width: '100%',
-                      padding: '7px 10px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '0.82rem',
-                    }}
+                    style={s.notesInput}
                   />
                 </div>
               </div>
@@ -365,24 +290,15 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
         </div>
 
         {/* Footer Actions */}
-        <div
-          style={{
-            padding: '1rem 1.5rem',
-            borderTop: '1px solid #e2e8f0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: '#ffffff',
-          }}
-        >
+        <div style={s.desktopFooter}>
           <div>
-            <span style={{ fontSize: '0.78rem', color: '#64748b' }}>Estimated Order Subtotal:</span>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#0f172a' }}>
+            <span style={s.footerSubtotalLabel}>Estimated Order Subtotal:</span>
+            <div style={s.footerSubtotalValue}>
               ₹ {totalConvertAmount.toFixed(2)}
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+          <div style={s.footerActions}>
             <Button
               variant="secondary"
               onClick={onClose}
@@ -394,18 +310,11 @@ export const ConvertQuotationModalDesktop: React.FC<ConvertQuotationModalSubProp
               variant="primary"
               onClick={onConvert}
               disabled={submitting || loading || totalSelectedItems === 0 || totalConvertAmount <= 0}
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: '6px',
-                fontWeight: 700,
-                minWidth: '180px',
-                justifyContent: 'center',
-              }}
+              style={s.convertBtn}
             >
               {submitting ? (
                 <>
-                  <div className="spinner" style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.4)', borderTopColor: '#ffffff', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
+                  <div className="spinner" style={s.spinnerIcon} />
                   Converting...
                 </>
               ) : (

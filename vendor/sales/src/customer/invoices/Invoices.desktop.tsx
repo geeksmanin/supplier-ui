@@ -114,11 +114,11 @@ export const InvoicesDesktop: React.FC<InvoicesProps> = ({
             <button
               type="button"
               className="invoices-refresh-btn"
-              onClick={async (e) => {
+              onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 if (refreshInvoices) {
-                  await refreshInvoices();
+                  void refreshInvoices();
                 }
               }}
               title="Refresh Invoices"
@@ -135,11 +135,10 @@ export const InvoicesDesktop: React.FC<InvoicesProps> = ({
           {/* List Content */}
           <div style={styles.listScroll}>
             {loading && invoices.length === 0 ? (
-              <div style={styles.loadingCenter}>
-                <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginBottom: '1rem' }}>
-                  <Clock size={32} />
-                </div>
-                <div>Loading invoices...</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem' }}>
+                {[1, 2, 3, 4].map((k) => (
+                  <div key={k} style={{ height: '72px', borderRadius: '0.75rem', backgroundColor: '#f1f5f9' }} />
+                ))}
               </div>
             ) : filteredInvoices.length === 0 ? (
               <div style={styles.emptyBox}>

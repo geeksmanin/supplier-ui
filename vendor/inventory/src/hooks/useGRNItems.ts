@@ -237,15 +237,15 @@ export function useGRNItems() {
 
   const [headerForm, setHeaderForm] = useState<HeaderFormData>(defaultHeaderForm());
   const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [asyncSuppliersMap, setAsyncSuppliersMap] = useState<Record<string, any>>({});
+  const [extraSuppliersMap, setExtraSuppliersMap] = useState<Record<string, any>>({});
 
-  const asyncSupplierConfig = {
+  const supplierLookupConfig = {
     url: '/contacts/vendors',
     searchParam: 'search',
     params: { limit: '10' },
     transform: (res: any) => {
       const list = res?.data || res || [];
-      setAsyncSuppliersMap((prev) => {
+      setExtraSuppliersMap((prev) => {
         const next = { ...prev };
         list.forEach((s: any) => {
           if (s && s.id) {
@@ -1150,8 +1150,8 @@ export function useGRNItems() {
     headerForm,
     setHeaderForm,
     suppliers,
-    asyncSupplierConfig,
-    asyncSuppliersMap,
+    supplierLookupConfig,
+    extraSuppliersMap,
     showNewSupplierForm,
     setShowNewSupplierForm,
     newSupplierName,

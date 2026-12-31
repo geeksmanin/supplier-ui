@@ -73,12 +73,15 @@ export interface PartyDataBridge {
 
 export interface CoreDataBridge {
   fetchTeams?: () => Promise<any[]>;
+  getTeam?: (id: string) => Promise<any>;
   fetchStaff?: () => Promise<any[]>;
   fetchUsers?: (params?: Record<string, any>) => Promise<any[]>;
   fetchRoles?: () => Promise<any[]>;
   fetchContacts?: () => Promise<any[]>;
   fetchMyPermissions?: () => Promise<string[]>;
   checkTenantUpdates?: () => Promise<{ update_available?: boolean; latest_version?: string } | null>;
+  findTicketByReference?: (params: { reference_type: string; reference_id: string }) => Promise<any>;
+  fetchTicketActivities?: (ticketId: string) => Promise<any>;
 }
 
 type RegistryListener = () => void;

@@ -30,8 +30,8 @@ export interface GRNCreateDrawerProps {
   handleCreateSupplier: (e: React.MouseEvent) => void;
   creatingSupplier: boolean;
   saving: boolean;
-  asyncSupplierConfig?: any;
-  asyncSuppliersMap?: any;
+  supplierLookupConfig?: any;
+  extraSuppliersMap?: any;
   supplierSelectConfig?: any;
   suppliersMap?: any;
   purchaseOrders?: any[];
@@ -60,8 +60,8 @@ export const GRNCreateDrawerMobile: React.FC<GRNCreateDrawerProps> = ({
   handleCreateSupplier,
   creatingSupplier,
   saving,
-  asyncSupplierConfig,
-  asyncSuppliersMap,
+  supplierLookupConfig,
+  extraSuppliersMap,
   supplierSelectConfig,
   suppliersMap,
   purchaseOrders = [],
@@ -211,14 +211,14 @@ export const GRNCreateDrawerMobile: React.FC<GRNCreateDrawerProps> = ({
                value={headerForm.supplier_id}
                onChange={(val) => {
                  const selectedId = String(val);
-                 const selectedObj = suppliers.find(s => String(s.id) === selectedId) || (asyncSuppliersMap ? asyncSuppliersMap[selectedId] : null);
+                 const selectedObj = suppliers.find(s => String(s.id) === selectedId) || (extraSuppliersMap ? extraSuppliersMap[selectedId] : null);
                  setHeaderForm({
                    ...headerForm,
                    supplier_id: selectedId,
                    supplier_name: selectedObj ? (selectedObj.display_name || selectedObj.name || '') : ''
                  });
                }}
-               async={supplierSelectConfig || asyncSupplierConfig}
+               async={supplierSelectConfig || supplierLookupConfig}
                options={suppliers.map(s => ({
                  value: String(s.id),
                  label: `${s.display_name || s.name || ''} (${s.code || ''})`

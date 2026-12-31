@@ -8,6 +8,7 @@
     "@geeksman/catalogue": "file:../catalogue-ui/packages/catalogue",
     "@geeksman/core-ui": "file:../core-ui",
     "@geeksman/inventory": "file:../inventory-ui",
+    "@geeksman/locations": "file:../locations-ui",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   }
