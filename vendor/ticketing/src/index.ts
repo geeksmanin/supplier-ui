@@ -1,6 +1,8 @@
 export { Login } from './components/Login/Login';
 export { TicketList } from './components/TicketList/TicketList';
 export { TicketForm } from './components/TicketForm/TicketForm';
+export { CustomerTicketForm } from './components/CustomerTicketForm/CustomerTicketForm';
+export type { CustomerTicketFormProps } from './components/CustomerTicketForm/CustomerTicketForm';
 export { TicketDetail } from './components/TicketDetail/TicketDetail';
 export { TicketSettings } from './components/TicketSettings/TicketSettings';
 export { registerTicketingModule } from './register';

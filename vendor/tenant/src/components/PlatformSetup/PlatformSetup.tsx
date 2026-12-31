@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Button, Input, apiClient } from '@geeksman/core-ui';
+import { Button, Input } from '@geeksman/core-ui';
+import { useTenantApi } from '../../hooks/useTenantApi';
 
 interface PlatformSetupProps {
   onComplete: () => void;
 }
 
 export const PlatformSetup: React.FC<PlatformSetupProps> = ({ onComplete }) => {
+  const { setupPlatform } = useTenantApi();
   const [code, setCode] = useState('platform');
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -26,7 +28,7 @@ export const PlatformSetup: React.FC<PlatformSetupProps> = ({ onComplete }) => {
         throw new Error('Please fill in all fields');
       }
 
-      await apiClient.post('/tenant/setup', {
+      await setupPlatform({
         code,
         name,
         phone,

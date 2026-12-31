@@ -1,57 +1,36 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { MapPin, Plus, Check, X, Copy } from 'lucide-react';
-import { useBusinessProfileAgent } from '../../../hooks/useBusinessProfileAgent';
 import { AddressListCardProps } from './types';
+import type { UseAddressListCardReturn } from './useAddressListCard';
 import './ProfileAgentCards.css';
 
-export const AddressListCardDesktop: React.FC<AddressListCardProps> = ({
-  organisationId,
+export const AddressListCardDesktopView: React.FC<AddressListCardProps & { state: UseAddressListCardReturn }> = ({
   addresses = [],
-  onAddressSaved,
+  state: cardState,
 }) => {
-  const { saveAddress, loading } = useBusinessProfileAgent();
-  const [isAdding, setIsAdding] = useState(false);
-  const [line1, setLine1] = useState('');
-  const [line2, setLine2] = useState('');
-  const [city, setCity] = useState('');
-  const [state, setState] = useState('');
-  const [pincode, setPincode] = useState('');
-  const [type, setType] = useState<'BILLING' | 'SHIPPING'>('BILLING');
-  const [isDefault, setIsDefault] = useState(true);
-  const [copiedId, setCopiedId] = useState<string | null>(null);
-
-  const handleSave = async () => {
-    if (!line1.trim() || !city.trim() || !state.trim()) return;
-    const payload = {
-      address_line1: line1.trim(),
-      address_line2: line2.trim(),
-      city: city.trim(),
-      state: state.trim(),
-      postal_code: pincode.trim(),
-      type,
-      is_default: isDefault,
-      country: 'India',
-    };
-    const saved = await saveAddress(organisationId, payload);
-    if (saved && onAddressSaved) {
-      onAddressSaved(saved);
-    }
-    setLine1('');
-    setLine2('');
-    setCity('');
-    setState('');
-    setPincode('');
-    setIsAdding(false);
-  };
-
-  const handleKeyDown = (e: React.KeyboardEvent) => {
-    if ((e.metaKey || e.ctrlKey) && e.key === 'Enter') {
-      e.preventDefault();
-      handleSave();
-    } else if (e.key === 'Escape') {
-      setIsAdding(false);
-    }
-  };
+  const {
+    loading,
+    isAdding,
+    setIsAdding,
+    line1,
+    setLine1,
+    line2,
+    setLine2,
+    city,
+    setCity,
+    state,
+    setState,
+    pincode,
+    setPincode,
+    type,
+    setType,
+    isDefault,
+    setIsDefault,
+    copiedId,
+    setCopiedId,
+    handleSave,
+    handleKeyDown,
+  } = cardState;
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);

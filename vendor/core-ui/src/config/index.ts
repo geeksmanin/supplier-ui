@@ -12,8 +12,6 @@ export const isBusinessWorkspace = (code?: string): boolean => {
   return clean === 'business' || clean === '';
 };
 
-export const isBusinessTenant = isBusinessWorkspace;
-
 /**
  * Common system / application subdomains that must NOT be treated as organization tenant codes.
  */

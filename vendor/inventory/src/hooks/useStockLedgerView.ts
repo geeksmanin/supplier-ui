@@ -5,8 +5,8 @@ import {
   useToast,
   useMediaQuery,
   useRefreshOnVisible,
-  fetchLocationsList,
 } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { useOrganisations } from '@geeksman/contacts';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import { fetchStockSummary, fetchLiveStockLedgers } from './useInventoryStock';

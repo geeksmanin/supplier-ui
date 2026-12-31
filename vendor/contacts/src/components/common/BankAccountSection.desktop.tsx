@@ -1,12 +1,12 @@
 import React from 'react';
 import { Landmark, Plus, Trash2, Edit2, Star, CheckCircle, Copy, Check, AlertCircle, Loader2 } from 'lucide-react';
 import { Button, Input, Select } from '@geeksman/core-ui';
-import { BankAccountSectionProps, ACCOUNT_TYPE_OPTIONS, useBankAccountManager } from './BankAccount.types';
+import { BankAccountSectionProps, ACCOUNT_TYPE_OPTIONS, UseBankAccountManagerReturn } from './BankAccount.types';
 import { bankStyles } from './BankAccountSection.styles';
+import { ShimmerCardList } from './ShimmerSkeleton';
 
-export const BankAccountSectionDesktop: React.FC<BankAccountSectionProps> = (props) => {
-  const { readonly = false, defaultAccountHolderName = '' } = props;
-  const manager = useBankAccountManager(props);
+export const BankAccountSectionDesktopView: React.FC<BankAccountSectionProps & { manager: UseBankAccountManagerReturn }> = (props) => {
+  const { readonly = false, defaultAccountHolderName = '', manager } = props;
 
   return (
     <div style={bankStyles.containerDesktop}>
@@ -41,10 +41,7 @@ export const BankAccountSectionDesktop: React.FC<BankAccountSectionProps> = (pro
 
       {/* Content */}
       {manager.loading ? (
-        <div style={bankStyles.loadingDesktop}>
-          <Loader2 size={20} className="animate-spin" />
-          <span>Loading bank accounts...</span>
-        </div>
+        <ShimmerCardList count={2} height={64} />
       ) : manager.activeAccounts.length === 0 ? (
         <div style={bankStyles.emptyStateDesktop}>
           <Landmark size={36} style={bankStyles.emptyIconDesktop} />

@@ -503,7 +503,7 @@ export const ImageEditorModalMobile: React.FC<ImageEditorModalProps> = ({
         </button>
 
         {/* Center: Undo / Redo / Reset */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
           <button
             onClick={undo}
             disabled={!canUndo}

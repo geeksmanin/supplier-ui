@@ -7,6 +7,7 @@ import {
   useMediaQuery,
   useFormDraft
 } from '@geeksman/core-ui';
+import { createGRNRecord } from '../hooks/useGRNItems';
 import { GRNCreatePageDesktop } from './GRNCreatePage.desktop';
 import { GRNCreatePageMobile } from './GRNCreatePage.mobile';
 import { GrnFastFormPageDesktop } from './GrnFastFormPage.desktop';
@@ -375,7 +376,7 @@ export const GRNCreateClassicPage: React.FC<GRNCreateClassicPageProps> = ({ onSw
         createPayload.grn_number = headerForm.grn_number.trim();
       }
 
-      const createRes = await apiClient.post('/inventory/grns', createPayload);
+      const createRes = await createGRNRecord(createPayload);
       const grnId = createRes.data?.data?.id;
       if (!grnId) throw new Error('GRN created but no ID returned');
 

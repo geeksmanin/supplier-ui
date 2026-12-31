@@ -302,15 +302,16 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif',
       }}
     >
-      {/* Fixed WhatsApp-style Top Bar (Header + Search) */}
+      {/* Fixed WhatsApp-style Top Bar (Header + Search inside unified green area, matching Samwad) */}
       <div
         style={{
           position: 'fixed',
           top: 0,
           left: 0,
           right: 0,
-          zIndex: 30,
-          backgroundColor: '#FFFFFF',
+          zIndex: 110,
+          backgroundColor: '#008069',
+          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)',
         }}
       >
         <header
@@ -319,10 +320,9 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            padding: '12px 16px',
+            padding: '12px 16px 8px',
             backgroundColor: '#008069',
             color: '#FFFFFF',
-            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -338,8 +338,9 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
                 height: '30px',
                 borderRadius: '8px',
                 objectFit: 'contain',
-                backgroundColor: 'rgba(255, 255, 255, 0.16)',
-                padding: '2px',
+                backgroundColor: '#FFFFFF',
+                padding: '4px',
+                boxShadow: '0 1px 3px rgba(0, 0, 0, 0.15)',
                 flexShrink: 0,
               }}
             />
@@ -399,12 +400,11 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
           </div>
         </header>
 
-        {/* WhatsApp-style Main Global Search Bar */}
+        {/* WhatsApp-style Main Global Search Bar (inside green header block, matching Samwad) */}
         <div
           style={{
-            padding: '10px 12px',
-            backgroundColor: '#FFFFFF',
-            borderBottom: '1px solid #F0F2F5',
+            padding: '2px 12px 12px',
+            backgroundColor: '#008069',
           }}
         >
           <div
@@ -412,9 +412,10 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              padding: '9px 14px',
-              borderRadius: '22px',
-              backgroundColor: '#F0F2F5',
+              padding: '8px 14px',
+              borderRadius: '999px',
+              backgroundColor: '#FFFFFF',
+              boxShadow: '0 1px 2px rgba(0, 0, 0, 0.08)',
             }}
           >
             <Search size={16} color="#54656F" />

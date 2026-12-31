@@ -44,7 +44,7 @@ export const VersionBadge: React.FC<VersionBadgeProps> = ({
         fontWeight: 700,
         fontFamily: '"Outfit", "Inter", monospace, sans-serif',
         cursor: onClick ? 'pointer' : 'default',
-        transition: 'all 0.15s ease-in-out',
+        transition: 'all 0.15s cubic-bezier(0.25, 1, 0.5, 1)',
         outline: 'none',
         lineHeight: 1.2,
         ...style,

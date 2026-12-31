@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { fetchPostalCodeDetails, INDIAN_STATES_GST_OPTIONS, findMatchingStateOption } from '@geeksman/core-ui';
+import { INDIAN_STATES_GST_OPTIONS, findMatchingStateOption } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../../services/postalService';
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
 import { OrganisationFormPageProps } from '../OrganisationFormPage.types';
 

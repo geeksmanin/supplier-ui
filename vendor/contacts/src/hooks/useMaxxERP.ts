@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
+import { apiClient, useToast, UIRegistry } from '@geeksman/core-ui';
 
 export function useMaxxERP() {
   const loading = false;
@@ -7,8 +7,9 @@ export function useMaxxERP() {
 
   const fetchSyncStatus = useCallback(async () => {
     try {
-      const res = await apiClient.get('/integrations/sync/maxxerp/status');
-      return res.data?.data || res.data;
+      const bridgeFn = UIRegistry.getPartyDataBridge().fetchMaxxSyncStatus;
+      if (!bridgeFn) return null;
+      return await bridgeFn();
     } catch (err) {
       console.warn('fetchSyncStatus error:', err);
       return null;

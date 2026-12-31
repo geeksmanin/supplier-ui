@@ -1,8 +1,8 @@
 import React, { useState, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, Input, Select, Loader } from '@geeksman/core-ui';
+import { Button, Input, Select } from '@geeksman/core-ui';
 import { LeadsProps, Lead } from './LeadPipeline';
 import { Download } from 'lucide-react';
+import { ShimmerCardList } from '../common/ShimmerSkeleton';
 
 const STAGES = [
   { key: 'PROSPECTING', label: 'Prospecting', color: '#3b82f6' },
@@ -89,13 +89,17 @@ export const LeadsMobile: React.FC<LeadsProps> = ({
   getMediaUrl,
   handleMediaUpload,
   handleExportLeads,
+  onNavigate,
+  showExportModal = false,
+  setShowExportModal = () => {},
+  exportFormat = 'xlsx',
+  setExportFormat = () => {},
+  exporting = false,
+  onStartExport = () => {},
 }) => {
-  const navigate = useNavigate();
+  const navigate = onNavigate || (() => {});
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const galleryInputRef = useRef<HTMLInputElement>(null);
-  const [showExportModal, setShowExportModal] = useState(false);
-  const [exportFormat, setExportFormat] = useState<'csv' | 'xlsx'>('xlsx');
-  const [exporting, setExporting] = useState(false);
 
   // Local Filter States
   const [selectedStage, setSelectedStage] = useState('');
@@ -216,9 +220,7 @@ export const LeadsMobile: React.FC<LeadsProps> = ({
       )}
 
       {loading ? (
-        <div style={{ padding: '3rem 1.5rem', textAlign: 'center' }}>
-          <Loader message="Loading Leads..." size="sm" variant="spinner" />
-        </div>
+        <ShimmerCardList count={4} height={84} />
       ) : (
         /* Data list cards for Mobile View */
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
@@ -297,12 +299,7 @@ export const LeadsMobile: React.FC<LeadsProps> = ({
 
             <div style={{ display: 'flex', gap: '0.5rem', justifyContent: 'flex-end' }}>
               <Button onClick={() => setShowExportModal(false)} variant="secondary" style={{ height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>Cancel</Button>
-              <Button onClick={async () => {
-                setExporting(true);
-                await handleExportLeads(exportFormat);
-                setExporting(false);
-                setShowExportModal(false);
-              }} variant="primary" disabled={exporting} style={{ height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>
+              <Button onClick={onStartExport} variant="primary" disabled={exporting} style={{ height: '36px', fontSize: '0.85rem', padding: '0 1rem' }}>
                 {exporting ? 'Requesting...' : 'Export'}
               </Button>
             </div>

@@ -25,18 +25,6 @@ export const primaryAddressStyles = {
     gap: '0.75rem',
   } as React.CSSProperties,
 
-  gridRow1: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '0.75rem',
-  } as React.CSSProperties,
-
-  gridRow2: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
-    gap: '0.75rem',
-  } as React.CSSProperties,
-
   compactInput: {
     width: '100%',
     height: '32px',

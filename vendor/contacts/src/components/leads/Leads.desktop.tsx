@@ -1,6 +1,5 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Button, DataTable, Input, Select, Loader } from '@geeksman/core-ui';
+import { Button, DataTable, Input, Select } from '@geeksman/core-ui';
 import { LeadsProps, Lead } from './LeadPipeline';
 import { Download } from 'lucide-react';
 
@@ -88,13 +87,17 @@ export const LeadsDesktop: React.FC<LeadsProps> = ({
   getMediaUrl,
   handleMediaUpload,
   handleExportLeads,
+  onNavigate,
+  showExportModal = false,
+  setShowExportModal = () => {},
+  exportFormat = 'xlsx',
+  setExportFormat = () => {},
+  exporting = false,
+  onStartExport = () => {},
 }) => {
-  const navigate = useNavigate();
+  const navigate = onNavigate || (() => {});
   const cameraInputRef = React.useRef<HTMLInputElement>(null);
   const galleryInputRef = React.useRef<HTMLInputElement>(null);
-  const [showExportModal, setShowExportModal] = React.useState(false);
-  const [exportFormat, setExportFormat] = React.useState<'csv' | 'xlsx'>('xlsx');
-  const [exporting, setExporting] = React.useState(false);
 
   // Helper to determine priority info based on lead value
   const getPriorityInfo = (val: number) => {
@@ -207,40 +210,34 @@ export const LeadsDesktop: React.FC<LeadsProps> = ({
   return (
     <div style={{ padding: '0.5rem 0', fontFamily: 'Inter, system-ui, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh' }}>
 
-      {loading ? (
-        <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
-          <Loader message="Loading Leads list..." size="sm" variant="spinner" />
-        </div>
-      ) : (
-        /* Data Table View */
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1rem', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
-          <DataTable
-            columns={columns}
-            data={leadsWithPriority}
-            loading={loading}
-            searchVal={searchQuery}
-            setSearchVal={setSearchQuery}
-            pageSize={pageSize}
-            setPageSize={setPageSize}
-            currentPage={currentPage}
-            setCurrentPage={setCurrentPage}
-            totalItems={leadsWithPriority.length}
-            actionButton={
-              <div style={{ display: 'flex', gap: '0.75rem' }}>
-                <Button onClick={() => setShowExportModal(true)} variant="secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
-                  <Download size={16} />
-                  Export
-                </Button>
-                <Button onClick={() => navigate('/sales-leads/new')} variant="primary">
-                  + Create Lead
-                </Button>
-              </div>
-            }
-            onRefresh={onRefresh}
-            onRowClick={(row) => navigate(`/sales-leads/${row.id}${window.location.search}`)}
-          />
-        </div>
-      )}
+      {/* Data Table View */}
+      <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1rem', overflow: 'hidden', boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)' }}>
+        <DataTable
+          columns={columns}
+          data={leadsWithPriority}
+          onRowClick={(row) => navigate(`/sales-leads/${row.id}${window.location.search}`)}
+          loading={loading}
+          searchVal={searchQuery}
+          setSearchVal={setSearchQuery}
+          pageSize={pageSize}
+          setPageSize={setPageSize}
+          currentPage={currentPage}
+          setCurrentPage={setCurrentPage}
+          totalItems={leadsWithPriority.length}
+          actionButton={
+            <div style={{ display: 'flex', gap: '0.75rem' }}>
+              <Button onClick={() => setShowExportModal(true)} variant="secondary" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.375rem' }}>
+                <Download size={16} />
+                Export
+              </Button>
+              <Button onClick={() => navigate('/sales-leads/new')} variant="primary">
+                + Create Lead
+              </Button>
+            </div>
+          }
+          onRefresh={onRefresh}
+        />
+      </div>
 
       {/* Duplicate Check Warning Confirmation Overlay */}
       {showDuplicateConfirm && (
@@ -286,13 +283,8 @@ export const LeadsDesktop: React.FC<LeadsProps> = ({
 
             <div style={{ display: 'flex', gap: '0.75rem', justifyContent: 'flex-end' }}>
               <Button onClick={() => setShowExportModal(false)} variant="secondary">Cancel</Button>
-              <Button onClick={async () => {
-                setExporting(true);
-                await handleExportLeads(exportFormat);
-                setExporting(false);
-                setShowExportModal(false);
-              }} variant="primary" disabled={exporting}>
-                {exporting ? 'Requesting...' : 'Start Export'}
+              <Button onClick={onStartExport} variant="primary" disabled={exporting}>
+                Start Export
               </Button>
             </div>
           </div>

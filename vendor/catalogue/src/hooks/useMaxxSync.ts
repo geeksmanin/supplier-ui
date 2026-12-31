@@ -4,6 +4,11 @@ import { apiClient, saveFormDraft, getFormDraft, useToast } from '@geeksman/core
 const MAXX_SYNC_COOLDOWN_KEY = 'maxxerp_product_sync_cooldown';
 const COOLDOWN_MS = 5 * 60 * 1000;
 
+export async function fetchMaxxSyncStatus() {
+  const res = await apiClient.get('/integrations/sync/maxxerp/status');
+  return res.data?.data || res.data;
+}
+
 export interface UseMaxxSyncOptions {
   onSyncTriggered?: () => void;
 }
@@ -33,8 +38,8 @@ export function useMaxxSync(options?: UseMaxxSyncOptions) {
   useEffect(() => {
     const checkMaxxStatus = async () => {
       try {
-        const res = await apiClient.get('/integrations/sync/maxxerp/status');
-        if (res.data?.data?.enabled) {
+        const data = await fetchMaxxSyncStatus();
+        if (data?.enabled) {
           setIsMaxxEnabled(true);
         }
       } catch (err) {

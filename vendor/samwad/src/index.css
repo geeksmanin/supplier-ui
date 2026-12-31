@@ -1,0 +1,306 @@
+:root {
+  /* WhatsApp Authentic Color Palette */
+  --wa-teal-green: #008069;
+  --wa-teal-dark: #075E54;
+  --wa-light-green: #25D366;
+  --wa-chat-bg: #EFEAE2;
+  --wa-sent-bubble: #D9FDD3;
+  --wa-received-bubble: #FFFFFF;
+  --wa-blue-tick: #53BDEB;
+  --wa-grey-tick: #8696A0;
+  --wa-text-primary: #111B21;
+  --wa-text-secondary: #667781;
+  --wa-surface: #FFFFFF;
+  --wa-border: #E9EDEF;
+  --wa-unread-badge: #25D366;
+  --wa-active-pill: #D9FDD3;
+  --wa-active-pill-text: #008069;
+  --wa-inactive-pill: #F0F2F5;
+  --wa-inactive-pill-text: #54656F;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  min-height: 100%;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+body {
+  background-color: var(--wa-chat-bg);
+  color: var(--wa-text-primary);
+  font-family: 'Inter', 'Noto Sans Devanagari', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Clean text selection highlight */
+::selection {
+  background-color: rgba(0, 168, 132, 0.25);
+  color: inherit;
+}
+::-moz-selection {
+  background-color: rgba(0, 168, 132, 0.25);
+  color: inherit;
+}
+
+/* WhatsApp Doodle Background Pattern */
+.wa-doodle-bg {
+  background-color: #EFEAE2;
+  background-image: 
+    radial-gradient(#d4cdb8 1px, transparent 1px),
+    radial-gradient(#d4cdb8 1px, #EFEAE2 1px);
+  background-size: 24px 24px;
+  background-position: 0 0, 12px 12px;
+}
+
+/* Scrollbar styles for WhatsApp feel (Desktop) */
+@media (min-width: 769px) {
+  ::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.2);
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* Hide scrollbars on mobile / WebView */
+@media (max-width: 768px) {
+  ::-webkit-scrollbar {
+    display: none;
+    width: 0px;
+    height: 0px;
+  }
+  * {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+  }
+}
+
+/* Bounding Box Highlight Pattern:
+   Highlights the outer rounded container on focus while keeping the inner input unbordered */
+.bounding-box:focus-within,
+[data-bounding-box]:focus-within,
+.searchBox:focus-within,
+.search-box:focus-within,
+.searchBar:focus-within,
+.searchPill:focus-within,
+.searchBarContainer:focus-within,
+.search-bar-container:focus-within,
+.search-input-container:focus-within,
+.inputBox:focus-within,
+.desktopInputBox:focus-within {
+  border-color: #00a884 !important;
+  box-shadow: 0 0 0 3px rgba(0, 168, 132, 0.22) !important;
+}
+
+.wa-bounding-box:focus-within,
+[data-wa-bounding-box]:focus-within,
+.stock-search-wrap:focus-within,
+.stock-search-wrap.focused {
+  border-color: #008069 !important;
+  box-shadow: 0 0 0 3px rgba(0, 128, 105, 0.16) !important;
+}
+
+.bounding-box input:focus,
+.bounding-box input:focus-visible,
+[data-bounding-box] input:focus,
+[data-bounding-box] input:focus-visible,
+.wa-bounding-box input:focus,
+.wa-bounding-box input:focus-visible,
+[data-wa-bounding-box] input:focus,
+[data-wa-bounding-box] input:focus-visible,
+.searchBox input:focus,
+.searchBox input:focus-visible,
+.search-box input:focus,
+.search-box input:focus-visible,
+.searchBar input:focus,
+.searchBar input:focus-visible,
+.searchPill input:focus,
+.searchPill input:focus-visible,
+.searchBarContainer input:focus,
+.searchBarContainer input:focus-visible,
+.search-bar-container input:focus,
+.search-bar-container input:focus-visible,
+.search-input-container input:focus,
+.search-input-container input:focus-visible,
+.inputBox input:focus,
+.inputBox input:focus-visible,
+.desktopInputBox input:focus,
+.desktopInputBox input:focus-visible,
+.stock-search-wrap input,
+.stock-search-wrap input:focus,
+.stock-search-wrap input:focus-visible,
+.stock-search-input,
+.stock-search-input:focus,
+.stock-search-input:focus-visible,
+.wa-mobile-input-box input,
+.wa-mobile-input-box input:focus,
+.wa-mobile-input-box input:focus-visible,
+.wa-desktop-input-box input,
+.wa-desktop-input-box input:focus,
+.wa-desktop-input-box input:focus-visible,
+input.bare-input,
+input.bare-input:focus,
+input.bare-input:focus-visible,
+input[data-bare-input],
+input[data-bare-input]:focus,
+input[data-bare-input]:focus-visible {
+  outline: 0 !important;
+  outline-style: none !important;
+  outline-width: 0 !important;
+  outline-color: transparent !important;
+  border: 0 !important;
+  border-style: none !important;
+  border-color: transparent !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-top: none !important;
+  border-bottom: none !important;
+  box-shadow: none !important;
+  -webkit-box-shadow: none !important;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  background-color: transparent !important;
+}
+
+.bounding-box input:hover,
+[data-bounding-box] input:hover,
+.wa-bounding-box input:hover,
+[data-wa-bounding-box] input:hover,
+.searchBox input:hover,
+.search-box input:hover,
+.searchBar input:hover,
+.searchPill input:hover,
+.searchBarContainer input:hover,
+.search-bar-container input:hover,
+.search-input-container input:hover,
+.inputBox input:hover,
+.desktopInputBox input:hover,
+.wa-mobile-input-box input:hover,
+.wa-desktop-input-box input:hover,
+input.bare-input:hover,
+input[data-bare-input]:hover {
+  border: 0 !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+/* Shimmer & Skeleton Animations */
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f0f2f5 25%, #e2e8f0 50%, #f0f2f5 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
+}
+
+@keyframes indeterminateProgress {
+  0% {
+    left: -40%;
+    width: 40%;
+  }
+  50% {
+    left: 20%;
+    width: 60%;
+  }
+  100% {
+    left: 100%;
+    width: 40%;
+  }
+}
+
+.indeterminate-bar {
+  position: relative;
+  width: 100%;
+  height: 2.5px;
+  background-color: #E9EDEF;
+  overflow: hidden;
+}
+
+.indeterminate-bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background-color: #008069;
+  animation: indeterminateProgress 1.4s ease-in-out infinite;
+}
+
+/* WhatsApp Image Lightbox Caption Input */
+.wa-image-caption-input,
+.wa-image-caption-input-mobile {
+  background-color: #202c33 !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  border-radius: 24px !important;
+  padding: 10px 16px !important;
+  font-size: 0.95rem !important;
+  line-height: 1.35 !important;
+  min-height: 42px !important;
+  max-height: 120px !important;
+  resize: none !important;
+  overflow-y: auto !important;
+  box-sizing: border-box !important;
+  outline: none !important;
+  box-shadow: none !important;
+  font-family: inherit !important;
+}
+
+.wa-image-caption-input::placeholder,
+.wa-image-caption-input-mobile::placeholder {
+  color: #8696a0 !important;
+}
+
+.wa-image-caption-input:focus,
+.wa-image-caption-input:focus-visible,
+.wa-image-caption-input-mobile:focus,
+.wa-image-caption-input-mobile:focus-visible {
+  background-color: #2a3942 !important;
+  color: #ffffff !important;
+  border-color: #00a884 !important;
+  box-shadow: 0 0 0 2px rgba(0, 168, 132, 0.28) !important;
+  outline: none !important;
+}
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.animate-spin {
+  animation: spin 1s linear infinite;
+}
+
+/* Seamless animated thread list rows */
+.chat-item-row,
+.channel-row-item {
+  transition: transform 0.25s cubic-bezier(0.25, 0.1, 0.25, 1), opacity 0.2s ease, background-color 0.15s ease;
+  will-change: transform, opacity;
+}
+
+
+

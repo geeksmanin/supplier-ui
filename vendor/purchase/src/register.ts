@@ -1,5 +1,7 @@
 import React from 'react';
 import { UIRegistry, PurchaseOrder3DIcon, Invoices3DIcon, Settings3DIcon } from '@geeksman/core-ui';
+import { registerPurchaseOrderFetcher } from '@geeksman/inventory';
+import { fetchPurchaseOrderById } from './hooks/usePurchaseOrders';
 import {
   PurchaseOrderList,
   PurchaseOrderFormPage,
@@ -22,6 +24,7 @@ const lazyComp = (loader: () => Promise<Record<string, any>>, name: string) =>
 const MaxxPurchaseOrderImportPage = lazyComp(() => import('./components/import/MaxxPurchaseOrderImportPage'), 'MaxxPurchaseOrderImportPage');
 
 export function registerPurchaseModule() {
+  registerPurchaseOrderFetcher((poId: string) => fetchPurchaseOrderById(poId));
   // Purchase Order Routes
   UIRegistry.registerRoute({
     path: '/purchase-orders/import',

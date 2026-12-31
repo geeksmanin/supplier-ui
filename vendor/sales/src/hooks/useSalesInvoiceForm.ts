@@ -7,11 +7,11 @@ import {
   useToast,
   useFormKeyboardShortcuts,
   useFormDraft,
-  useSalesOrderLookup,
   INDIAN_STATES_GST_OPTIONS,
   computeVoucherSummary,
   useDocumentSeries,
 } from '@geeksman/core-ui';
+import { useSalesOrderLookup } from './useSalesOrderLookup';
 import { useOrganisations, useOrganisationBankAccounts } from '@geeksman/contacts';
 import { fetchCatalogueVariants, fetchCatalogueCurrencies, lookupHSNReference } from '@geeksman/catalogue';
 import { SalesInvoiceFormData, SalesInvoiceLineItem } from '../components/SalesInvoiceFormPage.types';

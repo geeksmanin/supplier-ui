@@ -1,19 +1,23 @@
 import React from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { StatutoryLicenseCardProps } from './types';
-import { StatutoryLicenseCardDesktop } from './StatutoryLicenseCard.desktop';
-import { StatutoryLicenseCardMobile } from './StatutoryLicenseCard.mobile';
+import { useStatutoryLicenseCard } from './useStatutoryLicenseCard';
+import { StatutoryLicenseCardDesktopView } from './StatutoryLicenseCard.desktop';
+import { StatutoryLicenseCardMobileView } from './StatutoryLicenseCard.mobile';
+
+export const StatutoryLicenseCardDesktop: React.FC<StatutoryLicenseCardProps> = (props) => {
+  const state = useStatutoryLicenseCard(props);
+  return <StatutoryLicenseCardDesktopView {...props} state={state} />;
+};
+
+export const StatutoryLicenseCardMobile: React.FC<StatutoryLicenseCardProps> = (props) => {
+  const state = useStatutoryLicenseCard(props);
+  return <StatutoryLicenseCardMobileView {...props} state={state} />;
+};
 
 export const StatutoryLicenseCard: React.FC<StatutoryLicenseCardProps> = (props) => {
   const isMobile = useMediaQuery('(max-width: 768px)');
-
-  if (isMobile) {
-    return <StatutoryLicenseCardMobile {...props} />;
-  }
-
-  return <StatutoryLicenseCardDesktop {...props} />;
+  return isMobile ? <StatutoryLicenseCardMobile {...props} /> : <StatutoryLicenseCardDesktop {...props} />;
 };
 
-export { StatutoryLicenseCardDesktop } from './StatutoryLicenseCard.desktop';
-export { StatutoryLicenseCardMobile } from './StatutoryLicenseCard.mobile';
 export type { StatutoryLicenseCardProps } from './types';

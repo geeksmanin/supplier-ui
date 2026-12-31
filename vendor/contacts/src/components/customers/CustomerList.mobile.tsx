@@ -1,31 +1,9 @@
 import React from 'react';
 import { Button, Input } from '@geeksman/core-ui';
+import { ShimmerCardList } from '../common/ShimmerSkeleton';
+import type { CustomerListMobileProps } from './CustomerList.types';
 
-interface Contact {
-  id: string;
-  code: string;
-  display_name: string;
-  legal_name: string | null;
-  email: string | null;
-  phone: string | null;
-  mobile: string | null;
-  status: string;
-  customer_profile?: {
-    credit_limit: number;
-    payment_terms: string | null;
-    tax_exempt: boolean;
-  } | null;
-}
-
-interface Props {
-  data: Contact[];
-  loading: boolean;
-  searchVal: string;
-  setSearchVal: (val: string) => void;
-  handleOpenCreate: () => void;
-}
-
-export const CustomerListMobile: React.FC<Props> = ({
+export const CustomerListMobile: React.FC<CustomerListMobileProps> = ({
   data,
   loading,
   searchVal,
@@ -52,7 +30,7 @@ export const CustomerListMobile: React.FC<Props> = ({
       </div>
 
       {loading && data.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</div>
+        <ShimmerCardList count={4} height={72} />
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           {data.map(cust => (

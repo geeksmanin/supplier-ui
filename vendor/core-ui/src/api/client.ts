@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAppConfig, storeTenantCode } from '../config';
+import { getAppConfig, storeTenantCode, isBusinessWorkspace, resolveTenantFromUrl } from '../config';
 import { isNativePlatform } from '../native/platform';
 import { getCurrentUser } from '../utils/auth';
 
@@ -54,19 +54,19 @@ export interface TenantMetadata {
 
 export const getWorkspaceFromUrl = (): string => {
   const appConfig = getAppConfig();
-  if (appConfig.tenantCode && appConfig.tenantCode !== 'business') {
+  if (appConfig.tenantCode && !isBusinessWorkspace(appConfig.tenantCode)) {
     return appConfig.tenantCode;
   }
   if (typeof window !== 'undefined') {
     try {
       const user = getCurrentUser();
-      if (user?.tenantCode && user.tenantCode !== 'business') {
+      if (user?.tenantCode && !isBusinessWorkspace(user.tenantCode)) {
         return user.tenantCode;
       }
     } catch {}
   }
   const def = appConfig.tenantCode || appConfig.defaultTenant;
-  if (def && def !== 'business') return def;
+  if (def && !isBusinessWorkspace(def)) return def;
   return '';
 };
 
@@ -152,6 +152,19 @@ export const resolveTenantCodeFromServer = async (): Promise<string> => {
       const data = response.data?.data;
       const tenantCode = data?.tenant_code;
       if (tenantCode) {
+        const hasToken = Boolean(localStorage.getItem('token') || localStorage.getItem('auth_token'));
+        const authTenant = hasToken ? getCurrentUser()?.tenantCode : '';
+        const urlTenant = resolveTenantFromUrl();
+        const shouldPreserveAuthTenant =
+          Boolean(authTenant && !isBusinessWorkspace(authTenant)) &&
+          (isBusinessWorkspace(tenantCode) || (!urlTenant && tenantCode === 'platform' && authTenant !== 'platform'));
+
+        if (shouldPreserveAuthTenant) {
+          storeTenantCode(authTenant);
+          localStorage.setItem('workspace_code', authTenant);
+          return authTenant;
+        }
+
         storeTenantCode(tenantCode, data?.name);
         localStorage.setItem('workspace_code', data?.workspace || tenantCode);
         const logo = data?.logo_url || data?.staff_logo_url || data?.customer_logo_url;
@@ -197,10 +210,10 @@ apiClient.interceptors.request.use((config) => {
   // Resolve tenant code from authenticated user context, hostname subdomain, or localStorage setting
   if (config.headers) {
     const user = getCurrentUser();
-    let tenant = (user?.tenantCode && user.tenantCode !== 'business')
+    let tenant = (user?.tenantCode && !isBusinessWorkspace(user.tenantCode))
       ? user.tenantCode
       : getWorkspaceFromUrl();
-    if (tenant && tenant !== 'business') {
+    if (tenant && !isBusinessWorkspace(tenant)) {
       config.headers['X-Tenant-Code'] = tenant;
     }
     const activeBranch = localStorage.getItem('active_branch');
@@ -304,10 +317,10 @@ export const createApiClient = (options: CreateClientOptions) => {
     }
     if (config.headers) {
       const user = getCurrentUser();
-      let tenant = (user?.tenantCode && user.tenantCode !== 'business')
+      let tenant = (user?.tenantCode && !isBusinessWorkspace(user.tenantCode))
         ? user.tenantCode
         : getWorkspaceFromUrl();
-      if (tenant && tenant !== 'business') {
+      if (tenant && !isBusinessWorkspace(tenant)) {
         config.headers['X-Tenant-Code'] = tenant;
       }
       const activeBranch = localStorage.getItem('active_branch');
@@ -327,41 +340,7 @@ export const createApiClient = (options: CreateClientOptions) => {
   return client;
 };
 
-export interface SamwadThreadsParams {
-  limit?: number;
-  offset?: number;
-  query?: string;
-  type?: string;
-  status?: string;
-  priority?: string;
-  assignee_id?: string;
-  updated_after?: string;
-  search?: string;
-  [key: string]: any;
-}
 
-export async function requestSamwadThreads(params?: Record<string, any>) {
-  return apiClient.get('/samwad/threads', { params });
-}
-
-export async function requestActiveThreadIDs(): Promise<string[]> {
-  try {
-    const res = await apiClient.get('/samwad/threads/active-ids');
-    const list = res.data?.data || res.data || [];
-    return Array.isArray(list) ? list : [];
-  } catch (e: any) {
-    console.warn('Failed to fetch active thread IDs manifest:', e);
-    return [];
-  }
-}
-
-export async function requestThreadMessages(threadId: string, params?: Record<string, any>) {
-  return apiClient.get(`/samwad/threads/${threadId}/messages`, { params });
-}
-
-export async function postThreadMessage(threadId: string, payload: any) {
-  return apiClient.post(`/samwad/threads/${threadId}/messages`, payload);
-}
 
 
 

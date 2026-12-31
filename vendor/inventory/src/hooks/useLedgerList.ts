@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiClient, createApiClient, SelectOption, useRefreshOnVisible, useTenantUsers, fetchAllPaginated, fetchLocationsList } from '@geeksman/core-ui';
+import { apiClient, createApiClient, SelectOption, useRefreshOnVisible, useTenantUsers, fetchAllPaginated } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import {
   TransactionLedgerLine,
@@ -10,6 +11,10 @@ import {
 const invClient = createApiClient({ suffix: '/inventory' });
 const fetchLedgerByItemPage = (params: Record<string, any>) =>
   invClient.get('/ledger/by-item', { params });
+
+export async function fetchTotalStockLedger(params?: Record<string, string>): Promise<any> {
+  return apiClient.get('/inventory/stock-ledgers/total', { params });
+}
 
 export const useLedgerList = () => {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -194,7 +199,7 @@ export const useLedgerList = () => {
       try {
         const params: Record<string, string> = { variant_id: variantId.trim() };
         if (batchCode.trim()) params.batch_code = batchCode.trim();
-        const res = await apiClient.get('/inventory/stock-ledgers/total', { params });
+        const res = await fetchTotalStockLedger(params);
         const result = res.data?.data;
         setTotalStock(typeof result?.total_stock === 'number' ? result.total_stock : null);
       } catch {

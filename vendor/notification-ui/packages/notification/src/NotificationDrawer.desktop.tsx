@@ -2,6 +2,7 @@ import React from 'react';
 import { UIRegistry, resolveMediaUrl } from '@geeksman/core-ui';
 import { Notification } from './types';
 import { formatNotificationBody, isImageMedia } from './utils';
+import { styles } from './NotificationDrawer.desktop.styles';
 
 interface NotificationDrawerDesktopProps {
   isOpen: boolean;
@@ -211,7 +212,26 @@ export const NotificationDrawerDesktop: React.FC<NotificationDrawerDesktopProps>
         {/* Notifications List */}
         <div style={styles.listContainer}>
           {loading ? (
-            <div style={styles.loader}>Loading your alerts...</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px' }}>
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    height: '68px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    padding: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <div style={{ width: '55%', height: '12px', borderRadius: '6px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+                  <div style={{ width: '85%', height: '10px', borderRadius: '5px', backgroundColor: 'rgba(255, 255, 255, 0.07)' }} />
+                </div>
+              ))}
+            </div>
           ) : notifications.length === 0 ? (
             <div style={styles.emptyState}>
               <div style={styles.emptyIcon}>🔔</div>
@@ -285,149 +305,4 @@ export const NotificationDrawerDesktop: React.FC<NotificationDrawerDesktopProps>
       </div>
     </div>
   );
-};
-
-const styles: { [key: string]: React.CSSProperties } = {
-  overlay: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    backdropFilter: 'blur(4px)',
-    zIndex: 1000,
-    display: 'flex',
-    justifyContent: 'flex-end',
-    fontFamily: "'Outfit', 'Inter', sans-serif",
-  },
-  drawer: {
-    width: '400px',
-    height: '100%',
-    backgroundColor: '#121214',
-    color: '#e1e1e6',
-    boxShadow: '-4px 0 24px rgba(0, 0, 0, 0.25)',
-    display: 'flex',
-    flexDirection: 'column',
-    borderLeft: '1px solid rgba(255, 255, 255, 0.08)',
-  },
-  header: {
-    padding: '24px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  title: {
-    margin: 0,
-    fontSize: '20px',
-    fontWeight: 600,
-    background: 'linear-gradient(90deg, #ff7b00, #ffae00)',
-    WebkitBackgroundClip: 'text',
-    WebkitTextFillColor: 'transparent',
-  },
-  subtitle: {
-    margin: '4px 0 0 0',
-    fontSize: '13px',
-    color: '#888',
-  },
-  closeButton: {
-    background: 'none',
-    border: 'none',
-    color: '#888',
-    fontSize: '28px',
-    cursor: 'pointer',
-    padding: 0,
-    lineHeight: 1,
-  },
-  warningBanner: {
-    backgroundColor: 'rgba(255, 123, 0, 0.1)',
-    borderBottom: '1px solid rgba(255, 123, 0, 0.25)',
-    padding: '12px 16px',
-    display: 'flex',
-    gap: '12px',
-    fontSize: '12px',
-    alignItems: 'center',
-  },
-  warningIcon: {
-    fontSize: '18px',
-  },
-  warningTitle: {
-    fontWeight: 600,
-    color: '#ff7b00',
-  },
-  warningText: {
-    color: '#aaa',
-    marginTop: 2,
-  },
-  actionsRow: {
-    padding: '12px 24px 0 24px',
-    display: 'flex',
-    justifyContent: 'flex-end',
-  },
-  actionLink: {
-    background: 'none',
-    border: 'none',
-    color: '#ff7b00',
-    fontSize: '13px',
-    fontWeight: 500,
-    cursor: 'pointer',
-    padding: 0,
-  },
-  listContainer: {
-    flex: 1,
-    overflowY: 'auto',
-    padding: '12px 0',
-  },
-  loader: {
-    padding: '40px',
-    textAlign: 'center',
-    color: '#888',
-  },
-  emptyState: {
-    padding: '60px 40px',
-    textAlign: 'center',
-  },
-  emptyIcon: {
-    fontSize: '48px',
-    marginBottom: '16px',
-  },
-  item: {
-    padding: '16px 24px',
-    borderBottom: '1px solid rgba(255, 255, 255, 0.04)',
-    cursor: 'pointer',
-    display: 'flex',
-    gap: '12px',
-    position: 'relative',
-    transition: 'background-color 0.2s',
-  },
-  unreadDot: {
-    width: '8px',
-    height: '8px',
-    borderRadius: '50%',
-    backgroundColor: '#ff7b00',
-    position: 'absolute',
-    left: '10px',
-    top: '22px',
-    boxShadow: '0 0 8px #ff7b00',
-  },
-  itemContent: {
-    flex: 1,
-  },
-  itemTitle: {
-    fontSize: '14px',
-    fontWeight: 600,
-    color: '#f5f5f5',
-  },
-  itemBody: {
-    fontSize: '13px',
-    color: '#aaa',
-    marginTop: '4px',
-    lineHeight: '1.4',
-  },
-  itemTime: {
-    fontSize: '11px',
-    color: '#666',
-    marginTop: '6px',
-  },
 };

@@ -1,6 +1,8 @@
 import React from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { UIRegistry, Catalogue3DIcon, Masters3DIcon, Product3DIcon, Variant3DIcon, registerDefaultVariantMatrixRenderer } from '@geeksman/core-ui';
+import { fetchCatalogueVariants } from './services/catalogueService';
+import { fetchMaxxSyncStatus } from './hooks/useMaxxSync';
 import { ProductList } from './components/ProductList/ProductList';
 import { ProductFormPage } from './components/ProductList/ProductFormPage';
 import { ProductDetail } from './components/ProductList/ProductDetail';
@@ -44,6 +46,11 @@ const ProductListRouteWrapper: React.FC = () => {
 };
 
 export function registerCatalogueModule() {
+  UIRegistry.registerPartyDataBridge({
+    fetchCatalogueVariants: (limit: number = 100) => fetchCatalogueVariants({ limit }),
+    fetchMaxxSyncStatus,
+  });
+
   registerDefaultVariantMatrixRenderer((props) =>
     React.createElement(ProductVariantMatrixModal, {
       key: props?.product?.id || props?.product?.product_id || 'default-matrix',

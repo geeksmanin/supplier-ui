@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
-import { checkContactCodeExists } from './useContacts';
+import { apiClient, useToast, fetchFormConfiguration, saveFormConfiguration } from '@geeksman/core-ui';
+import { checkContactCodeExists, updateContactResource, deleteContactResource } from './useContacts';
 
 export interface PicklistFetchParams {
   page?: number;
@@ -65,9 +65,7 @@ export function usePicklistMaster() {
 
   const updateItem = useCallback(async (endpoint: string, id: string, payload: any) => {
     try {
-      const cleanSub = endpoint.replace(/^\/?contacts\/?/, '').replace(/\/+$/, '');
-      const res = await apiClient.put(`/contacts/${cleanSub}/${id}`, payload);
-      return res.data?.data || res.data;
+      return await updateContactResource(endpoint, id, payload);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to update item';
       showToast(msg, 'error');
@@ -77,9 +75,7 @@ export function usePicklistMaster() {
 
   const deleteItem = useCallback(async (endpoint: string, id: string) => {
     try {
-      const cleanSub = endpoint.replace(/^\/?contacts\/?/, '').replace(/\/+$/, '');
-      const res = await apiClient.delete(`/contacts/${cleanSub}/${id}`);
-      return res.data?.data || res.data;
+      return await deleteContactResource(endpoint, id);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to delete item';
       showToast(msg, 'error');
@@ -89,8 +85,7 @@ export function usePicklistMaster() {
 
   const fetchFormConfig = useCallback(async (formKey: string) => {
     try {
-      const res = await apiClient.get(`/form-configurations/${formKey}`);
-      return res.data?.data?.config || null;
+      return await fetchFormConfiguration(formKey);
     } catch (err: any) {
       if (err.response?.status !== 404) {
         console.warn(`Failed to load form configuration for ${formKey}:`, err);
@@ -101,8 +96,7 @@ export function usePicklistMaster() {
 
   const saveFormConfig = useCallback(async (formKey: string, config: any) => {
     try {
-      const res = await apiClient.put(`/form-configurations/${formKey}`, { config });
-      return res.data?.data || res.data;
+      return await saveFormConfiguration(formKey, config);
     } catch (err: any) {
       const msg = err.response?.data?.message || err.message || 'Failed to save configuration';
       showToast(msg, 'error');

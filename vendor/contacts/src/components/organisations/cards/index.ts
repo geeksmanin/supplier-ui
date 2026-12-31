@@ -19,9 +19,11 @@ export { WhatsAppBusinessCardMobile } from './WhatsAppBusinessCard.mobile';
 export type { WhatsAppBusinessCardProps } from './WhatsAppBusinessCard.types';
 export { BusinessActionBar } from './BusinessActionBar';
 export type { BusinessActionBarProps } from './BusinessActionBar';
-export { UnifiedOrganisationCard } from './UnifiedOrganisationCard';
-export { UnifiedOrganisationCardDesktop } from './UnifiedOrganisationCard.desktop';
-export { UnifiedOrganisationCardMobile } from './UnifiedOrganisationCard.mobile';
+export {
+  UnifiedOrganisationCard,
+  UnifiedOrganisationCardDesktop,
+  UnifiedOrganisationCardMobile,
+} from './UnifiedOrganisationCard';
 export type { UnifiedOrganisationCardProps, UnifiedOrganisationSavePayload } from './UnifiedOrganisationCard';
 export { CreateOrganisationCard } from './CreateOrganisationCard';
 export { CreateOrganisationCardDesktop } from './CreateOrganisationCard.desktop';

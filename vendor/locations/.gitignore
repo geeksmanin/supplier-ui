@@ -1,0 +1,14 @@
+.DS_Store
+*.db
+*.db-journal
+*.sqlite
+config.local.yaml
+config.local.yml
+*local.yaml
+*local.yml
+*-server
+*-bin
+dist
+node_modules
+*.log
+.idea

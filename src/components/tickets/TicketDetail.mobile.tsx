@@ -1,6 +1,5 @@
 import React from 'react';
 import { X, Share2 } from 'lucide-react';
-import { apiClient } from '@geeksman/core-ui';
 import { Ticket } from '../../pages/Tickets';
 
 export interface TicketDetailMobileProps {
@@ -15,12 +14,13 @@ export interface TicketDetailMobileProps {
   getAbsoluteMediaUrl: (url: string) => string;
   getFileName: (url: string) => string;
   isImageUrl: (url: string) => boolean;
+  copied?: boolean;
+  onShare?: () => void;
+  onResolve?: () => void;
 }
 
 export const TicketDetailMobile: React.FC<TicketDetailMobileProps> = ({
   selectedTicket,
-  setSelectedTicket,
-  refreshTickets,
   getStatusStyle,
   getPriorityStyle,
   setShowInfoDrawer,
@@ -28,20 +28,11 @@ export const TicketDetailMobile: React.FC<TicketDetailMobileProps> = ({
   setPreviewTitle,
   getAbsoluteMediaUrl,
   getFileName,
-  isImageUrl
+  isImageUrl,
+  copied = false,
+  onShare,
+  onResolve,
 }) => {
-  const [copied, setCopied] = React.useState(false);
-
-  const handleShare = async () => {
-    try {
-      const shareUrl = `${window.location.origin}/#/tickets?ticketId=${selectedTicket.id}`;
-      await navigator.clipboard.writeText(shareUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch (err) {
-      console.error('Failed to copy link:', err);
-    }
-  };
 
   return (
     <div style={{
@@ -205,7 +196,7 @@ export const TicketDetailMobile: React.FC<TicketDetailMobileProps> = ({
         {/* Action buttons */}
         <div style={{ borderTop: '1px solid #f1f5f9', paddingTop: '1rem', marginTop: 'auto', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
           <button
-            onClick={handleShare}
+            onClick={onShare}
             style={{
               width: '100%',
               backgroundColor: copied ? '#10b981' : '#17375E',
@@ -228,21 +219,7 @@ export const TicketDetailMobile: React.FC<TicketDetailMobileProps> = ({
           </button>
           {selectedTicket.status !== 'RESOLVED' && selectedTicket.status !== 'CLOSED' && (
             <button
-              onClick={async () => {
-                try {
-                  await apiClient.put(`/ticketing/customer/tickets/${selectedTicket.id}`, {
-                    status: 'resolved'
-                  });
-                  if (refreshTickets) refreshTickets();
-                  setSelectedTicket({
-                    ...selectedTicket,
-                    status: 'RESOLVED'
-                  });
-                  setShowInfoDrawer(false);
-                } catch (err) {
-                  console.error(err);
-                }
-              }}
+              onClick={onResolve}
               style={{
                 width: '100%',
                 backgroundColor: '#10b981',

@@ -21,6 +21,11 @@ export interface Branch {
   is_active: boolean;
 }
 
+export interface TreeNode {
+  branch: Branch;
+  children: TreeNode[];
+}
+
 export interface BranchesListProps {
   branches: Branch[];
   loading: boolean;

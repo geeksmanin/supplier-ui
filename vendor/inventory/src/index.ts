@@ -1,4 +1,5 @@
 export { registerInventoryModule } from './register';
+export { registerPurchaseOrderFetcher } from './utils/purchaseOrderProvider';
 export { BatchesList } from './components/BatchesList';
 export { LedgerList } from './components/LedgerList';
 export { GRNList } from './components/GRNList';
@@ -34,7 +35,12 @@ export type {
   ProductDamageAnalysisRow,
   RecordSalespersonDamageInput,
 } from './hooks/useSalespersonDamages';
-export { useInventoryStock, fetchStockBreakdown } from './hooks/useInventoryStock';
+export {
+  useInventoryStock,
+  fetchStockBreakdown,
+  fetchLiveStockLedgers,
+  fetchHierarchicalStockBalance,
+} from './hooks/useInventoryStock';
 export type {
   StockSummaryRecord,
   BatchStockDetail,
