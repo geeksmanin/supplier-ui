@@ -4,6 +4,7 @@ import { Button, Select, Input, DraftBanner, INDIAN_STATES_GST_OPTIONS } from '@
 import { OrganisationFormPageProps } from './OrganisationFormPage.types';
 import { BankAccountSectionMobile } from '../common/BankAccountSection';
 import { OrganisationIdentitySection, LinkedContactsSection } from './common';
+import { SharedStatutoryWarningBanner } from './common/TradeNameCombobox';
 import { OrganisationLogoUpload } from './OrganisationLogoUpload';
 import { orgFormStyles } from './OrganisationForm.styles';
 
@@ -164,6 +165,7 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
           onTriggerCreateMaster={triggerCreateMaster}
           disabled={saving}
         />
+        <SharedStatutoryWarningBanner matches={props.sharedStatutoryMatches || []} />
 
         {/* Statutory Info Mobile Section */}
         <div style={orgFormStyles.mobileSection}>

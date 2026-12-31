@@ -6,6 +6,7 @@ import { ContactsQuickMasterModal } from '../picklist/ContactsQuickMasterModal';
 import { BankAccountSectionDesktop, BankAccountItem } from '../common/BankAccountSection';
 import { OrganisationLogoUpload } from './OrganisationLogoUpload';
 import { OfficialGstVerificationBox, OrganisationIdentitySection, LinkedContactsSection } from './common';
+import { SharedStatutoryWarningBanner } from './common/TradeNameCombobox';
 import { LinkedContactItem, OrganisationFormPageProps, OrganisationFormPageDesktopProps } from './OrganisationFormPage.types';
 import { orgFormStyles } from './OrganisationForm.styles';
 
@@ -508,6 +509,7 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
           onTriggerCreateMaster={triggerCreateMaster}
           disabled={saving}
         />
+        <SharedStatutoryWarningBanner matches={props.sharedStatutoryMatches || []} />
 
         {/* Contact & Communication Section */}
         <div style={orgFormStyles.sectionDiv}>
