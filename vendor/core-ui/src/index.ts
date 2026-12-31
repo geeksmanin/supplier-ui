@@ -584,5 +584,7 @@ export type {
   ServiceWorkerInspection,
 } from './utils/devStorageInspector';
 
+export { tasksLogoUrl, geeksmanLogoUrl } from './assets';
+
 
 

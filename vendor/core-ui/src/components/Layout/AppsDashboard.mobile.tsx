@@ -3,7 +3,8 @@ import { Search, X, ChevronRight, Zap, Pin, Clock } from 'lucide-react';
 import type { AppConfig } from './AppsDashboard';
 import type { NavItem } from './LayoutTabUtils';
 import type { SearchItemConfig } from '../../registry/registry';
-import { APM3DIcon, Dashboard3DIcon } from '../icons3d';
+import { APM3DIcon } from '../icons3d';
+import { geeksmanLogoUrl } from '../../assets';
 import { DownloadIcon, LogOutIcon, RefreshIcon } from '../../icons';
 
 const PINNED_STORAGE_KEY = 'geeksman_mobile_pinned_agents';
@@ -326,7 +327,7 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <img
-              src="/geeksman_logo.png"
+              src={geeksmanLogoUrl}
               alt="Geeksman OS"
               data-testid="geeksman-os-header-logo"
               onError={(e) => {
