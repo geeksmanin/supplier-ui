@@ -25,6 +25,7 @@ export interface OrganisationFormPageProps {
   tradeName?: string;
   setTradeName?: (v: string) => void;
   additionalTradeNames?: string[];
+  sharedStatutoryMatches?: Array<{ organisation_id: string; code: string; name: string; trade_name: string; gst: string; pan: string; is_primary: boolean }>;
   logo?: string;
   setLogo?: (v: string) => void;
   constitutionType: string;
