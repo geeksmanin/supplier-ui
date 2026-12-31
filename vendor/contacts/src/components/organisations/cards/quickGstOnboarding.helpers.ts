@@ -4,7 +4,7 @@ import {
   OrganisationDocItem,
 } from '../common';
 import { BankAccountItem } from '../../common/BankAccountSection';
-import { OfficialGstTaxpayerDetails } from '../services/gstService';
+import { deduplicateTradeNames, OfficialGstTaxpayerDetails } from '../services/gstService';
 
 export type TaxOnboardingType = 'gst' | 'pan' | 'manual';
 export type OnboardingStep = 'select-tax-type' | 'gst-verify' | 'pan-entry' | 'form';
@@ -154,8 +154,17 @@ export function parseGstDetailsForForm(details: OfficialGstTaxpayerDetails) {
       })
     : [];
 
+  const legalName = details.legalName || raw.lgnm || details.tradeName || raw.tradeNam || '';
+  const primaryTradeName = details.tradeName || raw.tradeNam || legalName;
+  const tradeNameOptions = deduplicateTradeNames(
+    primaryTradeName,
+    details.additionalTradeNames || raw.additionalTradeNames
+  );
+
   return {
-    name: details.tradeName || details.legalName || raw.lgnm || raw.tradeNam || '',
+    name: legalName,
+    tradeName: primaryTradeName,
+    tradeNameOptions,
     constitution,
     addressLine1: [pradr.bno, pradr.bnm, pradr.st].filter(Boolean).join(', ') || pradr.loc || details.principalAddress || '',
     addressLine2: pradr.loc || '',
@@ -170,6 +179,8 @@ export function parseGstDetailsForForm(details: OfficialGstTaxpayerDetails) {
 
 export interface ProfilePayloadInput {
   cleanName: string;
+  tradeName?: string;
+  confirmSharedStatutory?: boolean;
   taxType: TaxOnboardingType;
   logo: string;
   code: string;
@@ -263,7 +274,8 @@ export function buildBusinessProfilePayload(input: ProfilePayloadInput): Record<
 
   return {
     name: input.cleanName,
-    trade_name: input.cleanName,
+    trade_name: input.tradeName?.trim() || input.cleanName,
+    confirm_shared_statutory: input.confirmSharedStatutory || undefined,
     logo: input.logo || undefined,
     code: !input.autoGenerateCode && input.code.trim() ? input.code.trim() : undefined,
     constitution: input.constitution || undefined,

@@ -1,12 +1,15 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import {
   findMatchingStateOption,
   INDIAN_STATES_GST_OPTIONS,
   SelectOption,
 } from '@geeksman/core-ui';
 import {
+  checkSharedStatutory,
+  deduplicateTradeNames,
   fetchOfficialGstCaptcha,
   fetchOfficialGstTaxpayerDetails,
+  SharedStatutoryMatch,
 } from '../services/gstService';
 import { AddressItemData } from '../cards/CreateOrganisationCard.types';
 import { OnboardingStage } from '../cards/CreateOrgChatWizard.types';
@@ -43,6 +46,35 @@ export function useOrganisationFormGst({
   const [loadingCaptcha, setLoadingCaptcha] = useState<boolean>(false);
   const [submittingGstDetails, setSubmittingGstDetails] = useState<boolean>(false);
   const [gstErrorMsg, setGstErrorMsg] = useState<string>('');
+  const [tradeNameOptions, setTradeNameOptions] = useState<string[]>([]);
+  const [sharedStatutoryMatches, setSharedStatutoryMatches] = useState<SharedStatutoryMatch[]>([]);
+
+  useEffect(() => {
+    const cleanGst = gstin.trim().toUpperCase();
+    const cleanPan = pan.trim().toUpperCase();
+    if (cleanGst.length !== 15 && cleanPan.length !== 10) {
+      setSharedStatutoryMatches([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      checkSharedStatutory(
+        cleanGst.length === 15 ? cleanGst : undefined,
+        cleanPan.length === 10 ? cleanPan : undefined,
+        initialData?.id
+      )
+        .then((res) => {
+          if (!cancelled) setSharedStatutoryMatches(res.matches || []);
+        })
+        .catch(() => {
+          if (!cancelled) setSharedStatutoryMatches([]);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [gstin, pan, initialData?.id]);
 
   const [onboardingStage, setOnboardingStage] = useState<OnboardingStage>(() => {
     if (initialData?.name || initialData?.tax_number || initialData?.gstin || initialData?.registration_number || initialData?.pan) {
@@ -137,6 +169,9 @@ export function useOrganisationFormGst({
       const tName = details.tradeName || raw.tradeNam || legalName;
       if (legalName) setName(legalName);
       if (tName) setTradeName(tName);
+      setTradeNameOptions(
+        deduplicateTradeNames(tName, details.additionalTradeNames || raw.additionalTradeNames)
+      );
 
       const ctb = (details.constitutionOfBusiness || raw.ctb || '').toLowerCase();
       if (ctb) {
@@ -216,6 +251,9 @@ export function useOrganisationFormGst({
     loadingCaptcha,
     submittingGstDetails,
     gstErrorMsg,
+    tradeNameOptions,
+    sharedStatutoryMatches,
+    setSharedStatutoryMatches,
     onboardingStage, setOnboardingStage,
     loadCaptcha,
     handleGstinChange,

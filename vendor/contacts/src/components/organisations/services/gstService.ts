@@ -18,9 +18,42 @@ export interface OfficialGstTaxpayerDetails {
   aadhaarVerifiedFlag?: string;
   aadhaarVerificationDate?: string;
   natureOfBusinessActivities?: string[];
+  additionalTradeNames?: string[];
   einvoiceStatus?: string;
   isFieldVisitConducted?: string;
   raw?: any;
+}
+
+export interface SharedStatutoryMatch {
+  organisation_id: string;
+  code: string;
+  name: string;
+  trade_name: string;
+  gst: string;
+  pan: string;
+  is_primary: boolean;
+}
+
+export function deduplicateTradeNames(primary?: string, additional?: unknown): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  const push = (val: unknown) => {
+    if (typeof val !== 'string') return;
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    const key = trimmed.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      out.push(trimmed);
+    }
+  };
+  push(primary);
+  if (Array.isArray(additional)) {
+    for (const item of additional) {
+      push(item);
+    }
+  }
+  return out;
 }
 
 /**
@@ -44,9 +77,35 @@ export function mapOfficialGstResponse(json: any, fallbackGstin: string): Offici
     aadhaarVerifiedFlag: json.adhrVFlag || json.aadhaarVerifiedFlag,
     aadhaarVerificationDate: json.adhrVdt || json.aadhaarVerificationDate,
     natureOfBusinessActivities: Array.isArray(json.nba) ? json.nba : (json.natureOfBusinessActivities || []),
+    additionalTradeNames: deduplicateTradeNames(undefined, json.additionalTradeNames),
     einvoiceStatus: json.einvoiceStatus || json.e_invoice_status,
     isFieldVisitConducted: json.isFieldVisitConducted || json.is_field_visit_conducted,
     raw: json
+  };
+}
+
+export async function checkSharedStatutory(
+  gst?: string,
+  pan?: string,
+  excludeId?: string
+): Promise<{ exists: boolean; matches: SharedStatutoryMatch[] }> {
+  const cleanGst = (gst || '').trim().toUpperCase();
+  const cleanPan = (pan || '').trim().toUpperCase();
+  if (!cleanGst && !cleanPan) {
+    return { exists: false, matches: [] };
+  }
+  const res = await apiClient.get('/contacts/organisations/statutory/check', {
+    params: {
+      gst: cleanGst || undefined,
+      pan: cleanPan || undefined,
+      exclude_id: excludeId || undefined,
+    },
+  });
+  const data = res.data?.data || res.data || {};
+  const matches: SharedStatutoryMatch[] = Array.isArray(data.matches) ? data.matches : [];
+  return {
+    exists: Boolean(data.exists) || matches.length > 0,
+    matches,
   };
 }
 

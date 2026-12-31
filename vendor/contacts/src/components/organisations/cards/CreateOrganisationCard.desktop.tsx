@@ -7,16 +7,14 @@ import {
   X,
   CreditCard,
   MessageSquare,
-  ShieldCheck,
 } from 'lucide-react';
-import { Select, DraftBanner, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
+import { Select, DraftBanner, ConfirmModal } from '@geeksman/core-ui';
+import { TradeNameCombobox, SharedStatutoryWarningBanner } from '../common/TradeNameCombobox';
 import { OrganisationLogoUpload } from '../OrganisationLogoUpload';
 import { CreateOrganisationCardDesktopProps } from './CreateOrganisationCard.types';
-import {
-  useOrganisationFormCard,
-  CONSTITUTION_OPTIONS,
-} from '../hooks/useOrganisationFormCard';
+import { CONSTITUTION_OPTIONS } from '../hooks/useOrganisationFormCard';
 import { CreateOrgCaptchaBar } from './CreateOrgCaptchaBar';
+import { CreateOrgCommunicationSection } from './CreateOrgCommunicationSection';
 import { CreateOrgAddressesSection } from './CreateOrgAddressesSection';
 import { CreateOrgDocumentsSection } from './CreateOrgDocumentsSection';
 import { CreateOrgContactsSection } from './CreateOrgContactsSection';
@@ -24,15 +22,8 @@ import { CreateOrgBankAccountsSection } from './CreateOrgBankAccountsSection';
 import { CreateOrgChatWizardDesktop } from './CreateOrgChatWizard.desktop';
 import '../BusinessWorkspace/BusinessWorkspace.css';
 
-const REGISTRATION_TYPE_OPTIONS = [
-  { value: 'Regular', label: 'Regular' },
-  { value: 'Composition', label: 'Composition' },
-  { value: 'Unregistered', label: 'Unregistered' },
-  { value: 'SEZ / Overseas', label: 'SEZ / Overseas' },
-];
-
 export const CreateOrganisationCardDesktop: React.FC<CreateOrganisationCardDesktopProps> = (props) => {
-  const form = useOrganisationFormCard(props);
+  const { form } = props;
 
   if (form.onboardingStage !== 'prefilled-card') {
     return (
@@ -207,10 +198,10 @@ export const CreateOrganisationCardDesktop: React.FC<CreateOrganisationCardDeskt
 
             <div className="business-field-group">
               <label className="business-field-label">Trade / Brand Name</label>
-              <input
-                type="text"
+              <TradeNameCombobox
                 value={form.tradeName}
-                onChange={(e) => form.setTradeName(e.target.value)}
+                onChange={form.setTradeName}
+                options={form.tradeNameOptions}
                 placeholder="e.g. Swastik Supermarket"
                 className="business-field-input"
               />
@@ -264,70 +255,18 @@ export const CreateOrganisationCardDesktop: React.FC<CreateOrganisationCardDeskt
         </div>
 
         {/* Section 2: Communication & Statutory Information */}
-        <div className="business-create-section">
-          <div className="business-section-title">
-            <ShieldCheck size={16} color="var(--primary, #008069)" />
-            <span>2. Primary Communication & Statutory Information</span>
-          </div>
-
-          <div className="business-form-grid-2" style={{ marginBottom: 12 }}>
-            <div className="business-field-group">
-              <label className="business-field-label">Primary Mobile / Phone</label>
-              <input
-                type="tel"
-                value={form.phone}
-                onChange={(e) => form.setPhone(e.target.value)}
-                placeholder="e.g. +91 9876543210"
-                className="business-field-input"
-              />
-            </div>
-
-            <div className="business-field-group">
-              <label className="business-field-label">Primary E-Mail ID</label>
-              <input
-                type="email"
-                value={form.email}
-                onChange={(e) => form.setEmail(e.target.value)}
-                placeholder="e.g. contact@company.com"
-                className="business-field-input"
-              />
-            </div>
-          </div>
-
-          <div className="business-form-grid-3">
-            <div className="business-field-group">
-              <label className="business-field-label">GST No. (Statutory)</label>
-              <input
-                type="text"
-                value={form.gstin}
-                onChange={(e) => form.handleGstinChange(e.target.value)}
-                placeholder="e.g. 07AAAAA0000A1Z5"
-                className="business-field-input"
-              />
-            </div>
-
-            <div className="business-field-group">
-              <label className="business-field-label">Registration Type</label>
-              <Select
-                options={REGISTRATION_TYPE_OPTIONS}
-                value={form.regType}
-                onChange={(val) => form.setRegType(Array.isArray(val) ? val[0] : val)}
-              />
-            </div>
-
-            <div className="business-field-group">
-              <label className="business-field-label">PAN No.</label>
-              <input
-                type="text"
-                value={form.pan}
-                onChange={(e) => form.setPan(e.target.value.toUpperCase())}
-                placeholder="e.g. AAAAA0000A"
-                className="business-field-input"
-                style={{ textTransform: 'uppercase' }}
-              />
-            </div>
-          </div>
-        </div>
+        <CreateOrgCommunicationSection
+          phone={form.phone}
+          setPhone={form.setPhone}
+          email={form.email}
+          setEmail={form.setEmail}
+          gstin={form.gstin}
+          handleGstinChange={form.handleGstinChange}
+          regType={form.regType}
+          setRegType={form.setRegType}
+          pan={form.pan}
+          setPan={form.setPan}
+        />
 
         {/* Section 3: Multiple Operating Addresses */}
         <CreateOrgAddressesSection
@@ -459,7 +398,18 @@ export const CreateOrganisationCardDesktop: React.FC<CreateOrganisationCardDeskt
             )}
           </button>
         </div>
+        <SharedStatutoryWarningBanner matches={form.sharedStatutoryMatches} />
       </form>
+      <ConfirmModal
+        key={form.gstin || form.pan || 'shared-statutory'}
+        isOpen={form.showSharedConfirmModal}
+        title="Shared GSTIN / PAN Confirmation"
+        message={form.sharedConflictMessage}
+        confirmText="Save Anyway"
+        cancelText="Cancel"
+        onConfirm={form.handleConfirmSharedStatutory}
+        onCancel={() => form.setShowSharedConfirmModal(false)}
+      />
     </div>
   );
 };
