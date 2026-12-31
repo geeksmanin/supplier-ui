@@ -1,90 +1,9 @@
 import React from 'react';
-import {
-  Button,
-  Input,
-  Select,
-  SelectOption
-} from '@geeksman/core-ui';
-import { UNIT_PACKING_KEY, VariantPacking } from './GRNListTypes';
+import { Button, Select } from '@geeksman/core-ui';
+import type { InventoryOrderFormViewProps } from './InventoryOrderFormPage.types';
+import { InventoryOrderLineItems } from './InventoryOrderLineItems';
 
-interface CatalogueVariant {
-  id: number | string;
-  name?: string;
-  sku_code?: string;
-}
-
-interface BatchOption {
-  id: number;
-  name: string;
-}
-
-interface LineItemForm {
-  key: string;
-  variant_id: string;
-  sku_code: string;
-  variant_name: string;
-  batch_id: string;
-  batch_name: string;
-  location_id: string;
-  location_name: string;
-  qc_type: 'pass' | 'fail';
-  quantity: number;
-  packaging_name?: string;
-  pack_count?: number;
-}
-
-interface InventoryOrderFormPageMobileProps {
-  // Order Reference / Customer Name
-  orderReference: string;
-  setOrderReference: (val: string) => void;
-  openScanner: () => void;
-  openItemScanner: () => void;
-
-  // Line Items
-  lineItems: LineItemForm[];
-  removeLineItem: (idx: number) => void;
-
-  // Add Item Form
-  selectedVariantOptions: SelectOption[];
-  variantSelectAsync: {
-    url: string;
-    searchParam: string;
-    params: Record<string, string | number>;
-    debounceMs: number;
-    minSearchLength: number;
-    transform: (resBody: unknown) => SelectOption[];
-  };
-  resolveAndSelectVariant: (variantId: string) => void | Promise<void>;
-  formVariantId: string;
-  formBatchId: string;
-  setFormBatchId: (val: string) => void;
-  batchesByVariant: Record<string, BatchOption[]>;
-  formLocationId: string;
-  setFormLocationId: (val: string) => void;
-  locationOptions: SelectOption[];
-  formQuantity: number;
-  setFormQuantity: (val: number) => void;
-  itemPackings: VariantPacking[];
-  formPackagingKey: string;
-  setFormPackagingKey: (val: string) => void;
-  computedFinalQuantity: number;
-  quantityLabelSuffix: string;
-  handleAddLineItem: () => void;
-
-  // Actions
-  saving: boolean;
-  handleCancelClick: () => void;
-  handleSubmit: (e: React.FormEvent) => void;
-  availableStock: number;
-  matrixCounts: Record<string, number>;
-  updateMatrixCount: (key: string, count: number) => void;
-  updateSelectedPacking: (key: string) => void;
-  selectedMultiplier: { key: string; name: string; size: number };
-  availableMultipliers: { key: string; name: string; size: number }[];
-  clearVariantSelection: () => void;
-}
-
-export const InventoryOrderFormPageMobile: React.FC<InventoryOrderFormPageMobileProps> = ({
+export const InventoryOrderFormPageMobile: React.FC<InventoryOrderFormViewProps> = ({
   orderReference,
   setOrderReference,
   openScanner,
@@ -393,63 +312,7 @@ export const InventoryOrderFormPageMobile: React.FC<InventoryOrderFormPageMobile
 
         {/* SECTION 3: ADDED LINE ITEMS */}
         <div style={{ ...cardStyle, marginBottom: '0.5rem' }}>
-          <h3 style={{ fontSize: '0.9rem', fontWeight: 700, borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem', marginBottom: '1rem', color: '#1e293b' }}>
-            Order Line Items ({lineItems.length})
-          </h3>
-
-          {lineItems.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '1.5rem 0', color: '#64748b', fontSize: '0.8rem' }}>
-              No items added yet.
-            </div>
-          ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.65rem' }}>
-              {lineItems.map((item, idx) => (
-                <div
-                  key={item.key}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    border: '1px solid #e2e8f0',
-                    borderRadius: '8px',
-                    padding: '0.65rem 0.85rem',
-                    backgroundColor: '#f8fafc'
-                  }}
-                >
-                  <div style={{ textAlign: 'left', minWidth: 0, paddingRight: '0.5rem' }}>
-                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#0f172a' }}>
-                      {idx + 1}. {item.variant_name || item.sku_code}
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '0.15rem', fontSize: '0.7rem', color: '#475569' }}>
-                      <span>Qty: <strong>{item.quantity}</strong>
-                        {item.packaging_name && item.pack_count
-                          ? ` (${item.pack_count} × ${item.packaging_name})`
-                          : ''}
-                      </span>
-                      {item.batch_name && <span>Batch: <strong>{item.batch_name}</strong></span>}
-                      <span>Loc: <strong>{item.location_name}</strong></span>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => removeLineItem(idx)}
-                    style={{
-                      background: 'none',
-                      border: 'none',
-                      color: '#dc2626',
-                      fontSize: '0.75rem',
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      padding: '4px',
-                      flexShrink: 0
-                    }}
-                  >
-                    Remove
-                  </button>
-                </div>
-              ))}
-            </div>
-          )}
+          <InventoryOrderLineItems lineItems={lineItems} removeLineItem={removeLineItem} variant="mobile" />
         </div>
       </div>
 

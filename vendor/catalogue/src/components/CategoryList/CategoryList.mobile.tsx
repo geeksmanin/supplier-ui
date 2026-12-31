@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, ConfirmModal } from '@geeksman/core-ui';
-import { CategoryItem, CategoryListProps } from './CategoryList.desktop';
+import { CategoryItem, CategoryListProps } from './CategoryList.types';
 
 export const CategoryListMobile: React.FC<CategoryListProps> = ({
   categories,
@@ -62,8 +62,10 @@ export const CategoryListMobile: React.FC<CategoryListProps> = ({
       )}
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '2rem 0', color: '#64748b', fontSize: '0.85rem' }}>
-          Loading categories...
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} style={{ height: '72px', borderRadius: '12px', backgroundColor: '#e2e8f0', opacity: 0.7 }} />
+          ))}
         </div>
       ) : categories.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '2rem 0', color: '#64748b', fontSize: '0.85rem' }}>

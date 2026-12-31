@@ -1,5 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
+import { useToast } from '@geeksman/core-ui';
+import { fetchCatalogueAttributes } from './useAttributesRepo';
+import { createCatalogueVariant } from './useVariantForm';
+
+export { fetchCatalogueAttributes, createCatalogueVariant };
 
 export interface AttributeValueOption {
   id: string;
@@ -23,11 +27,6 @@ export interface QuickVariantPayload {
   status: string;
 }
 
-export const fetchCatalogueAttributes = (limit = 100) =>
-  apiClient.get('/catalogue/attributes', { params: { limit } });
-
-export const createCatalogueVariant = (payload: any) =>
-  apiClient.post('/catalogue/variants', payload);
 
 export const useQuickVariantCreate = (isOpen: boolean) => {
   const { showToast } = useToast();

@@ -186,6 +186,12 @@ export async function fetchPurchaseOrderById(id: number | string): Promise<Purch
   return (res.data?.data || null) as PurchaseOrder | null;
 }
 
+export async function fetchPurchaseOrdersList(params?: Record<string, any>): Promise<PurchaseOrder[]> {
+  const res = await apiClient.get('/purchaseorders', { params });
+  const data = res.data?.data || res.data || [];
+  return Array.isArray(data) ? data : [];
+}
+
 export function usePurchaseOrders() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);

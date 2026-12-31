@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Ticket, Search, Plus, Clock, MessageSquare, ChevronRight, CheckCircle2, AlertCircle } from 'lucide-react';
-import { AgentTabProps } from '@geeksman/core-ui';
+import { AgentTabProps, Select } from '@geeksman/core-ui';
 import { useTicketingAgent, CustomerTicketItem } from '../hooks/useTicketingAgent';
 
 export const TicketListTab: React.FC<AgentTabProps> = ({
@@ -280,24 +280,17 @@ export const TicketListTab: React.FC<AgentTabProps> = ({
                 <label style={{ fontSize: '12px', fontWeight: 600, color: '#475569', display: 'block', marginBottom: '4px' }}>
                   Category
                 </label>
-                <select
+                <Select
                   value={newCategory}
-                  onChange={(e) => setNewCategory(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 12px',
-                    borderRadius: '8px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '13px',
-                    backgroundColor: '#ffffff',
-                  }}
-                >
-                  <option value="Technical Issue">Technical Issue</option>
-                  <option value="Dispatch & Logistics">Dispatch & Logistics</option>
-                  <option value="Billing & Invoicing">Billing & Invoicing</option>
-                  <option value="Software License">Software License</option>
-                  <option value="General Inquiry">General Inquiry</option>
-                </select>
+                  onChange={(val) => setNewCategory(val)}
+                  options={[
+                    { value: 'Technical Issue', label: 'Technical Issue' },
+                    { value: 'Dispatch & Logistics', label: 'Dispatch & Logistics' },
+                    { value: 'Billing & Invoicing', label: 'Billing & Invoicing' },
+                    { value: 'Software License', label: 'Software License' },
+                    { value: 'General Inquiry', label: 'General Inquiry' },
+                  ]}
+                />
               </div>
 
               <div>

@@ -1,195 +1,56 @@
-import React, { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { 
-  apiClient, 
-  useToast, 
-  Button, 
-  Input, 
-  Select, 
+import React from 'react';
+import {
+  Button,
+  Input,
+  Select,
+  ConfirmModal,
   useMediaQuery,
-  useFormKeyboardShortcuts,
-  useFormDraft,
   DraftBanner,
   SpreadsheetGrid,
-  SpreadsheetColumn
+  SpreadsheetColumn,
 } from '@geeksman/core-ui';
 import { OrganisationCreateDrawer } from '@geeksman/contacts';
-
-interface EnquiryLine {
-  product_id: string;
-  variant_id?: string;
-  quantity: number;
-  uom?: string;
-}
+import { useEnquiryFormPage } from '../hooks/useEnquiryFormPage';
 
 export const EnquiryFormPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
-  const { showToast } = useToast();
   const isDesktop = useMediaQuery('(min-width: 768px)');
-  const isEdit = !!id;
-
-  // Metadata dropdowns
-  const [organisations, setOrganisations] = useState<any[]>([]);
-  const [variants, setVariants] = useState<any[]>([]);
-
-  // Form states
-  const [enquiryNumber, setEnquiryNumber] = useState('');
-  const [customerId, setCustomerId] = useState('');
-  const [remarks, setRemarks] = useState('');
-  const [status, setStatus] = useState('DRAFT');
-  const [lines, setLines] = useState<EnquiryLine[]>([
-    { product_id: '', variant_id: '', quantity: 1, uom: 'PCS' }
-  ]);
-
-  // Quick modals
-  const [showAddOrgModal, setShowAddOrgModal] = useState(false);
-
-  const [loading, setLoading] = useState(false);
-  const [isDirty, setIsDirty] = useState(false);
-
-  const formData = {
-    enquiry_number: enquiryNumber,
-    customer_id: customerId,
-    remarks,
-    status,
-    lines
-  };
-
-  const { hasDraft, draftTime, handleRestoreDraft, handleDismissDraft, handleClearDraft } = useFormDraft({
-    formKey: 'sales-enquiry-new',
-    formData,
+  const {
     isEdit,
-    onRestore: (draftData) => {
-      if (draftData.enquiry_number) setEnquiryNumber(draftData.enquiry_number);
-      if (draftData.customer_id) setCustomerId(draftData.customer_id);
-      if (draftData.remarks) setRemarks(draftData.remarks);
-      if (draftData.status) setStatus(draftData.status);
-      if (draftData.lines) setLines(draftData.lines);
-      showToast('Draft restored successfully', 'info');
-    },
-  });
-
-  useEffect(() => {
-    if (!isEdit) {
-      setEnquiryNumber(`ENQ-${Math.floor(Date.now() / 1000)}`);
-      return;
-    }
-    const fetchEnquiry = async () => {
-      setLoading(true);
-      try {
-        const res = await apiClient.get(`/sales/enquiries/${id}`);
-        const enquiry = res.data?.data?.enquiry || res.data?.data;
-        const linesRes = res.data?.data?.lines || [];
-        if (enquiry) {
-          setEnquiryNumber(enquiry.enquiry_number || '');
-          setCustomerId(String(enquiry.customer_id || ''));
-          setRemarks(enquiry.remarks || '');
-          setStatus(enquiry.status || 'DRAFT');
-          setLines(linesRes);
-
-          // Fetch organization name
-          if (enquiry.customer_id) {
-            apiClient.get(`/contacts/organisations/${enquiry.customer_id}`)
-              .then(orgRes => {
-                const org = orgRes.data?.data;
-                if (org) {
-                  setOrganisations(prev => {
-                    if (prev.some(o => String(o.id) === String(org.id))) return prev;
-                    return [...prev, org];
-                  });
-                }
-              })
-              .catch(err => console.error('Failed to load organisation details', err));
-          }
-
-          // Fetch lines variant details
-          const uniqueVariantIds = Array.from(new Set(linesRes.map((l: any) => l.variant_id).filter(Boolean)));
-          if (uniqueVariantIds.length > 0) {
-            Promise.all(uniqueVariantIds.map(vid => apiClient.get(`/catalogue/variants/${vid}`)))
-              .then(varResps => {
-                const loadedVars = varResps.map(r => r.data?.data).filter(Boolean);
-                setVariants(prev => {
-                  const next = [...prev];
-                  loadedVars.forEach(v => {
-                    if (!next.some(x => String(x.id) === String(v.id))) {
-                      next.push(v);
-                    }
-                  });
-                  return next;
-                });
-              })
-              .catch(err => console.error('Failed to load variant details for lines', err));
-          }
-        }
-      } catch (err) {
-        showToast('Failed to load enquiry', 'error');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchEnquiry();
-  }, [id, isEdit]);
-
-  const handleCancel = () => {
-    if (isDirty && !window.confirm('Discard all unsaved changes?')) {
-      return;
-    }
-    const currentParams = new URLSearchParams(window.location.search);
-    currentParams.delete('highlightedId');
-    navigate(`/sales-enquiries?${currentParams.toString()}`);
-  };
-
-  useFormKeyboardShortcuts({
-    onSave: () => handleSave(),
-    onCancel: handleCancel,
-  });
+    organisations,
+    setOrganisations,
+    variants,
+    setVariants,
+    enquiryNumber,
+    setEnquiryNumber,
+    customerId,
+    setCustomerId,
+    remarks,
+    setRemarks,
+    status,
+    setStatus,
+    lines,
+    showAddOrgModal,
+    setShowAddOrgModal,
+    showDiscardConfirm,
+    setShowDiscardConfirm,
+    loading,
+    setIsDirty,
+    hasDraft,
+    draftTime,
+    handleRestoreDraft,
+    handleDismissDraft,
+    handleCancel,
+    confirmDiscard,
+    handleSave,
+    handleOrgCreated,
+    handleSpreadsheetChange,
+    handleAddRow,
+    handleRemoveRow,
+  } = useEnquiryFormPage();
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     handleSave();
-  };
-
-  const handleSave = async () => {
-    if (!customerId) {
-      showToast('Please select a customer', 'error');
-      return;
-    }
-    if (lines.length === 0) {
-      showToast('Please add at least one line item', 'error');
-      return;
-    }
-
-    try {
-      const payload = {
-        enquiry: {
-          enquiry_number: enquiryNumber,
-          company_id: '1',
-          customer_id: String(customerId),
-          enquiry_date: new Date().toISOString(),
-          remarks: remarks || undefined,
-          status: status
-        },
-        lines: lines
-      };
-
-      let savedId = id;
-      if (isEdit) {
-        await apiClient.put(`/sales/enquiries/${id}`, payload);
-        showToast('Enquiry updated successfully', 'success');
-      } else {
-        const res = await apiClient.post('/sales/enquiries', payload);
-        savedId = res.data?.data?.id || res.data?.data?.enquiry?.id || 'new';
-        showToast('Enquiry created successfully', 'success');
-        handleClearDraft();
-      }
-      setIsDirty(false);
-      const currentParams = new URLSearchParams(window.location.search);
-      currentParams.set('highlightedId', String(savedId));
-      navigate(`/sales-enquiries?${currentParams.toString()}`);
-    } catch (err: any) {
-      showToast(err.response?.data?.message || 'Failed to save enquiry', 'error');
-    }
   };
 
   const inputStyle: React.CSSProperties = {
@@ -268,37 +129,6 @@ export const EnquiryFormPage: React.FC = () => {
       ]
     }
   ];
-
-  const handleSpreadsheetChange = (newData: any[]) => {
-    const updatedData = newData.map(row => {
-      const variant = variants.find(v => String(v.id) === String(row.variant_id));
-      return {
-        ...row,
-        product_id: variant ? String(variant.product_id || '') : row.product_id || '',
-        quantity: Math.max(1, Number(row.quantity) || 1),
-      };
-    });
-    setLines(updatedData);
-    setIsDirty(true);
-  };
-
-  const handleAddRow = () => {
-    setLines([
-      ...lines,
-      {
-        product_id: '',
-        variant_id: '',
-        quantity: 1,
-        uom: 'PCS'
-      }
-    ]);
-    setIsDirty(true);
-  };
-
-  const handleRemoveRow = (index: number) => {
-    setLines(lines.filter((_, idx) => idx !== index));
-    setIsDirty(true);
-  };
 
   return (
     <div style={{ padding: '1rem', fontFamily: 'Inter, system-ui, sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh', paddingBottom: '6rem' }}>
@@ -474,19 +304,17 @@ export const EnquiryFormPage: React.FC = () => {
       <OrganisationCreateDrawer
         isOpen={showAddOrgModal}
         onClose={() => setShowAddOrgModal(false)}
-        onSuccess={async (newOrgId) => {
-          try {
-            const orgRes = await apiClient.get(`/contacts/organisations/${newOrgId}`);
-            const org = orgRes.data?.data;
-            if (org) {
-              setOrganisations(prev => [...prev, org]);
-            }
-          } catch (err) {
-            console.error(err);
-          }
-          setCustomerId(String(newOrgId));
-          setShowAddOrgModal(false);
-        }}
+        onSuccess={handleOrgCreated}
+      />
+
+      <ConfirmModal
+        isOpen={showDiscardConfirm}
+        onCancel={() => setShowDiscardConfirm(false)}
+        onConfirm={confirmDiscard}
+        title="Discard Unsaved Changes?"
+        message="You have unsaved changes. Are you sure you want to leave without saving?"
+        confirmText="Discard"
+        variant="danger"
       />
 
     </div>

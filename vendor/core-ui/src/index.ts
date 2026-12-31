@@ -253,6 +253,24 @@ export { DraftBanner as DraftBannerComponent } from './components/DraftBanner';
 export { isMobileDevice } from './utils/device';
 export { resolveMediaUrl, uploadMediaFile, toRelativeMediaUrl, getActiveTenant, extractClipboardImageFiles } from './utils/media';
 export {
+  ENTITY_TYPE_PURCHASE_ORDER,
+  PO_MEDIA_FOLDER,
+  ENTITY_TYPE_GRN,
+  GRN_MEDIA_FOLDER,
+  MAX_ENTITY_ATTACHMENTS,
+  registerEntityAttachmentBridge,
+  createDraftToken,
+  normalizeAttachmentUrl,
+  attachmentUrlsMatch,
+  resolveAttachmentMediaUrl,
+  listDraftAttachments,
+  listEntityAttachments,
+  bindDraftAttachments,
+  syncDraftAttachmentUrls,
+  syncEntityAttachmentUrls,
+} from './utils/entityAttachments';
+export type { EntityAttachment, EntityAttachmentBridge } from './utils/entityAttachments';
+export {
   WhatsAppImageLightbox,
   WhatsAppImageLightboxDesktop,
   WhatsAppImageLightboxMobile,

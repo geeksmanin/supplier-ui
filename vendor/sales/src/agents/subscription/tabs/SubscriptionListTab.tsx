@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { Key, Copy, Check, Users, RefreshCw, Calendar, ShieldCheck } from 'lucide-react';
-import { AgentTabProps, apiClient } from '@geeksman/core-ui';
+import { AgentTabProps } from '@geeksman/core-ui';
 import { Subscription } from '../../../components/Subscriptions';
+import { useSubscriptionManagement } from '../../../hooks/useSubscriptionManagement';
 
 export const SubscriptionListTab: React.FC<AgentTabProps> = ({
   context,
@@ -10,19 +11,17 @@ export const SubscriptionListTab: React.FC<AgentTabProps> = ({
   const [subscriptions, setSubscriptions] = useState<Subscription[]>([]);
   const [loading, setLoading] = useState(true);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const { fetchSubscriptions: fetchSubsApi } = useSubscriptionManagement();
 
   useEffect(() => {
     let isMounted = true;
     const fetchSubscriptions = async () => {
       setLoading(true);
       try {
-        const res = await apiClient.get('/sales/subscriptions', {
-          params: { limit: 50 },
-        }).catch(() => null);
-        const data = res?.data?.data || res?.data || [];
+        const data = await fetchSubsApi({ limit: 50 }).catch(() => []);
         if (isMounted) {
           if (Array.isArray(data) && data.length > 0) {
-            setSubscriptions(data);
+            setSubscriptions(data as Subscription[]);
           } else {
             // Seed realistic customer subscriptions
             setSubscriptions([
@@ -64,7 +63,7 @@ export const SubscriptionListTab: React.FC<AgentTabProps> = ({
     return () => {
       isMounted = false;
     };
-  }, []);
+  }, [fetchSubsApi]);
 
   const handleCopy = (licenseNumber: string) => {
     navigator.clipboard.writeText(licenseNumber);

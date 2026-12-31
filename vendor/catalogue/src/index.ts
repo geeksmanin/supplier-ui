@@ -44,7 +44,8 @@ export type {
   ProductTypeFilter,
 } from './components/ProductSelector';
 export { fetchCatalogueVariants, fetchCatalogueVariantById } from './services/catalogueService';
-export { fetchCatalogueProductById, fetchCatalogueBrands, fetchCatalogueCategories } from './hooks/useCatalogueMasterApi';
+export { fetchCatalogueProducts, fetchCatalogueProductById, fetchCatalogueBrands, fetchCatalogueCategories } from './hooks/useCatalogueMasterApi';
+export { fetchVariantById } from './hooks/useVariantForm';
 export { useAttributesRepo } from './hooks/useAttributesRepo';
 export type { FetchCatalogueVariantsParams } from './services/catalogueService';
 export {

@@ -1,58 +1,22 @@
-import React, { useState, useEffect } from 'react';
-import { useToast, Select, HR3DIcon } from '@geeksman/core-ui';
+import React from 'react';
+import { Select, HR3DIcon } from '@geeksman/core-ui';
 import { X, UserCheck, Loader2 } from 'lucide-react';
-import { SubscriptionAssignModalProps } from './SubscriptionAssignModal.types';
-import { SubscriptionItem } from '../../../hooks/useSubscriptionManagement';
+import { SubscriptionAssignModalViewProps } from './SubscriptionAssignModal.types';
 
-export const SubscriptionAssignModalDesktop: React.FC<SubscriptionAssignModalProps> = ({
+export const SubscriptionAssignModalDesktop: React.FC<SubscriptionAssignModalViewProps> = ({
   isOpen,
   onClose,
   subscription,
-  onSuccess,
-  onAssignSubscription,
+  loading,
+  selectedStaffId,
+  setSelectedStaffId,
+  selectedTeamId,
+  setSelectedTeamId,
+  remarks,
+  setRemarks,
+  onSubmit,
 }) => {
-  const { showToast } = useToast();
-  const [loading, setLoading] = useState(false);
-  const [selectedStaffId, setSelectedStaffId] = useState('');
-  const [selectedTeamId, setSelectedTeamId] = useState('');
-  const [remarks, setRemarks] = useState('');
-
-  useEffect(() => {
-    if (isOpen && subscription) {
-      setSelectedStaffId(subscription.assigned_staff_id || '');
-      setSelectedTeamId(subscription.assigned_team_id || '');
-      setRemarks('');
-    }
-  }, [isOpen, subscription]);
-
   if (!isOpen || !subscription) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    try {
-      if (onAssignSubscription) {
-        await onAssignSubscription(subscription.id, {
-          assigned_staff_id: selectedStaffId,
-          assigned_team_id: selectedTeamId,
-          remarks: remarks || 'Staff assigned via Subscriptions Manager Agent',
-        });
-      }
-      const updated: SubscriptionItem = {
-        ...subscription,
-        assigned_staff_id: selectedStaffId,
-        assigned_team_id: selectedTeamId,
-      };
-      showToast('Staff assignment updated successfully', 'success');
-      onSuccess(updated);
-      onClose();
-    } catch (err: any) {
-      const msg = err?.response?.data?.message || err?.message || 'Failed to update assignment';
-      showToast(msg, 'error');
-    } finally {
-      setLoading(false);
-    }
-  };
 
   const staffOptions = [
     { value: '', label: 'Unassigned' },
@@ -97,7 +61,7 @@ export const SubscriptionAssignModalDesktop: React.FC<SubscriptionAssignModalPro
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
+        <form onSubmit={onSubmit} style={{ paddingTop: '16px', display: 'flex', flexDirection: 'column', gap: '14px' }}>
           <div>
             <label className="sub-form-sublabel">Sales / Account Manager</label>
             <Select value={selectedStaffId} onChange={(val: any) => setSelectedStaffId(val)} options={staffOptions} />

@@ -1,5 +1,6 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { apiClient } from '@geeksman/core-ui';
+import { fetchCustomerOrdersApi, createCustomerOrderApi } from '../../../hooks/useCustomerSales';
 // Dynamic import to avoid circular dependency: sales-ui -> catalogue-ui -> sales-ui (via useCustomerCart)
 // useCatalogue is loaded lazily at runtime, not at module parse time.
 type UseCatalogueHook = typeof import('@geeksman/catalogue')['useCatalogue'];
@@ -97,11 +98,9 @@ export function useSalesAgent(customerId?: string) {
   const fetchRecentOrders = useCallback(async () => {
     setOrdersLoading(true);
     try {
-      const res = await apiClient.get('/sales/customer/orders', {
-        params: { limit: 10 },
-      });
+      const resData = await fetchCustomerOrdersApi({ limit: 10 });
 
-      const data = res?.data?.data || res?.data || [];
+      const data = resData?.data || resData || [];
       const list = Array.isArray(data) ? data : data?.items || [];
       const mapped: SalesOrderItem[] = list.map((o: any) => ({
         id: String(o.id),
@@ -145,8 +144,8 @@ export function useSalesAgent(customerId?: string) {
           channel: 'customer_portal_sales_agent',
         };
 
-        const res = await apiClient.post('/sales/customer/orders', orderBody);
-        const created = res?.data?.data || res?.data || {};
+        const resData = await createCustomerOrderApi(orderBody);
+        const created = resData?.data || resData || {};
         const orderResult: SalesOrderItem = {
           id: String(created.id || Date.now()),
           order_number: created.document_number || created.order_number || `ORD-${Math.floor(1000 + Math.random() * 9000)}`,

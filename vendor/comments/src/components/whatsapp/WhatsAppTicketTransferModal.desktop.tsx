@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo } from 'react';
 import { X, ArrowRightLeft, Search, Check, Building2 } from 'lucide-react';
-import { apiClient } from '@geeksman/core-ui';
+import { useBranch, dispatchGlobalToast } from '@geeksman/core-ui';
 import { WhatsAppTicketTransferProps, TransferBranchItem } from './WhatsAppTicketTransferModal.types';
+import { ticketTransferDesktopStyles as styles } from './WhatsAppTicketTransferModal.styles';
 
 const REASON_PRESETS = [
   'Order packing escalation',
@@ -25,35 +26,19 @@ export const WhatsAppTicketTransferModalDesktop: React.FC<WhatsAppTicketTransfer
 }) => {
   const [selectedStaffId, setSelectedStaffId] = useState<string>('');
   const [selectedBranchCode, setSelectedBranchCode] = useState<string>(currentBranchCode || '');
-  const [availableBranches, setAvailableBranches] = useState<TransferBranchItem[]>(branches || []);
+  const { availableBranches: contextBranches } = useBranch();
+  const availableBranches = useMemo<TransferBranchItem[]>(() => {
+    if (branches && branches.length > 0) return branches;
+    return contextBranches.map((b) => ({
+      id: b.id || b.code,
+      code: b.code,
+      name: b.name || b.code
+    }));
+  }, [branches, contextBranches]);
   const [selectedReason, setSelectedReason] = useState<string>(REASON_PRESETS[0]);
   const [customNote, setCustomNote] = useState<string>('');
   const [searchStaff, setSearchStaff] = useState<string>('');
   const [isSubmitting, setIsSubmitting] = useState<boolean>(false);
-
-  useEffect(() => {
-    if (branches && branches.length > 0) {
-      setAvailableBranches(branches);
-      return;
-    }
-    // Auto-fetch branches from /hr/branches if not supplied
-    apiClient.get('/hr/branches')
-      .then((res) => {
-        const list = res.data?.data || [];
-        if (Array.isArray(list) && list.length > 0) {
-          setAvailableBranches(
-            list.map((b: any) => ({
-              id: b.id || b.ID,
-              code: b.code || b.branch_code,
-              name: b.name || b.branch_name || b.code
-            }))
-          );
-        }
-      })
-      .catch((err) => {
-        console.warn('Could not load branches for ticket transfer modal:', err);
-      });
-  }, [branches]);
 
   if (!isOpen) return null;
 
@@ -82,7 +67,7 @@ export const WhatsAppTicketTransferModalDesktop: React.FC<WhatsAppTicketTransfer
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedStaffId && !selectedBranchCode) {
-      alert('Please select a target branch or a colleague to transfer this ticket to.');
+      dispatchGlobalToast('Please select a target branch or a colleague to transfer this ticket to.', 'warning');
       return;
     }
     const finalReason = customNote.trim() ? `${selectedReason}: ${customNote.trim()}` : selectedReason;
@@ -301,223 +286,4 @@ export const WhatsAppTicketTransferModalDesktop: React.FC<WhatsAppTicketTransfer
       </div>
     </div>
   );
-};
-
-const styles: Record<string, React.CSSProperties> = {
-  branchScrollContainer: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-    overflowX: 'auto',
-    paddingBottom: '4px',
-    marginBottom: '10px'
-  },
-  branchPill: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    padding: '6px 12px',
-    borderRadius: '20px',
-    fontSize: '12px',
-    border: '1px solid',
-    cursor: 'pointer',
-    whiteSpace: 'nowrap',
-    flexShrink: 0,
-    transition: 'all 0.15s ease'
-  },
-  overlay: {
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    right: 0,
-    bottom: 0,
-    backgroundColor: 'rgba(17, 27, 33, 0.6)',
-    zIndex: 9999,
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    backdropFilter: 'blur(3px)'
-  },
-  dialog: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: '16px',
-    width: '480px',
-    maxWidth: '90vw',
-    padding: '24px',
-    boxShadow: '0 10px 30px rgba(0,0,0,0.2)',
-    display: 'flex',
-    flexDirection: 'column'
-  },
-  header: {
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingBottom: '16px',
-    borderBottom: '1px solid #F1F5F9'
-  },
-  headerIcon: {
-    width: '40px',
-    height: '40px',
-    borderRadius: '50%',
-    backgroundColor: '#DCFCE7',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  title: {
-    margin: 0,
-    fontSize: '18px',
-    fontWeight: 700,
-    color: '#111B21'
-  },
-  subtitle: {
-    fontSize: '13px',
-    color: '#667781',
-    marginTop: '2px'
-  },
-  closeBtn: {
-    background: 'none',
-    border: 'none',
-    padding: '8px',
-    cursor: 'pointer',
-    borderRadius: '50%'
-  },
-  form: {
-    display: 'flex',
-    flexDirection: 'column',
-    marginTop: '16px'
-  },
-  sectionTitle: {
-    fontSize: '13px',
-    fontWeight: 700,
-    color: '#334155',
-    marginBottom: '8px',
-    textTransform: 'uppercase',
-    letterSpacing: '0.3px'
-  },
-  searchBox: {
-    display: 'flex',
-    alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    border: '1px solid #E2E8F0',
-    borderRadius: '8px',
-    padding: '8px 12px',
-    gap: '8px',
-    marginBottom: '8px',
-    transition: 'border-color 0.15s ease, box-shadow 0.15s ease'
-  },
-  searchInput: {
-    border: 'none',
-    background: 'transparent',
-    outline: 'none',
-    width: '100%',
-    fontSize: '14px',
-    color: '#111B21'
-  },
-  staffListContainer: {
-    maxHeight: '180px',
-    overflowY: 'auto',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '6px',
-    border: '1px solid #F1F5F9',
-    borderRadius: '8px',
-    padding: '4px'
-  },
-  emptyList: {
-    textAlign: 'center',
-    padding: '16px',
-    fontSize: '13px',
-    color: '#94A3B8'
-  },
-  staffRow: {
-    display: 'flex',
-    alignItems: 'center',
-    padding: '8px 12px',
-    borderRadius: '8px',
-    border: '1px solid #F0F2F5',
-    cursor: 'pointer',
-    gap: '12px'
-  },
-  staffAvatar: {
-    width: '32px',
-    height: '32px',
-    borderRadius: '50%',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    fontWeight: 700,
-    fontSize: '12px',
-    color: '#166534'
-  },
-  staffName: {
-    fontSize: '14px',
-    fontWeight: 600,
-    color: '#111B21'
-  },
-  staffRole: {
-    fontSize: '11px',
-    color: '#667781'
-  },
-  checkIcon: {
-    width: '24px',
-    height: '24px',
-    borderRadius: '50%',
-    backgroundColor: '#DCFCE7',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  presetChips: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '6px'
-  },
-  chip: {
-    border: 'none',
-    padding: '6px 12px',
-    borderRadius: '16px',
-    fontSize: '12px',
-    fontWeight: 600,
-    cursor: 'pointer'
-  },
-  textarea: {
-    width: '100%',
-    boxSizing: 'border-box',
-    border: '1px solid #E2E8F0',
-    borderRadius: '8px',
-    padding: '8px 12px',
-    fontSize: '13px',
-    color: '#111B21',
-    outline: 'none',
-    resize: 'none',
-    fontFamily: 'inherit'
-  },
-  actionRow: {
-    display: 'flex',
-    gap: '12px',
-    marginTop: '20px'
-  },
-  cancelBtn: {
-    flex: 1,
-    padding: '10px 16px',
-    backgroundColor: '#F1F5F9',
-    color: '#475569',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '14px',
-    fontWeight: 600,
-    cursor: 'pointer'
-  },
-  confirmBtn: {
-    flex: 2,
-    padding: '10px 16px',
-    backgroundColor: '#008069',
-    color: '#FFFFFF',
-    border: 'none',
-    borderRadius: '8px',
-    fontSize: '14px',
-    fontWeight: 700,
-    cursor: 'pointer'
-  }
 };

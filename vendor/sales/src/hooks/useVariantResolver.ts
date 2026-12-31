@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { apiClient } from '@geeksman/core-ui';
+import { fetchCatalogueVariantById, fetchCatalogueVariants } from '@geeksman/catalogue';
 
 export interface LineToResolve {
   id?: string | number;
@@ -14,15 +14,14 @@ export function useVariantResolver() {
       linesToResolve.map(async (line) => {
         if (line.variant_id && line.variant_id !== '0' && line.variant_id !== 'undefined') {
           try {
-            const vRes = await apiClient.get(`/catalogue/variants/${line.variant_id}`);
-            const vData = vRes.data?.data || vRes.data;
+            const vData = await fetchCatalogueVariantById(line.variant_id);
             if (vData) return { line, variant: vData };
           } catch {}
         }
         if (line.sku) {
           try {
-            const sRes = await apiClient.get('/catalogue/variants', { params: { search: line.sku, limit: 5 } });
-            const list = sRes.data?.data || sRes.data || [];
+            const sRes = await fetchCatalogueVariants({ search: line.sku, limit: 5 });
+            const list = sRes?.data?.data || sRes?.data || sRes || [];
             const matched = Array.isArray(list) ? list.find((v: any) => String(v.sku_code || v.sku) === String(line.sku)) : null;
             if (matched) return { line, variant: matched };
           } catch {}

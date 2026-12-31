@@ -1,48 +1,23 @@
-import React, { useState } from 'react';
-import { Button, Input, apiClient } from '@geeksman/core-ui';
-import { QuickCreateCustomerModalProps } from './QuickCreateCustomerModal.types';
+import React from 'react';
+import { Button, Input } from '@geeksman/core-ui';
+import { QuickCreateCustomerModalViewProps } from './QuickCreateCustomerModal.types';
 import { Building2, X } from 'lucide-react';
 
-export const QuickCreateCustomerModalMobile: React.FC<QuickCreateCustomerModalProps> = ({
+export const QuickCreateCustomerModalMobile: React.FC<QuickCreateCustomerModalViewProps> = ({
   isOpen,
   onClose,
-  onCreated,
+  name,
+  setName,
+  gstin,
+  setGstin,
+  phone,
+  setPhone,
+  email,
+  setEmail,
+  saving,
+  onSubmit,
 }) => {
-  const [name, setName] = useState('');
-  const [gstin, setGstin] = useState('');
-  const [phone, setPhone] = useState('');
-  const [email, setEmail] = useState('');
-  const [saving, setSaving] = useState(false);
-
   if (!isOpen) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim()) return;
-    try {
-      setSaving(true);
-      const res = await apiClient.post('/contacts/organisations', {
-        name: name.trim(),
-        code: name.toUpperCase().replace(/\s+/g, '-').slice(0, 20),
-        tax_number: gstin.trim().toUpperCase(),
-        gstin: gstin.trim().toUpperCase(),
-        phone: phone.trim(),
-        email: email.trim(),
-      });
-      if (res.data?.data) {
-        onCreated(res.data.data);
-        setName('');
-        setGstin('');
-        setPhone('');
-        setEmail('');
-        onClose();
-      }
-    } catch (err) {
-      console.error('Failed to create customer', err);
-    } finally {
-      setSaving(false);
-    }
-  };
 
   return (
     <div
@@ -86,7 +61,7 @@ export const QuickCreateCustomerModalMobile: React.FC<QuickCreateCustomerModalPr
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} style={{ padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <form onSubmit={onSubmit} style={{ padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           <div>
             <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: '#475569', marginBottom: '0.25rem' }}>
               Customer / Organisation Name <span style={{ color: '#ef4444' }}>*</span>

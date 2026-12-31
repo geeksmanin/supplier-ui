@@ -1,16 +1,16 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { 
-  apiClient, 
   useToast, 
   Button, 
-  Input, 
   Select, 
+  ConfirmModal,
   useMediaQuery,
   useFormKeyboardShortcuts,
   useFormDraft,
   DraftBanner
 } from '@geeksman/core-ui';
+import { useRFQForm } from '../hooks/useRFQForm';
 
 export const RFQFormPage: React.FC = () => {
   const { id } = useParams<{ id: string }>();
@@ -26,8 +26,9 @@ export const RFQFormPage: React.FC = () => {
   const [requestedBy, setRequestedBy] = useState(1);
   const [status, setStatus] = useState('DRAFT');
 
-  const [loading, setLoading] = useState(false);
+  const { fetchRFQ, saveRFQ } = useRFQForm();
   const [isDirty, setIsDirty] = useState(false);
+  const [showDiscardConfirm, setShowDiscardConfirm] = useState(false);
 
   const formData = {
     rfq_number: rfqNumber,
@@ -56,11 +57,9 @@ export const RFQFormPage: React.FC = () => {
       setRfqNumber(`RFQ-${Math.floor(Date.now() / 1000)}`);
       return;
     }
-    const fetchRFQ = async () => {
-      setLoading(true);
+    const loadRFQ = async () => {
       try {
-        const res = await apiClient.get(`/rfq/rfqs/${id}`);
-        const rfq = res.data?.data;
+        const rfq = await fetchRFQ(id!);
         if (rfq) {
           setRfqNumber(rfq.rfq_number || '');
           setCompanyId(rfq.company_id || 1);
@@ -70,20 +69,23 @@ export const RFQFormPage: React.FC = () => {
         }
       } catch (err) {
         showToast('Failed to load RFQ', 'error');
-      } finally {
-        setLoading(false);
       }
     };
-    fetchRFQ();
-  }, [id, isEdit]);
+    loadRFQ();
+  }, [id, isEdit, fetchRFQ]);
 
-  const handleCancel = () => {
-    if (isDirty && !window.confirm('Discard all unsaved changes?')) {
-      return;
-    }
+  const proceedCancel = () => {
     const currentParams = new URLSearchParams(window.location.search);
     currentParams.delete('highlightedId');
     navigate(`/rfqs?${currentParams.toString()}`);
+  };
+
+  const handleCancel = () => {
+    if (isDirty) {
+      setShowDiscardConfirm(true);
+      return;
+    }
+    proceedCancel();
   };
 
   useFormKeyboardShortcuts({
@@ -106,13 +108,10 @@ export const RFQFormPage: React.FC = () => {
         status: status
       };
 
-      let savedId = id;
+      const savedId = await saveRFQ(isEdit ? id : undefined, payload);
       if (isEdit) {
-        await apiClient.put(`/rfq/rfqs/${id}`, payload);
         showToast('RFQ updated successfully', 'success');
       } else {
-        const res = await apiClient.post('/rfq/rfqs', payload);
-        savedId = res.data?.data?.id || 'new';
         showToast('RFQ created successfully', 'success');
         handleClearDraft();
       }
@@ -265,6 +264,18 @@ export const RFQFormPage: React.FC = () => {
           
         </div>
       </form>
+      <ConfirmModal
+        isOpen={showDiscardConfirm}
+        title="Discard Unsaved Changes"
+        message="Discard all unsaved changes?"
+        confirmText="Discard"
+        variant="danger"
+        onConfirm={() => {
+          setShowDiscardConfirm(false);
+          proceedCancel();
+        }}
+        onCancel={() => setShowDiscardConfirm(false)}
+      />
     </div>
   );
 };

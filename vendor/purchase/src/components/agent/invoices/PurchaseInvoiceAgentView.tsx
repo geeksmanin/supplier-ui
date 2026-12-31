@@ -14,7 +14,7 @@ export const PurchaseInvoiceAgentView: React.FC<PurchaseInvoiceAgentViewProps> =
     return <PurchaseInvoiceAgentViewDesktop {...props} {...state} />;
   }
 
-  return <PurchaseInvoiceAgentViewMobile {...props} />;
+  return <PurchaseInvoiceAgentViewMobile {...props} {...state} />;
 };
 
 export default PurchaseInvoiceAgentView;

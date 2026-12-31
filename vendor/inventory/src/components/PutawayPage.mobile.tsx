@@ -1,5 +1,6 @@
 import React from 'react';
 import { Select } from '@geeksman/core-ui';
+import { ShimmerSkeleton } from './ShimmerSkeleton';
 import { PutawayRenderProps, DockStockItem } from './PutawayPage.types';
 
 export const PutawayPageMobile: React.FC<PutawayRenderProps> = ({
@@ -62,9 +63,7 @@ export const PutawayPageMobile: React.FC<PutawayRenderProps> = ({
 
       {/* Items List */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>
-          Loading dock stocks...
-        </div>
+        <ShimmerSkeleton rows={4} height={80} gap={10} padding="0.5rem 0" />
       ) : filtered.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '2rem', color: '#94a3b8' }}>
           No dock stocks awaiting putaway.

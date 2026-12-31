@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, Select, DraftBanner } from '@geeksman/core-ui';
+import { Button, Select, DraftBanner, Loader } from '@geeksman/core-ui';
 import { SupplierProductFormProps } from './SupplierProductForm';
 
 export function SupplierProductFormMobile({
@@ -102,11 +102,7 @@ export function SupplierProductFormMobile({
   };
 
   if (loading) {
-    return (
-      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh', fontSize: '0.9rem', color: '#64748b' }}>
-        Loading product details...
-      </div>
-    );
+    return <Loader fullscreen message="Loading product details..." />;
   }
 
   return (

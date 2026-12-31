@@ -1,24 +1,9 @@
 import React from 'react';
-import { ArrowLeft, Save, FileText, Plus, Trash2, Edit } from 'lucide-react';
+import { ArrowLeft, Save, Edit } from 'lucide-react';
 import { Button, Input, Select, DraftBanner, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
 import { SalesChallanFormPageProps } from './SalesChallanFormPage.types';
-
-const STATUS_OPTIONS = [
-  { label: 'Draft', value: 'DRAFT' },
-  { label: 'Dispatched', value: 'DISPATCHED' },
-  { label: 'Delivered', value: 'DELIVERED' },
-  { label: 'Cancelled', value: 'CANCELLED' }
-];
-
-const UOM_OPTIONS = [
-  { label: 'PCS (Pieces)', value: 'PCS' },
-  { label: 'NOS (Numbers)', value: 'NOS' },
-  { label: 'BOX (Boxes)', value: 'BOX' },
-  { label: 'KG (Kilograms)', value: 'KG' },
-  { label: 'LTR (Litres)', value: 'LTR' },
-  { label: 'MTR (Metres)', value: 'MTR' },
-  { label: 'SET (Sets)', value: 'SET' }
-];
+import { CHALLAN_STATUS_OPTIONS as STATUS_OPTIONS, challanStyles as s } from './SalesChallanFormPage.styles';
+import { SalesChallanLinesSection } from './SalesChallanLinesSection';
 
 export const SalesChallanFormPageMobile: React.FC<SalesChallanFormPageProps> = ({
   isEdit,
@@ -409,197 +394,20 @@ export const SalesChallanFormPageMobile: React.FC<SalesChallanFormPageProps> = (
         </div>
 
 
-        {/* Section 2: Items & Dispatch Lines */}
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '10px',
-          border: '1px solid #e2e8f0',
-          padding: '1rem',
-          marginBottom: '1rem'
-        }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-            <h2 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 650, color: '#1e293b' }}>
-              📦 Item Lines ({formData.lines.length})
-            </h2>
-            {!isView && (
-              <Button
-                variant="secondary"
-                onClick={handleAddLine}
-                style={{ fontSize: '0.75rem', padding: '0.25rem 0.5rem' }}
-              >
-                + Add Item
-              </Button>
-            )}
-          </div>
-
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-            {formData.lines.length === 0 ? (
-              <div style={{ padding: '1.5rem', textAlign: 'center', color: '#94a3b8', fontSize: '0.8rem' }}>
-                No items added yet. Click "+ Add Item" to add products.
-              </div>
-            ) : (
-              formData.lines.map((line, idx) => (
-                <div key={line.id || line.variant_id || (line as any).line_id || `challan_line_${idx}`} style={{
-                  border: '1px solid #f1f5f9',
-                  borderRadius: '8px',
-                  padding: '0.75rem',
-                  backgroundColor: '#f8fafc'
-                }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-                    <span style={{ fontSize: '0.78rem', fontWeight: 700, color: '#2563eb' }}>
-                      Item #{idx + 1}
-                    </span>
-                    {!isView && (
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveLine(idx)}
-                        style={{ border: 'none', background: 'transparent', color: '#ef4444', cursor: 'pointer' }}
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    )}
-                  </div>
-
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                    <div>
-                      <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '0.2rem' }}>Product</label>
-                      {isView ? (
-                        <div style={{ fontSize: '0.82rem', fontWeight: 600 }}>{line.product_name_snapshot || line.product_id}</div>
-                      ) : (
-                        <Select
-                          options={variants.map(v => ({
-                            label: `${v.product_name || v.name || 'Product'} (${v.sku || v.id})`,
-                            value: String(v.id)
-                          }))}
-                          value={line.variant_id ? String(line.variant_id) : ''}
-                          onChange={(val: any) => {
-                            const found = variants.find(v => String(v.id) === String(val));
-                            handleLineChange(idx, 'variant_id', val);
-                            handleLineChange(idx, 'product_id', found?.product_id ? String(found.product_id) : val);
-                            handleLineChange(idx, 'product_name_snapshot', found?.product_name || found?.name || '');
-                          }}
-                          placeholder="Select product..."
-                        />
-                      )}
-                    </div>
-
-                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '0.2rem' }}>Quantity</label>
-                        {isView ? (
-                          <span style={{ fontSize: '0.82rem', fontWeight: 600 }}>{line.quantity}</span>
-                        ) : (
-                          <Input
-                            type="number"
-                            value={line.quantity}
-                            onChange={(e) => handleLineChange(idx, 'quantity', parseFloat(e.target.value) || 0)}
-                            min={0.01}
-                          />
-                        )}
-                      </div>
-                      <div>
-                        <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '0.2rem' }}>UOM</label>
-                        {isView ? (
-                          <span style={{ fontSize: '0.82rem' }}>{line.uom || 'PCS'}</span>
-                        ) : (
-                          <Select
-                            options={UOM_OPTIONS}
-                            value={line.uom || 'PCS'}
-                            onChange={(val: any) => handleLineChange(idx, 'uom', val)}
-                          />
-                        )}
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', marginTop: '0.2rem' }}>
-                      <input
-                        type="checkbox"
-                        checked={!!line.is_refillable}
-                        onChange={(e) => handleLineChange(idx, 'is_refillable', e.target.checked)}
-                        disabled={isView}
-                        id={`refillable-${idx}`}
-                        style={{ accentColor: '#2563eb' }}
-                      />
-                      <label htmlFor={`refillable-${idx}`} style={{ fontSize: '0.75rem', color: '#475569', cursor: 'pointer' }}>
-                        Refillable Container Tracking
-                      </label>
-                    </div>
-
-                    {line.is_refillable && (
-                      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '0.2rem' }}>Issued Qty</label>
-                          <Input
-                            type="number"
-                            value={line.issued_container_qty ?? 0}
-                            onChange={(e) => handleLineChange(idx, 'issued_container_qty', parseFloat(e.target.value) || 0)}
-                            disabled={isView}
-                            min={0}
-                          />
-                        </div>
-                        <div>
-                          <label style={{ display: 'block', fontSize: '0.72rem', color: '#64748b', marginBottom: '0.2rem' }}>Returned Qty</label>
-                          <Input
-                            type="number"
-                            value={line.returned_container_qty ?? 0}
-                            onChange={(e) => handleLineChange(idx, 'returned_container_qty', parseFloat(e.target.value) || 0)}
-                            disabled={isView}
-                            min={0}
-                          />
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-
-        {/* Section 3: Notes */}
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '10px',
-          border: '1px solid #e2e8f0',
-          padding: '1rem'
-        }}>
-          <h2 style={{ margin: '0 0 0.5rem 0', fontSize: '0.9rem', fontWeight: 650, color: '#1e293b' }}>
-            📝 Remarks & Dispatch Instructions
-          </h2>
-          <textarea
-            rows={3}
-            placeholder="Add dispatch instructions or remarks..."
-            value={formData.notes || ''}
-            onChange={(e) => updateField('notes', e.target.value)}
-            disabled={isView}
-            style={{
-              width: '100%',
-              padding: '0.5rem',
-              fontSize: '0.82rem',
-              border: '1px solid #cbd5e1',
-              borderRadius: '6px',
-              fontFamily: 'inherit',
-              outline: 'none',
-              boxSizing: 'border-box'
-            }}
-          />
-        </div>
+        <SalesChallanLinesSection
+          variant="mobile"
+          isView={isView}
+          formData={formData}
+          variants={variants}
+          updateField={updateField}
+          handleAddLine={handleAddLine}
+          handleRemoveLine={handleRemoveLine}
+          handleLineChange={handleLineChange}
+        />
       </div>
 
       {/* Mobile Sticky Bottom Action Bar */}
-      <div style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: '#ffffff',
-        borderTop: '1px solid #e2e8f0',
-        padding: '0.75rem 1rem',
-        display: 'flex',
-        gap: '0.5rem',
-        zIndex: 30,
-        boxShadow: '0 -2px 10px rgba(0,0,0,0.05)'
-      }}>
+      <div style={s.mobileStickyBar}>
         {isView ? (
           <Button
             variant="primary"

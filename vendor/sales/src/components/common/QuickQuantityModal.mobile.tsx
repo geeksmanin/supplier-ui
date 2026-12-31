@@ -1,99 +1,27 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { Button, Input, Select, apiClient } from '@geeksman/core-ui';
-import { QuickQuantityModalProps, DocumentLineItem } from './QuickQuantityModal.types';
+import React from 'react';
+import { Button, Input, Select } from '@geeksman/core-ui';
+import { QuickQuantityModalViewProps } from './QuickQuantityModal.types';
 import { X, Check } from 'lucide-react';
 
-export const QuickQuantityModalMobile: React.FC<QuickQuantityModalProps> = ({
+export const QuickQuantityModalMobile: React.FC<QuickQuantityModalViewProps> = ({
   isOpen,
   onClose,
-  onSave,
-  initialItem,
-  variants = [],
-  setVariants,
   title,
+  qtyInputRef,
+  productName,
+  sku,
+  hsn,
+  quantity,
+  setQuantity,
+  unitPrice,
+  setUnitPrice,
+  taxPercent,
+  setTaxPercent,
+  taxAmount,
+  lineTotal,
+  onSubmit,
 }) => {
-  const qtyInputRef = useRef<HTMLInputElement>(null);
-  const [selectedVariantId, setSelectedVariantId] = useState<string>('');
-  const [productName, setProductName] = useState<string>('');
-  const [sku, setSku] = useState<string>('');
-  const [hsn, setHsn] = useState<string>('');
-  const [quantity, setQuantity] = useState<number>(1);
-  const [unitPrice, setUnitPrice] = useState<number>(0);
-  const [taxPercent, setTaxPercent] = useState<number>(0);
-  const [taxAmount, setTaxAmount] = useState<number>(0);
-  const [lineTotal, setLineTotal] = useState<number>(0);
-  const [productId, setProductId] = useState<string>('');
-
-  useEffect(() => {
-    if (isOpen) {
-      if (initialItem && (initialItem.variant_id || initialItem.product_id || initialItem.unit_price > 0)) {
-        setSelectedVariantId(initialItem.variant_id || '');
-        setProductName(initialItem.product_name_snapshot || 'Product');
-        setSku(initialItem.sku || '');
-        setHsn(initialItem.hsn_code_snapshot || '');
-        setQuantity(initialItem.quantity || 1);
-        setUnitPrice(initialItem.unit_price || 0);
-        setTaxPercent(initialItem.tax_percent || 0);
-        setTaxAmount(initialItem.tax_amount || 0);
-        setLineTotal(initialItem.line_total || 0);
-        setProductId(initialItem.product_id || '');
-      } else {
-        setSelectedVariantId('');
-        setProductName('');
-        setSku('');
-        setHsn('');
-        setQuantity(1);
-        setUnitPrice(0);
-        setTaxPercent(0);
-        setTaxAmount(0);
-        setLineTotal(0);
-        setProductId('');
-      }
-
-      setTimeout(() => {
-        if (qtyInputRef.current) {
-          qtyInputRef.current.focus();
-          qtyInputRef.current.select();
-        }
-      }, 100);
-    }
-  }, [isOpen, initialItem]);
-
-  useEffect(() => {
-    const qty = Number(quantity) || 0;
-    const price = Number(unitPrice) || 0;
-    const taxPct = Number(taxPercent) || 0;
-    const base = qty * price;
-    const computedTax = Number(((base * taxPct) / 100).toFixed(2));
-    setTaxAmount(computedTax);
-    setLineTotal(Number((base + computedTax).toFixed(2)));
-  }, [quantity, unitPrice, taxPercent]);
-
   if (!isOpen) return null;
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!selectedVariantId && !productName) {
-      alert('Please select a product or variant');
-      return;
-    }
-
-    const item: DocumentLineItem = {
-      product_id: productId || '1',
-      variant_id: selectedVariantId,
-      product_name_snapshot: productName,
-      sku: sku,
-      hsn_code_snapshot: hsn,
-      quantity: Number(quantity) || 1,
-      unit_price: Number(unitPrice) || 0,
-      tax_percent: Number(taxPercent) || 0,
-      tax_amount: Number(taxAmount) || 0,
-      line_total: Number(lineTotal) || 0,
-    };
-
-    onSave(item);
-    onClose();
-  };
 
   const baseAmount = (Number(quantity) || 0) * (Number(unitPrice) || 0);
 
@@ -146,7 +74,7 @@ export const QuickQuantityModalMobile: React.FC<QuickQuantityModalProps> = ({
         </div>
 
         {/* Form Body */}
-        <form onSubmit={handleSubmit} style={{ padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+        <form onSubmit={onSubmit} style={{ padding: '1rem 1.25rem', display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
           {Boolean(productName) && (
             <div style={{ backgroundColor: '#eff6ff', borderRadius: '10px', padding: '0.65rem 0.85rem', border: '1px solid #bfdbfe' }}>
               <div style={{ fontSize: '0.86rem', fontWeight: 700, color: '#1e40af' }}>{productName}</div>
@@ -165,7 +93,7 @@ export const QuickQuantityModalMobile: React.FC<QuickQuantityModalProps> = ({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.75rem' }}>
               <button
                 type="button"
-                onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+                onClick={() => setQuantity(Math.max(1, (Number(quantity) || 1) - 1))}
                 style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#ffffff', border: '1px solid #cbd5e1', fontSize: '1.4rem', fontWeight: 700, color: '#334155', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
               >
                 -
@@ -192,7 +120,7 @@ export const QuickQuantityModalMobile: React.FC<QuickQuantityModalProps> = ({
               />
               <button
                 type="button"
-                onClick={() => setQuantity(prev => prev + 1)}
+                onClick={() => setQuantity((Number(quantity) || 0) + 1)}
                 style={{ width: '48px', height: '48px', borderRadius: '50%', backgroundColor: '#2563eb', border: 'none', fontSize: '1.4rem', fontWeight: 700, color: '#ffffff', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}
               >
                 +
