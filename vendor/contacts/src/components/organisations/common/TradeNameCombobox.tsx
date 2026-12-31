@@ -8,6 +8,8 @@ export interface TradeNameComboboxProps {
   options?: string[];
   placeholder?: string;
   className?: string;
+  disabled?: boolean;
+  style?: React.CSSProperties;
 }
 
 export const TradeNameCombobox: React.FC<TradeNameComboboxProps> = ({
@@ -16,6 +18,8 @@ export const TradeNameCombobox: React.FC<TradeNameComboboxProps> = ({
   options = [],
   placeholder = 'e.g. Swastik Supermarket',
   className = 'business-field-input',
+  disabled = false,
+  style,
 }) => {
   const [open, setOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState(-1);
@@ -71,6 +75,7 @@ export const TradeNameCombobox: React.FC<TradeNameComboboxProps> = ({
         <input
           type="text"
           value={value}
+          disabled={disabled}
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => {
             if (hasOptions) setOpen(true);
@@ -78,11 +83,11 @@ export const TradeNameCombobox: React.FC<TradeNameComboboxProps> = ({
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
           className={className}
-          style={hasOptions ? { paddingRight: 32 } : undefined}
+          style={{ ...style, ...(hasOptions ? { paddingRight: 32 } : {}) }}
           aria-expanded={hasOptions ? open : undefined}
           aria-autocomplete={hasOptions ? 'list' : undefined}
         />
-        {hasOptions && (
+        {hasOptions && !disabled && (
           <button
             type="button"
             tabIndex={-1}

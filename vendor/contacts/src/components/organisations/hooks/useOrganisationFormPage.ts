@@ -15,7 +15,8 @@ import {
   fetchQuickGstDetails,
   OfficialGstTaxpayerDetails,
   fetchOfficialGstCaptcha,
-  fetchOfficialGstTaxpayerDetails
+  fetchOfficialGstTaxpayerDetails,
+  deduplicateTradeNames
 } from '../services/gstService';
 import { OrganisationFormPageDesktop } from '../OrganisationFormPage.desktop';
 import { OrganisationFormPageMobile } from '../OrganisationFormPage.mobile';
@@ -64,6 +65,8 @@ export function useOrganisationFormPage() {
   const [code, setCode] = useState('');
   const [autoGenerateCode, setAutoGenerateCode] = useState(!isEdit);
   const [name, setName] = useState('');
+  const [tradeName, setTradeName] = useState('');
+  const [additionalTradeNames, setAdditionalTradeNames] = useState<string[]>([]);
   const [logo, setLogo] = useState('');
   const [constitutionType, setConstitutionType] = useState('Private Limited');
   const [organisationGroup, setOrganisationGroup] = useState('');
@@ -156,6 +159,8 @@ export function useOrganisationFormPage() {
     code,
     autoGenerateCode,
     name,
+    tradeName,
+    additionalTradeNames,
     logo,
     constitutionType,
     organisationGroup,
@@ -200,6 +205,8 @@ export function useOrganisationFormPage() {
       if (draft.code !== undefined) setCode(draft.code);
       if (draft.autoGenerateCode !== undefined) setAutoGenerateCode(draft.autoGenerateCode);
       if (draft.name !== undefined) setName(draft.name);
+      if (draft.tradeName !== undefined) setTradeName(draft.tradeName);
+      if (draft.additionalTradeNames !== undefined) setAdditionalTradeNames(draft.additionalTradeNames);
       if (draft.logo !== undefined) setLogo(draft.logo);
       if (draft.constitutionType !== undefined) setConstitutionType(draft.constitutionType);
       if (draft.organisationGroup !== undefined) setOrganisationGroup(draft.organisationGroup);
@@ -301,12 +308,21 @@ export function useOrganisationFormPage() {
 
     const tradeNameVal = details.tradeName || raw.tradeNam || raw.tradeName || details.raw?.result?.trade_name?.value || '';
     const legalNameVal = details.legalName || raw.lgnm || raw.legalName || details.raw?.result?.legal_name?.value || '';
-    
-    const nameToUse = (tradeNameVal && tradeNameVal.trim() !== '') ? tradeNameVal.trim() : (legalNameVal && legalNameVal.trim() !== '' ? legalNameVal.trim() : '');
-    if (nameToUse) {
-      setName(nameToUse);
+    const mergedTradeNames = deduplicateTradeNames(
+      tradeNameVal,
+      details.additionalTradeNames || raw.additionalTradeNames || raw.adtnlTrdNam
+    );
+    setAdditionalTradeNames(mergedTradeNames);
+
+    const legalToUse = (legalNameVal && legalNameVal.trim() !== '') ? legalNameVal.trim() : tradeNameVal.trim();
+    const tradeToUse = (tradeNameVal && tradeNameVal.trim() !== '') ? tradeNameVal.trim() : legalToUse;
+    if (legalToUse) {
+      setName(legalToUse);
+    }
+    if (tradeToUse) {
+      setTradeName(tradeToUse);
       if (!mailingName || !isMailingNameUserEdited) {
-        setMailingName(nameToUse);
+        setMailingName(tradeToUse);
       }
     }
 
@@ -679,6 +695,7 @@ export function useOrganisationFormPage() {
             setRenewAmount(org.renew_amount ? String(org.renew_amount) : org.renewal_amount ? String(org.renewal_amount) : '');
             setStatus(org.status || (org.is_active ? 'Active' : 'Inactive'));
             setRemarks(org.remarks || org.remark || '');
+            setTradeName(org.trade_name || org.tradeName || org.statutory_info?.trade_name || '');
             setMailingName(org.mailing_name || org.name || '');
             setContactPerson(org.contact_person || org.primary_contact_name || '');
             setContactPersonDesignation(org.contact_person_designation || org.primary_contact_designation || '');
@@ -1049,6 +1066,8 @@ export function useOrganisationFormPage() {
     setRenewAmount('');
     setStatus('Active');
     setRemarks('');
+    setTradeName('');
+    setAdditionalTradeNames([]);
     setMailingName('');
     setIsMailingNameUserEdited(false);
     setContactPerson('');
@@ -1124,6 +1143,7 @@ export function useOrganisationFormPage() {
       code: autoGenerateCode ? undefined : (code || undefined),
       auto_generate_code: autoGenerateCode,
       name,
+      trade_name: tradeName.trim() || name.trim(),
       logo: logo ? logo : (isEdit ? '' : undefined),
       phone: mobileNo || undefined,
       email: email || undefined,
@@ -1296,7 +1316,7 @@ export function useOrganisationFormPage() {
 
   const props = {
     isEdit, saving, code, setCode, autoGenerateCode, setAutoGenerateCode,
-    name, setName: handleNameChange, logo, setLogo, constitutionType, setConstitutionType, constitutionOptions, setConstitutionOptions,
+    name, setName: handleNameChange, tradeName, setTradeName, additionalTradeNames, logo, setLogo, constitutionType, setConstitutionType, constitutionOptions, setConstitutionOptions,
     organisationGroup, setOrganisationGroup, groupOptions, setGroupOptions,
     parentCompany, setParentCompany, parentCompanyOptions, asyncParentConfig,
     industry, setIndustry, industryOptions, setIndustryOptions,
