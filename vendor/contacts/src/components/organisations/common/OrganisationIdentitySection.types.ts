@@ -26,6 +26,7 @@ export interface OrganisationIdentitySectionProps {
   onNameChange: (val: string) => void;
   tradeName?: string;
   onTradeNameChange?: (val: string) => void;
+  tradeNameOptions?: string[];
   mailingName?: string;
   onMailingNameChange?: (val: string) => void;
 

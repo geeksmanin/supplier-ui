@@ -22,6 +22,9 @@ export interface OrganisationFormPageProps {
   setAutoGenerateCode: (v: boolean) => void;
   name: string;
   setName: (v: string) => void;
+  tradeName?: string;
+  setTradeName?: (v: string) => void;
+  additionalTradeNames?: string[];
   logo?: string;
   setLogo?: (v: string) => void;
   constitutionType: string;
