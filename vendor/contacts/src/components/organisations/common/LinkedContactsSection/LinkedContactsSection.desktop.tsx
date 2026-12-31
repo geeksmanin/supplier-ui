@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Plus, Trash2, CheckCircle2, Link2 } from 'lucide-react';
+import { Users, Plus, Trash2, CheckCircle2, Link2, Search } from 'lucide-react';
 import { LinkedContactsSectionViewProps } from './useLinkedContactsSection';
 import { orgFormStyles } from '../../OrganisationForm.styles';
 
@@ -8,6 +8,12 @@ export const LinkedContactsSectionDesktop: React.FC<LinkedContactsSectionViewPro
   disabled,
   title,
   hasPhoneSearch,
+  hasTenantSearch,
+  tenantSearchQuery,
+  setTenantSearchQuery,
+  tenantSearchResults,
+  searchingTenant,
+  handleLinkTenantContact,
   draftName,
   setDraftName,
   draftDesignation,
@@ -35,6 +41,128 @@ export const LinkedContactsSectionDesktop: React.FC<LinkedContactsSectionViewPro
           {title} ({contacts.length})
         </span>
       </div>
+
+      {/* Tenant-wide Search & Direct Link (Staff/Admin only; omitted on Customer Portal) */}
+      {hasTenantSearch && (
+        <div style={{ position: 'relative', marginBottom: 12 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              backgroundColor: '#FFFFFF',
+              border: '1px solid #CBD5E1',
+              borderRadius: 8,
+              padding: '0 12px',
+              height: '36px',
+            }}
+          >
+            <Search size={15} color="#64748B" />
+            <input
+              type="text"
+              data-testid="tenant-contact-search-input"
+              value={tenantSearchQuery}
+              onChange={(e) => setTenantSearchQuery(e.target.value)}
+              placeholder="Search existing contacts across tenant by name, phone, or email to link directly..."
+              disabled={disabled}
+              style={{
+                flex: 1,
+                border: 'none',
+                outline: 'none',
+                fontSize: '0.82rem',
+                backgroundColor: 'transparent',
+                color: '#0F172A',
+              }}
+            />
+            {searchingTenant && (
+              <span
+                className="animate-pulse"
+                aria-busy="true"
+                style={{ width: 56, height: 14, borderRadius: 4, backgroundColor: '#E2E8F0', flexShrink: 0 }}
+              />
+            )}
+          </div>
+          {tenantSearchQuery.trim().length >= 2 && !searchingTenant && (
+            <div
+              data-testid="tenant-contact-search-results"
+              style={{
+                position: 'absolute',
+                top: '40px',
+                left: 0,
+                right: 0,
+                zIndex: 40,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                borderRadius: 8,
+                boxShadow: '0 10px 25px rgba(15, 23, 42, 0.12)',
+                maxHeight: '220px',
+                overflowY: 'auto',
+              }}
+            >
+              {tenantSearchResults.length === 0 ? (
+                <div style={{ padding: '10px 14px', fontSize: '0.8rem', color: '#64748B' }}>
+                  No matching contacts found in tenant. You can add a new contact below.
+                </div>
+              ) : (
+                tenantSearchResults.map((item: any) => {
+                  const displayName =
+                    item.display_name ||
+                    `${item.first_name || ''} ${item.last_name || ''}`.trim() ||
+                    item.name ||
+                    'Contact';
+                  const sub = [item.mobile || item.phone, item.email, item.designation]
+                    .filter(Boolean)
+                    .join(' • ');
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`tenant-contact-option-${item.id}`}
+                      onClick={() => handleLinkTenantContact(item)}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '9px 14px',
+                        border: 'none',
+                        borderBottom: '1px solid #F1F5F9',
+                        backgroundColor: '#FFFFFF',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '8px',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: '0.84rem', fontWeight: 600, color: '#0F172A' }}>
+                          {displayName}
+                        </div>
+                        {sub && (
+                          <div style={{ fontSize: '0.74rem', color: '#64748B', marginTop: '2px' }}>
+                            {sub}
+                          </div>
+                        )}
+                      </div>
+                      <span
+                        style={{
+                          fontSize: '0.74rem',
+                          fontWeight: 600,
+                          color: '#2563EB',
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          gap: '4px',
+                        }}
+                      >
+                        <Link2 size={13} /> Link
+                      </span>
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Entry Bar */}
       <div

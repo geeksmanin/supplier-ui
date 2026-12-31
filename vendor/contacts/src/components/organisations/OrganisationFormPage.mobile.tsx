@@ -260,6 +260,8 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
           <LinkedContactsSection
             contacts={linkedContacts}
             onChange={setLinkedContacts}
+            onSearchByPhone={props.searchContactsByPhone}
+            onSearchContacts={props.searchContacts}
             disabled={saving}
           />
         </div>

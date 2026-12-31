@@ -1,5 +1,5 @@
 import React from 'react';
-import { Users, Plus, Trash2, Link2 } from 'lucide-react';
+import { Users, Plus, Trash2, Link2, Search } from 'lucide-react';
 import { LinkedContactsSectionViewProps } from './useLinkedContactsSection';
 
 export const LinkedContactsSectionMobile: React.FC<LinkedContactsSectionViewProps> = ({
@@ -7,6 +7,12 @@ export const LinkedContactsSectionMobile: React.FC<LinkedContactsSectionViewProp
   disabled,
   title,
   hasPhoneSearch,
+  hasTenantSearch,
+  tenantSearchQuery,
+  setTenantSearchQuery,
+  tenantSearchResults,
+  searchingTenant,
+  handleLinkTenantContact,
   draftName,
   setDraftName,
   draftDesignation,
@@ -33,6 +39,97 @@ export const LinkedContactsSectionMobile: React.FC<LinkedContactsSectionViewProp
           {title} ({contacts.length})
         </span>
       </div>
+
+      {/* Tenant-wide Search & Direct Link (Staff/Admin only; omitted on Customer Portal) */}
+      {hasTenantSearch && (
+        <div style={{ position: 'relative', marginBottom: 12 }}>
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              backgroundColor: '#FFFFFF',
+              border: '1.5px solid #CBD5E1',
+              borderRadius: 8,
+              padding: '0 12px',
+              height: 44,
+            }}
+          >
+            <Search size={16} color="#64748B" />
+            <input
+              type="text"
+              data-testid="tenant-contact-search-input"
+              value={tenantSearchQuery}
+              onChange={(e) => setTenantSearchQuery(e.target.value)}
+              placeholder="Search tenant contacts to link..."
+              disabled={disabled}
+              style={{
+                flex: 1,
+                border: 'none',
+                outline: 'none',
+                fontSize: 13.5,
+                backgroundColor: 'transparent',
+                color: '#0F172A',
+              }}
+            />
+          </div>
+          {tenantSearchQuery.trim().length >= 2 && !searchingTenant && (
+            <div
+              data-testid="tenant-contact-search-results"
+              style={{
+                marginTop: 6,
+                backgroundColor: '#FFFFFF',
+                border: '1px solid #CBD5E1',
+                borderRadius: 8,
+                boxShadow: '0 8px 20px rgba(15, 23, 42, 0.1)',
+                maxHeight: 200,
+                overflowY: 'auto',
+              }}
+            >
+              {tenantSearchResults.length === 0 ? (
+                <div style={{ padding: '10px 12px', fontSize: 12.5, color: '#64748B' }}>
+                  No matching contacts found in tenant.
+                </div>
+              ) : (
+                tenantSearchResults.map((item: any) => {
+                  const displayName =
+                    item.display_name ||
+                    `${item.first_name || ''} ${item.last_name || ''}`.trim() ||
+                    item.name ||
+                    'Contact';
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      data-testid={`tenant-contact-option-${item.id}`}
+                      onClick={() => handleLinkTenantContact(item)}
+                      style={{
+                        width: '100%',
+                        textAlign: 'left',
+                        padding: '10px 12px',
+                        border: 'none',
+                        borderBottom: '1px solid #F1F5F9',
+                        backgroundColor: '#FFFFFF',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: '#0F172A' }}>{displayName}</div>
+                        <div style={{ fontSize: 11.5, color: '#64748B' }}>
+                          {[item.mobile || item.phone, item.email].filter(Boolean).join(' • ')}
+                        </div>
+                      </div>
+                      <Link2 size={14} color="#2563EB" />
+                    </button>
+                  );
+                })
+              )}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Mobile Entry Form */}
       <div
