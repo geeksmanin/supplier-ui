@@ -90,141 +90,150 @@ export const MobileSubAgentHub: React.FC<MobileSubAgentHubProps> = ({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        minHeight: '100dvh',
+        height: '100dvh',
+        overflow: 'hidden',
         backgroundColor: '#FFFFFF',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif',
       }}
     >
-      {/* WhatsApp-style Agent Top Header */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 20,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '10px',
-          padding: '10px 12px',
-          backgroundColor: '#008069',
-          color: '#FFFFFF',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)',
-        }}
-      >
-        <button
-          type="button"
-          data-testid="sub-agent-hub-back"
-          aria-label="Back to Agents"
-          onClick={() => onNavigate('/dashboard')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '36px',
-            height: '36px',
-            borderRadius: '50%',
-            border: 'none',
-            backgroundColor: 'rgba(255, 255, 255, 0.14)',
-            color: '#FFFFFF',
-            cursor: 'pointer',
-            flexShrink: 0,
-          }}
-        >
-          <ArrowLeft size={20} />
-        </button>
-
-        <div
-          style={{
-            width: '40px',
-            height: '40px',
-            borderRadius: '50%',
-            background: agent.bgGradient || 'rgba(255, 255, 255, 0.2)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            color: agent.iconColor || '#FFFFFF',
-            flexShrink: 0,
-            boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)',
-          }}
-        >
-          {agent.icon}
-        </div>
-
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div
-            style={{
-              fontSize: '1rem',
-              fontWeight: 700,
-              lineHeight: 1.2,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {agent.label}
-          </div>
-          <div style={{ fontSize: '0.72rem', opacity: 0.88, marginTop: '1px' }}>
-            {subNavs.length} {subNavs.length === 1 ? 'sub-agent' : 'sub-agents'} available
-          </div>
-        </div>
-      </header>
-
-      {/* Inline WhatsApp-style Sub-Agent Search */}
+      {/* Fixed WhatsApp-style Agent Top Header + Search */}
       <div
         style={{
-          padding: '10px 12px',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 30,
           backgroundColor: '#FFFFFF',
-          borderBottom: '1px solid #F0F2F5',
         }}
       >
-        <div
+        <header
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            padding: '8px 14px',
-            borderRadius: '20px',
-            backgroundColor: '#F0F2F5',
+            gap: '10px',
+            padding: '10px 12px',
+            backgroundColor: '#008069',
+            color: '#FFFFFF',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.12)',
           }}
         >
-          <Search size={16} color="#54656F" />
-          <input
-            data-testid="whatsapp-subagent-search-input"
-            type="text"
-            placeholder={`Search ${agent.label} sub-agents & actions...`}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+          <button
+            type="button"
+            data-testid="sub-agent-hub-back"
+            aria-label="Back to Agents"
+            onClick={() => onNavigate('/dashboard')}
             style={{
-              flex: 1,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
               border: 'none',
-              backgroundColor: 'transparent',
-              outline: 'none',
-              fontSize: '0.88rem',
-              color: '#111B21',
+              backgroundColor: 'rgba(255, 255, 255, 0.14)',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+              flexShrink: 0,
             }}
-          />
-          {query && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setQuery('')}
+          >
+            <ArrowLeft size={20} />
+          </button>
+
+          <div
+            style={{
+              width: '40px',
+              height: '40px',
+              borderRadius: '50%',
+              background: agent.bgGradient || 'rgba(255, 255, 255, 0.2)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              color: agent.iconColor || '#FFFFFF',
+              flexShrink: 0,
+              boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.25)',
+            }}
+          >
+            {agent.icon}
+          </div>
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
               style={{
-                border: 'none',
-                background: 'none',
-                color: '#54656F',
-                cursor: 'pointer',
-                padding: 0,
-                display: 'flex',
-                alignItems: 'center',
+                fontSize: '1rem',
+                fontWeight: 700,
+                lineHeight: 1.2,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
               }}
             >
-              <X size={16} />
-            </button>
-          )}
+              {agent.label}
+            </div>
+            <div style={{ fontSize: '0.72rem', opacity: 0.88, marginTop: '1px' }}>
+              {subNavs.length} {subNavs.length === 1 ? 'sub-agent' : 'sub-agents'} available
+            </div>
+          </div>
+        </header>
+
+        {/* Inline WhatsApp-style Sub-Agent Search */}
+        <div
+          style={{
+            padding: '10px 12px',
+            backgroundColor: '#FFFFFF',
+            borderBottom: '1px solid #F0F2F5',
+          }}
+        >
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '8px 14px',
+              borderRadius: '20px',
+              backgroundColor: '#F0F2F5',
+            }}
+          >
+            <Search size={16} color="#54656F" />
+            <input
+              data-testid="whatsapp-subagent-search-input"
+              type="text"
+              placeholder={`Search ${agent.label} sub-agents & actions...`}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              style={{
+                flex: 1,
+                border: 'none',
+                backgroundColor: 'transparent',
+                outline: 'none',
+                fontSize: '0.88rem',
+                color: '#111B21',
+              }}
+            />
+            {query && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setQuery('')}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  color: '#54656F',
+                  cursor: 'pointer',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Sub-Agents List */}
-      <div data-testid="whatsapp-subagent-list" style={{ flex: 1, overflowY: 'auto' }}>
+      <div data-testid="whatsapp-subagent-list" style={{ flex: 1, overflowY: 'auto', paddingTop: '118px', paddingBottom: '24px' }}>
         {filteredSubNavs.length === 0 ? (
           <div style={{ padding: '2rem 1rem', textAlign: 'center', color: '#667781', fontSize: '0.88rem' }}>
             No sub-agents match "{query}"

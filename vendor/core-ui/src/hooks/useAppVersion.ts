@@ -255,7 +255,7 @@ export const useAppVersion = (apkVersionUrl: string = '/downloads/version.json')
     }
   }, []);
 
-  // 6. Action: Check for updates and force reload
+  // 6. Action: Check for updates (reload ONLY when a new update is actually available)
   const checkForUpdates = useCallback(async () => {
     showToast('Checking for application updates...', 'info');
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
@@ -264,6 +264,7 @@ export const useAppVersion = (apkVersionUrl: string = '/downloads/version.json')
         if (reg) {
           await reg.update();
           if (reg.waiting) {
+            setUpdateReady(true);
             reg.waiting.postMessage({ type: 'SKIP_WAITING' });
             showToast('New update downloaded! Reloading...', 'success');
             setTimeout(() => window.location.reload(), 500);
@@ -275,7 +276,6 @@ export const useAppVersion = (apkVersionUrl: string = '/downloads/version.json')
       }
     }
     showToast('App is currently up to date.', 'success');
-    setTimeout(() => window.location.reload(), 800);
   }, [showToast]);
 
   // 7. Action: Copy formatted diagnostic report to clipboard

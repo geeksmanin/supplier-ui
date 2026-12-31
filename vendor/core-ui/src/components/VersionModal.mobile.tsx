@@ -207,7 +207,7 @@ export const VersionModalMobile: React.FC<VersionModalProps> = ({
               width: '100%',
             }}
           >
-            🔄 Check Updates & Reload
+            {updateReady ? '⚡ Install Update & Reload' : '🔄 Check for Updates'}
           </button>
           <button
             onClick={onCopyInfo}
