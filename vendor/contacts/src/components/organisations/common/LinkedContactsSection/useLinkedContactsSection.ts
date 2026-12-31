@@ -26,6 +26,7 @@ export function useLinkedContactsSection({
   onChange,
   disabled = false,
   onSearchByPhone,
+  onSearchContacts,
   title = 'Linked Contact Persons & Designations',
 }: LinkedContactsSectionProps) {
   const { showToast } = useToast();
@@ -40,6 +41,10 @@ export function useLinkedContactsSection({
   const [phoneMatch, setPhoneMatch] = useState<LinkedContactPhoneMatch | null>(null);
   const [matchedContactId, setMatchedContactId] = useState<string | undefined>(undefined);
   const [searchingPhone, setSearchingPhone] = useState(false);
+
+  const [tenantSearchQuery, setTenantSearchQuery] = useState('');
+  const [tenantSearchResults, setTenantSearchResults] = useState<any[]>([]);
+  const [searchingTenant, setSearchingTenant] = useState(false);
 
   useEffect(() => {
     if (!onSearchByPhone) return;
@@ -95,6 +100,73 @@ export function useLinkedContactsSection({
       clearTimeout(timer);
     };
   }, [draftPhone, onSearchByPhone]);
+
+  useEffect(() => {
+    if (!onSearchContacts) return;
+    const q = tenantSearchQuery.trim();
+    if (q.length < 2) {
+      setTenantSearchResults([]);
+      setSearchingTenant(false);
+      return;
+    }
+
+    let isMounted = true;
+    const timer = setTimeout(async () => {
+      setSearchingTenant(true);
+      try {
+        const results = await onSearchContacts(q);
+        if (!isMounted) return;
+        setTenantSearchResults(Array.isArray(results) ? results : []);
+      } catch {
+        if (isMounted) setTenantSearchResults([]);
+      } finally {
+        if (isMounted) setSearchingTenant(false);
+      }
+    }, 250);
+
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [tenantSearchQuery, onSearchContacts]);
+
+  const handleLinkTenantContact = useCallback(
+    (contact: any) => {
+      if (!contact?.id) return;
+      const alreadyLinked = contacts.some(
+        (c) => (c.contact_id || c.id) === contact.id
+      );
+      if (alreadyLinked) {
+        showToast('Contact is already linked to this organisation', 'info');
+        return;
+      }
+
+      const resolvedName =
+        contact.display_name ||
+        `${contact.first_name || ''} ${contact.last_name || ''}`.trim() ||
+        contact.name ||
+        'Contact';
+
+      const newContact: LinkedContactItem = {
+        id: contact.id,
+        contact_id: contact.id,
+        name: resolvedName,
+        designation: contact.designation || 'Key Contact',
+        department: contact.department || undefined,
+        phone: contact.mobile || contact.phone || '',
+        email: contact.email || '',
+        is_primary: contacts.length === 0,
+        create_new_contact: false,
+        auto_linked: true,
+      };
+
+      onChange([...contacts, newContact]);
+      setTenantSearchQuery('');
+      setTenantSearchResults([]);
+      showToast(`Linked ${resolvedName}`, 'success');
+    },
+    [contacts, onChange, showToast]
+  );
 
   const handleApplyPhoneMatch = useCallback(() => {
     if (!phoneMatch) return;
@@ -176,6 +248,12 @@ export function useLinkedContactsSection({
     disabled,
     title,
     hasPhoneSearch: Boolean(onSearchByPhone),
+    hasTenantSearch: Boolean(onSearchContacts),
+    tenantSearchQuery,
+    setTenantSearchQuery,
+    tenantSearchResults,
+    searchingTenant,
+    handleLinkTenantContact,
     draftName,
     setDraftName,
     draftDesignation,

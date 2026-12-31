@@ -92,7 +92,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
         <div style={{ ...orgFormStyles.fieldGrid, flex: 1, minWidth: 0 }}>
         {/* Organisation Code */}
         {onCodeChange && (
-          <div style={{ maxWidth: '175px' }}>
+          <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
               <label style={{ ...orgFormStyles.labelStyle, marginBottom: 0 }}>Code</label>
               {!isEdit && onAutoGenerateCodeChange && (
@@ -146,7 +146,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
         </div>
 
         {/* Constitution Type */}
-        <div style={{ maxWidth: '210px' }}>
+        <div>
           <label style={orgFormStyles.labelStyle}>
             Constitution Type <span style={orgFormStyles.reqStar}>*</span>
           </label>
