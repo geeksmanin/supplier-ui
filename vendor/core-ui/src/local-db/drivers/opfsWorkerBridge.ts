@@ -88,7 +88,12 @@ function getSharedPromiser(): Promise<PromiserFn> {
       if (typeof createPromiser !== 'function') {
         throw new Error('sqlite3Worker1Promiser is not available');
       }
-      return createPromiser({});
+      return Promise.race([
+        createPromiser({}),
+        new Promise<PromiserFn>((_, reject) =>
+          setTimeout(() => reject(new Error('sqlite3Worker1Promiser initialization timed out')), 5000)
+        ),
+      ]);
     })();
   }
   return sharedPromiserPromise;
