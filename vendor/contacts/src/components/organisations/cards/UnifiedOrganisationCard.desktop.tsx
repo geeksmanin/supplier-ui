@@ -64,15 +64,14 @@ export const UnifiedOrganisationCardDesktopView: React.FC<
 
           <div>
             <div className="business-ribbon-title" style={{ fontSize: 18 }}>
-              <span>{business.trade_name || business.name}</span>
+              <span>{business.name || business.trade_name}</span>
               <ShieldCheck size={20} color="var(--primary, #008069)" />
             </div>
-            <div className="business-ribbon-sub" style={{ fontSize: 13, marginTop: 4 }}>
-              {business.name !== business.trade_name && (
-                <span style={{ fontWeight: 600 }}>{business.name} • </span>
-              )}
-              {business.constitution ? <span>{business.constitution}</span> : null}
-            </div>
+            {business.constitution ? (
+              <div className="business-ribbon-sub" style={{ fontSize: 13, marginTop: 4 }}>
+                <span>{business.constitution}</span>
+              </div>
+            ) : null}
           </div>
         </div>
 
