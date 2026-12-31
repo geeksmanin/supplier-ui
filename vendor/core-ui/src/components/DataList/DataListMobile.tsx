@@ -228,9 +228,7 @@ export function DataListMobile<T>({
 
             const c = cardProps ? cardProps(item, index) : { title: String(key) };
             const firstAttr = c.attributes?.[0];
-            const remainingAttrs = c.attributes?.slice(1) || [];
             const subtitleText = c.subtitle || (firstAttr ? `${firstAttr.label ? `${firstAttr.label}: ` : ''}${firstAttr.value}` : '');
-            const hasMetadata = Boolean(c.footerRight || remainingAttrs.length > 0 || (c.tags && c.tags.length > 0));
 
             return (
               <WhatsAppListItem
@@ -244,30 +242,8 @@ export function DataListMobile<T>({
                   timestamp: typeof c.footerLeft === 'string' ? c.footerLeft : undefined,
                   avatarBg: '#E7FCE3',
                   statusBadge: c.badge,
-                  metadataLine: hasMetadata ? (
-                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      {c.footerRight && <strong style={{ color: '#008069' }}>{c.footerRight}</strong>}
-                      {remainingAttrs.map((attr, aIdx) => (
-                        <span key={aIdx}>
-                          {attr.label ? `${attr.label}: ` : ''}{attr.value}
-                        </span>
-                      ))}
-                      {c.tags?.map((tag, tIdx) => (
-                        <span
-                          key={tIdx}
-                          style={{
-                            fontSize: '10px',
-                            fontWeight: 600,
-                            padding: '1px 6px',
-                            borderRadius: '8px',
-                            backgroundColor: tag.bg || '#F0F2F5',
-                            color: tag.color || '#54656F',
-                          }}
-                        >
-                          {tag.label}
-                        </span>
-                      ))}
-                    </span>
+                  metadataLine: c.footerRight ? (
+                    <strong style={{ color: '#008069' }}>{c.footerRight}</strong>
                   ) : undefined,
                 }}
               />

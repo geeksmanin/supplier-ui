@@ -182,9 +182,9 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
     const subPreview =
       subs.length > 0
         ? subs
-            .slice(0, 3)
-            .map((s) => s.label)
-            .join(', ') + (subs.length > 3 ? ` +${subs.length - 3}` : '')
+          .slice(0, 3)
+          .map((s) => s.label)
+          .join(', ') + (subs.length > 3 ? ` +${subs.length - 3}` : '')
         : item.sublabel || 'Tap to open workspace';
 
     return (
@@ -295,7 +295,8 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
       style={{
         display: 'flex',
         flexDirection: 'column',
-        minHeight: '100dvh',
+        height: '100dvh',
+        overflow: 'hidden',
         backgroundColor: '#FFFFFF',
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif',
       }}

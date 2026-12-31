@@ -1,6 +1,6 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, MoreVertical } from 'lucide-react';
 import type { DataListDetailConfig } from './DataListMobile.types';
 import { WhatsAppRecordChatBubbles } from './WhatsAppRecordChatBubbles';
 import { useShortcutAction, useShortcutScope } from '../../shortcuts';
@@ -43,6 +43,11 @@ export const WhatsAppRecordChatView: React.FC<WhatsAppRecordChatViewProps> = ({
   children,
 }) => {
   useShortcutScope('modal:record-chat-view', isOpen);
+  const [actionsMenuOpen, setActionsMenuOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) setActionsMenuOpen(false);
+  }, [isOpen]);
   useShortcutAction('modal.record_chat.close', onClose, {
     scope: 'modal:record-chat-view',
     defaultShortcut: 'escape',
@@ -156,9 +161,92 @@ export const WhatsAppRecordChatView: React.FC<WhatsAppRecordChatViewProps> = ({
           )}
         </div>
 
-        {headerActions && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+        {(headerActions || (detail.actions && detail.actions.length > 0)) && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0, position: 'relative' }}>
             {headerActions}
+            {detail.actions && detail.actions.length > 0 && (
+              <>
+                <button
+                  type="button"
+                  data-testid="whatsapp-chat-more-actions"
+                  aria-label="More actions"
+                  onClick={() => setActionsMenuOpen((prev) => !prev)}
+                  style={{
+                    border: 'none',
+                    background: 'transparent',
+                    padding: '8px',
+                    borderRadius: '50%',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: '#54656F',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <MoreVertical size={20} />
+                </button>
+
+                {actionsMenuOpen && (
+                  <>
+                    <div
+                      onClick={() => setActionsMenuOpen(false)}
+                      style={{
+                        position: 'fixed',
+                        inset: 0,
+                        zIndex: 1099,
+                      }}
+                    />
+                    <div
+                      data-testid="whatsapp-chat-actions-menu"
+                      style={{
+                        position: 'absolute',
+                        top: '42px',
+                        right: 0,
+                        minWidth: '185px',
+                        backgroundColor: '#FFFFFF',
+                        borderRadius: '10px',
+                        boxShadow: '0 6px 24px rgba(0, 0, 0, 0.16)',
+                        border: '1px solid #E2E8F0',
+                        padding: '4px 0',
+                        zIndex: 1100,
+                      }}
+                    >
+                      {detail.actions.map((act, aIdx) => {
+                        const isDanger = act.variant === 'danger';
+                        return (
+                          <button
+                            key={aIdx}
+                            type="button"
+                            data-testid={`whatsapp-chat-action-${aIdx}`}
+                            onClick={() => {
+                              setActionsMenuOpen(false);
+                              act.onClick();
+                            }}
+                            style={{
+                              width: '100%',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '10px',
+                              padding: '11px 16px',
+                              border: 'none',
+                              backgroundColor: 'transparent',
+                              color: isDanger ? '#DC2626' : '#111B21',
+                              fontSize: '14px',
+                              fontWeight: 500,
+                              textAlign: 'left',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {act.icon}
+                            <span>{act.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </>
+            )}
           </div>
         )}
       </header>
@@ -166,54 +254,6 @@ export const WhatsAppRecordChatView: React.FC<WhatsAppRecordChatViewProps> = ({
       <WhatsAppRecordChatBubbles detail={detail} contextLabel={contextLabel}>
         {children}
       </WhatsAppRecordChatBubbles>
-
-      {detail.actions && detail.actions.length > 0 && (
-        <div
-          style={{
-            backgroundColor: '#F0F2F5',
-            borderTop: '1px solid #E2E8F0',
-            padding: '10px 12px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '8px',
-            overflowX: 'auto',
-            WebkitOverflowScrolling: 'touch',
-            flexShrink: 0,
-          }}
-        >
-          {detail.actions.map((act, aIdx) => {
-            const isPrimary = act.variant === 'primary';
-            const isDanger = act.variant === 'danger';
-            return (
-              <button
-                key={aIdx}
-                type="button"
-                onClick={() => act.onClick()}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: '6px',
-                  padding: '9px 16px',
-                  borderRadius: '20px',
-                  border: isPrimary || isDanger ? 'none' : '1px solid #CBD5E1',
-                  backgroundColor: isPrimary ? '#008069' : isDanger ? '#DC2626' : '#FFFFFF',
-                  color: isPrimary || isDanger ? '#FFFFFF' : '#111B21',
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  whiteSpace: 'nowrap',
-                  flex: detail.actions!.length <= 2 ? 1 : '0 0 auto',
-                  boxShadow: '0 1px 2px rgba(0, 0, 0, 0.06)',
-                }}
-              >
-                {act.icon}
-                <span>{act.label}</span>
-              </button>
-            );
-          })}
-        </div>
-      )}
     </div>
   );
 
