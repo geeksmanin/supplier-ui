@@ -7,7 +7,7 @@ import { VersionModal } from '../VersionModal';
 import { SystemDiagnosticsModal } from '../SystemDiagnostics';
 import { Dashboard3DIcon } from '../icons3d';
 import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
-import { MessageSquare, Bell, Settings, User, X } from 'lucide-react';
+import { ArrowLeft, MessageSquare, Bell, Settings, User, X } from 'lucide-react';
 import { DownloadIcon, LogOutIcon, RefreshIcon, SearchIcon } from '../../icons';
 
 export const LayoutMobile: React.FC<any> = ({
@@ -60,6 +60,17 @@ export const LayoutMobile: React.FC<any> = ({
 
   const activeParentId = getActiveParentId(currentPath, navItems);
   const activeSubNavs = activeParentId ? navItems.filter(item => item.parentId === activeParentId) : [];
+  const activeSubNavItem = navItems.find(
+    (item: any) =>
+      item.path !== '/' &&
+      item.path !== '/dashboard' &&
+      (currentPath === item.path || currentPath.startsWith(item.path + '/') || currentPath.startsWith(item.path + '?'))
+  ) || null;
+  const activeParentItem = activeParentId
+    ? navItems.find((item: any) => item.id === activeParentId && !item.parentId) || null
+    : (activeSubNavItem && !activeSubNavItem.parentId ? activeSubNavItem : null);
+  const isSamwadRoute = currentPath.startsWith('/samwad');
+  const showSubAgentTopBar = !isDashboard && !isAgentHub && !isSamwadRoute;
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -274,7 +285,7 @@ export const LayoutMobile: React.FC<any> = ({
     };
   }, []);
 
-  const shouldHideNavbar = isNavHiddenByEvent || isFormRoute || isAgentHub;
+  const shouldHideNavbar = isNavHiddenByEvent || isFormRoute || isAgentHub || showSubAgentTopBar || isSamwadRoute;
 
   const SUBNAV_GRADIENTS = [
     'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', // Blue
@@ -432,13 +443,111 @@ export const LayoutMobile: React.FC<any> = ({
         </header>
       )}
 
+      {/* Fixed WhatsApp-style Sub-Agent Top Bar when inside any sub-agent/app */}
+      {showSubAgentTopBar && (
+        <header
+          data-testid="whatsapp-subagent-topbar"
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            height: '56px',
+            zIndex: 30,
+            display: 'flex',
+            alignItems: 'center',
+            gap: '10px',
+            padding: '8px 12px',
+            backgroundColor: '#008069',
+            color: '#FFFFFF',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.14)',
+            boxSizing: 'border-box',
+          }}
+        >
+          <button
+            type="button"
+            data-testid="whatsapp-subagent-back-btn"
+            aria-label="Back"
+            onClick={() => {
+              if (activeParentId && activeSubNavs.length > 0) {
+                onNavigate(`/agent/${encodeURIComponent(activeParentId)}`);
+              } else {
+                onNavigate('/dashboard');
+              }
+            }}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '36px',
+              height: '36px',
+              borderRadius: '50%',
+              border: 'none',
+              backgroundColor: 'rgba(255, 255, 255, 0.14)',
+              color: '#FFFFFF',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            <ArrowLeft size={20} />
+          </button>
+
+          {(activeSubNavItem?.icon || activeParentItem?.icon) && (
+            <div
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '50%',
+                background: activeSubNavItem?.bgGradient || activeParentItem?.bgGradient || 'rgba(255, 255, 255, 0.2)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                color: '#FFFFFF',
+                flexShrink: 0,
+                boxShadow: 'inset 0 0 0 1px rgba(255,255,255,0.22)',
+              }}
+            >
+              {activeSubNavItem?.icon || activeParentItem?.icon}
+            </div>
+          )}
+
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div
+              style={{
+                fontSize: '1rem',
+                fontWeight: 700,
+                lineHeight: 1.2,
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {activeSubNavItem?.label || activeParentItem?.label || 'Workspace'}
+            </div>
+            {activeParentItem && activeSubNavItem && activeParentItem.id !== activeSubNavItem.id && (
+              <div
+                style={{
+                  fontSize: '0.7rem',
+                  opacity: 0.85,
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {activeParentItem.label}
+              </div>
+            )}
+          </div>
+        </header>
+      )}
+
       {/* Main Content */}
       <main style={{
         ...mainContentStyle,
         height: (isDashboard || isAgentHub) ? undefined : '100dvh',
         paddingLeft: '0',
         paddingRight: '0',
-        paddingTop: '0',
+        paddingTop: showSubAgentTopBar ? '56px' : '0',
         paddingBottom: shouldHideNavbar ? '0' : '80px',
         transition: 'padding-bottom 0.25s ease, padding-top 0.25s ease',
       }}>
