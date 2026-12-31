@@ -46,3 +46,26 @@ export async function fetchCatalogueVariantById(variantId: string | number): Pro
     return null;
   }
 }
+
+export async function checkCatalogueBarcode(
+  code: string,
+  excludeVariantId?: string
+): Promise<{ exists: boolean; conflictOwnerId?: string }> {
+  const trimmed = code.trim();
+  if (!trimmed) return { exists: false };
+  try {
+    const res = await apiClient.get('/catalogue/barcodes/check', {
+      params: {
+        code: trimmed,
+        exclude_variant_id: excludeVariantId || undefined,
+      },
+    });
+    const data = res?.data?.data;
+    return {
+      exists: Boolean(data?.exists),
+      conflictOwnerId: data?.conflict_owner_id,
+    };
+  } catch {
+    return { exists: false };
+  }
+}

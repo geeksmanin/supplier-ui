@@ -1,19 +1,6 @@
 import React from 'react';
 import { Button, Input } from '@geeksman/core-ui';
-
-interface Pricelist {
-  id: number;
-  pricelist_code: string;
-  name: string;
-  type: string;
-  company_id: number;
-  currency_id: number;
-  is_default: boolean;
-  is_active: boolean;
-  priority: number;
-  valid_from: { Time: string; Valid: boolean } | string | null;
-  valid_to: { Time: string; Valid: boolean } | string | null;
-}
+import type { Pricelist } from './PricelistList.types';
 
 interface PricelistListMobileProps {
   data: Pricelist[];
@@ -53,7 +40,31 @@ export const PricelistListMobile: React.FC<PricelistListMobileProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b' }}>Loading...</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+          <style dangerouslySetInnerHTML={{ __html: `@keyframes pricelist-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } } .pricelist-skeleton-bar { background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%); background-size: 200% 100%; animation: pricelist-shimmer 1.5s infinite linear; border-radius: 6px; }` }} />
+          {[0, 1, 2, 3].map((idx) => (
+            <div
+              key={`pricelist-mobile-skeleton-${idx}`}
+              style={{
+                backgroundColor: '#fff',
+                border: '1px solid #e2e8f0',
+                borderRadius: '8px',
+                padding: '1rem',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '0.6rem',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div className="pricelist-skeleton-bar" style={{ width: '55%', height: '16px' }} />
+                <div className="pricelist-skeleton-bar" style={{ width: '56px', height: '22px' }} />
+              </div>
+              <div className="pricelist-skeleton-bar" style={{ width: '40%', height: '13px' }} />
+              <div className="pricelist-skeleton-bar" style={{ width: '35%', height: '13px' }} />
+            </div>
+          ))}
+        </div>
       ) : data.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '2rem', color: '#64748b', backgroundColor: '#f8fafc', borderRadius: '8px' }}>
           No pricelists found.
