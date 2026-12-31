@@ -132,9 +132,12 @@ export function useBusinessProfileAgent(profileApi?: BusinessProfileApiAdapter) 
         showToast('Business profile created successfully', 'success');
         return createdOrg;
       } catch (err: any) {
+        const errCode = err?.response?.data?.error?.code || err?.response?.data?.data?.code;
         const msg = extractApiErrorMessage(err, 'Failed to create business profile');
         setError(msg);
-        showToast(msg, 'error');
+        if (!(err?.response?.status === 409 && errCode === 'SHARED_STATUTORY_WARNING')) {
+          showToast(msg, 'error');
+        }
         throw err;
       } finally {
         setLoading(false);

@@ -55,6 +55,12 @@ export interface CreateOrganisationCardProps {
   mode?: 'create' | 'edit';
 }
 
-export interface CreateOrganisationCardDesktopProps extends CreateOrganisationCardProps {}
-export interface CreateOrganisationCardMobileProps extends CreateOrganisationCardProps {}
+import type { UseOrganisationFormCardReturn } from '../hooks/useOrganisationFormCard';
+
+export interface CreateOrganisationCardDesktopProps extends CreateOrganisationCardProps {
+  form: UseOrganisationFormCardReturn;
+}
+export interface CreateOrganisationCardMobileProps extends CreateOrganisationCardProps {
+  form: UseOrganisationFormCardReturn;
+}
 

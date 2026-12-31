@@ -10,7 +10,12 @@ import { useCustomerBusinessApi } from '../../../hooks/useCustomerBusinessApi';
 import { QuickGstOnboardingCardProps } from './types';
 import { AdditionalAddressItem, LinkedContactItem, OrganisationDocItem } from '../common';
 import { BankAccountItem } from '../../common/BankAccountSection';
-import { fetchOfficialGstCaptcha, fetchOfficialGstTaxpayerDetails } from '../services/gstService';
+import {
+  checkSharedStatutory,
+  fetchOfficialGstCaptcha,
+  fetchOfficialGstTaxpayerDetails,
+  SharedStatutoryMatch,
+} from '../services/gstService';
 import { extractApiErrorMessage } from '../../../utils/apiError';
 import {
   CONSTITUTION_OPTIONS,
@@ -72,7 +77,12 @@ export function useQuickGstOnboardingForm({
   const initPrimaryAddr = useMemo(() => resolveInitialPrimaryAddress(initialData), [initialData]);
   const initPrimaryContact = useMemo(() => resolveInitialPrimaryContact(initialData), [initialData]);
 
-  const [name, setName] = useState(initialData?.trade_name || initialData?.name || '');
+  const [name, setName] = useState(initialData?.name || '');
+  const [tradeName, setTradeName] = useState(initialData?.trade_name || initialData?.tradeName || '');
+  const [tradeNameOptions, setTradeNameOptions] = useState<string[]>([]);
+  const [sharedStatutoryMatches, setSharedStatutoryMatches] = useState<SharedStatutoryMatch[]>([]);
+  const [showSharedConfirmModal, setShowSharedConfirmModal] = useState(false);
+  const [sharedConflictMessage, setSharedConflictMessage] = useState('');
   const [logo, setLogo] = useState(initialData?.logo_url || initialData?.logo || '');
   const [code, setCode] = useState(initialData?.code || '');
   const [autoGenerateCode, setAutoGenerateCode] = useState(!initialData?.code);
@@ -318,6 +328,8 @@ export function useQuickGstOnboardingForm({
       const details = await fetchOfficialGstTaxpayerDetails(gstin.trim(), captchaInput.trim(), gstCookies);
       const parsed = parseGstDetailsForForm(details);
       setName(parsed.name);
+      setTradeName(parsed.tradeName || parsed.name);
+      setTradeNameOptions(parsed.tradeNameOptions || []);
       if (parsed.constitution) setConstitution(parsed.constitution);
       setAddressLine1(parsed.addressLine1);
       setAddressLine2(parsed.addressLine2);
@@ -338,8 +350,34 @@ export function useQuickGstOnboardingForm({
     }
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  useEffect(() => {
+    const cleanGst = gstin.trim().toUpperCase();
+    const cleanPan = pan.trim().toUpperCase();
+    if (cleanGst.length !== 15 && cleanPan.length !== 10) {
+      setSharedStatutoryMatches([]);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      checkSharedStatutory(
+        cleanGst.length === 15 ? cleanGst : undefined,
+        cleanPan.length === 10 ? cleanPan : undefined,
+        initialData?.id
+      )
+        .then((res) => {
+          if (!cancelled) setSharedStatutoryMatches(res.matches || []);
+        })
+        .catch(() => {
+          if (!cancelled) setSharedStatutoryMatches([]);
+        });
+    }, 300);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [gstin, pan, initialData?.id]);
+
+  const submitQuickForm = async (confirmSharedStatutory: boolean) => {
     const cleanName = name.trim();
     if (!cleanName) {
       showToast('Business legal name is required', 'error');
@@ -362,7 +400,7 @@ export function useQuickGstOnboardingForm({
         : parentOrganisationsList.find((o) => o.name === parentCompany || o.id === parentCompany)?.id || undefined;
 
     const payload = buildBusinessProfilePayload({
-      cleanName, taxType, logo, code, autoGenerateCode, constitution, organisationGroupId,
+      cleanName, tradeName, confirmSharedStatutory, taxType, logo, code, autoGenerateCode, constitution, organisationGroupId,
       businessCategoryId, businessCategories, parentCompany,
       parentOrganisationId: resolvedParentOrganisationId,
       industry, organisationCategories,
@@ -377,6 +415,7 @@ export function useQuickGstOnboardingForm({
       if (isEdit && initialData?.id) {
         const updatedOrg = await profileApi.updateProfile(initialData.id, payload);
         void handleClearDraft().catch(() => undefined);
+        setShowSharedConfirmModal(false);
         showToast('Business profile updated successfully!', 'success');
         if (onSuccess) onSuccess(initialData.id);
         return updatedOrg;
@@ -386,6 +425,7 @@ export function useQuickGstOnboardingForm({
       const res = await profileApi.createProfile(normalizedPayload);
       if (res) {
         void handleClearDraft().catch(() => undefined);
+        setShowSharedConfirmModal(false);
         showToast('Business successfully onboarded!', 'success');
         if (onProfileCreated) onProfileCreated(res);
         if (onSuccess) onSuccess(res.id);
@@ -393,6 +433,18 @@ export function useQuickGstOnboardingForm({
       }
       return undefined;
     } catch (err: any) {
+      const errData = err?.response?.data;
+      const errCode = errData?.error?.code || errData?.data?.code;
+      if (err?.response?.status === 409 && errCode === 'SHARED_STATUTORY_WARNING' && !confirmSharedStatutory) {
+        const matches = Array.isArray(errData?.data?.matches) ? errData.data.matches : [];
+        if (matches.length > 0) setSharedStatutoryMatches(matches);
+        setSharedConflictMessage(
+          errData?.message ||
+            'This GSTIN/PAN is already registered. Confirm to save as a sister firm / multi-state entity.'
+        );
+        setShowSharedConfirmModal(true);
+        return undefined;
+      }
       const msg = extractApiErrorMessage(
         err,
         isEdit ? 'Failed to update business profile' : 'Failed to create business profile'
@@ -405,12 +457,24 @@ export function useQuickGstOnboardingForm({
     }
   };
 
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    return submitQuickForm(false);
+  };
+
+  const handleConfirmSharedStatutory = async () => {
+    return submitQuickForm(true);
+  };
+
   return {
     isEdit, saving, saveError, onDismiss,
     step, setStep, taxType, setTaxType, handleSelectTaxType, handleBackToOptions, handleProceedToForm,
     groupOptions, categoryOptions, constitutionOptions, parentCompanyOptions,
     industryOptions, organisationCategoryOptions, typeOptions, documentTypeOptions,
-    name, setName, logo, setLogo, code, setCode, autoGenerateCode, setAutoGenerateCode,
+    name, setName, tradeName, setTradeName, tradeNameOptions,
+    sharedStatutoryMatches, showSharedConfirmModal, setShowSharedConfirmModal,
+    sharedConflictMessage, handleConfirmSharedStatutory,
+    logo, setLogo, code, setCode, autoGenerateCode, setAutoGenerateCode,
     constitution, setConstitution, organisationGroupId, setOrganisationGroupId,
     businessCategoryId, setBusinessCategoryId, businessCategories, setBusinessCategories,
     parentCompany, setParentCompany, industry, setIndustry,
