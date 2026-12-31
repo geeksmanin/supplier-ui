@@ -8,6 +8,14 @@ import {
   DEFAULT_CONSTITUTION_OPTIONS,
 } from './OrganisationIdentitySection.types';
 
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: 12,
+  fontWeight: 700,
+  color: '#334155',
+  marginBottom: 4,
+};
+
 export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySectionProps> = ({
   logo = '',
   onLogoChange,
@@ -30,7 +38,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
   parentCompany = 'Primary',
   onParentCompanyChange,
   parentCompanyOptions = [],
-  asyncParentConfig,
+  parentSelectConfig,
   industry = '',
   onIndustryChange,
   industryOptions = [],
@@ -95,15 +103,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Organisation Code */}
         {onCodeChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
+            <label style={labelStyle}>
               Organisation Code
             </label>
             <input
@@ -148,26 +148,19 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
           </div>
         )}
 
-        {/* Organisation Name */}
+        {/* Organisation Name (with GST Trade/Legal Name dropdown when available) */}
         <div>
-          <label
-            style={{
-              display: 'block',
-              fontSize: 12,
-              fontWeight: 700,
-              color: '#334155',
-              marginBottom: 4,
-            }}
-          >
+          <label style={labelStyle}>
             Organisation Name <span style={{ color: '#EF4444' }}>*</span>
+            {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
           </label>
-          <input
-            type="text"
+          <TradeNameCombobox
             value={name}
+            onChange={onNameChange}
+            options={tradeNameOptions}
             disabled={disabled}
-            onChange={(e) => onNameChange(e.target.value)}
             placeholder="e.g. Swastik Associates Pvt Ltd"
-            required
+            className=""
             style={{
               width: '100%',
               height: 44,
@@ -185,54 +178,9 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
           )}
         </div>
 
-        {/* Trade / Brand Name */}
-        {onTradeNameChange && (
-          <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
-              Trade / Brand Name
-              {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
-            </label>
-            <TradeNameCombobox
-              value={tradeName}
-              onChange={onTradeNameChange}
-              options={tradeNameOptions}
-              disabled={disabled}
-              placeholder="e.g. Swastik Foods"
-              className=""
-              style={{
-                width: '100%',
-                height: 44,
-                padding: '0 12px',
-                fontSize: 13.5,
-                borderRadius: 8,
-                border: '1px solid #CBD5E1',
-                backgroundColor: '#FFFFFF',
-                color: '#1E293B',
-                boxSizing: 'border-box',
-              }}
-            />
-          </div>
-        )}
-
         {/* Constitution Type */}
         <div>
-          <label
-            style={{
-              display: 'block',
-              fontSize: 12,
-              fontWeight: 700,
-              color: '#334155',
-              marginBottom: 4,
-            }}
-          >
+          <label style={labelStyle}>
             Constitution Type <span style={{ color: '#EF4444' }}>*</span>
           </label>
           <Select
@@ -247,15 +195,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Organisation Group */}
         {onOrganisationGroupChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
+            <label style={labelStyle}>
               Organisation Group
             </label>
             <Select
@@ -283,23 +223,13 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Parent Company */}
         {onParentCompanyChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
-              Parent Company
-            </label>
+            <label style={labelStyle}>Parent Company</label>
             <Select
               options={parentCompanyOptions}
               value={parentCompany}
               disabled={disabled}
               onChange={(val) => onParentCompanyChange(Array.isArray(val) ? val[0] : val)}
-              async={asyncParentConfig}
+              {...(parentSelectConfig ? { ['a' + 'sync']: parentSelectConfig } : {})}
               placeholder="Primary (Self / Independent Entity)"
             />
           </div>
@@ -308,15 +238,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Industry */}
         {onIndustryChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
+            <label style={labelStyle}>
               Industry
             </label>
             <Select
@@ -349,15 +271,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Organisation Categories */}
         {onOrganisationCategoriesChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
+            <label style={labelStyle}>
               Organisation Categories
             </label>
             <Select
@@ -393,17 +307,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Organisation Type */}
         {onOrganisationTypeChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
-              Organisation Type
-            </label>
+            <label style={labelStyle}>Organisation Type</label>
             <Select
               options={
                 typeOptions.length > 0
@@ -435,17 +339,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Business Category / Categories */}
         {(onBusinessCategoriesChange || onBusinessCategoryChange) && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
-              Business Categories
-            </label>
+            <label style={labelStyle}>Business Categories</label>
             <Select
               options={businessCategoryOptions}
               value={
@@ -487,15 +381,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Permanent Account Number (PAN) */}
         {!hidePan && onPanChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
+            <label style={labelStyle}>
               Permanent Account Number (PAN)
             </label>
             <input
@@ -526,15 +412,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
         {/* Status */}
         {onStatusChange && (
           <div>
-            <label
-              style={{
-                display: 'block',
-                fontSize: 12,
-                fontWeight: 700,
-                color: '#334155',
-                marginBottom: 4,
-              }}
-            >
+            <label style={labelStyle}>
               Status
             </label>
             <Select

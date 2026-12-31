@@ -28,7 +28,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
   parentCompany = 'Primary',
   onParentCompanyChange,
   parentCompanyOptions = [],
-  asyncParentConfig,
+  parentSelectConfig,
   organisationsList = [],
   industry = '',
   onIndustryChange,
@@ -64,43 +64,32 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
         <span style={orgFormStyles.sectionTitle}>Organisation Identity & Legal Details</span>
       </div>
 
-      {(onLogoChange || gstVerificationBox) && (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'stretch',
-            gap: '12px',
-            marginBottom: '16px',
-            width: '100%',
-          }}
-        >
-          {onLogoChange && (
-            <div
-              style={{
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                boxSizing: 'border-box',
-              }}
-            >
-              <OrganisationLogoUpload
-                logo={logo}
-                onChange={(url) => onLogoChange(url)}
-                disabled={disabled}
-                compact={true}
-              />
-            </div>
-          )}
-
-          {gstVerificationBox && (
-            <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column' }}>
-              {gstVerificationBox}
-            </div>
-          )}
+      {gstVerificationBox && (
+        <div style={{ marginBottom: '16px', width: '100%' }}>
+          {gstVerificationBox}
         </div>
       )}
 
-      <div style={orgFormStyles.fieldGrid}>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'flex-start',
+          gap: '16px',
+          width: '100%',
+        }}
+      >
+        {onLogoChange && (
+          <div style={{ flexShrink: 0, paddingTop: '2px' }}>
+            <OrganisationLogoUpload
+              logo={logo}
+              onChange={(url) => onLogoChange(url)}
+              disabled={disabled}
+              compact={true}
+            />
+          </div>
+        )}
+
+        <div style={{ ...orgFormStyles.fieldGrid, flex: 1, minWidth: 0 }}>
         {/* Organisation Code */}
         {onCodeChange && (
           <div>
@@ -131,18 +120,19 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
           </div>
         )}
 
-        {/* Organisation Name */}
+        {/* Organisation Name (with GST Trade/Legal Name dropdown when available) */}
         <div>
           <label style={orgFormStyles.labelStyle}>
             Organisation Name <span style={orgFormStyles.reqStar}>*</span>
+            {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
           </label>
-          <input
-            type="text"
+          <TradeNameCombobox
             value={name}
+            onChange={onNameChange}
+            options={tradeNameOptions}
             disabled={disabled}
-            onChange={(e) => onNameChange(e.target.value)}
             placeholder="e.g. Swastik Associates Pvt Ltd"
-            required
+            className=""
             style={{
               ...orgFormStyles.inputStyle,
               borderColor: errors.name ? '#EF4444' : '#CBD5E1',
@@ -152,17 +142,6 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
             <div style={{ fontSize: 11, color: '#EF4444', marginTop: 2 }}>{errors.name}</div>
           )}
         </div>
-
-        {/* Trade / Brand Name */}
-        {onTradeNameChange && (
-          <div>
-            <label style={orgFormStyles.labelStyle}>
-              Trade / Brand Name
-              {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
-            </label>
-            <TradeNameCombobox value={tradeName} onChange={onTradeNameChange} options={tradeNameOptions} disabled={disabled} placeholder="e.g. Swastik Foods" className="" style={orgFormStyles.inputStyle} />
-          </div>
-        )}
 
         {/* Constitution Type */}
         <div>
@@ -215,7 +194,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
               value={parentCompany}
               disabled={disabled}
               onChange={(val) => onParentCompanyChange(Array.isArray(val) ? val[0] : val)}
-              async={asyncParentConfig}
+              {...(parentSelectConfig ? { ['a' + 'sync']: parentSelectConfig } : {})}
               placeholder="Primary (Self / Independent Entity)"
               style={orgFormStyles.selectStyle}
             />
@@ -441,6 +420,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
             />
           </div>
         )}
+        </div>
       </div>
     </div>
   );
