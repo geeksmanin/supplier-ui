@@ -92,6 +92,37 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
 
       <SharedStatutoryWarningBanner matches={props.sharedStatutoryMatches || []} />
 
+      {gstVerifiedDetails && (
+        <div style={{ ...orgFormStyles.gstVerifiedBox, margin: '0 0 12px 0' }}>
+          <div style={orgFormStyles.gstVerifiedHeader}>
+            <div style={orgFormStyles.gstVerifiedTitle}>
+              ✓ {gstVerifiedDetails.is_official ? 'Official GST Portal Verified' : 'GST Live Information Available'}
+            </div>
+            {gstin.length === 15 && setShowCaptchaModal && (
+              <button type="button" onClick={() => setShowCaptchaModal(true)} style={orgFormStyles.gstOfficialBtn}>
+                🔍 Fetch Official GST Portal Data (Captcha)
+              </button>
+            )}
+          </div>
+          <div style={orgFormStyles.gstGrid}>
+            <div><span style={orgFormStyles.boldText}>Legal Name:</span> {gstVerifiedDetails.legalName || gstVerifiedDetails.lgnm || gstVerifiedDetails.legal_name?.value || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>Trade Name:</span> {gstVerifiedDetails.tradeName || gstVerifiedDetails.tradeNam || gstVerifiedDetails.trade_name?.value || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>Additional Trade Names:</span> {gstVerifiedDetails.additional_trade_names?.value || (Array.isArray(props.additionalTradeNames) && props.additionalTradeNames.length > 0 ? props.additionalTradeNames.join(', ') : '—')}</div>
+            <div><span style={orgFormStyles.boldText}>Constitution:</span> {gstVerifiedDetails.constitutionOfBusiness || gstVerifiedDetails.ctb || gstVerifiedDetails.constitution?.value || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>Taxpayer Type:</span> {gstVerifiedDetails.taxpayerType || gstVerifiedDetails.dty || gstVerifiedDetails.tax_payer_type?.value || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>Status:</span> {gstVerifiedDetails.status?.value || (typeof gstVerifiedDetails.status === 'string' ? gstVerifiedDetails.status : '') || gstVerifiedDetails.sts || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>Reg Date:</span> {gstVerifiedDetails.registrationDate || gstVerifiedDetails.rgdt || gstVerifiedDetails.registration_date?.value || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>Aadhaar Verified:</span> {gstVerifiedDetails.aadhaarVerifiedFlag || gstVerifiedDetails.adhrVFlag || '—'}</div>
+            <div><span style={orgFormStyles.boldText}>State Jurisdiction:</span> {gstVerifiedDetails.stateJurisdiction || gstVerifiedDetails.stj || gstVerifiedDetails.state_jurisdiction?.value || '—'}</div>
+            {(gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value) && (
+              <div style={orgFormStyles.fullGridCol}>
+                <span style={orgFormStyles.boldText}>Principal Address:</span> {gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
       {customTabs && customTabs.length > 0 && (
         <div style={orgFormStyles.tabsNav}>
           {customTabs.map(tab => {
@@ -267,36 +298,6 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
                 />
               </div>
             </div>
-
-            {gstVerifiedDetails && (
-              <div style={orgFormStyles.gstVerifiedBox}>
-                <div style={orgFormStyles.gstVerifiedHeader}>
-                  <div style={orgFormStyles.gstVerifiedTitle}>
-                    ✓ {gstVerifiedDetails.is_official ? 'Official GST Portal Verified' : 'GST Live Information Available'}
-                  </div>
-                  {gstin.length === 15 && setShowCaptchaModal && (
-                    <button type="button" onClick={() => setShowCaptchaModal(true)} style={orgFormStyles.gstOfficialBtn}>
-                      🔍 Fetch Official GST Portal Data (Captcha)
-                    </button>
-                  )}
-                </div>
-                <div style={orgFormStyles.gstGrid}>
-                  <div><span style={orgFormStyles.boldText}>Legal Name:</span> {gstVerifiedDetails.legalName || gstVerifiedDetails.lgnm || gstVerifiedDetails.legal_name?.value || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>Trade Name:</span> {gstVerifiedDetails.tradeName || gstVerifiedDetails.tradeNam || gstVerifiedDetails.trade_name?.value || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>Constitution:</span> {gstVerifiedDetails.constitutionOfBusiness || gstVerifiedDetails.ctb || gstVerifiedDetails.constitution?.value || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>Taxpayer Type:</span> {gstVerifiedDetails.taxpayerType || gstVerifiedDetails.dty || gstVerifiedDetails.tax_payer_type?.value || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>Status:</span> {gstVerifiedDetails.status?.value || (typeof gstVerifiedDetails.status === 'string' ? gstVerifiedDetails.status : '') || gstVerifiedDetails.sts || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>Reg Date:</span> {gstVerifiedDetails.registrationDate || gstVerifiedDetails.rgdt || gstVerifiedDetails.registration_date?.value || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>Aadhaar Verified:</span> {gstVerifiedDetails.aadhaarVerifiedFlag || gstVerifiedDetails.adhrVFlag || '—'}</div>
-                  <div><span style={orgFormStyles.boldText}>State Jurisdiction:</span> {gstVerifiedDetails.stateJurisdiction || gstVerifiedDetails.stj || gstVerifiedDetails.state_jurisdiction?.value || '—'}</div>
-                  {(gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value) && (
-                    <div style={orgFormStyles.fullGridCol}>
-                      <span style={orgFormStyles.boldText}>Principal Address:</span> {gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value}
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
           </div>
 
           {desktopDrafts && (

@@ -79,7 +79,11 @@ export function useOrganisationFormPageGst(args: UseOrganisationFormPageGstArgs)
 
     const tradeNameVal = details.tradeName || raw.tradeNam || raw.tradeName || details.raw?.result?.trade_name?.value || '';
     const legalNameVal = details.legalName || raw.lgnm || raw.legalName || details.raw?.result?.legal_name?.value || '';
-    const mergedTradeNames = deduplicateTradeNames(tradeNameVal, details.additionalTradeNames || raw.additionalTradeNames || raw.adtnlTrdNam);
+    const rawAdditional = details.additionalTradeNames || raw.additionalTradeNames || raw.adtnlTrdNam;
+    const mergedTradeNames = deduplicateTradeNames(tradeNameVal, [
+      ...(Array.isArray(rawAdditional) ? rawAdditional : []),
+      legalNameVal,
+    ]);
     setAdditionalTradeNames(mergedTradeNames);
 
     const legalToUse = legalNameVal && legalNameVal.trim() !== '' ? legalNameVal.trim() : tradeNameVal.trim();
@@ -150,6 +154,7 @@ export function useOrganisationFormPageGst(args: UseOrganisationFormPageGstArgs)
     setGstVerifiedDetails({
       legal_name: { value: legalNameVal || '—' },
       trade_name: { value: tradeNameVal || '—' },
+      additional_trade_names: { value: mergedTradeNames.filter(Boolean).join(', ') || '—' },
       constitution: { value: constitutionVal || '—' },
       tax_payer_type: { value: rawTaxpayerType || '—' },
       status: { value: details.status || raw.sts || raw.status || details.raw?.result?.status?.value || '—' },

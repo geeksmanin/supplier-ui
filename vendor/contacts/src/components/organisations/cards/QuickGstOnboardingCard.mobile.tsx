@@ -1,6 +1,6 @@
 import React from 'react';
 import { ConfirmModal } from '@geeksman/core-ui';
-import { TradeNameCombobox, SharedStatutoryWarningBanner } from '../common/TradeNameCombobox';
+import { SharedStatutoryWarningBanner } from '../common/TradeNameCombobox';
 import { CheckCircle2, RefreshCw, AlertCircle, ArrowLeft, ShieldCheck } from 'lucide-react';
 import { UseQuickGstOnboardingFormReturn } from './useQuickGstOnboardingForm';
 import { QuickGstOnboardingViewProps } from './quickGstOnboarding.helpers';
@@ -94,6 +94,7 @@ export const QuickGstOnboardingCardMobile: React.FC<
           onAutoGenerateCodeChange={form.setAutoGenerateCode}
           name={form.name}
           onNameChange={form.setName}
+          tradeNameOptions={form.tradeNameOptions}
           constitutionType={form.constitution}
           onConstitutionTypeChange={(c) => form.setConstitution(Array.isArray(c) ? c[0] : (c as string))}
           constitutionOptions={form.constitutionOptions}
@@ -180,18 +181,6 @@ export const QuickGstOnboardingCardMobile: React.FC<
             <AlertCircle size={14} /> {form.saveError}
           </div>
         )}
-
-        <div style={{ marginBottom: 14 }}>
-          <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-            Trade / Brand Name
-          </label>
-          <TradeNameCombobox
-            value={form.tradeName}
-            onChange={form.setTradeName}
-            options={form.tradeNameOptions}
-            placeholder="e.g. Swastik Foods"
-          />
-        </div>
 
         <SharedStatutoryWarningBanner matches={form.sharedStatutoryMatches} />
         <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginTop: 16 }}>

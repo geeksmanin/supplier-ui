@@ -120,18 +120,19 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
           </div>
         )}
 
-        {/* Organisation Name */}
+        {/* Organisation Name (with GST Trade/Legal Name dropdown when available) */}
         <div>
           <label style={orgFormStyles.labelStyle}>
             Organisation Name <span style={orgFormStyles.reqStar}>*</span>
+            {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
           </label>
-          <input
-            type="text"
+          <TradeNameCombobox
             value={name}
+            onChange={onNameChange}
+            options={tradeNameOptions}
             disabled={disabled}
-            onChange={(e) => onNameChange(e.target.value)}
             placeholder="e.g. Swastik Associates Pvt Ltd"
-            required
+            className=""
             style={{
               ...orgFormStyles.inputStyle,
               borderColor: errors.name ? '#EF4444' : '#CBD5E1',
@@ -141,17 +142,6 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
             <div style={{ fontSize: 11, color: '#EF4444', marginTop: 2 }}>{errors.name}</div>
           )}
         </div>
-
-        {/* Trade / Brand Name */}
-        {onTradeNameChange && (
-          <div>
-            <label style={orgFormStyles.labelStyle}>
-              Trade / Brand Name
-              {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
-            </label>
-            <TradeNameCombobox value={tradeName} onChange={onTradeNameChange} options={tradeNameOptions} disabled={disabled} placeholder="e.g. Swastik Foods" className="" style={orgFormStyles.inputStyle} />
-          </div>
-        )}
 
         {/* Constitution Type */}
         <div>
