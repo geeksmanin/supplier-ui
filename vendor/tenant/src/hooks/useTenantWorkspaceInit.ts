@@ -47,7 +47,8 @@ export const useTenantWorkspaceInit = ({
     const initSystem = async () => {
       try {
         const ws = tenantCode;
-        if (localStorage.getItem('current_tenant_code') && localStorage.getItem('current_tenant_code') !== ws) {
+        const currentTenant = localStorage.getItem('current_tenant_code');
+        if (!isBusinessWorkspace(ws) && currentTenant && currentTenant !== ws) {
           localStorage.removeItem('token');
           localStorage.removeItem('user_email');
           localStorage.removeItem('user_id');

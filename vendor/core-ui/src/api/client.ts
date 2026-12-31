@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { getAppConfig, storeTenantCode, isBusinessWorkspace } from '../config';
+import { getAppConfig, storeTenantCode, isBusinessWorkspace, resolveTenantFromUrl } from '../config';
 import { isNativePlatform } from '../native/platform';
 import { getCurrentUser } from '../utils/auth';
 
@@ -152,6 +152,19 @@ export const resolveTenantCodeFromServer = async (): Promise<string> => {
       const data = response.data?.data;
       const tenantCode = data?.tenant_code;
       if (tenantCode) {
+        const hasToken = Boolean(localStorage.getItem('token') || localStorage.getItem('auth_token'));
+        const authTenant = hasToken ? getCurrentUser()?.tenantCode : '';
+        const urlTenant = resolveTenantFromUrl();
+        const shouldPreserveAuthTenant =
+          Boolean(authTenant && !isBusinessWorkspace(authTenant)) &&
+          (isBusinessWorkspace(tenantCode) || (!urlTenant && tenantCode === 'platform' && authTenant !== 'platform'));
+
+        if (shouldPreserveAuthTenant) {
+          storeTenantCode(authTenant);
+          localStorage.setItem('workspace_code', authTenant);
+          return authTenant;
+        }
+
         storeTenantCode(tenantCode, data?.name);
         localStorage.setItem('workspace_code', data?.workspace || tenantCode);
         const logo = data?.logo_url || data?.staff_logo_url || data?.customer_logo_url;

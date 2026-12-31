@@ -46,8 +46,8 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
     <div
       style={{
         ...styles.root,
-        justifyContent: 'space-between',
-        padding: '1.5rem 1.25rem 2rem 1.25rem',
+        justifyContent: 'flex-start',
+        padding: '0.75rem 1.25rem 1.5rem 1.25rem',
       }}
     >
       <style>{`
@@ -97,15 +97,15 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
         }
       `}</style>
 
-      <div style={{ ...styles.content, justifyContent: 'space-between' }}>
+      <div style={{ ...styles.content, justifyContent: 'flex-start', gap: '0.5rem' }}>
         {/* Mobile Header Branding with Galaxy Particle Dome */}
         <div
           style={{
             ...styles.header,
-            marginBottom: '1rem',
+            marginBottom: '0.25rem',
             padding: 0,
             flex: '0 0 auto',
-            minHeight: '140px',
+            minHeight: '124px',
           }}
         >
           <div style={styles.loaderWrapper}>
@@ -113,13 +113,13 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
               fullscreen={false}
               theme="light"
               backgroundColor="transparent"
-              minHeight="140px"
+              minHeight="124px"
             />
           </div>
         </div>
 
         {/* Mobile Form Card */}
-        <div style={{ ...styles.card, padding: '1.85rem 1.5rem 2.25rem 1.5rem' }}>
+        <div style={{ ...styles.card, padding: '1.35rem 1.25rem 1.5rem 1.25rem' }}>
           {error && (
             <div style={styles.errorAlert}>
               <span style={styles.errorDot} />
@@ -131,7 +131,7 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
 
           <form
             onSubmit={onSubmit}
-            style={{ display: 'flex', flexDirection: 'column', gap: '1.15rem' }}
+            style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}
           >
             {/* Workspace Pill directly above Email field (hidden when white-labelled/locked) */}
             {!lockWorkspace && (
@@ -203,7 +203,6 @@ export const LoginMobile: React.FC<LoginMobileProps> = ({
 const styles: Record<string, React.CSSProperties> = {
   root: {
     minHeight: '100dvh',
-    height: '100dvh',
     width: '100%',
     display: 'flex',
     flexDirection: 'column',
@@ -222,8 +221,8 @@ const styles: Record<string, React.CSSProperties> = {
     zIndex: 2,
     display: 'flex',
     flexDirection: 'column',
-    flex: '1 1 auto',
-    justifyContent: 'space-between',
+    flex: '0 0 auto',
+    justifyContent: 'flex-start',
   },
   header: {
     textAlign: 'center',
