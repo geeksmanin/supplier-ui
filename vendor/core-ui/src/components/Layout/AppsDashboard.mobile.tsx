@@ -269,26 +269,7 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
               >
                 <Pin size={14} fill={isPinned ? '#008069' : 'none'} />
               </button>
-
-              {subs.length > 0 && (
-                <span
-                  style={{
-                    fontSize: '0.68rem',
-                    fontWeight: 700,
-                    color: '#FFFFFF',
-                    backgroundColor: '#25D366',
-                    minWidth: '20px',
-                    height: '20px',
-                    padding: '0 6px',
-                    borderRadius: '10px',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                >
-                  {subs.length}
-                </span>
-              )}
+              <ChevronRight size={16} color="#94A3B8" />
             </div>
           </div>
 
@@ -336,7 +317,7 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
       >
         <div>
           <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15 }}>
-            Geeksman Agents
+            Geeksman OS
           </div>
           <div style={{ fontSize: '0.7rem', opacity: 0.85, marginTop: '2px' }}>
             {mainAgents.length} active applications
@@ -658,7 +639,7 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
           )}
         </div>
       ) : (
-        <div data-testid="whatsapp-main-agents-list" style={{ flex: 1, overflowY: 'auto' }}>
+        <div data-testid="whatsapp-main-agents-list" style={{ flex: 1, overflowY: 'auto', paddingBottom: '76px' }}>
           {/* Pinned Agents Section */}
           {pinnedAgents.length > 0 && (
             <div data-testid="whatsapp-pinned-agents-section">
