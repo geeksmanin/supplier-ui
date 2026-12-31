@@ -167,11 +167,16 @@ export function useOrganisationFormGst({
 
       const legalName = details.legalName || raw.lgnm || '';
       const tName = details.tradeName || raw.tradeNam || legalName;
-      if (legalName) setName(legalName);
-      if (tName) setTradeName(tName);
+      if (tName) {
+        setName(tName);
+        setTradeName(tName);
+      }
       const rawAdditional = details.additionalTradeNames || raw.additionalTradeNames;
       setTradeNameOptions(
-        deduplicateTradeNames(tName, [...(Array.isArray(rawAdditional) ? rawAdditional : []), legalName])
+        deduplicateTradeNames(
+          details.tradeName || raw.tradeNam || '',
+          Array.isArray(rawAdditional) ? rawAdditional : []
+        )
       );
 
       const ctb = (details.constitutionOfBusiness || raw.ctb || '').toLowerCase();

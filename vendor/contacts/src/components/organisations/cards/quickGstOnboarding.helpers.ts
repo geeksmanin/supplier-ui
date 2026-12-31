@@ -158,12 +158,12 @@ export function parseGstDetailsForForm(details: OfficialGstTaxpayerDetails) {
   const primaryTradeName = details.tradeName || raw.tradeNam || legalName;
   const rawAdditional = details.additionalTradeNames || raw.additionalTradeNames;
   const tradeNameOptions = deduplicateTradeNames(
-    primaryTradeName,
-    [...(Array.isArray(rawAdditional) ? rawAdditional : []), legalName]
+    details.tradeName || raw.tradeNam || '',
+    Array.isArray(rawAdditional) ? rawAdditional : []
   );
 
   return {
-    name: legalName,
+    name: primaryTradeName,
     tradeName: primaryTradeName,
     tradeNameOptions,
     constitution,

@@ -326,7 +326,7 @@ export const UnifiedOrganisationCardMobileView: React.FC<
           )}
           <div>
             <div className="business-ribbon-title" style={{ fontSize: 16 }}>
-              <span>{business.trade_name || business.name}</span>
+              <span>{business.name || business.trade_name}</span>
               <ShieldCheck size={16} color="var(--primary, #008069)" />
             </div>
             <div className="business-ribbon-sub">
