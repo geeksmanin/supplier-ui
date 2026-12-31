@@ -1,10 +1,5 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
-import {
-  useToast,
-  useFormDraft,
-  useFormDefaults,
-  SelectOption,
-} from '@geeksman/core-ui';
+import { useToast, useFormDraft, useFormDefaults, SelectOption } from '@geeksman/core-ui';
 import { useBusinessProfileAgent } from '../../../hooks/useBusinessProfileAgent';
 import { useCustomerContacts } from '../../../hooks/useCustomerContacts';
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
@@ -23,6 +18,8 @@ import {
   DOCUMENT_TYPE_OPTIONS,
   BANK_ACCOUNT_TYPE_OPTIONS,
   buildOrganisationFormPayload,
+  uploadOrganisationLogoFile,
+  linkSecondaryContacts,
 } from './useOrganisationFormPayload';
 
 export {
@@ -203,6 +200,9 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
     loadingCaptcha,
     submittingGstDetails,
     gstErrorMsg,
+    tradeNameOptions,
+    sharedStatutoryMatches,
+    setSharedStatutoryMatches,
     onboardingStage, setOnboardingStage,
     loadCaptcha,
     handleGstinChange,
@@ -293,9 +293,25 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
 
   // Submission State
   const [submitting, setSubmitting] = useState(false);
+  const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [showSharedConfirmModal, setShowSharedConfirmModal] = useState(false);
+  const [sharedConflictMessage, setSharedConflictMessage] = useState('');
 
-  const handleSubmit = useCallback(async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleMobileLogoUpload = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploadingLogo(true);
+    try {
+      const url = await uploadOrganisationLogoFile(file, showToast);
+      if (url) setLogo(url);
+    } catch (err: any) {
+      showToast(err.message || 'Failed to upload logo', 'error');
+    } finally {
+      setUploadingLogo(false);
+    }
+  }, [showToast]);
+
+  const submitWithConfirm = useCallback(async (confirmSharedStatutory: boolean) => {
     if (!name.trim()) {
       showToast('Organisation legal name is required', 'warning');
       return;
@@ -305,7 +321,7 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
     try {
       const { payload, effectiveContacts, validationError } = await buildOrganisationFormPayload({
         name, tradeName, code, autoGenerateCode, constitution, logo, phone, email, remarks,
-        gstin, pan, regType, addresses, documents, contacts, bankAccounts,
+        gstin, pan, regType, confirmSharedStatutory, addresses, documents, contacts, bankAccounts,
         draftAddrType, draftAddrLine, draftAddrLine2, draftAddrCity, draftAddrDistrict, draftAddrState, draftAddrPin,
         draftContactName, draftContactPhone, draftContactEmail, draftContactDesignation, draftContactDepartment, draftContactIsPrimary,
         draftBankName, draftAccountNumber, draftIfscCode, draftAccountHolder, draftAccountType, draftBankIsPrimary,
@@ -322,32 +338,31 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
         throw new Error('Failed to create organisation profile');
       }
 
-      // Link any secondary contacts via saveContactPerson
       if (effectiveContacts.length > 1) {
-        for (let i = 1; i < effectiveContacts.length; i++) {
-          const c = effectiveContacts[i];
-          try {
-            await saveContactPerson(created.id, {
-              first_name: c.name,
-              phone_number: c.phone,
-              phone: c.phone,
-              email: c.email,
-              designation: c.designation,
-              department: c.department,
-              is_primary: false,
-              is_poc: false,
-            } as any);
-          } catch (_) {
-            // silent fallback
-          }
-        }
+        await linkSecondaryContacts(created.id, effectiveContacts, saveContactPerson);
       }
 
       await handleClearDraft();
+      setShowSharedConfirmModal(false);
       showToast('Organisation created successfully!', 'success');
       onSuccess(created.id);
     } catch (err: any) {
-      showToast(err.message || 'Failed to create organisation', 'error');
+      const errData = err?.response?.data;
+      const errCode = errData?.error?.code || errData?.data?.code;
+      if (err?.response?.status === 409 && errCode === 'SHARED_STATUTORY_WARNING' && !confirmSharedStatutory) {
+        const matches = Array.isArray(errData?.data?.matches) ? errData.data.matches : [];
+        if (matches.length > 0) {
+          setSharedStatutoryMatches(matches);
+        }
+        setSharedConflictMessage(
+          errData?.message ||
+            err?.message ||
+            'This GSTIN/PAN is already registered. Confirm to save as a sister firm / multi-state entity.'
+        );
+        setShowSharedConfirmModal(true);
+        return;
+      }
+      showToast(err?.response?.data?.message || err.message || 'Failed to create organisation', 'error');
     } finally {
       setSubmitting(false);
     }
@@ -358,8 +373,17 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
     draftContactName, draftContactPhone, draftContactEmail, draftContactDesignation, draftContactDepartment, draftContactIsPrimary,
     draftBankName, draftAccountNumber, draftIfscCode, draftAccountHolder, draftAccountType, draftBankIsPrimary,
     draftDocFile, draftDocName, draftDocType, draftDocNumber,
-    createBusinessProfile, saveContactPerson, handleClearDraft, onSuccess, showToast,
+    createBusinessProfile, saveContactPerson, handleClearDraft, showToast, onSuccess, setSharedStatutoryMatches,
   ]);
+
+  const handleSubmit = useCallback(async (e: React.FormEvent) => {
+    e.preventDefault();
+    await submitWithConfirm(false);
+  }, [submitWithConfirm]);
+
+  const handleConfirmSharedStatutory = useCallback(async () => {
+    await submitWithConfirm(true);
+  }, [submitWithConfirm]);
 
   return {
     name, setName,
@@ -388,6 +412,12 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
     loadingCaptcha,
     submittingGstDetails,
     gstErrorMsg,
+    tradeNameOptions,
+    sharedStatutoryMatches,
+    showSharedConfirmModal,
+    setShowSharedConfirmModal,
+    sharedConflictMessage,
+    handleConfirmSharedStatutory,
     loadCaptcha,
     handleVerifyGstWithCaptcha,
 
@@ -458,6 +488,8 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
 
     // Submission
     submitting: submitting || agentLoading,
+    uploadingLogo,
+    handleMobileLogoUpload,
     handleSubmit,
     onCancel,
   };

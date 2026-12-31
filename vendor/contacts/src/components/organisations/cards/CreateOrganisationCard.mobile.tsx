@@ -1,24 +1,20 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef } from 'react';
 import {
-  ArrowLeft,
   Building2,
   Loader2,
   Camera,
-  CheckCircle2,
-  CreditCard,
 } from 'lucide-react';
 import {
   Select,
-  SelectOption,
   DraftBanner,
-  INDIAN_STATES_GST_OPTIONS,
-  uploadMediaFile,
+  ConfirmModal,
   resolveMediaUrl,
-  useToast,
 } from '@geeksman/core-ui';
-import { useOrganisationFormCard } from '../hooks/useOrganisationFormCard';
+import { TradeNameCombobox, SharedStatutoryWarningBanner } from '../common/TradeNameCombobox';
 import { CreateOrganisationCardMobileProps } from './CreateOrganisationCard.types';
+import { CreateOrgMobileHeader } from './CreateOrgMobileHeader';
 import { CreateOrgCaptchaBar } from './CreateOrgCaptchaBar';
+import { CreateOrgCommunicationSection } from './CreateOrgCommunicationSection';
 import { CreateOrgAddressesSection } from './CreateOrgAddressesSection';
 import { CreateOrgDocumentsSection } from './CreateOrgDocumentsSection';
 import { CreateOrgContactsSection } from './CreateOrgContactsSection';
@@ -26,41 +22,9 @@ import { CreateOrgBankAccountsSection } from './CreateOrgBankAccountsSection';
 import { CreateOrgChatWizardMobile } from './CreateOrgChatWizard.mobile';
 import '../BusinessWorkspace/BusinessWorkspace.css';
 
-const REGISTRATION_TYPE_OPTIONS: SelectOption[] = [
-  { value: 'Regular', label: 'Regular' },
-  { value: 'Composition', label: 'Composition' },
-  { value: 'Unregistered', label: 'Unregistered' },
-  { value: 'SEZ / Overseas', label: 'SEZ / Overseas' },
-];
-
 export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobileProps> = (props) => {
-  const form = useOrganisationFormCard(props);
-  const { showToast } = useToast();
+  const { form } = props;
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [uploadingLogo, setUploadingLogo] = useState(false);
-
-  const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) {
-      showToast('Please upload an image file (PNG, JPG, SVG)', 'warning');
-      return;
-    }
-    if (file.size > 5 * 1024 * 1024) {
-      showToast('Logo file size must be less than 5MB', 'warning');
-      return;
-    }
-    setUploadingLogo(true);
-    try {
-      const url = await uploadMediaFile(file, 'organisations');
-      form.setLogo(url);
-      showToast('Logo uploaded successfully', 'success');
-    } catch (err: any) {
-      showToast(err.message || 'Failed to upload logo', 'error');
-    } finally {
-      setUploadingLogo(false);
-    }
-  };
 
   if (form.onboardingStage !== 'prefilled-card') {
     return (
@@ -101,123 +65,7 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
 
   return (
     <div className="business-unified-create-card" style={{ padding: '12px 14px 80px 14px' }}>
-      {/* Top Mobile App Bar */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          paddingBottom: 12,
-          borderBottom: '1px solid var(--border-color, #e2e8f0)',
-          marginBottom: 14,
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <button
-            type="button"
-            onClick={form.onCancel}
-            aria-label="Back to organisations list"
-            style={{
-              background: 'none',
-              border: 'none',
-              padding: 6,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              color: 'var(--text-primary)',
-            }}
-          >
-            <ArrowLeft size={20} />
-          </button>
-          <div>
-            <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
-              New Organisation
-            </div>
-            <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
-              1-Click GST auto-fill or manual entry
-            </div>
-          </div>
-        </div>
-
-        <button
-          type="button"
-          onClick={form.handleSubmit}
-          disabled={form.submitting || !form.name.trim()}
-          className="business-btn-save"
-          style={{ padding: '6px 14px', fontSize: 13 }}
-        >
-          {form.submitting ? <Loader2 size={14} className="animate-spin" /> : 'Save'}
-        </button>
-      </div>
-
-      {/* Draft Restoration Banner */}
-      {form.hasDraft && (
-        <div style={{ marginBottom: 12 }}>
-          <DraftBanner
-            draftTime={form.draftTime || ''}
-            onRestore={form.handleRestoreDraft}
-            onDismiss={form.handleDismissDraft}
-          />
-        </div>
-      )}
-
-      {/* Onboarding Status / Re-verify Banner */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          backgroundColor: form.gstin ? '#f0fdf4' : form.pan ? '#eff6ff' : '#f8fafc',
-          border: `1.5px solid ${form.gstin ? '#86efac' : form.pan ? '#93c5fd' : '#cbd5e1'}`,
-          borderRadius: '10px',
-          padding: '8px 12px',
-          marginBottom: '14px',
-          gap: 8,
-          flexWrap: 'wrap',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {form.gstin ? (
-            <>
-              <CheckCircle2 size={15} color="#16a34a" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#166534' }}>
-                GSTIN: <code style={{ letterSpacing: '0.05em' }}>{form.gstin}</code>
-              </span>
-            </>
-          ) : form.pan ? (
-            <>
-              <CreditCard size={15} color="#2563eb" />
-              <span style={{ fontSize: '12px', fontWeight: 700, color: '#1e40af' }}>
-                PAN: <code style={{ letterSpacing: '0.05em' }}>{form.pan}</code>
-              </span>
-            </>
-          ) : (
-            <>
-              <Building2 size={15} color="#475569" />
-              <span style={{ fontSize: '12px', fontWeight: 600, color: '#334155' }}>
-                Manual Setup
-              </span>
-            </>
-          )}
-        </div>
-
-        <button
-          type="button"
-          onClick={form.restartOnboarding}
-          style={{
-            background: 'none',
-            border: 'none',
-            color: form.gstin ? '#15803d' : form.pan ? '#1d4ed8' : '#008069',
-            fontSize: '11px',
-            fontWeight: 700,
-            cursor: 'pointer',
-            padding: 0,
-            textDecoration: 'underline',
-          }}
-        >
-          {form.gstin ? 'Re-verify' : form.pan ? 'Use GST' : 'Auto-fill'}
-        </button>
-      </div>
+      <CreateOrgMobileHeader form={form} />
 
       <form onSubmit={form.handleSubmit}>
         {/* Section 1: In-Card GSTIN & Captcha Auto-Fill */}
@@ -260,6 +108,7 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
                 <img
                   src={resolveMediaUrl(form.logo)}
                   alt="Company Logo"
+                  loading="lazy"
                   style={{ width: '100%', height: '100%', objectFit: 'contain' }}
                 />
               ) : (
@@ -273,16 +122,16 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
                 type="file"
                 accept="image/*"
                 style={{ display: 'none' }}
-                onChange={handleLogoUpload}
+                onChange={form.handleMobileLogoUpload}
               />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                disabled={uploadingLogo}
+                disabled={form.uploadingLogo}
                 className="business-btn-update"
                 style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 12, padding: '5px 10px' }}
               >
-                {uploadingLogo ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
+                {form.uploadingLogo ? <Loader2 size={13} className="animate-spin" /> : <Camera size={13} />}
                 <span>{form.logo ? 'Change Logo' : 'Upload Logo'}</span>
               </button>
               <div style={{ fontSize: 11, color: 'var(--text-secondary)', marginTop: 3 }}>
@@ -307,10 +156,10 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
 
           <div className="business-field-group">
             <label className="business-field-label">Trade / Brand Name</label>
-            <input
-              type="text"
+            <TradeNameCombobox
               value={form.tradeName}
-              onChange={(e) => form.setTradeName(e.target.value)}
+              onChange={form.setTradeName}
+              options={form.tradeNameOptions}
               placeholder="e.g. Swastik Brand"
               className="business-field-input"
             />
@@ -347,82 +196,22 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
           </div>
         </div>
 
-        {/* Primary Communication Details */}
-        <div className="business-create-section">
-          <div className="business-section-title">
-            <span>Primary Communication Details</span>
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">Primary Mobile / Phone</label>
-            <input
-              type="tel"
-              value={form.phone}
-              onChange={(e) => form.setPhone(e.target.value)}
-              placeholder="e.g. +91 9876543210"
-              className="business-field-input"
-            />
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">Primary E-Mail ID</label>
-            <input
-              type="email"
-              value={form.email}
-              onChange={(e) => form.setEmail(e.target.value)}
-              placeholder="e.g. contact@company.com"
-              className="business-field-input"
-            />
-          </div>
-        </div>
-
-        {/* Statutory Information */}
-        <div className="business-create-section">
-          <div className="business-section-title">
-            <span>Statutory Information</span>
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">GST No. (Statutory)</label>
-            <input
-              type="text"
-              value={form.gstin}
-              onChange={(e) => form.handleGstinChange(e.target.value)}
-              placeholder="e.g. 07AAAAA0000A1Z5"
-              className="business-field-input"
-            />
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">Registration Type</label>
-            <Select
-              options={REGISTRATION_TYPE_OPTIONS}
-              value={form.regType}
-              onChange={(val) => form.setRegType(Array.isArray(val) ? val[0] : val)}
-            />
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">PAN No.</label>
-            <input
-              type="text"
-              value={form.pan}
-              onChange={(e) => form.setPan(e.target.value.toUpperCase())}
-              placeholder="e.g. AAAAA0000A"
-              maxLength={10}
-              className="business-field-input"
-            />
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">Place of Supply (POS)</label>
-            <Select
-              options={INDIAN_STATES_GST_OPTIONS}
-              value={form.placeOfSupply}
-              onChange={(val) => form.setPlaceOfSupply(Array.isArray(val) ? val[0] : val)}
-            />
-          </div>
-        </div>
+        {/* Primary Communication & Statutory */}
+        <CreateOrgCommunicationSection
+          phone={form.phone}
+          setPhone={form.setPhone}
+          email={form.email}
+          setEmail={form.setEmail}
+          gstin={form.gstin}
+          handleGstinChange={form.handleGstinChange}
+          regType={form.regType}
+          setRegType={form.setRegType}
+          pan={form.pan}
+          setPan={form.setPan}
+          placeOfSupply={form.placeOfSupply}
+          setPlaceOfSupply={form.setPlaceOfSupply}
+          mobile
+        />
 
         {/* Section 3: Operating Addresses */}
         <CreateOrgAddressesSection
@@ -566,7 +355,18 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
             )}
           </button>
         </div>
+        <SharedStatutoryWarningBanner matches={form.sharedStatutoryMatches} />
       </form>
+      <ConfirmModal
+        key={form.gstin || form.pan || 'shared-statutory-mobile'}
+        isOpen={form.showSharedConfirmModal}
+        title="Shared GSTIN / PAN Confirmation"
+        message={form.sharedConflictMessage}
+        confirmText="Save Anyway"
+        cancelText="Cancel"
+        onConfirm={form.handleConfirmSharedStatutory}
+        onCancel={() => form.setShowSharedConfirmModal(false)}
+      />
     </div>
   );
 };

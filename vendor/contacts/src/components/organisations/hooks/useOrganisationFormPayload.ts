@@ -29,6 +29,47 @@ export const ADDRESS_TYPE_FALLBACK_OPTIONS: SelectOption[] = [
 
 export const ADDRESS_TYPE_OPTIONS = ADDRESS_TYPE_FALLBACK_OPTIONS;
 
+export async function uploadOrganisationLogoFile(
+  file: File,
+  showToast: (msg: string, type?: 'success' | 'error' | 'warning' | 'info') => void
+): Promise<string | null> {
+  if (!file.type.startsWith('image/')) {
+    showToast('Please upload an image file (PNG, JPG, SVG)', 'warning');
+    return null;
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    showToast('Logo file size must be less than 5MB', 'warning');
+    return null;
+  }
+  const url = await uploadMediaFile(file, 'organisations');
+  showToast('Logo uploaded successfully', 'success');
+  return url;
+}
+
+export async function linkSecondaryContacts(
+  orgId: string,
+  effectiveContacts: ContactPersonItemData[],
+  saveContactPerson: (orgId: string, contact: any) => Promise<any>
+): Promise<void> {
+  for (let i = 1; i < effectiveContacts.length; i++) {
+    const c = effectiveContacts[i];
+    try {
+      await saveContactPerson(orgId, {
+        first_name: c.name,
+        phone_number: c.phone,
+        phone: c.phone,
+        email: c.email,
+        designation: c.designation,
+        department: c.department,
+        is_primary: false,
+        is_poc: false,
+      });
+    } catch (_) {
+      // silent fallback
+    }
+  }
+}
+
 export const DOCUMENT_TYPE_FALLBACK_OPTIONS: SelectOption[] = [
   { value: 'GST Certificate', label: 'GST Certificate' },
   { value: 'PAN Card', label: 'PAN Card' },
@@ -62,6 +103,7 @@ export interface BuildOrganisationPayloadInput {
   gstin: string;
   pan: string;
   regType: string;
+  confirmSharedStatutory?: boolean;
   addresses: AddressItemData[];
   documents: DocumentItemData[];
   contacts: ContactPersonItemData[];
@@ -212,6 +254,7 @@ export async function buildOrganisationFormPayload(
     trade_name: input.tradeName.trim() || input.name.trim(),
     gst: cleanGstin || undefined,
     pan: cleanPan || undefined,
+    confirm_shared_statutory: input.confirmSharedStatutory || undefined,
     tax_number: cleanGstin || undefined,
     registration_number: cleanPan || undefined,
     reg_type: effectiveRegType,
