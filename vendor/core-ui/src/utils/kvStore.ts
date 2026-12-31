@@ -41,6 +41,7 @@ export async function migrateLegacyKvIndexedDB(
 
   const task = (async () => {
     try {
+      await db.ready();
       const marker = await db.query<{ value_json: string }>(
         `SELECT value_json FROM core_kv WHERE namespace = '__meta__' AND key = ? LIMIT 1`,
         [`migrated:${legacyDbName}:${namespace}`]
@@ -73,6 +74,7 @@ export async function migrateLegacyKvIndexedDB(
       migratedNamespaces.add(cacheKey);
       await deleteLegacyIndexedDB(legacyDbName);
     } catch (err) {
+      migratedNamespaces.add(cacheKey);
       console.warn(`[kvStore] Legacy IDB migration warning for ${legacyDbName}:`, err);
     } finally {
       migrationInFlight.delete(cacheKey);

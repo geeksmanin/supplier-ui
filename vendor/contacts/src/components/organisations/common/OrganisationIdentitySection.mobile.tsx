@@ -2,6 +2,7 @@ import React from 'react';
 import { Building2 } from 'lucide-react';
 import { Select } from '@geeksman/core-ui';
 import { OrganisationLogoUpload } from '../OrganisationLogoUpload';
+import { TradeNameCombobox } from './TradeNameCombobox';
 import {
   OrganisationIdentitySectionProps,
   DEFAULT_CONSTITUTION_OPTIONS,
@@ -19,6 +20,7 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
   onNameChange,
   tradeName = '',
   onTradeNameChange,
+  tradeNameOptions = [],
   constitutionType,
   onConstitutionTypeChange,
   constitutionOptions = DEFAULT_CONSTITUTION_OPTIONS,
@@ -182,6 +184,43 @@ export const OrganisationIdentitySectionMobile: React.FC<OrganisationIdentitySec
             <div style={{ fontSize: 11, color: '#EF4444', marginTop: 2 }}>{errors.name}</div>
           )}
         </div>
+
+        {/* Trade / Brand Name */}
+        {onTradeNameChange && (
+          <div>
+            <label
+              style={{
+                display: 'block',
+                fontSize: 12,
+                fontWeight: 700,
+                color: '#334155',
+                marginBottom: 4,
+              }}
+            >
+              Trade / Brand Name
+              {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
+            </label>
+            <TradeNameCombobox
+              value={tradeName}
+              onChange={onTradeNameChange}
+              options={tradeNameOptions}
+              disabled={disabled}
+              placeholder="e.g. Swastik Foods"
+              className=""
+              style={{
+                width: '100%',
+                height: 44,
+                padding: '0 12px',
+                fontSize: 13.5,
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                color: '#1E293B',
+                boxSizing: 'border-box',
+              }}
+            />
+          </div>
+        )}
 
         {/* Constitution Type */}
         <div>

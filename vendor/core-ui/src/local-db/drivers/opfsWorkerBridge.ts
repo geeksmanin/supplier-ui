@@ -15,9 +15,67 @@ interface PromiserResponse {
 type PromiserFn = (msg: Record<string, unknown>) => Promise<PromiserResponse>;
 
 let sharedPromiserPromise: Promise<PromiserFn> | null = null;
+let sharedSahPoolPromiserPromise: Promise<PromiserFn> | null = null;
+let useSahPool = typeof crossOriginIsolated === 'undefined' || !crossOriginIsolated;
 const sharedDbPromises = new Map<string, Promise<string>>();
 
+function createSahPoolPromiser(): Promise<PromiserFn> {
+  if (!sharedSahPoolPromiserPromise) {
+    sharedSahPoolPromiserPromise = Promise.resolve().then(() => {
+      const worker = new Worker(new URL('./opfsSahPoolWorker.ts', import.meta.url), {
+        type: 'module',
+      });
+      let nextId = 1;
+      const pending = new Map<
+        number,
+        { resolve: (val: PromiserResponse) => void; reject: (err: Error) => void }
+      >();
+
+      worker.onmessage = (event: MessageEvent<{ id: number; ok: boolean; result?: any; error?: string }>) => {
+        const { id, ok, result, error } = event.data;
+        const waiter = pending.get(id);
+        if (!waiter) return;
+        pending.delete(id);
+        if (ok) {
+          waiter.resolve({ type: 'ok', result });
+        } else {
+          waiter.reject(new Error(error || 'OPFS SAHPool worker error'));
+        }
+      };
+
+      worker.onerror = (err) => {
+        const error = new Error(err.message || 'OPFS SAHPool worker failed');
+        for (const waiter of pending.values()) {
+          waiter.reject(error);
+        }
+        pending.clear();
+      };
+
+      return (msg: Record<string, unknown>): Promise<PromiserResponse> => {
+        const id = nextId++;
+        const type = String(msg.type || '');
+        const args = (msg.args || {}) as Record<string, unknown>;
+        const dbName = String(args.dbId || args.filename || '');
+        return new Promise<PromiserResponse>((resolve, reject) => {
+          pending.set(id, { resolve, reject });
+          worker.postMessage({
+            id,
+            type,
+            dbName,
+            sql: args.sql,
+            bind: args.bind,
+          });
+        });
+      };
+    });
+  }
+  return sharedSahPoolPromiserPromise;
+}
+
 function getSharedPromiser(): Promise<PromiserFn> {
+  if (useSahPool) {
+    return createSahPoolPromiser();
+  }
   if (!sharedPromiserPromise) {
     sharedPromiserPromise = (async () => {
       const mod = await import('@sqlite.org/sqlite-wasm');
@@ -40,13 +98,27 @@ async function openLocalOpfsDb(dbName: string): Promise<string> {
   let p = sharedDbPromises.get(dbName);
   if (!p) {
     p = (async () => {
-      const promiser = await getSharedPromiser();
-      const vfs = typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated ? 'opfs' : 'opfs-sahpool';
-      const res = await promiser({
+      if (!useSahPool) {
+        try {
+          const promiser = await getSharedPromiser();
+          const res = await promiser({
+            type: 'open',
+            args: { filename: `file:${dbName}?vfs=opfs` },
+          });
+          return res.result?.dbId || '';
+        } catch (err) {
+          // If standard 'opfs' VFS fails (e.g. COOP/COEP not active or access handle conflict),
+          // switch to dedicated opfs-sahpool worker which installs the SAHPool VFS explicitly.
+          useSahPool = true;
+          sharedDbPromises.clear();
+        }
+      }
+      const sahPromiser = await createSahPoolPromiser();
+      const res = await sahPromiser({
         type: 'open',
-        args: { filename: `file:${dbName}?vfs=${vfs}` },
+        args: { filename: dbName },
       });
-      return res.result?.dbId || '';
+      return res.result?.dbId || dbName;
     })().catch((err) => {
       sharedDbPromises.delete(dbName);
       throw err;
