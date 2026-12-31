@@ -1,167 +1,58 @@
-import React, { useState, useEffect } from 'react';
-import { apiClient, useToast, Button } from '@geeksman/core-ui';
+import React from 'react';
+import { Button, ConfirmModal } from '@geeksman/core-ui';
 import { RuleCreateDrawer } from './RuleCreateDrawer';
-
-interface Revision {
-  id: number;
-  pricelist_id: number;
-  revision_number: number;
-  status: string;
-  activated_at: { Time: string; Valid: boolean } | null;
-  created_at: string;
-}
-
-interface Rule {
-  id: number;
-  pricelist_revision_id: number;
-  product_variant_id: { Int64: number; Valid: boolean };
-  price_level: { String: string; Valid: boolean };
-  price_type: string;
-  unit_price: { Float64: number; Valid: boolean };
-  markup_percent: { Float64: number; Valid: boolean };
-  min_quantity: { Float64: number; Valid: boolean } | null;
-  max_quantity: { Float64: number; Valid: boolean } | null;
-  sequence: number;
-  product_variant_name?: string;
-  sku_code?: string;
-}
+import { usePricelistDetail } from '../hooks/usePricelistDetail';
 
 interface PricelistDetailProps {
   pricelistId: number;
   onBack: () => void;
 }
 
+const panelCardStyle: React.CSSProperties = {
+  backgroundColor: '#ffffff',
+  borderRadius: '12px',
+  border: '1px solid #e2e8f0',
+  padding: '1.5rem',
+  boxShadow: '0 1px 3px rgba(0,0,0,0.05)',
+};
+
+const thStyle: React.CSSProperties = { padding: '0.75rem 0.5rem', fontWeight: 600 };
+const tdStyle: React.CSSProperties = { padding: '0.85rem 0.5rem' };
+const tdMutedStyle: React.CSSProperties = { padding: '0.85rem 0.5rem', color: '#64748b' };
+
+const ShimmerBlock: React.FC<{ width?: string; height?: string }> = ({ width = '100%', height = '16px' }) => (
+  <div
+    style={{
+      width,
+      height,
+      borderRadius: '6px',
+      background: 'linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%)',
+      backgroundSize: '200% 100%',
+      animation: 'pricelist-detail-shimmer 1.5s infinite linear',
+    }}
+  />
+);
+
 export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, onBack }) => {
-  const { showToast } = useToast();
-  const [pricelist, setPricelist] = useState<any>(null);
-  const [revisions, setRevisions] = useState<Revision[]>([]);
-  const [selectedRevisionId, setSelectedRevisionId] = useState<number | null>(null);
-  const [rules, setRules] = useState<Rule[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [rulesLoading, setRulesLoading] = useState(false);
-  
-  // Rule Drawer states
-  const [isRuleDrawerOpen, setIsRuleDrawerOpen] = useState(false);
-  const [editingRule, setEditingRule] = useState<Rule | undefined>(undefined);
-
-  const fetchPricelist = async () => {
-    try {
-      const res = await apiClient.get(`/pricing/pricelists/${pricelistId}`);
-      if (res.data?.data) {
-        setPricelist(res.data.data);
-      }
-    } catch (err) {
-      console.error('Failed to fetch pricelist:', err);
-      showToast('Failed to load pricelist details', 'error');
-    }
-  };
-
-  const fetchRevisions = async () => {
-    setLoading(true);
-    try {
-      const res = await apiClient.get('/pricing/pricelists/revisions', {
-        params: { pricelist_id: pricelistId }
-      });
-      if (res.data?.data) {
-        const revs = Array.isArray(res.data.data) ? res.data.data : [res.data.data];
-        setRevisions(revs);
-        
-        // Auto-select active revision, otherwise first revision
-        const active = revs.find((r: Revision) => r.status === 'ACTIVE');
-        if (active) {
-          setSelectedRevisionId(active.id);
-        } else if (revs.length > 0) {
-          setSelectedRevisionId(revs[0].id);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to fetch revisions:', err);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const fetchRules = async () => {
-    if (!selectedRevisionId) return;
-    setRulesLoading(true);
-    try {
-      const res = await apiClient.get('/pricing/pricelists/rules', {
-        params: { pricelist_revision_id: selectedRevisionId }
-      });
-      if (res.data?.data) {
-        const rulesData = Array.isArray(res.data.data) ? res.data.data : [res.data.data];
-        // Enforce variant labels fetch (if possible)
-        try {
-          const varRes = await apiClient.get('/catalogue/variants', { params: { limit: 100 } });
-          const variantMap = new Map(varRes.data?.data?.map((v: any) => [v.id, v]));
-          rulesData.forEach((rule: any) => {
-            const vId = rule.product_variant_id?.Int64;
-            if (vId && variantMap.has(vId)) {
-              const variant = variantMap.get(vId) as any;
-              rule.product_variant_name = variant.name;
-              rule.sku_code = variant.sku_code;
-            }
-          });
-        } catch (e) {
-          console.warn('Could not enrich variant labels', e);
-        }
-        setRules(rulesData);
-      } else {
-        setRules([]);
-      }
-    } catch (err) {
-      console.error('Failed to fetch rules:', err);
-    } finally {
-      setRulesLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    if (pricelistId) {
-      fetchPricelist();
-      fetchRevisions();
-    }
-  }, [pricelistId]);
-
-  useEffect(() => {
-    fetchRules();
-  }, [selectedRevisionId]);
-
-  const handleCreateDraftRevision = async () => {
-    try {
-      await apiClient.post('/pricing/pricelists/revisions', {
-        pricelist_id: pricelistId
-      });
-      showToast('New draft revision created', 'success');
-      fetchRevisions();
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to create draft revision', 'error');
-    }
-  };
-
-  const handleActivateRevision = async (revId: number) => {
-    try {
-      await apiClient.post(`/pricing/pricelists/revisions/${revId}/activate`);
-      showToast('Revision activated successfully', 'success');
-      fetchRevisions();
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to activate revision', 'error');
-    }
-  };
-
-  const handleDeleteRule = async (ruleId: number) => {
-    if (!window.confirm('Are you sure you want to delete this pricing rule?')) return;
-    try {
-      await apiClient.delete(`/pricing/pricelists/rules/${ruleId}`);
-      showToast('Rule deleted successfully', 'success');
-      fetchRules();
-    } catch (err) {
-      console.error(err);
-      showToast('Failed to delete rule', 'error');
-    }
-  };
+  const {
+    pricelist,
+    revisions,
+    selectedRevisionId,
+    setSelectedRevisionId,
+    rules,
+    rulesLoading,
+    isRuleDrawerOpen,
+    setIsRuleDrawerOpen,
+    editingRule,
+    setEditingRule,
+    deleteConfirmRuleId,
+    fetchRules,
+    handleCreateDraftRevision,
+    handleActivateRevision,
+    requestDeleteRule,
+    cancelDeleteRule,
+    confirmDeleteRule,
+  } = usePricelistDetail(pricelistId);
 
   const getStatusColor = (status: string) => {
     switch (status) {
@@ -171,17 +62,44 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
     }
   };
 
-  if (!pricelist) return <div style={{ padding: '2rem', textAlign: 'center' }}>Loading detail view...</div>;
+  if (!pricelist) {
+    return (
+      <div style={{ padding: '2rem', fontFamily: 'Inter, sans-serif' }}>
+        <style dangerouslySetInnerHTML={{ __html: `@keyframes pricelist-detail-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }` }} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', width: '40%' }}>
+            <ShimmerBlock width="70%" height="26px" />
+            <ShimmerBlock width="45%" height="14px" />
+          </div>
+          <ShimmerBlock width="180px" height="36px" />
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: '2rem' }}>
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {[0, 1, 2, 3].map((idx) => (
+              <ShimmerBlock key={`detail-skeleton-${idx}`} width="100%" height="38px" />
+            ))}
+          </div>
+          <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            {[0, 1, 2].map((idx) => (
+              <ShimmerBlock key={`rev-skeleton-${idx}`} width="100%" height="64px" />
+            ))}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
-  const selectedRev = revisions.find(r => r.id === selectedRevisionId);
+  const selectedRev = revisions.find((r) => r.id === selectedRevisionId);
 
   return (
     <div style={{ padding: '2rem', fontFamily: 'Inter, sans-serif' }}>
+      <style dangerouslySetInnerHTML={{ __html: `@keyframes pricelist-detail-shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }` }} />
+
       {/* Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
-          <button 
-            onClick={onBack} 
+          <button
+            onClick={onBack}
             style={{ background: 'none', border: 'none', fontSize: '1.25rem', cursor: 'pointer', color: '#64748b' }}
           >
             &larr; Back
@@ -209,19 +127,18 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
 
       {/* Main Content Panels */}
       <div style={{ display: 'grid', gridTemplateColumns: '3fr 1fr', gap: '2rem' }}>
-        
         {/* Left Panel: Rules Table */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={panelCardStyle}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
             <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#1f2937' }}>
               Revision Pricing Rules
             </h3>
             {selectedRev && selectedRev.status === 'DRAFT' && (
-              <Button 
+              <Button
                 onClick={() => {
                   setEditingRule(undefined);
                   setIsRuleDrawerOpen(true);
-                }} 
+                }}
                 variant="primary"
               >
                 + Add Rule
@@ -230,7 +147,11 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
           </div>
 
           {rulesLoading ? (
-            <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>Loading rules...</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem 0' }}>
+              {[0, 1, 2, 3].map((idx) => (
+                <ShimmerBlock key={`rules-skeleton-${idx}`} width="100%" height="36px" />
+              ))}
+            </div>
           ) : rules.length === 0 ? (
             <div style={{ padding: '4rem', textAlign: 'center', color: '#94a3b8', backgroundColor: '#f8fafc', borderRadius: '8px', border: '1px dashed #cbd5e1' }}>
               No rules registered in this revision yet.
@@ -240,42 +161,42 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
               <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.875rem' }}>
                 <thead>
                   <tr style={{ borderBottom: '2px solid #f1f5f9', color: '#475569' }}>
-                    <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>Variant</th>
-                    <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>SKU</th>
-                    <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>Price Level</th>
-                    <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>Price Type</th>
-                    <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>Price/Markup</th>
-                    <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600 }}>Qty bounds</th>
+                    <th style={thStyle}>Variant</th>
+                    <th style={thStyle}>SKU</th>
+                    <th style={thStyle}>Price Level</th>
+                    <th style={thStyle}>Price Type</th>
+                    <th style={thStyle}>Price/Markup</th>
+                    <th style={thStyle}>Qty bounds</th>
                     {selectedRev && selectedRev.status === 'DRAFT' && (
-                      <th style={{ padding: '0.75rem 0.5rem', fontWeight: 600, textAlign: 'right' }}>Actions</th>
+                      <th style={{ ...thStyle, textAlign: 'right' }}>Actions</th>
                     )}
                   </tr>
                 </thead>
                 <tbody>
                   {rules.map((rule) => (
                     <tr key={rule.id} style={{ borderBottom: '1px solid #f1f5f9', color: '#1f2937' }}>
-                      <td style={{ padding: '0.85rem 0.5rem', fontWeight: 500 }}>
+                      <td style={{ ...tdStyle, fontWeight: 500 }}>
                         {rule.product_variant_name || `Variant ID: ${rule.product_variant_id?.Int64}`}
                       </td>
-                      <td style={{ padding: '0.85rem 0.5rem', color: '#64748b' }}>{rule.sku_code || '-'}</td>
-                      <td style={{ padding: '0.85rem 0.5rem' }}>
+                      <td style={tdMutedStyle}>{rule.sku_code || '-'}</td>
+                      <td style={tdStyle}>
                         <span style={{ backgroundColor: '#f1f5f9', padding: '0.2rem 0.4rem', borderRadius: '4px', fontSize: '0.75rem', fontWeight: 600 }}>
                           {rule.price_level?.String || 'Default'}
                         </span>
                       </td>
-                      <td style={{ padding: '0.85rem 0.5rem', color: '#475569' }}>{rule.price_type}</td>
-                      <td style={{ padding: '0.85rem 0.5rem', fontWeight: 600 }}>
+                      <td style={{ ...tdStyle, color: '#475569' }}>{rule.price_type}</td>
+                      <td style={{ ...tdStyle, fontWeight: 600 }}>
                         {rule.price_type === 'FIXED' ? `$${rule.unit_price?.Float64}` : `+${rule.markup_percent?.Float64}%`}
                       </td>
-                      <td style={{ padding: '0.85rem 0.5rem', color: '#64748b' }}>
-                        {rule.min_quantity?.Valid || rule.max_quantity?.Valid 
+                      <td style={tdMutedStyle}>
+                        {rule.min_quantity?.Valid || rule.max_quantity?.Valid
                           ? `${rule.min_quantity?.Float64 || 0} - ${rule.max_quantity?.Float64 || '∞'}`
                           : 'Any Qty'
                         }
                       </td>
                       {selectedRev && selectedRev.status === 'DRAFT' && (
-                        <td style={{ padding: '0.85rem 0.5rem', textAlign: 'right' }}>
-                          <button 
+                        <td style={{ ...tdStyle, textAlign: 'right' }}>
+                          <button
                             onClick={() => {
                               setEditingRule(rule);
                               setIsRuleDrawerOpen(true);
@@ -284,8 +205,8 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
                           >
                             Edit
                           </button>
-                          <button 
-                            onClick={() => handleDeleteRule(rule.id)}
+                          <button
+                            onClick={() => requestDeleteRule(rule.id)}
                             style={{ background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontWeight: 500 }}
                           >
                             Delete
@@ -301,7 +222,7 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
         </div>
 
         {/* Right Panel: Revisions Timeline */}
-        <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', boxShadow: '0 1px 3px rgba(0,0,0,0.05)' }}>
+        <div style={panelCardStyle}>
           <h3 style={{ margin: '0 0 1.25rem 0', fontSize: '1.1rem', fontWeight: 700, color: '#1f2937' }}>
             Revision History
           </h3>
@@ -312,7 +233,7 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
               const statusStyle = getStatusColor(rev.status);
 
               return (
-                <div 
+                <div
                   key={rev.id}
                   onClick={() => setSelectedRevisionId(rev.id)}
                   style={{
@@ -321,7 +242,7 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
                     border: `1.5px solid ${isActive ? '#2563eb' : '#e2e8f0'}`,
                     backgroundColor: isActive ? '#f8fafc' : '#ffffff',
                     cursor: 'pointer',
-                    transition: 'all 0.15s'
+                    transition: 'all 0.15s',
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
@@ -334,7 +255,7 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
                       padding: '0.2rem 0.5rem',
                       borderRadius: '4px',
                       backgroundColor: statusStyle.bg,
-                      color: statusStyle.color
+                      color: statusStyle.color,
                     }}>
                       {rev.status}
                     </span>
@@ -347,10 +268,10 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
             })}
           </div>
         </div>
-
       </div>
 
       <RuleCreateDrawer
+        key={editingRule?.id ?? (isRuleDrawerOpen ? 'new' : 'closed')}
         isOpen={isRuleDrawerOpen}
         onClose={() => {
           setIsRuleDrawerOpen(false);
@@ -359,6 +280,18 @@ export const PricelistDetail: React.FC<PricelistDetailProps> = ({ pricelistId, o
         onSuccess={fetchRules}
         revisionId={selectedRevisionId || 0}
         editingRule={editingRule}
+      />
+
+      <ConfirmModal
+        key={deleteConfirmRuleId ?? 'confirm-closed'}
+        isOpen={deleteConfirmRuleId !== null}
+        title="Delete Pricing Rule"
+        message="Are you sure you want to delete this pricing rule?"
+        confirmText="Delete"
+        cancelText="Cancel"
+        variant="danger"
+        onConfirm={confirmDeleteRule}
+        onCancel={cancelDeleteRule}
       />
     </div>
   );

@@ -43,7 +43,7 @@ export type {
   ProductSelectionMode,
   ProductTypeFilter,
 } from './components/ProductSelector';
-export { fetchCatalogueVariants, fetchCatalogueVariantById } from './services/catalogueService';
+export { fetchCatalogueVariants, fetchCatalogueVariantById, checkCatalogueBarcode } from './services/catalogueService';
 export { fetchCatalogueProducts, fetchCatalogueProductById, fetchCatalogueBrands, fetchCatalogueCategories } from './hooks/useCatalogueMasterApi';
 export { fetchVariantById } from './hooks/useVariantForm';
 export { useAttributesRepo } from './hooks/useAttributesRepo';
