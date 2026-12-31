@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { getAppConfig } from '../config';
+import { initializeLocalDatabases } from '../local-db/boot';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { GlobalDevModeGesture } from './GlobalDevModeGesture';
 import { WebBundleUpdateBanner } from '../native/WebBundleUpdateBanner';
@@ -38,6 +39,19 @@ export const GeeksmanAppShell: React.FC<GeeksmanAppShellProps> = ({
   const resolvedAppName = appName || cfg?.appName || 'App';
   const resolvedOtaBaseUrl = otaBaseUrl ?? cfg?.otaBaseUrl ?? '';
   const resolvedStagingUrl = defaultStagingUrl ?? cfg?.stagingOtaBaseUrl ?? '';
+
+  useEffect(() => {
+    void initializeLocalDatabases().catch((err) => {
+      console.warn('[GeeksmanAppShell] LocalDB boot warning:', err);
+    });
+    const onLogin = () => {
+      void initializeLocalDatabases().catch((err) => {
+        console.warn('[GeeksmanAppShell] Post-login LocalDB boot warning:', err);
+      });
+    };
+    window.addEventListener('app_login_event', onLogin);
+    return () => window.removeEventListener('app_login_event', onLogin);
+  }, []);
 
   return (
     <>
