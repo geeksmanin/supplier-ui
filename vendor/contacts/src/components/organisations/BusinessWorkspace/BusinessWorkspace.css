@@ -13,19 +13,19 @@
   position: relative;
 }
 
-/* Full-Width Top Green Header (Spans 100% width) */
+/* Left List Column Green Header (Matches Agent Stock & WhatsApp Web) */
 .business-full-header {
-  height: 60px;
-  min-height: 60px;
+  height: 58px;
+  min-height: 58px;
   width: 100%;
-  padding: 0 20px;
+  padding: 0 14px;
   background-color: #008069;
   color: var(--text-inverse, #ffffff);
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-shrink: 0;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  border-bottom: 1px solid rgba(0, 0, 0, 0.08);
   z-index: 20;
   box-sizing: border-box;
 }
@@ -33,23 +33,28 @@
 .business-full-header-left {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
+  flex: 1;
 }
 
 .business-full-header-title {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 700;
   color: #ffffff;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
+  white-space: nowrap;
 }
 
 .business-full-header-sub {
-  font-size: 12px;
+  font-size: 11px;
   color: rgba(255, 255, 255, 0.85);
-  margin-top: 2px;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .business-full-header-right {
@@ -177,15 +182,15 @@
 }
 
 .business-avatar-badge {
-  width: 34px;
-  height: 34px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   background: linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%);
   color: #0369a1;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 700;
   flex-shrink: 0;
 }
@@ -195,21 +200,33 @@
   color: #15803d;
 }
 
+.business-avatar-badge.onboard {
+  background: #dcfce7;
+  color: #008069;
+}
+
 .business-item-info {
   flex: 1;
   min-width: 0;
 }
 
 .business-item-name {
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   color: var(--text-primary, #111b21);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+
+.business-item-name-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .business-item-sub {
