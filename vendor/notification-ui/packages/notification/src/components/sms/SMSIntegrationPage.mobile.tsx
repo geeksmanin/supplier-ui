@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, MobileSearchBar, MobileTable, MobileFAB, MobileBottomBanner } from '@geeksman/core-ui';
+import { Button, DataListMobile, MobileFAB, MobileBottomBanner } from '@geeksman/core-ui';
 import type { SMSGatewayViewProps } from '../../hooks/useSMSGateway';
 
 const mobileInputStyle: React.CSSProperties = {
@@ -32,19 +32,56 @@ export const SMSIntegrationPageMobile: React.FC<SMSGatewayViewProps> = ({
   );
 
   return (
-    <div style={{ padding: '0.75rem', paddingBottom: '5rem' }}>
-      <MobileSearchBar value={search} onChange={setSearch} placeholder="Search SMS gateways..." />
-      <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: '0.5rem 0' }}>
-        {accounts.length} Gateways · {templates.length} DLT Templates · {logs.length} Logs
-      </div>
-      <MobileTable
-        data={filtered}
+    <div style={{ paddingBottom: '5rem', backgroundColor: '#FFFFFF' }}>
+      <DataListMobile
+        title="SMS Gateways"
+        subtitle={`${accounts.length} Gateways · ${templates.length} DLT Templates · ${logs.length} Logs`}
+        items={filtered}
         keyExtractor={(row) => row.id}
-        columns={[
-          { id: 'connection_name', header: 'Gateway', accessor: (row) => row.connection_name, isPrimary: true },
-          { id: 'sender_id', header: 'Sender ID', accessor: (row) => row.sender_id },
-          { id: 'status', header: 'Status', accessor: (row) => row.status, type: 'badge' },
-        ]}
+        searchValue={search}
+        onSearchChange={setSearch}
+        searchPlaceholder="Search SMS gateways..."
+        cardProps={(row) => ({
+          title: row.connection_name,
+          subtitle: `Sender: ${row.sender_id} • ${row.provider || 'Gateway'}`,
+          badge: {
+            label: row.status || 'ACTIVE',
+            color: row.status === 'ACTIVE' ? '#008069' : '#64748b',
+            bg: row.status === 'ACTIVE' ? '#E7FCE3' : '#F1F5F9',
+          },
+        })}
+        detailConfig={(row) => ({
+          title: row.connection_name,
+          subtitle: row.provider || 'SMS Gateway',
+          badge: (
+            <span
+              style={{
+                padding: '2px 8px',
+                borderRadius: '10px',
+                fontSize: '0.72rem',
+                fontWeight: 700,
+                backgroundColor: row.status === 'ACTIVE' ? '#E7FCE3' : '#F1F5F9',
+                color: row.status === 'ACTIVE' ? '#008069' : '#64748b',
+              }}
+            >
+              {row.status || 'ACTIVE'}
+            </span>
+          ),
+          sections: [
+            {
+              title: 'Gateway Configuration',
+              properties: [
+                { label: 'Sender ID', value: row.sender_id },
+                { label: 'Provider', value: row.provider || 'Default' },
+                { label: 'Status', value: row.status || 'ACTIVE' },
+              ],
+            },
+          ],
+        })}
+        emptyState={{
+          title: 'No SMS gateways',
+          description: 'Tap + to connect an SMS gateway.',
+        }}
       />
       <MobileFAB onClick={openNewAccount} label="+" />
       <MobileBottomBanner isOpen={showAccountForm} onClose={() => setShowAccountForm(false)} title="Connect SMS Gateway">

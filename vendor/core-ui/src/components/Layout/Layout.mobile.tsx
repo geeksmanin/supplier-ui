@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { LayoutProps } from './Layout';
 import { AppsDashboard } from './AppsDashboard';
+import { MobileSubAgentHub } from './MobileSubAgentHub';
 import { useAppVersion } from '../../hooks/useAppVersion';
 import { VersionModal } from '../VersionModal';
 import { SystemDiagnosticsModal } from '../SystemDiagnostics';
@@ -22,6 +23,10 @@ export const LayoutMobile: React.FC<any> = ({
   onUpdate,
 }) => {
   const isDashboard = currentPath === '/dashboard' || currentPath === '/';
+  const isAgentHub = currentPath.startsWith('/agent/');
+  const activeAgentId = isAgentHub ? decodeURIComponent(currentPath.slice('/agent/'.length).split('?')[0]) : null;
+  const activeAgentItem = activeAgentId ? navItems.find((item: any) => item.id === activeAgentId && !item.parentId) || null : null;
+  const activeAgentSubNavs = activeAgentId ? navItems.filter((item: any) => item.parentId === activeAgentId) : [];
   const mainNavItems = navItems.filter(item => !item.parentId);
 
   const getActiveParentId = (path: string, items: any[]) => {
@@ -265,7 +270,7 @@ export const LayoutMobile: React.FC<any> = ({
     };
   }, []);
 
-  const shouldHideNavbar = isNavHiddenByEvent || isFormRoute;
+  const shouldHideNavbar = isNavHiddenByEvent || isFormRoute || isDashboard || isAgentHub;
 
   const SUBNAV_GRADIENTS = [
     'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', // Blue
@@ -294,8 +299,8 @@ export const LayoutMobile: React.FC<any> = ({
           scrollbar-width: none;
         }
       `}} />
-      {/* Top Header Bar - Only rendered on the main Apps Dashboard, hidden inside individual apps */}
-      {isDashboard && (
+      {/* Top Header Bar - Hidden on WhatsApp-style Main Agents Dashboard, Sub-Agent Hub, and inside individual apps */}
+      {false && isDashboard && (
         <header className="glass" style={topBarStyle}>
           <div
             style={{
@@ -426,15 +431,33 @@ export const LayoutMobile: React.FC<any> = ({
       {/* Main Content */}
       <main style={{
         ...mainContentStyle,
-        height: isDashboard ? undefined : '100dvh',
+        height: (isDashboard || isAgentHub) ? undefined : '100dvh',
         paddingLeft: '0',
         paddingRight: '0',
-        paddingTop: isDashboard ? '80px' : '0',
-        paddingBottom: shouldHideNavbar ? '16px' : '80px',
+        paddingTop: '0',
+        paddingBottom: shouldHideNavbar ? '0' : '80px',
         transition: 'padding-bottom 0.25s ease, padding-top 0.25s ease',
       }}>
         {isDashboard ? (
-          <AppsDashboard navItems={mainNavItems} onNavigate={onNavigate} userEmail={userEmail} onLogout={onLogout} />
+          <AppsDashboard
+            navItems={mainNavItems}
+            allNavItems={navItems}
+            searchItems={searchItems}
+            onNavigate={onNavigate}
+            userEmail={userEmail}
+            onLogout={onLogout}
+            showUpdateBanner={showUpdateBanner}
+            onUpdate={onUpdate}
+            showInstallBanner={showInstallBanner}
+            onInstall={onInstall}
+          />
+        ) : isAgentHub ? (
+          <MobileSubAgentHub
+            agent={activeAgentItem}
+            subNavs={activeAgentSubNavs}
+            searchItems={searchItems}
+            onNavigate={onNavigate}
+          />
         ) : (
           children
         )}

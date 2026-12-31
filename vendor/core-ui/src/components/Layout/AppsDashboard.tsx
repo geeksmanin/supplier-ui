@@ -3,6 +3,9 @@ import { useMediaQuery } from '../../hooks/useMediaQuery';
 import { AppsDashboardDesktop } from './AppsDashboard.desktop';
 import { AppsDashboardMobile } from './AppsDashboard.mobile';
 
+import type { NavItem } from './LayoutTabUtils';
+import type { SearchItemConfig } from '../../registry/registry';
+
 export interface AppConfig {
   id?: string;
   label: string;
@@ -15,9 +18,15 @@ export interface AppConfig {
 
 interface AppsDashboardProps {
   navItems: AppConfig[];
+  allNavItems?: NavItem[];
+  searchItems?: SearchItemConfig[];
   onNavigate: (path: string) => void;
   userEmail?: string;
   onLogout?: () => void;
+  showUpdateBanner?: boolean;
+  onUpdate?: () => void;
+  showInstallBanner?: boolean;
+  onInstall?: () => void;
 }
 
 export const AppsDashboard: React.FC<AppsDashboardProps> = (props) => {
