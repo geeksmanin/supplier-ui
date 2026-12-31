@@ -142,25 +142,14 @@ export const CreateOrganisationCardMobile: React.FC<CreateOrganisationCardMobile
 
           <div className="business-field-group">
             <label className="business-field-label">
-              Organisation Legal Name <span style={{ color: 'var(--danger)' }}>*</span>
+              Organisation Name <span style={{ color: 'var(--danger)' }}>*</span>
+              {form.tradeNameOptions.length > 1 ? ` (${form.tradeNameOptions.length} options)` : ''}
             </label>
-            <input
-              type="text"
-              required
-              value={form.name}
-              onChange={(e) => form.setName(e.target.value)}
-              placeholder="e.g. Swastik Associates Pvt Ltd"
-              className="business-field-input"
-            />
-          </div>
-
-          <div className="business-field-group">
-            <label className="business-field-label">Trade / Brand Name</label>
             <TradeNameCombobox
-              value={form.tradeName}
-              onChange={form.setTradeName}
+              value={form.name}
+              onChange={form.setName}
               options={form.tradeNameOptions}
-              placeholder="e.g. Swastik Brand"
+              placeholder="e.g. Swastik Associates Pvt Ltd"
               className="business-field-input"
             />
           </div>

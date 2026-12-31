@@ -93,7 +93,7 @@ export function useOrganisationFormGst({
         setGstCookies(res.cookies);
       }
     } catch (err: any) {
-      setGstErrorMsg('Could not load Captcha. Click 🔄 to retry.');
+      setGstErrorMsg('Could not load Captcha. Click Refresh to retry.');
     } finally {
       setLoadingCaptcha(false);
     }
@@ -169,8 +169,9 @@ export function useOrganisationFormGst({
       const tName = details.tradeName || raw.tradeNam || legalName;
       if (legalName) setName(legalName);
       if (tName) setTradeName(tName);
+      const rawAdditional = details.additionalTradeNames || raw.additionalTradeNames;
       setTradeNameOptions(
-        deduplicateTradeNames(tName, details.additionalTradeNames || raw.additionalTradeNames)
+        deduplicateTradeNames(tName, [...(Array.isArray(rawAdditional) ? rawAdditional : []), legalName])
       );
 
       const ctb = (details.constitutionOfBusiness || raw.ctb || '').toLowerCase();

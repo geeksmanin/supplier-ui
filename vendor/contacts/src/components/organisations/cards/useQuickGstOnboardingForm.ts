@@ -471,7 +471,7 @@ export function useQuickGstOnboardingForm({
     step, setStep, taxType, setTaxType, handleSelectTaxType, handleBackToOptions, handleProceedToForm,
     groupOptions, categoryOptions, constitutionOptions, parentCompanyOptions,
     industryOptions, organisationCategoryOptions, typeOptions, documentTypeOptions,
-    name, setName, tradeName, setTradeName, tradeNameOptions,
+    name, setName, tradeName, setTradeName: (v: string) => { setTradeName(v); if (tradeNameOptions.includes(v)) setName(v); }, tradeNameOptions,
     sharedStatutoryMatches, showSharedConfirmModal, setShowSharedConfirmModal,
     sharedConflictMessage, handleConfirmSharedStatutory,
     logo, setLogo, code, setCode, autoGenerateCode, setAutoGenerateCode,

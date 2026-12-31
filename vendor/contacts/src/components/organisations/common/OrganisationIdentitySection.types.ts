@@ -43,6 +43,7 @@ export interface OrganisationIdentitySectionProps {
   // Parent Company
   parentCompany?: string;
   onParentCompanyChange?: (val: string) => void;
+  parentSelectConfig?: any;
   parentCompanyOptions?: { value: string; label: string }[];
   asyncParentConfig?: any;
   organisationsList?: Array<{ id: string; name: string; [key: string]: any }>;
