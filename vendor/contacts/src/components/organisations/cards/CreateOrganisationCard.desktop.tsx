@@ -185,24 +185,14 @@ export const CreateOrganisationCardDesktop: React.FC<CreateOrganisationCardDeskt
 
           <div className="business-form-grid-3" style={{ marginBottom: 12 }}>
             <div className="business-field-group">
-              <label className="business-field-label">Legal Entity Name *</label>
-              <input
-                type="text"
-                value={form.name}
-                onChange={(e) => form.setName(e.target.value)}
-                placeholder="e.g. Swastik Associates Pvt Ltd"
-                required
-                className="business-field-input"
-              />
-            </div>
-
-            <div className="business-field-group">
-              <label className="business-field-label">Trade / Brand Name</label>
+              <label className="business-field-label">
+                Organisation Name *{form.tradeNameOptions.length > 1 ? ` (${form.tradeNameOptions.length} options)` : ''}
+              </label>
               <TradeNameCombobox
-                value={form.tradeName}
-                onChange={form.setTradeName}
+                value={form.name}
+                onChange={form.setName}
                 options={form.tradeNameOptions}
-                placeholder="e.g. Swastik Supermarket"
+                placeholder="e.g. Swastik Associates Pvt Ltd"
                 className="business-field-input"
               />
             </div>

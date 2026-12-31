@@ -148,6 +148,7 @@ export interface OrganisationFormPageProps {
   onTabChange?: (tabId: string) => void;
   tabContent?: { [tabId: string]: React.ReactNode };
   saveButtonText?: string;
+  desktopDrafts?: any;
 }
 
 export type OrganisationFormPageDesktopProps = OrganisationFormPageProps;

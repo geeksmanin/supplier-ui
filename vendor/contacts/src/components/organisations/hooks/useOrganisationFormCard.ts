@@ -387,7 +387,7 @@ export function useOrganisationFormCard(props: CreateOrganisationCardProps) {
 
   return {
     name, setName,
-    tradeName, setTradeName,
+    tradeName, setTradeName: (v: string) => { setTradeName(v); if (tradeNameOptions.includes(v)) setName(v); },
     code, setCode,
     autoGenerateCode, setAutoGenerateCode,
     logo, setLogo,

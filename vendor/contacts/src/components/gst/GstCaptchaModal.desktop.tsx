@@ -1,99 +1,21 @@
-import React, { useState, useEffect } from 'react';
-import { fetchOfficialGstCaptcha, fetchOfficialGstTaxpayerDetails } from '../../services/gstService';
-import { GstCaptchaModalProps } from './GstCaptchaModal.types';
+import React from 'react';
+import { RefreshCw } from 'lucide-react';
+import { GstCaptchaModalViewProps } from './useGstCaptchaModal';
 
-export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalProps> = ({
-  isOpen = true,
+export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalViewProps> = ({
+  isOpen,
   gstin,
   onClose,
-  onSuccess,
-  captchaData,
-  onRefresh,
-  onVerify,
-  refreshing = false,
-  verifying = false,
+  captchaImgSrc,
+  captchaInput,
+  setCaptchaInput,
+  loadingCaptcha,
+  submitting,
+  errorMsg,
+  loadCaptcha,
+  handleSubmit,
 }) => {
-  const [captchaBase64, setCaptchaBase64] = useState<string>('');
-  const [captchaInput, setCaptchaInput] = useState<string>('');
-  const [cookies, setCookies] = useState<string>('');
-  const [selfLoadingCaptcha, setSelfLoadingCaptcha] = useState<boolean>(false);
-  const [selfSubmitting, setSelfSubmitting] = useState<boolean>(false);
-  const [errorMsg, setErrorMsg] = useState<string>('');
-
-  const isControlled = captchaData !== undefined;
-  const loadingCaptcha = isControlled ? refreshing : selfLoadingCaptcha;
-  const submitting = isControlled ? verifying : selfSubmitting;
-  const activeCaptcha = isControlled ? (captchaData?.captcha || '') : captchaBase64;
-
-  const loadCaptcha = async () => {
-    if (isControlled) {
-      if (onRefresh) onRefresh();
-      return;
-    }
-    setSelfLoadingCaptcha(true);
-    setErrorMsg('');
-    try {
-      const res = await fetchOfficialGstCaptcha();
-      setCaptchaBase64(res.captchaBase64);
-      if (res.cookies) {
-        setCookies(res.cookies);
-      }
-    } catch (err: any) {
-      console.error('Failed to load GST Captcha:', err);
-      setErrorMsg(err.message || 'Could not load Captcha from GST Portal. Please try again.');
-    } finally {
-      setSelfLoadingCaptcha(false);
-    }
-  };
-
-  useEffect(() => {
-    if (isOpen) {
-      setCaptchaInput('');
-      setErrorMsg('');
-      if (!isControlled) {
-        loadCaptcha();
-      }
-    }
-  }, [isOpen, isControlled]);
-
-  useEffect(() => {
-    setCaptchaInput('');
-  }, [captchaData]);
-
   if (!isOpen) return null;
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!captchaInput.trim()) {
-      setErrorMsg('Please enter Captcha text.');
-      return;
-    }
-
-    if (isControlled) {
-      if (onVerify) {
-        try {
-          await onVerify(captchaInput.trim());
-        } catch (err: any) {
-          setErrorMsg(err.message || 'Invalid Captcha or failed to fetch details.');
-        }
-      }
-      return;
-    }
-
-    setSelfSubmitting(true);
-    setErrorMsg('');
-    try {
-      const details = await fetchOfficialGstTaxpayerDetails(gstin, captchaInput, cookies);
-      if (onSuccess) onSuccess(details);
-      onClose();
-    } catch (err: any) {
-      console.error('GST details fetch error:', err);
-      setErrorMsg(err.message || 'Invalid Captcha or failed to fetch details.');
-      loadCaptcha();
-    } finally {
-      setSelfSubmitting(false);
-    }
-  };
 
   return (
     <div
@@ -113,30 +35,29 @@ export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalProps> = ({
     >
       <div
         style={{
-          backgroundColor: '#ffffff',
+          backgroundColor: 'var(--bg-primary, #ffffff)',
           borderRadius: '12px',
           width: '100%',
           maxWidth: '420px',
-          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.15)',
           padding: '1.5rem',
-          boxSizing: 'border-box',
+          boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.25)',
         }}
       >
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: '#0f172a' }}>
-            🔍 Official GST Taxpayer Lookup
+          <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 700, color: 'var(--text-primary, #0f172a)' }}>
+            Verify GST Portal Captcha
           </h3>
           <button
             type="button"
             onClick={onClose}
-            style={{ border: 'none', background: 'none', fontSize: '1.2rem', cursor: 'pointer', color: '#64748b' }}
+            style={{ border: 'none', background: 'none', fontSize: '1.2rem', cursor: 'pointer', color: 'var(--text-secondary, #64748b)' }}
           >
             ✕
           </button>
         </div>
 
-        <p style={{ fontSize: '0.85rem', color: '#475569', margin: '0 0 1rem' }}>
-          Searching official details for GSTIN: <strong style={{ color: '#1e293b' }}>{gstin}</strong>
+        <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #475569)', margin: '0 0 1rem' }}>
+          Searching official details for GSTIN: <strong style={{ color: 'var(--text-primary, #1e293b)' }}>{gstin}</strong>
         </p>
 
         {errorMsg && (
@@ -144,10 +65,10 @@ export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalProps> = ({
             style={{
               backgroundColor: '#fef2f2',
               border: '1px solid #fecaca',
-              color: '#991b1b',
-              padding: '0.6rem 0.75rem',
-              borderRadius: '6px',
-              fontSize: '0.8rem',
+              color: '#dc2626',
+              padding: '0.75rem',
+              borderRadius: '8px',
+              fontSize: '0.85rem',
               marginBottom: '1rem',
             }}
           >
@@ -156,56 +77,60 @@ export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalProps> = ({
         )}
 
         <form onSubmit={handleSubmit}>
-          <div style={{ marginBottom: '1.25rem', textAlign: 'center' }}>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.5rem' }}>
-              Captcha Code
+          <div style={{ marginBottom: '1rem' }}>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary, #475569)', marginBottom: '0.5rem' }}>
+              GST Captcha Image
             </label>
             <div
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                justifyContent: 'center',
-                gap: '0.5rem',
-                backgroundColor: '#f8fafc',
-                padding: '0.5rem',
+                gap: '0.75rem',
+                backgroundColor: 'var(--bg-secondary, #f8fafc)',
+                padding: '0.75rem',
                 borderRadius: '8px',
-                border: '1px solid #cbd5e1',
-                minHeight: '60px',
+                border: '1px solid var(--border-color, #e2e8f0)',
               }}
             >
-              {loadingCaptcha ? (
-                <span style={{ fontSize: '0.85rem', color: '#64748b' }}>Loading Captcha...</span>
-              ) : activeCaptcha ? (
-                <img
-                  src={activeCaptcha.startsWith('data:') ? activeCaptcha : `data:image/png;base64,${activeCaptcha}`}
-                  alt="GST Captcha"
-                  style={{ height: '45px', borderRadius: '4px' }}
-                />
-              ) : (
-                <span style={{ fontSize: '0.85rem', color: '#ef4444' }}>Failed to load image</span>
-              )}
+              <div style={{ flex: 1, minHeight: '50px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                {loadingCaptcha ? (
+                  <div style={{ width: '100%', height: '40px', borderRadius: '6px', backgroundColor: '#e2e8f0' }} />
+                ) : captchaImgSrc ? (
+                  <img
+                    src={captchaImgSrc}
+                    alt="GST Captcha"
+                    style={{ maxHeight: '50px', borderRadius: '4px' }}
+                  />
+                ) : (
+                  <span style={{ fontSize: '0.85rem', color: '#dc2626' }}>Captcha unavailable</span>
+                )}
+              </div>
               <button
                 type="button"
                 onClick={loadCaptcha}
                 disabled={loadingCaptcha}
                 style={{
-                  border: 'none',
-                  background: '#e2e8f0',
+                  border: '1px solid #bfdbfe',
+                  background: '#eff6ff',
                   borderRadius: '6px',
                   padding: '0.4rem 0.6rem',
                   fontSize: '0.75rem',
                   fontWeight: 600,
                   cursor: 'pointer',
-                  color: '#334155',
+                  color: '#2563EB',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
                 }}
               >
-                🔄 Refresh
+                <RefreshCw size={13} color="#2563EB" />
+                <span>Refresh</span>
               </button>
             </div>
           </div>
 
           <div style={{ marginBottom: '1.25rem' }}>
-            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+            <label style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: 'var(--text-secondary, #475569)', marginBottom: '0.25rem' }}>
               Enter Captcha Characters *
             </label>
             <input
@@ -217,47 +142,48 @@ export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalProps> = ({
               style={{
                 width: '100%',
                 padding: '0.6rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                fontSize: '0.9rem',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color, #cbd5e1)',
+                fontSize: '0.95rem',
                 boxSizing: 'border-box',
               }}
             />
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.5rem' }}>
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.75rem' }}>
             <button
               type="button"
               onClick={onClose}
+              disabled={submitting}
               style={{
-                padding: '0.5rem 1rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-                color: '#334155',
+                padding: '0.6rem 1rem',
+                borderRadius: '8px',
+                border: '1px solid var(--border-color, #cbd5e1)',
+                background: 'var(--bg-primary, #ffffff)',
+                color: 'var(--text-secondary, #475569)',
                 fontWeight: 600,
-                fontSize: '0.85rem',
                 cursor: 'pointer',
+                fontSize: '0.85rem',
               }}
             >
               Cancel
             </button>
             <button
               type="submit"
-              disabled={submitting || !captchaInput.trim()}
+              disabled={submitting || loadingCaptcha}
               style={{
-                padding: '0.5rem 1.25rem',
-                borderRadius: '6px',
+                padding: '0.6rem 1.25rem',
+                borderRadius: '8px',
                 border: 'none',
-                backgroundColor: '#1d4ed8',
+                background: 'var(--color-primary, #2563eb)',
                 color: '#ffffff',
                 fontWeight: 700,
+                cursor: submitting || loadingCaptcha ? 'not-allowed' : 'pointer',
                 fontSize: '0.85rem',
-                cursor: 'pointer',
-                opacity: submitting || !captchaInput.trim() ? 0.6 : 1,
+                opacity: submitting || loadingCaptcha ? 0.7 : 1,
               }}
             >
-              {submitting ? 'Verifying...' : 'Submit & Fetch Data'}
+              {submitting ? 'Verifying...' : 'Verify & Auto-Fill'}
             </button>
           </div>
         </form>
@@ -265,4 +191,3 @@ export const GstCaptchaModalDesktop: React.FC<GstCaptchaModalProps> = ({
     </div>
   );
 };
-
