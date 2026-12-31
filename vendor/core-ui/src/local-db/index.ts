@@ -3,6 +3,12 @@ export type { RepositoryExecutor } from './BaseRepository';
 export { LocalDB } from './LocalDB';
 export { LocalDBFactory } from './LocalDBFactory';
 export {
+  initializeLocalDatabases,
+  ensureLocalDatabasesBooted,
+  registerLocalDatabaseBootTask,
+} from './boot';
+export type { LocalDatabaseBootOptions } from './boot';
+export {
   getDeviceSetting,
   setDeviceSetting,
   deleteDeviceSetting,
