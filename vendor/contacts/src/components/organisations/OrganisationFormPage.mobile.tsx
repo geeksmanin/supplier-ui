@@ -130,6 +130,9 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
           isEdit={isEdit}
           name={name}
           onNameChange={setName}
+          tradeName={props.tradeName}
+          onTradeNameChange={props.setTradeName}
+          tradeNameOptions={props.additionalTradeNames}
           constitutionType={constitutionType}
           onConstitutionTypeChange={(val) => setConstitutionType(Array.isArray(val) ? val[0] : val)}
           constitutionOptions={constitutionOptions}

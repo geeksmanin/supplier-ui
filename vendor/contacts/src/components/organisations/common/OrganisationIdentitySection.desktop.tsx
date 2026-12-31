@@ -2,6 +2,7 @@ import React from 'react';
 import { Building2, ExternalLink } from 'lucide-react';
 import { Select } from '@geeksman/core-ui';
 import { OrganisationLogoUpload } from '../OrganisationLogoUpload';
+import { TradeNameCombobox } from './TradeNameCombobox';
 import { OrganisationIdentitySectionProps, DEFAULT_CONSTITUTION_OPTIONS } from './OrganisationIdentitySection.types';
 import { orgFormStyles } from '../OrganisationForm.styles';
 
@@ -17,6 +18,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
   onNameChange,
   tradeName = '',
   onTradeNameChange,
+  tradeNameOptions = [],
   constitutionType,
   onConstitutionTypeChange,
   constitutionOptions = DEFAULT_CONSTITUTION_OPTIONS,
@@ -154,15 +156,11 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
         {/* Trade / Brand Name */}
         {onTradeNameChange && (
           <div>
-            <label style={orgFormStyles.labelStyle}>Trade / Brand Name</label>
-            <input
-              type="text"
-              value={tradeName}
-              disabled={disabled}
-              onChange={(e) => onTradeNameChange(e.target.value)}
-              placeholder="e.g. Swastik Foods"
-              style={orgFormStyles.inputStyle}
-            />
+            <label style={orgFormStyles.labelStyle}>
+              Trade / Brand Name
+              {tradeNameOptions.length > 1 ? ` (${tradeNameOptions.length} options)` : ''}
+            </label>
+            <TradeNameCombobox value={tradeName} onChange={onTradeNameChange} options={tradeNameOptions} disabled={disabled} placeholder="e.g. Swastik Foods" className="" style={orgFormStyles.inputStyle} />
           </div>
         )}
 
