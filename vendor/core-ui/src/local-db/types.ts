@@ -1,6 +1,11 @@
-export type DBScope = 'app' | 'tenant' | 'user';
+export type DBScope = 'device' | 'app' | 'tenant' | 'user';
 
-export type RuntimePlatform = 'tauri' | 'capacitor' | 'opfs' | 'indexeddb';
+export type RuntimePlatform = 'tauri' | 'capacitor' | 'opfs' | 'indexeddb' | 'http';
+
+export interface LocalDBStatement {
+  sql: string;
+  params?: unknown[];
+}
 
 export interface Migration {
   version: number;
@@ -27,4 +32,5 @@ export interface StorageDriver {
   execute(sql: string, params?: unknown[]): Promise<QueryResult>;
   query<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
   queryRead<T = Record<string, unknown>>(sql: string, params?: unknown[]): Promise<T[]>;
+  executeTransaction?(statements: LocalDBStatement[]): Promise<QueryResult[]>;
 }

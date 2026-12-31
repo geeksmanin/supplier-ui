@@ -17,6 +17,9 @@ export {
   BaseRepository,
   LocalDB,
   LocalDBFactory,
+  getDeviceSetting,
+  setDeviceSetting,
+  deleteDeviceSetting,
   Migrator,
   loadSqlMigrations,
   TauriSqliteDriver,
@@ -48,7 +51,14 @@ export type { CoreOutboxRow } from './repositories/OutboxRepository';
 
 // Native Bridge & Push Notifications (Capacitor)
 export { usePushNotifications, unregisterPushNotifications, isNativePlatform, getNativePlatform, getCapacitor, checkNotificationPermission, useNotificationPermission } from './native/usePushNotifications';
-export { shouldDisableServiceWorker } from './native/platform';
+export {
+  shouldDisableServiceWorker,
+  isDesktopPlatform,
+  isWailsDesktop,
+  isTauriDesktop,
+  getDesktopShellInfo,
+} from './native/platform';
+export type { DesktopShellInfo } from './native/platform';
 export { SystemDiagnosticsModal } from './components/SystemDiagnostics';
 export type { SystemDiagnosticsModalProps } from './components/SystemDiagnostics';
 export { useSystemDiagnostics } from './hooks/useSystemDiagnostics';
@@ -184,7 +194,6 @@ export {
   initializeConfig,
   resolveAppConfig,
   isBusinessWorkspace,
-  isBusinessTenant,
   resolveTenantFromUrl,
 } from './config';
 export type { BaseAppConfig, AppConfig, EnvironmentType, EnvironmentConfigs } from './config';

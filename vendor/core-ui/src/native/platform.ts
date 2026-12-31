@@ -71,9 +71,14 @@ export const getDesktopShellInfo = (): DesktopShellInfo | null => {
   return null;
 };
 
+export const isTauriDesktop = (): boolean => {
+  if (typeof window === 'undefined') return false;
+  return Boolean((window as any).__TAURI_INTERNALS__ || (window as any).__TAURI__);
+};
+
 export const isWailsDesktop = (): boolean => getDesktopShellInfo() !== null;
 
-export const isDesktopPlatform = (): boolean => isWailsDesktop();
+export const isDesktopPlatform = (): boolean => isWailsDesktop() || isTauriDesktop();
 
 export const getNativePlatform = (): 'desktop' | 'android' | 'ios' | 'web' => {
   if (isWailsDesktop()) {
