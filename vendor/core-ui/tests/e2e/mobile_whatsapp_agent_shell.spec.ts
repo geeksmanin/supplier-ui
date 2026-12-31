@@ -12,8 +12,10 @@ test.describe('Core UI Mobile WhatsApp Agent & Sub-Agent Shell', () => {
     await admin.page.waitForLoadState('networkidle');
     await expect(admin.page.locator('[data-testid="whatsapp-main-agents-list"]')).toHaveCount(0);
 
-    await qa.step('2. Switch to Mobile viewport (390x844) and verify Main Agents list + Pinning');
+    await qa.step('2. Switch to Mobile viewport (390x844) and verify Geeksman OS header, bottom nav & Main Agents list + Pinning');
     await admin.page.setViewportSize({ width: 390, height: 844 });
+    await expect(admin.page.locator('header', { hasText: 'Geeksman OS' })).toBeVisible({ timeout: 10_000 });
+    await expect(admin.page.locator('[data-testid="whatsapp-bottom-nav"]')).toBeVisible({ timeout: 10_000 });
     await expect(admin.page.locator('[data-testid="whatsapp-main-agents-list"]')).toBeVisible({ timeout: 10_000 });
     expect(await admin.page.locator('[data-testid="whatsapp-main-agent-item"]').count()).toBeGreaterThan(2);
     const contactsRow = admin.page.locator('[data-testid="whatsapp-main-agent-item"]', { hasText: /Contacts/i }).first();

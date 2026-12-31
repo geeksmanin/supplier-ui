@@ -7,6 +7,7 @@ import { VersionModal } from '../VersionModal';
 import { SystemDiagnosticsModal } from '../SystemDiagnostics';
 import { Dashboard3DIcon } from '../icons3d';
 import { useShortcutAction, ShortcutProvider } from '../../shortcuts';
+import { MessageSquare, Bell, Settings, Info } from 'lucide-react';
 import { DownloadIcon, RefreshIcon, SearchIcon } from '../../icons';
 
 export const LayoutMobile: React.FC<any> = ({
@@ -21,6 +22,8 @@ export const LayoutMobile: React.FC<any> = ({
   onInstall,
   showUpdateBanner,
   onUpdate,
+  unreadCount = 0,
+  onOpenNotifications,
 }) => {
   const isDashboard = currentPath === '/dashboard' || currentPath === '/';
   const isAgentHub = currentPath.startsWith('/agent/');
@@ -270,7 +273,7 @@ export const LayoutMobile: React.FC<any> = ({
     };
   }, []);
 
-  const shouldHideNavbar = isNavHiddenByEvent || isFormRoute || isDashboard || isAgentHub;
+  const shouldHideNavbar = isNavHiddenByEvent || isFormRoute || isAgentHub;
 
   const SUBNAV_GRADIENTS = [
     'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)', // Blue
@@ -463,7 +466,152 @@ export const LayoutMobile: React.FC<any> = ({
         )}
       </main>
 
-      {/* Scrollable Floating Persistent Bottom Tab Bar (5 items visible, rest scrollable) */}
+      {/* Bottom Navigation Bar: WhatsApp-style fixed bar on /dashboard, floating sub-nav bar inside apps */}
+      {isDashboard ? (
+        <nav
+          data-testid="whatsapp-bottom-nav"
+          style={{
+            position: 'fixed',
+            bottom: 0,
+            left: 0,
+            right: 0,
+            height: '62px',
+            backgroundColor: '#FFFFFF',
+            borderTop: '1px solid #E2E8F0',
+            boxShadow: '0 -2px 10px rgba(0, 0, 0, 0.05)',
+            zIndex: 25,
+            display: shouldHideNavbar ? 'none' : 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-around',
+            padding: '4px 8px',
+          }}
+        >
+          <button
+            type="button"
+            data-testid="whatsapp-bottom-tab-agents"
+            onClick={() => onNavigate('/dashboard')}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '3px',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              flex: 1,
+              color: '#008069',
+            }}
+          >
+            <div
+              style={{
+                padding: '4px 16px',
+                borderRadius: '16px',
+                backgroundColor: '#D9FDD3',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <MessageSquare size={18} strokeWidth={2.3} />
+            </div>
+            <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>Agents</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="whatsapp-bottom-tab-alerts"
+            onClick={() => onOpenNotifications && onOpenNotifications()}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '3px',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              flex: 1,
+              color: '#54656F',
+              position: 'relative',
+            }}
+          >
+            <div style={{ padding: '4px 16px', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Bell size={18} strokeWidth={2} />
+              {unreadCount > 0 && (
+                <span
+                  style={{
+                    position: 'absolute',
+                    top: '2px',
+                    right: '10px',
+                    width: '8px',
+                    height: '8px',
+                    borderRadius: '50%',
+                    backgroundColor: '#25D366',
+                  }}
+                />
+              )}
+            </div>
+            <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Alerts</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="whatsapp-bottom-tab-settings"
+            onClick={() => {
+              const settingsParent = navItems.find(
+                (n: any) => !n.parentId && (n.section === 'settings' || (n.id || '').toLowerCase().includes('setting') || (n.label || '').toLowerCase().includes('setting'))
+              );
+              if (settingsParent) {
+                const hasSubs = navItems.some((c: any) => c.parentId === settingsParent.id);
+                onNavigate(hasSubs && settingsParent.id ? `/agent/${encodeURIComponent(settingsParent.id)}` : settingsParent.path);
+              } else {
+                onNavigate('/settings/portal');
+              }
+            }}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '3px',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              flex: 1,
+              color: '#54656F',
+            }}
+          >
+            <div style={{ padding: '4px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Settings size={18} strokeWidth={2} />
+            </div>
+            <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>Settings</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="whatsapp-bottom-tab-system"
+            onClick={() => setVersionModalOpen(true)}
+            style={{
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '3px',
+              border: 'none',
+              background: 'transparent',
+              cursor: 'pointer',
+              flex: 1,
+              color: '#54656F',
+            }}
+          >
+            <div style={{ padding: '4px 16px', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+              <Info size={18} strokeWidth={2} />
+            </div>
+            <span style={{ fontSize: '0.7rem', fontWeight: 600 }}>System</span>
+          </button>
+        </nav>
+      ) : (
       <footer className="glass hide-scrollbar" style={{
         position: 'fixed',
         bottom: '10px',
@@ -695,6 +843,7 @@ export const LayoutMobile: React.FC<any> = ({
           })
         )}
       </footer>
+      )}
 
       {/* Inline Search Dropdown Overlay */}
       {searchOpen && searchQuery.trim().length > 0 && (
