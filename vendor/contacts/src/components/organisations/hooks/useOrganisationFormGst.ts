@@ -93,7 +93,7 @@ export function useOrganisationFormGst({
         setGstCookies(res.cookies);
       }
     } catch (err: any) {
-      setGstErrorMsg('Could not load Captcha. Click 🔄 to retry.');
+      setGstErrorMsg('Could not load Captcha. Click Refresh to retry.');
     } finally {
       setLoadingCaptcha(false);
     }

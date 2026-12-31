@@ -4,6 +4,7 @@ import { GstCaptchaModal } from '../gst/GstCaptchaModal';
 import { OrganisationFormPageDesktop } from './OrganisationFormPage.desktop';
 import { OrganisationFormPageMobile } from './OrganisationFormPage.mobile';
 import { useOrganisationFormPage } from './hooks/useOrganisationFormPage';
+import { useOrganisationFormDesktopDrafts } from './hooks/useOrganisationFormDesktopDrafts';
 
 export const OrganisationFormPage: React.FC = () => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
@@ -20,11 +21,12 @@ export const OrganisationFormPage: React.FC = () => {
     sharedConflictMessage,
     handleConfirmSharedStatutory,
   } = useOrganisationFormPage();
+  const desktopDrafts = useOrganisationFormDesktopDrafts(props);
 
   if (loading) {
     return (
       <div style={{ padding: '4rem 2rem', textAlign: 'center' }}>
-        <Loader message="Loading Organisation Profile..." size="sm" variant="spinner" />
+        <Loader fullscreen message="Loading Organisation Profile..." size="sm" variant="spinner" />
       </div>
     );
   }
@@ -32,7 +34,7 @@ export const OrganisationFormPage: React.FC = () => {
   return (
     <>
       {isDesktop ? (
-        <OrganisationFormPageDesktop {...props} />
+        <OrganisationFormPageDesktop {...props} desktopDrafts={desktopDrafts} />
       ) : (
         <OrganisationFormPageMobile {...props} />
       )}
