@@ -301,134 +301,143 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
         fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif',
       }}
     >
-      {/* WhatsApp-style Brand Header */}
-      <header
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 20,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 16px',
-          backgroundColor: '#008069',
-          color: '#FFFFFF',
-          boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
-        }}
-      >
-        <div>
-          <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15 }}>
-            Geeksman OS
-          </div>
-          <div style={{ fontSize: '0.7rem', opacity: 0.85, marginTop: '2px' }}>
-            {mainAgents.length} active applications
-          </div>
-        </div>
-
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          {showUpdateBanner && (
-            <button
-              type="button"
-              onClick={onUpdate}
-              title="Update Available! Click to reload."
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                border: 'none',
-                backgroundColor: 'rgba(255,255,255,0.2)',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
-            >
-              <RefreshIcon width="15" height="15" strokeWidth="2.5" />
-            </button>
-          )}
-          {showInstallBanner && (
-            <button
-              type="button"
-              onClick={onInstall}
-              title="Install App"
-              style={{
-                width: '32px',
-                height: '32px',
-                borderRadius: '50%',
-                border: 'none',
-                backgroundColor: 'rgba(255,255,255,0.2)',
-                color: '#FFFFFF',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                cursor: 'pointer',
-              }}
-            >
-              <DownloadIcon width="15" height="15" strokeWidth="2.5" />
-            </button>
-          )}
-        </div>
-      </header>
-
-      {/* WhatsApp-style Main Global Search Bar */}
+      {/* Fixed WhatsApp-style Top Bar (Header + Search) */}
       <div
         style={{
-          padding: '10px 12px',
+          position: 'fixed',
+          top: 0,
+          left: 0,
+          right: 0,
+          zIndex: 30,
           backgroundColor: '#FFFFFF',
-          borderBottom: '1px solid #F0F2F5',
         }}
       >
-        <div
+        <header
+          data-testid="whatsapp-main-header"
           style={{
             display: 'flex',
             alignItems: 'center',
-            gap: '8px',
-            padding: '9px 14px',
-            borderRadius: '22px',
-            backgroundColor: '#F0F2F5',
+            justifyContent: 'space-between',
+            padding: '12px 16px',
+            backgroundColor: '#008069',
+            color: '#FFFFFF',
+            boxShadow: '0 1px 3px rgba(0, 0, 0, 0.1)',
           }}
         >
-          <Search size={16} color="#54656F" />
-          <input
-            data-testid="whatsapp-agent-search-input"
-            type="text"
-            placeholder="Search agents, sub-agents & actions..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+          <div>
+            <div style={{ fontSize: '1.15rem', fontWeight: 700, letterSpacing: '-0.01em', lineHeight: 1.15 }}>
+              Geeksman OS
+            </div>
+            <div style={{ fontSize: '0.7rem', opacity: 0.85, marginTop: '2px' }}>
+              {mainAgents.length} active applications
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            {showUpdateBanner && (
+              <button
+                type="button"
+                onClick={onUpdate}
+                title="Update Available! Click to reload."
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  border: 'none',
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <RefreshIcon width="15" height="15" strokeWidth="2.5" />
+              </button>
+            )}
+            {showInstallBanner && (
+              <button
+                type="button"
+                onClick={onInstall}
+                title="Install App"
+                style={{
+                  width: '32px',
+                  height: '32px',
+                  borderRadius: '50%',
+                  border: 'none',
+                  backgroundColor: 'rgba(255,255,255,0.2)',
+                  color: '#FFFFFF',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  cursor: 'pointer',
+                }}
+              >
+                <DownloadIcon width="15" height="15" strokeWidth="2.5" />
+              </button>
+            )}
+          </div>
+        </header>
+
+        {/* WhatsApp-style Main Global Search Bar */}
+        <div
+          style={{
+            padding: '10px 12px',
+            backgroundColor: '#FFFFFF',
+            borderBottom: '1px solid #F0F2F5',
+          }}
+        >
+          <div
             style={{
-              flex: 1,
-              border: 'none',
-              backgroundColor: 'transparent',
-              outline: 'none',
-              fontSize: '0.9rem',
-              color: '#111B21',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '8px',
+              padding: '9px 14px',
+              borderRadius: '22px',
+              backgroundColor: '#F0F2F5',
             }}
-          />
-          {searchQuery && (
-            <button
-              type="button"
-              aria-label="Clear search"
-              onClick={() => setSearchQuery('')}
+          >
+            <Search size={16} color="#54656F" />
+            <input
+              data-testid="whatsapp-agent-search-input"
+              type="text"
+              placeholder="Search agents, sub-agents & actions..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
               style={{
+                flex: 1,
                 border: 'none',
-                background: 'none',
-                color: '#54656F',
-                cursor: 'pointer',
-                padding: 0,
-                display: 'flex',
-                alignItems: 'center',
+                backgroundColor: 'transparent',
+                outline: 'none',
+                fontSize: '0.9rem',
+                color: '#111B21',
               }}
-            >
-              <X size={16} />
-            </button>
-          )}
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => setSearchQuery('')}
+                style={{
+                  border: 'none',
+                  background: 'none',
+                  color: '#54656F',
+                  cursor: 'pointer',
+                  padding: 0,
+                  display: 'flex',
+                  alignItems: 'center',
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
       {/* Inline Search Results Mode OR Main Agents Chat List */}
       {trimmedQuery ? (
-        <div data-testid="whatsapp-inline-search-results" style={{ flex: 1, overflowY: 'auto' }}>
+        <div data-testid="whatsapp-inline-search-results" style={{ flex: 1, overflowY: 'auto', paddingTop: '118px', paddingBottom: '76px' }}>
           {filteredMainAgents.length === 0 &&
             filteredSubAgents.length === 0 &&
             filteredActions.length === 0 && (
@@ -640,7 +649,7 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
           )}
         </div>
       ) : (
-        <div data-testid="whatsapp-main-agents-list" style={{ flex: 1, overflowY: 'auto', paddingBottom: '76px' }}>
+        <div data-testid="whatsapp-main-agents-list" style={{ flex: 1, overflowY: 'auto', paddingTop: '118px', paddingBottom: '76px' }}>
           {/* Pinned Agents Section */}
           {pinnedAgents.length > 0 && (
             <div data-testid="whatsapp-pinned-agents-section">
@@ -702,90 +711,6 @@ export const AppsDashboardMobile: React.FC<AppsDashboardMobileProps> = ({
 
           {/* All Remaining Main Agents */}
           {remainingAgents.map((item) => renderMainAgentRow(item, false))}
-
-          {/* User Session Profile & Logout Footer */}
-          <div
-            style={{
-              margin: '16px 12px 24px',
-              padding: '12px 14px',
-              borderRadius: '14px',
-              backgroundColor: '#F8FAFC',
-              border: '1px solid #E2E8F0',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: '10px',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-              <div
-                style={{
-                  width: '36px',
-                  height: '36px',
-                  borderRadius: '50%',
-                  background: '#008069',
-                  color: '#FFFFFF',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontWeight: 700,
-                  fontSize: '0.9rem',
-                  flexShrink: 0,
-                }}
-              >
-                {userEmail ? userEmail[0].toUpperCase() : 'U'}
-              </div>
-              <div style={{ minWidth: 0 }}>
-                <div
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 600,
-                    color: '#111B21',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {userEmail ? userEmail.split('@')[0] : 'Logged In User'}
-                </div>
-                <div
-                  style={{
-                    fontSize: '0.7rem',
-                    color: '#667781',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap',
-                  }}
-                >
-                  {userEmail || 'Active Session'}
-                </div>
-              </div>
-            </div>
-
-            {onLogout && (
-              <button
-                type="button"
-                onClick={onLogout}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  padding: '6px 12px',
-                  borderRadius: '9px',
-                  backgroundColor: '#FEF2F2',
-                  border: '1px solid #FECACA',
-                  color: '#DC2626',
-                  fontSize: '0.78rem',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                }}
-              >
-                <LogOutIcon width="14" height="14" strokeWidth="2.2" />
-                Logout
-              </button>
-            )}
-          </div>
         </div>
       )}
     </div>

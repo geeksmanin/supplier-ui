@@ -5,6 +5,7 @@ import {
   MobileFAB,
   MobileSearchBar,
   Select,
+  WhatsAppListItem,
 } from '@geeksman/core-ui';
 import type { PortalLandingMode } from '../../types/portal';
 import type { PortalManagementViewProps } from './PortalManagement.types';
@@ -67,21 +68,22 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
         placeholder="Search registered apps..."
       />
 
-      <div className="ptl-mobile-cards-wrap">
-        {portals.map((portal, index) => (
+      <div style={{ backgroundColor: '#FFFFFF' }}>
+        {portals.map((portal) => (
           <div
             key={portal.portal_code}
             id={`row-${portal.portal_code}`}
             data-testid={`portal-card-mobile-${portal.portal_code}`}
-            className="ptl-portal-card"
-            onClick={() => onSelectPortal(portal.portal_code, true)}
-            role="button"
-            tabIndex={0}
           >
-            <div className="ptl-portal-card-top">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem' }}>
-                <span className="ptl-serial-badge">{index + 1}</span>
-                <div className="ptl-portal-card-icon-wrap" style={{ width: '40px', height: '40px' }}>
+            <WhatsAppListItem
+              isMobile={true}
+              onClick={() => onSelectPortal(portal.portal_code, true)}
+              data={{
+                id: portal.portal_code,
+                title: getPortalDisplayName(portal),
+                subtitle: `${portal.portal_code} • ${portal.default_route}`,
+                avatarBg: '#F0F2F5',
+                avatarIcon: (
                   <PortalLogoAvatar
                     portalCode={portal.portal_code}
                     logoUrl={portal.logo_url}
@@ -89,27 +91,14 @@ export const PortalManagementMobile: React.FC<PortalManagementViewProps> = ({
                     size={28}
                     imgClassName="ptl-portal-card-logo"
                   />
-                </div>
-              </div>
-              <div className="ptl-portal-card-badges">
-                <span className={`ptl-badge ${portal.is_enabled ? 'ptl-badge-active' : 'ptl-badge-disabled'}`}>
-                  {portal.is_enabled ? 'Active' : 'Off'}
-                </span>
-              </div>
-            </div>
-
-            <div className="ptl-portal-card-body">
-              <h4 className="ptl-portal-card-title">{getPortalDisplayName(portal)}</h4>
-              <div className="ptl-portal-card-code">portal_code: {portal.portal_code}</div>
-              <div className="ptl-portal-card-meta-item">
-                <span className="ptl-meta-label">Landing:</span>
-                <span className="ptl-meta-value ptl-code-font">{portal.default_route}</span>
-              </div>
-            </div>
-
-            <div className="ptl-portal-card-action" style={{ textAlign: 'right' }}>
-              <span className="ptl-action-link">Configure Settings &rarr;</span>
-            </div>
+                ),
+                statusBadge: {
+                  label: portal.is_enabled ? 'Active' : 'Off',
+                  color: portal.is_enabled ? '#008069' : '#64748b',
+                  bg: portal.is_enabled ? '#E7FCE3' : '#F1F5F9',
+                },
+              }}
+            />
           </div>
         ))}
       </div>
