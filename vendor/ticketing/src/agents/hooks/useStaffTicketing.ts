@@ -102,8 +102,8 @@ export function invalidateTicketsCache() {
   }
 }
 
-async function requestStaffTicketsRaw(params: Record<string, any>) {
-  return apiClient.get('/ticketing/tickets', { params });
+export async function requestStaffTicketsRaw(params: Record<string, any>) {
+  return ticketingClient.get('/tickets', { params });
 }
 
 /**

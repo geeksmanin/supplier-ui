@@ -1,5 +1,4 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { DataListMobile, DataListFilterOption, DataListCardProps, DataListDetailConfig } from '@geeksman/core-ui';
 import { Edit } from 'lucide-react';
 import { Enquiry } from './EnquiryList';
@@ -35,6 +34,7 @@ interface EnquiryListMobileProps {
   handleSubmit: (e: React.FormEvent) => void;
   showModal: boolean;
   setShowModal: (show: boolean) => void;
+  onNavigate?: (path: string) => void;
 }
 
 const STATUS_TABS: DataListFilterOption[] = [
@@ -57,8 +57,8 @@ export const EnquiryListMobile: React.FC<EnquiryListMobileProps> = ({
   setColumnFilters,
   onOpenCreateModal,
   organisations,
+  onNavigate,
 }) => {
-  const navigate = useNavigate();
 
   const getStatusBadgeStyle = (statusVal: string) => {
     switch (statusVal) {
@@ -98,7 +98,7 @@ export const EnquiryListMobile: React.FC<EnquiryListMobileProps> = ({
           icon: <Edit size={12} />,
           onClick: (e) => {
             e.stopPropagation();
-            navigate(`/sales-enquiries/${item.id}/edit${window.location.search}`);
+            onNavigate?.(`/sales-enquiries/${item.id}/edit${window.location.search}`);
           },
         },
       ],
@@ -217,7 +217,7 @@ export const EnquiryListMobile: React.FC<EnquiryListMobileProps> = ({
           label: 'Edit Enquiry',
           icon: <Edit size={14} />,
           variant: 'primary',
-          onClick: () => navigate(`/sales-enquiries/${item.id}/edit${window.location.search}`),
+          onClick: () => onNavigate?.(`/sales-enquiries/${item.id}/edit${window.location.search}`),
         },
       ],
     };

@@ -1,6 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React from 'react';
 import { 
-  FileText, 
   Receipt,
   Search, 
   Plus, 
@@ -8,12 +7,10 @@ import {
   CheckCircle, 
   Ban, 
   X,
-  Activity,
-  Layers,
-  Zap,
-  ArrowLeft
+  Activity
 } from 'lucide-react';
-import { usePurchaseAgent, PurchaseAgentDoc } from '../../../hooks/usePurchaseAgent';
+import type { PurchaseAgentDoc } from '../../../hooks/usePurchaseAgent';
+import type { usePurchaseInvoiceAgentView } from '../../../hooks/usePurchaseInvoiceAgentView';
 import { Invoices3DIcon } from '@geeksman/core-ui';
 import { PurchaseAgentSettingsDrawer } from '../settings/PurchaseAgentSettingsDrawer';
 import { PurchaseAgentStreamCard } from '../PurchaseAgentStreamCard';
@@ -21,51 +18,39 @@ import { QuickPurchaseCard } from '../QuickPurchaseCard';
 import { PurchaseDocCardMobile } from '../PurchaseDocCard.mobile';
 import '../PurchaseAgent.css';
 
-export interface PurchaseInvoiceAgentViewMobileProps {
+export type PurchaseInvoiceAgentViewMobileProps = Partial<ReturnType<typeof usePurchaseInvoiceAgentView>> & {
   hideHeader?: boolean;
-}
+};
 
 export type PurchaseInvoiceMobileWorkspaceMode = 'feed' | 'create_invoice';
 
 export const PurchaseInvoiceAgentViewMobile: React.FC<PurchaseInvoiceAgentViewMobileProps> = ({
   hideHeader = false,
+  statusFilter = 'ALL',
+  setStatusFilter = () => {},
+  searchQuery = '',
+  setSearchQuery = () => {},
+  selectedDoc = null,
+  documents = [],
+  timelineEvents = [],
+  loading = false,
+  workspaceMode = 'feed',
+  setWorkspaceMode = () => {},
+  isDetailOpen = false,
+  setIsDetailOpen = () => {},
+  isTimelineOpen = false,
+  setIsTimelineOpen = () => {},
+  isSettingsOpen = false,
+  setIsSettingsOpen = () => {},
+  handleMobileCardClick = (_doc: PurchaseAgentDoc) => {},
+  handleOpenNewInvoice = () => {},
+  handleQuickInvoiceSuccess = () => {},
+  handleApproveSelectedDoc = () => {},
+  handleCancelSelectedDoc = () => {},
 }) => {
-  const {
-    setActiveTab,
-    statusFilter,
-    setStatusFilter,
-    searchQuery,
-    setSearchQuery,
-    selectedDoc,
-    setSelectedDoc,
-    documents,
-    timelineEvents,
-    loading,
-    refresh,
-    approveInvoice,
-    cancelInvoice,
-  } = usePurchaseAgent();
-
-  // Pin view to invoices
-  useEffect(() => {
-    setActiveTab('invoices');
-  }, [setActiveTab]);
-
-  const [workspaceMode, setWorkspaceMode] = useState<PurchaseInvoiceMobileWorkspaceMode>('feed');
-  const [isDetailOpen, setIsDetailOpen] = useState(false);
-  const [isTimelineOpen, setIsTimelineOpen] = useState(false);
-  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
-
   const statusOptions = ['ALL', 'DRAFT', 'APPROVED', 'CANCELLED'] as const;
 
-  const handleCardClick = (doc: PurchaseAgentDoc) => {
-    setSelectedDoc(doc);
-    setIsDetailOpen(true);
-  };
-
-  const handleOpenNewInvoice = () => {
-    setWorkspaceMode('create_invoice');
-  };
+  const handleCardClick = handleMobileCardClick;
 
   const getStatusBadgeStyle = (status: string) => {
     switch (status) {
@@ -89,10 +74,7 @@ export const PurchaseInvoiceAgentViewMobile: React.FC<PurchaseInvoiceAgentViewMo
         <QuickPurchaseCard
           initialMode="INVOICE"
           onClose={() => setWorkspaceMode('feed')}
-          onSuccess={() => {
-            setWorkspaceMode('feed');
-            refresh();
-          }}
+          onSuccess={handleQuickInvoiceSuccess}
           fullHeight={true}
         />
       </div>
@@ -175,9 +157,10 @@ export const PurchaseInvoiceAgentViewMobile: React.FC<PurchaseInvoiceAgentViewMo
       {/* Invoices Feed Scrollable List */}
       <div className="flex-1 overflow-y-auto p-3 space-y-2.5">
         {loading && documents.length === 0 ? (
-          <div className="py-12 text-center text-slate-400 text-xs">
-            <div className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full animate-spin mx-auto mb-2" />
-            Loading purchase bills...
+          <div className="space-y-2.5" aria-busy="true">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-20 rounded-xl bg-slate-200/70 animate-pulse" />
+            ))}
           </div>
         ) : documents.length === 0 ? (
           <div className="py-12 text-center text-slate-400 text-xs px-4">
@@ -291,10 +274,7 @@ export const PurchaseInvoiceAgentViewMobile: React.FC<PurchaseInvoiceAgentViewMo
               <div className="pt-2 space-y-2">
                 {selectedDoc.status === 'DRAFT' && (
                   <button
-                    onClick={async () => {
-                      await approveInvoice(selectedDoc.id);
-                      setIsDetailOpen(false);
-                    }}
+                    onClick={handleApproveSelectedDoc}
                     className="w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm"
                   >
                     <CheckCircle size={15} />
@@ -304,10 +284,7 @@ export const PurchaseInvoiceAgentViewMobile: React.FC<PurchaseInvoiceAgentViewMo
 
                 {!['CANCELLED', 'VOID'].includes(selectedDoc.status) && (
                   <button
-                    onClick={async () => {
-                      await cancelInvoice(selectedDoc.id);
-                      setIsDetailOpen(false);
-                    }}
+                    onClick={handleCancelSelectedDoc}
                     className="w-full py-2 text-rose-600 hover:bg-rose-50 border border-rose-200 rounded-xl text-xs font-semibold flex items-center justify-center gap-1"
                   >
                     <Ban size={14} />

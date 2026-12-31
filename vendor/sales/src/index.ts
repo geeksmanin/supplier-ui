@@ -58,6 +58,7 @@ export * from './hooks/useCustomerSubscriptionBuy';
 export * from './hooks/useSubscriptionPlans';
 export * from './agents/sales/cartStore';
 export { useCustomerSales } from './hooks/useCustomerSales';
+export { fetchQuotationsList, fetchQuotationById } from './hooks/useQuotationList';
 export type { CustomerOrder, CustomerOrderLine } from './hooks/useCustomerSales';
 export * from './customer';
 

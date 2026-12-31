@@ -1,6 +1,8 @@
 import React from 'react';
-import { Button, Input } from '@geeksman/core-ui';
+import { Button } from '@geeksman/core-ui';
 import { LeadDetailSubProps, DETAIL_STAGES } from './LeadDetail.types';
+import { leadDetailStyles as s } from './LeadDetail.styles';
+import { LeadDetailActivitiesSection } from './LeadDetailActivitiesSection';
 
 export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
   lead,
@@ -28,38 +30,20 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
   const currentStageIdx = DETAIL_STAGES.findIndex(s => s.key === lead.stage);
 
   return (
-    <div style={{ backgroundColor: '#f8fafc', minHeight: '100vh', paddingBottom: '3rem', fontFamily: 'Inter, system-ui, sans-serif' }}>
+    <div style={s.desktopPage}>
       {/* Header Bar */}
-      <div style={{
-        backgroundColor: '#ffffff',
-        borderBottom: '1px solid #e2e8f0',
-        padding: '1rem 2rem',
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        flexWrap: 'wrap',
-        gap: '1rem'
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '1rem' }}>
+      <div style={s.desktopHeaderBar}>
+        <div style={s.headerLeft}>
           <button
             type="button"
             onClick={onNavigateBack}
-            style={{
-              background: 'none',
-              border: 'none',
-              fontSize: '0.875rem',
-              color: '#64748b',
-              cursor: 'pointer',
-              fontWeight: 500,
-              padding: '0.35rem 0.5rem',
-              borderRadius: '6px'
-            }}
+            style={s.backBtn}
           >
             &larr; Back
           </button>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-              <h1 style={{ margin: 0, fontSize: '1.35rem', fontWeight: 800, color: '#0f172a' }}>
+            <div style={s.headerTitleRow}>
+              <h1 style={s.headerTitle}>
                 {lead.title || 'Untitled Lead'}
               </h1>
               <span style={{
@@ -78,13 +62,13 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
                 </span>
               )}
             </div>
-            <div style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '0.2rem' }}>
+            <div style={s.headerSubtitle}>
               {lead.company ? `Company: ${lead.company}` : ''} {lead.contact_person ? `• Contact: ${lead.contact_person}` : ''}
             </div>
           </div>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+        <div style={s.headerActions}>
           {lead.status !== 'CONVERTED' && (
             <Button onClick={onConvertLead} variant="primary" disabled={converting}>
               {converting ? 'Converting...' : '⭐ Convert to Customer'}
@@ -97,19 +81,13 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
       </div>
 
       {/* Main Container */}
-      <div style={{ maxWidth: '1360px', margin: '1.5rem auto', padding: '0 2rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <div style={s.desktopContainer}>
         {/* Visual Stage Stepper Pipeline */}
-        <div style={{
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          padding: '1.25rem',
-          boxShadow: '0 1px 3px rgba(15, 23, 42, 0.04)'
-        }}>
-          <div style={{ fontSize: '0.775rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', marginBottom: '0.75rem' }}>
+        <div style={s.stepperCard}>
+          <div style={s.stepperTitle}>
             Pipeline Progress
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem', overflowX: 'auto', paddingBottom: '0.25rem' }}>
+          <div style={s.stepperRow}>
             {DETAIL_STAGES.map((s, idx) => {
               const isCurrent = s.key === lead.stage;
               const isPast = currentStageIdx > idx;
@@ -146,51 +124,51 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
         </div>
 
         {/* 2-Column Content Layout */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1.4fr 1fr', gap: '1.5rem', alignItems: 'start' }}>
+        <div style={s.contentGrid}>
           {/* Left Column */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div style={s.columnStack}>
             {/* Card: Opportunity & Deal Value */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+            <div style={s.desktopCard}>
+              <h2 style={s.sectionHeader}>
                 💰 Deal & Opportunity Metrics
               </h2>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '1rem' }}>
+              <div style={s.metricsGrid}>
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Estimated Value</span>
-                  <span style={{ fontSize: '1.25rem', fontWeight: 850, color: '#0f172a' }}>
+                  <span style={s.fieldLabel}>Estimated Value</span>
+                  <span style={s.metricValue}>
                     ₹{Number(lead.value || 0).toLocaleString('en-IN', { minimumFractionDigits: 2 })}
                   </span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Win Probability</span>
-                  <span style={{ fontSize: '1.1rem', fontWeight: 800, color: '#16a34a' }}>
+                  <span style={s.fieldLabel}>Win Probability</span>
+                  <span style={s.metricProbability}>
                     {lead.probability ?? 100}%
                   </span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Priority</span>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 750, color: '#0f172a' }}>
+                  <span style={s.fieldLabel}>Priority</span>
+                  <span style={s.metricPriority}>
                     {lead.priority || 'MEDIUM'}
                   </span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Expected Close</span>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 600, color: '#334155' }}>
+                  <span style={s.fieldLabel}>Expected Close</span>
+                  <span style={s.metricDate}>
                     {lead.expected_close_date ? new Date(lead.expected_close_date).toLocaleDateString() : '-'}
                   </span>
                 </div>
               </div>
 
               {lead.description && (
-                <div style={{ marginTop: '0.5rem', paddingTop: '0.75rem', borderTop: '1px solid #f1f5f9' }}>
-                  <span style={{ display: 'block', fontSize: '0.75rem', fontWeight: 700, color: '#475569', marginBottom: '0.25rem' }}>
+                <div style={s.descriptionWrap}>
+                  <span style={s.descriptionLabel}>
                     Requirement Details
                   </span>
-                  <div style={{ fontSize: '0.85rem', color: '#334155', lineHeight: 1.5, whiteSpace: 'pre-wrap' }}>
+                  <div style={s.descriptionBody}>
                     {lead.description}
                   </div>
                 </div>
@@ -198,52 +176,52 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
             </div>
 
             {/* Card: Contact Details */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+            <div style={s.desktopCard}>
+              <h2 style={s.sectionHeader}>
                 👤 Contact & Company Info
               </h2>
 
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+              <div style={s.twoColGrid}>
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Contact Person</span>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>{lead.contact_person || '-'}</span>
+                  <span style={s.fieldLabel}>Contact Person</span>
+                  <span style={s.fieldValueBold}>{lead.contact_person || '-'}</span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Company Name</span>
-                  <span style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>{lead.company || '-'}</span>
+                  <span style={s.fieldLabel}>Company Name</span>
+                  <span style={s.fieldValueBold}>{lead.company || '-'}</span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Phone</span>
+                  <span style={s.fieldLabel}>Phone</span>
                   {lead.phone ? (
-                    <a href={`tel:${lead.phone}`} style={{ fontSize: '0.875rem', color: '#3b82f6', textDecoration: 'none', fontWeight: 600 }}>
+                    <a href={`tel:${lead.phone}`} style={s.phoneLink}>
                       📞 {lead.phone}
                     </a>
                   ) : '-'}
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>WhatsApp</span>
+                  <span style={s.fieldLabel}>WhatsApp</span>
                   {lead.whatsapp ? (
-                    <a href={`https://wa.me/${lead.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" style={{ fontSize: '0.875rem', color: '#22c55e', textDecoration: 'none', fontWeight: 600 }}>
+                    <a href={`https://wa.me/${lead.whatsapp.replace(/[^0-9]/g, '')}`} target="_blank" rel="noreferrer" style={s.whatsappLink}>
                       💬 {lead.whatsapp}
                     </a>
                   ) : '-'}
                 </div>
 
-                <div style={{ gridColumn: 'span 2' }}>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Email Address</span>
+                <div style={s.spanTwo}>
+                  <span style={s.fieldLabel}>Email Address</span>
                   {lead.email ? (
-                    <a href={`mailto:${lead.email}`} style={{ fontSize: '0.875rem', color: '#3b82f6', textDecoration: 'none' }}>
+                    <a href={`mailto:${lead.email}`} style={s.emailLink}>
                       ✉️ {lead.email}
                     </a>
                   ) : '-'}
                 </div>
 
-                <div style={{ gridColumn: 'span 2' }}>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Location</span>
-                  <span style={{ fontSize: '0.85rem', color: '#334155' }}>
+                <div style={s.spanTwo}>
+                  <span style={s.fieldLabel}>Location</span>
+                  <span style={s.fieldValueText}>
                     {[lead.city, lead.state, lead.pincode, lead.country].filter(Boolean).join(', ') || '-'}
                   </span>
                 </div>
@@ -251,57 +229,50 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
             </div>
 
             {/* Card: Intelligence & Source */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <h2 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+            <div style={s.desktopCard}>
+              <h2 style={s.sectionHeader}>
                 🎯 Source & Intelligence
               </h2>
 
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '1rem' }}>
+              <div style={s.intelligenceGrid}>
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Lead Source</span>
-                  <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#0f172a' }}>{lead.source || '-'}</span>
+                  <span style={s.fieldLabel}>Lead Source</span>
+                  <span style={s.metricDate}>{lead.source || '-'}</span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Industry</span>
-                  <span style={{ fontSize: '0.85rem', color: '#334155' }}>{lead.industry || '-'}</span>
+                  <span style={s.fieldLabel}>Industry</span>
+                  <span style={s.fieldValueText}>{lead.industry || '-'}</span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Business Type</span>
-                  <span style={{ fontSize: '0.85rem', color: '#334155' }}>{lead.business_type || '-'}</span>
+                  <span style={s.fieldLabel}>Business Type</span>
+                  <span style={s.fieldValueText}>{lead.business_type || '-'}</span>
                 </div>
 
                 <div>
-                  <span style={{ display: 'block', fontSize: '0.725rem', color: '#64748b', fontWeight: 600 }}>Product Interest</span>
-                  <span style={{ fontSize: '0.85rem', color: '#334155' }}>{lead.product || '-'}</span>
+                  <span style={s.fieldLabel}>Product Interest</span>
+                  <span style={s.fieldValueText}>{lead.product || '-'}</span>
                 </div>
               </div>
             </div>
 
             {/* Card: Attachments */}
             {Array.isArray(lead.media) && lead.media.length > 0 && (
-              <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.5rem' }}>
-                <h2 style={{ margin: '0 0 1rem 0', fontSize: '0.95rem', fontWeight: 700, color: '#0f172a', borderBottom: '1px solid #f1f5f9', paddingBottom: '0.5rem' }}>
+              <div style={s.card}>
+                <h2 style={{ ...s.sectionHeader, marginBottom: '1rem' }}>
                   📎 Attachments & Media ({lead.media.length})
                 </h2>
-                <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+                <div style={s.mediaRow}>
                   {lead.media.map((url, idx) => (
                     <a
                       key={idx}
                       href={url}
                       target="_blank"
                       rel="noreferrer"
-                      style={{
-                        width: '90px',
-                        height: '90px',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        border: '1px solid #e2e8f0',
-                        display: 'block'
-                      }}
+                      style={s.mediaThumb}
                     >
-                      <img src={url} alt={`Doc ${idx + 1}`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <img src={url} alt={`Doc ${idx + 1}`} style={s.mediaImg} />
                     </a>
                   ))}
                 </div>
@@ -310,14 +281,14 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
           </div>
 
           {/* Right Column: Timeline & Tasks */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+          <div style={s.columnStack}>
             {/* Log Communication Form */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
+            <div style={s.card}>
+              <h3 style={s.cardTitle}>
                 💬 Log Communication
               </h3>
-              <form onSubmit={onAddLog} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <form onSubmit={onAddLog} style={s.logForm}>
+                <div style={s.logTypeRow}>
                   {['Call', 'Meeting', 'Email', 'Note'].map(type => (
                     <button
                       key={type}
@@ -344,125 +315,25 @@ export const LeadDetailDesktop: React.FC<LeadDetailSubProps> = ({
                   value={logMessage}
                   onChange={e => setLogMessage(e.target.value)}
                   placeholder={`Log details about this ${logType.toLowerCase()}...`}
-                  style={{
-                    width: '100%',
-                    padding: '0.5rem',
-                    borderRadius: '6px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '0.8rem',
-                    fontFamily: 'inherit',
-                    outline: 'none',
-                    resize: 'vertical',
-                    boxSizing: 'border-box'
-                  }}
+                  style={s.textarea}
                 />
-                <Button type="submit" variant="secondary" disabled={savingLog || !logMessage.trim()} style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}>
+                <Button type="submit" variant="secondary" disabled={savingLog || !logMessage.trim()} style={s.logSubmitBtn}>
                   {savingLog ? 'Logging...' : 'Log Activity'}
                 </Button>
               </form>
             </div>
 
-            {/* Follow-up Tasks */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                ✅ Follow-up Tasks ({tasks.filter(t => t.status !== 'COMPLETED').length})
-              </h3>
-
-              <form onSubmit={onAddTask} style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                <Input
-                  value={taskTitle}
-                  onChange={e => setTaskTitle(e.target.value)}
-                  placeholder="e.g. Call client regarding proposal"
-                />
-                <div style={{ display: 'flex', gap: '0.5rem' }}>
-                  <Input
-                    type="date"
-                    value={taskDueDate}
-                    onChange={e => setTaskDueDate(e.target.value)}
-                  />
-                  <Button type="submit" variant="secondary" disabled={savingTask || !taskTitle.trim()} style={{ padding: '0.35rem 0.75rem', fontSize: '0.75rem' }}>
-                    + Add Task
-                  </Button>
-                </div>
-              </form>
-
-              {/* Tasks List */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem', marginTop: '0.5rem' }}>
-                {tasks.length === 0 ? (
-                  <div style={{ fontSize: '0.775rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                    No follow-up tasks registered.
-                  </div>
-                ) : (
-                  tasks.map(t => (
-                    <div
-                      key={t.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        padding: '0.5rem 0.75rem',
-                        borderRadius: '6px',
-                        backgroundColor: t.status === 'COMPLETED' ? '#f8fafc' : '#ffffff',
-                        border: '1px solid #e2e8f0',
-                        fontSize: '0.8rem'
-                      }}
-                    >
-                      <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', flex: 1 }}>
-                        <input
-                          type="checkbox"
-                          checked={t.status === 'COMPLETED'}
-                          onChange={() => onToggleTaskStatus(t)}
-                        />
-                        <span style={{ textDecoration: t.status === 'COMPLETED' ? 'line-through' : 'none', color: t.status === 'COMPLETED' ? '#94a3b8' : '#0f172a' }}>
-                          {t.title}
-                        </span>
-                      </label>
-                      {t.due_date && (
-                        <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                          {new Date(t.due_date).toLocaleDateString()}
-                        </span>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            {/* Communication Timeline */}
-            <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-              <h3 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 700, color: '#0f172a' }}>
-                📜 Activity History
-              </h3>
-
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', maxHeight: '400px', overflowY: 'auto' }}>
-                {logs.length === 0 ? (
-                  <div style={{ fontSize: '0.775rem', color: '#94a3b8', fontStyle: 'italic' }}>
-                    No activity logs recorded yet.
-                  </div>
-                ) : (
-                  logs.map(l => (
-                    <div
-                      key={l.id}
-                      style={{
-                        padding: '0.625rem 0.75rem',
-                        borderRadius: '8px',
-                        backgroundColor: '#f8fafc',
-                        borderLeft: `3px solid ${l.type === 'Call' ? '#3b82f6' : l.type === 'Meeting' ? '#8b5cf6' : l.type === 'Email' ? '#f59e0b' : '#10b981'}`,
-                        fontSize: '0.8rem'
-                      }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
-                        <span style={{ fontWeight: 700, color: '#0f172a' }}>{l.type}</span>
-                        <span style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                          {l.created_at ? new Date(l.created_at).toLocaleString() : ''}
-                        </span>
-                      </div>
-                      <div style={{ color: '#334155', lineHeight: 1.4 }}>{l.message}</div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
+            <LeadDetailActivitiesSection
+              tasks={tasks}
+              logs={logs}
+              taskTitle={taskTitle}
+              setTaskTitle={setTaskTitle}
+              taskDueDate={taskDueDate}
+              setTaskDueDate={setTaskDueDate}
+              savingTask={savingTask}
+              onAddTask={onAddTask}
+              onToggleTaskStatus={onToggleTaskStatus}
+            />
           </div>
         </div>
       </div>

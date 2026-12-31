@@ -1,7 +1,7 @@
 import React from 'react';
-import { Button, ConfirmModal } from '@geeksman/core-ui';
+import { Button, ConfirmModal, Loader } from '@geeksman/core-ui';
 import { Edit2, Trash2, ArrowLeft, Package } from 'lucide-react';
-import { VariantDetailDesktopProps } from './VariantDetail.desktop';
+import { VariantDetailDesktopProps } from './VariantDetail.types';
 
 export const VariantDetailMobile: React.FC<VariantDetailDesktopProps> = ({
   variant,
@@ -16,11 +16,7 @@ export const VariantDetailMobile: React.FC<VariantDetailDesktopProps> = ({
   resolveMediaUrl,
 }) => {
   if (loading) {
-    return (
-      <div style={{ padding: '2rem', display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '60vh' }}>
-        <div style={{ color: '#64748b', fontSize: '0.85rem' }}>Loading variant...</div>
-      </div>
-    );
+    return <Loader fullscreen message="Loading variant..." />;
   }
 
   if (!variant) {

@@ -3,6 +3,7 @@ import { Button, Contacts3DIcon, Input } from '@geeksman/core-ui';
 import { X, Calendar, FileText, CheckCircle2, AlertCircle, Plus, Minus } from 'lucide-react';
 import { ConvertQuotationModalSubProps } from './ConvertQuotationModal.types';
 import { getQuotationStatusBadgeStyle, formatQuotationStatus } from '../utils/quotationStatus';
+import { convertQuotationModalStyles as s } from './ConvertQuotationModal.styles';
 
 export const ConvertQuotationModalMobile: React.FC<ConvertQuotationModalSubProps> = ({
   isOpen,
@@ -28,32 +29,13 @@ export const ConvertQuotationModalMobile: React.FC<ConvertQuotationModalSubProps
 
   return (
     <div
-      style={{
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        backgroundColor: 'rgba(15, 23, 42, 0.7)',
-        backdropFilter: 'blur(3px)',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'flex-end',
-      }}
+      style={s.mobileOverlay}
       onClick={(e) => {
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
       <div
-        style={{
-          backgroundColor: '#ffffff',
-          borderTopLeftRadius: '20px',
-          borderTopRightRadius: '20px',
-          maxHeight: '90vh',
-          display: 'flex',
-          flexDirection: 'column',
-          boxShadow: '0 -10px 25px rgba(0, 0, 0, 0.2)',
-          overflow: 'hidden',
-          animation: 'slideUp 0.25s ease-out',
-        }}
+        style={s.mobileSheet}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Drag handle */}
@@ -62,15 +44,7 @@ export const ConvertQuotationModalMobile: React.FC<ConvertQuotationModalSubProps
         </div>
 
         {/* Mobile Header */}
-        <div
-          style={{
-            padding: '0.75rem 1rem 0.9rem',
-            borderBottom: '1px solid #e2e8f0',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-          }}
-        >
+        <div style={s.mobileHeader}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '1rem', fontWeight: 700, color: '#0f172a' }}>
@@ -118,23 +92,15 @@ export const ConvertQuotationModalMobile: React.FC<ConvertQuotationModalSubProps
         </div>
 
         {/* Scrollable Items list */}
-        <div
-          style={{
-            padding: '1rem',
-            overflowY: 'auto',
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '0.85rem',
-          }}
-        >
+        <div style={s.mobileBody}>
           {loading ? (
-            <div style={{ padding: '2.5rem', textAlign: 'center', color: '#64748b' }}>
-              <div className="spinner" style={{ margin: '0 auto 0.75rem', width: '24px', height: '24px', border: '3px solid #e2e8f0', borderTopColor: '#2563eb', borderRadius: '50%', animation: 'spin 0.8s linear infinite' }} />
-              <span style={{ fontSize: '0.82rem' }}>Loading quotation lines...</span>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.5rem 0' }}>
+              {[1, 2, 3].map((k) => (
+                <div key={k} style={s.skeletonRow} />
+              ))}
             </div>
           ) : lines.length === 0 ? (
-            <div style={{ padding: '2rem', textAlign: 'center', backgroundColor: '#f8fafc', borderRadius: '12px', border: '1px dashed #cbd5e1' }}>
+            <div style={s.emptyBox}>
               <AlertCircle size={28} color="#94a3b8" style={{ margin: '0 auto 0.5rem' }} />
               <div style={{ fontWeight: 600, color: '#334155', fontSize: '0.88rem' }}>No Convertible Items</div>
               <div style={{ fontSize: '0.78rem', color: '#64748b', marginTop: '2px' }}>
@@ -354,13 +320,7 @@ export const ConvertQuotationModalMobile: React.FC<ConvertQuotationModalSubProps
                     onChange={(e) => setNotes(e.target.value)}
                     placeholder="e.g. Converted from Quotation"
                     disabled={submitting}
-                    style={{
-                      width: '100%',
-                      padding: '7px 10px',
-                      borderRadius: '8px',
-                      border: '1px solid #cbd5e1',
-                      fontSize: '0.82rem',
-                    }}
+                    style={s.notesInput}
                   />
                 </div>
               </div>
@@ -369,17 +329,7 @@ export const ConvertQuotationModalMobile: React.FC<ConvertQuotationModalSubProps
         </div>
 
         {/* Sticky Mobile Bottom Bar */}
-        <div
-          style={{
-            padding: '0.85rem 1rem',
-            borderTop: '1px solid #e2e8f0',
-            backgroundColor: '#ffffff',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '0.75rem',
-          }}
-        >
+        <div style={s.mobileFooter}>
           <div>
             <div style={{ fontSize: '0.7rem', color: '#64748b' }}>Est. Total:</div>
             <div style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0f172a' }}>

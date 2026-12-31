@@ -1,9 +1,11 @@
 import React from 'react';
-import { User, Building2, ArrowLeft, ShieldCheck, Calendar, Key, Sparkles, Layers, Save, Tag, ChevronDown, ChevronUp, RotateCcw, RefreshCw } from 'lucide-react';
-import { Button, Select, SelectOption, DraftBanner } from '@geeksman/core-ui';
+import { Building2, ArrowLeft, Layers, Tag, ChevronDown, ChevronUp } from 'lucide-react';
+import { DraftBanner, SelectOption } from '@geeksman/core-ui';
 import { OrganisationSelect } from '@geeksman/contacts';
 import { SubscriptionFormProps } from './SubscriptionForm';
 import { PlanEditionSelector, EditionVariant } from './PlanEditionSelector';
+import { createSalesPersonSearchConfig } from './subscriptionSearchConfigs';
+import { SubscriptionWizardMobileTermAndSummary } from './SubscriptionWizard.mobile.sections';
 
 export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
   loading,
@@ -87,63 +89,7 @@ export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
     return variants.find(v => String(v.id) === String(productVariantId)) || variantDetail;
   }, [variants, productVariantId, variantDetail]);
 
-  const asyncCustomerConfig = React.useMemo(() => ({
-    url: '/contacts/organisations',
-    searchParam: 'search',
-    debounceMs: 300,
-    minSearchLength: 0,
-    transform: (res: any) => {
-      const list = res?.data || res || [];
-      const orgList = Array.isArray(list) ? list : [];
-      if (setOrganisations) {
-        setOrganisations(prev => {
-          const next = [...prev];
-          orgList.forEach((o: any) => {
-            if (!next.some(x => String(x.id) === String(o.id))) next.push(o);
-          });
-          return next;
-        });
-      }
-      return orgList.map((o: any) => ({
-        value: String(o.id),
-        label: o.name || o.display_name || `Organisation #${o.id}`,
-        meta: o
-      }));
-    }
-  }), [setOrganisations]);
-
-  const asyncSalesPersonConfig = React.useMemo(() => ({
-    url: '/contacts/contacts',
-    searchParam: 'search',
-    params: { role: 'EMPLOYEE' },
-    debounceMs: 300,
-    minSearchLength: 0,
-    transform: (res: any) => {
-      const list = res?.data || res || [];
-      const sList = Array.isArray(list) ? list : [];
-      return sList.map((c: any) => ({
-        value: String(c.id),
-        label: c.display_name || `${c.first_name || ''} ${c.last_name || ''}`.trim() || c.name || `Staff #${c.id}`,
-        meta: c
-      }));
-    }
-  }), []);
-
-  const asyncCompetitorConfig = React.useMemo(() => ({
-    url: '/contacts/organisations',
-    searchParam: 'search',
-    debounceMs: 300,
-    minSearchLength: 0,
-    transform: (res: any) => {
-      const list = res?.data || res || [];
-      const orgList = Array.isArray(list) ? list : [];
-      return orgList.map((o: any) => ({
-        value: String(o.id),
-        label: o.name || o.display_name || `Org #${o.id}`,
-        meta: o
-      }));
-    }
-  }), []);
+  const salesPersonSearchConfig = React.useMemo(() => createSalesPersonSearchConfig(), []);
 
   const editionVariants: EditionVariant[] = React.useMemo(() => {
     return variants.map(v => {
@@ -177,7 +123,7 @@ export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
   const effectiveRenewalBase = renewalPrice > 0 ? renewalPrice : catalogRenewalPrice;
 
   // Optional Custom Contract Rates state for Mobile
-  const [isCustomRatesOpen, setIsCustomRatesOpen] = React.useState(false);
+  const [manualRatesOpen, setManualRatesOpen] = React.useState<boolean | null>(null);
 
   const isCustomRateActive = React.useMemo(() => {
     const rules = variantDetail?.subscription_rule?.resource_rules || selectedVariant?.subscription_rule?.resource_rules || [];
@@ -193,17 +139,13 @@ export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
     return hasBaseOverride || hasRenewalOverride || hasResourceOverride;
   }, [unitPrice, renewalPrice, catalogBasePrice, catalogRenewalPrice, resources, variantDetail, selectedVariant]);
 
-  React.useEffect(() => {
-    if (isCustomRateActive) {
-      setIsCustomRatesOpen(true);
-    }
-  }, [isCustomRateActive]);
+  const isCustomRatesOpen = manualRatesOpen ?? isCustomRateActive;
 
   const handleOpenCustomRates = React.useCallback((e?: React.MouseEvent) => {
     if (e) e.stopPropagation();
     if (!unitPrice && catalogBasePrice > 0) setUnitPrice(catalogBasePrice);
     if (!renewalPrice && catalogRenewalPrice > 0) setRenewalPrice(catalogRenewalPrice);
-    setIsCustomRatesOpen(true);
+    setManualRatesOpen(true);
   }, [unitPrice, renewalPrice, catalogBasePrice, catalogRenewalPrice, setUnitPrice, setRenewalPrice]);
 
   const handleRevertToCatalog = React.useCallback((e?: React.MouseEvent) => {
@@ -219,7 +161,7 @@ export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
         addon_renewal_rate: Number(matchedRule?.addon_renewal_rate ?? matchedRule?.renewal_rate ?? 0)
       };
     }));
-    setIsCustomRatesOpen(false);
+    setManualRatesOpen(false);
   }, [catalogBasePrice, catalogRenewalPrice, variantDetail, selectedVariant, setUnitPrice, setRenewalPrice, setResources]);
 
   const extraResourcesBreakdown = resources.map(r => {
@@ -326,7 +268,7 @@ export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
           borderRadius: '10px'
         }}>
           <div
-            onClick={() => (isCustomRatesOpen ? setIsCustomRatesOpen(false) : handleOpenCustomRates())}
+            onClick={() => (isCustomRatesOpen ? setManualRatesOpen(false) : handleOpenCustomRates())}
             style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', cursor: 'pointer' }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -394,219 +336,46 @@ export const SubscriptionWizardMobile: React.FC<SubscriptionFormProps> = ({
         </div>
       </div>
 
-      {/* SECTION 3: TERM & DATES */}
-      <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', marginBottom: '1rem' }}>
-        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <Calendar size={16} color="#2563eb" />
-          3. Term & Duration
-        </h3>
-
-        <div style={{ display: 'flex', gap: '0.4rem', overflowX: 'auto', paddingBottom: '0.5rem', marginBottom: '1rem' }}>
-          {[1, 3, 6, 12, 24, 36].map((m) => (
-            <button
-              key={m}
-              type="button"
-              onClick={() => handleSetDuration(m)}
-              style={{
-                padding: '0.4rem 0.75rem',
-                borderRadius: '6px',
-                border: '1px solid #cbd5e1',
-                backgroundColor: '#ffffff',
-                fontSize: '0.8rem',
-                whiteSpace: 'nowrap'
-              }}
-            >
-              {m === 12 ? '1 Year' : `${m}M`}
-            </button>
-          ))}
-        </div>
-
-        <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-            Start Date
-          </label>
-          <input
-            type="date"
-            value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-          />
-        </div>
-
-        <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-            End Date
-          </label>
-          <input
-            type="date"
-            value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
-            style={{ width: '100%', padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1' }}
-          />
-        </div>
-
-        <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>
-            License Key
-          </label>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <input
-              type="text"
-              value={licenseNumber}
-              onChange={(e) => setLicenseNumber(e.target.value)}
-              placeholder="LIC-XXXX-XXXX"
-              style={{ flex: 1, padding: '0.5rem', borderRadius: '6px', border: '1px solid #cbd5e1', fontFamily: 'monospace' }}
-            />
-            <button
-              type="button"
-              onClick={handleGenerateLicenseKey}
-              style={{ padding: '0.5rem', borderRadius: '6px', border: '1px solid #2563eb', backgroundColor: '#eff6ff', color: '#2563eb' }}
-            >
-              <Key size={16} />
-            </button>
-          </div>
-        </div>
-
-        {/* Sales Person */}
-        <div style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155' }}>Sales Person</label>
-            {onRefreshSalesPerson && (
-              <button
-                type="button"
-                onClick={onRefreshSalesPerson}
-                disabled={loadingSalesPerson}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.68rem', color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer' }}
-              >
-                <RefreshCw size={10} style={{ animation: loadingSalesPerson ? 'spin 1s linear infinite' : 'none' }} />
-                Refresh
-              </button>
-            )}
-          </div>
-          <Select
-            options={salesPersonOptions}
-            async={asyncSalesPersonConfig}
-            value={salesPersonId}
-            onChange={(val) => setSalesPersonId && setSalesPersonId(Array.isArray(val) ? String(val[0] || '') : String(val || ''))}
-            placeholder="Search sales person (staff)..."
-            clearable
-          />
-        </div>
-
-        {/* Competitor */}
-        <div style={{ marginBottom: '1rem' }}>
-          <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#334155', marginBottom: '0.3rem' }}>Competitor</label>
-          <OrganisationSelect
-            value={competitorId}
-            onChange={(val, org) => {
-              const idStr = Array.isArray(val) ? String(val[0] || '') : String(val || '');
-              setCompetitorId && setCompetitorId(idStr);
-              if (org && !Array.isArray(org)) {
-                setCompetitor && setCompetitor(org.name || '');
-              } else if (!idStr) {
-                setCompetitor && setCompetitor('');
-              }
-            }}
-            selectedOrganisation={selectedCompetitorOrg as any}
-            baseFilter={{ organisationType: 'COMPETITOR' }}
-            placeholder="Select competitor organisation..."
-            variant="form"
-            clearable
-          />
-        </div>
-
-        {/* Assigned HR Team */}
-        <div style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155' }}>Assigned HR Team</label>
-            {onRefreshTeams && (
-              <button
-                type="button"
-                onClick={onRefreshTeams}
-                disabled={loadingTeams}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.68rem', color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer' }}
-              >
-                <RefreshCw size={10} style={{ animation: loadingTeams ? 'spin 1s linear infinite' : 'none' }} />
-                Refresh
-              </button>
-            )}
-          </div>
-          <Select
-            options={(teams || []).map((t: any) => ({
-              label: t.name || t.team_name || `Team ${t.id}`,
-              value: String(t.id)
-            }))}
-            value={assignedTeamId}
-            onChange={(val) => setAssignedTeamId && setAssignedTeamId(Array.isArray(val) ? String(val[0] || '') : String(val || ''))}
-            placeholder="Select HR Team..."
-          />
-        </div>
-
-        {/* Teammate */}
-        <div style={{ marginBottom: '1rem' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.3rem' }}>
-            <label style={{ fontSize: '0.8rem', fontWeight: 600, color: '#334155' }}>Teammate</label>
-            {onRefreshStaff && (
-              <button
-                type="button"
-                onClick={onRefreshStaff}
-                disabled={loadingStaff}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '3px', fontSize: '0.68rem', color: '#2563eb', background: 'none', border: 'none', cursor: 'pointer' }}
-                title="Refresh Teammates list"
-              >
-                <RefreshCw size={10} style={{ animation: loadingStaff ? 'spin 1s linear infinite' : 'none' }} />
-                Refresh
-              </button>
-            )}
-          </div>
-          <Select
-            options={(staffList || []).map((s: any) => ({
-              label: `${s.display_name || `${s.first_name || ''} ${s.last_name || ''}`.trim() || s.name || `Teammate #${s.id}`}${s.team_name ? ` (${s.team_name})` : ''}`,
-              value: String(s.id || s.contact_id)
-            }))}
-            value={assignedStaffId}
-            onChange={(val) => setAssignedStaffId && setAssignedStaffId(Array.isArray(val) ? String(val[0] || '') : String(val || ''))}
-            placeholder="Select Teammate..."
-          />
-        </div>
-      </div>
-
-      {/* SECTION 4: PRICING BREAKUP */}
-      <div style={{ backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0', padding: '1.25rem', marginBottom: '1rem' }}>
-        <h3 style={{ fontSize: '1rem', fontWeight: 600, marginBottom: '0.5rem', color: '#0f172a', display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
-          <ShieldCheck size={16} color="#2563eb" />
-          4. Pricing Breakup
-        </h3>
-        <div style={{ padding: '0.85rem', borderRadius: '8px', backgroundColor: '#eff6ff', marginBottom: '1rem' }}>
-          <div style={{ fontSize: '0.8rem', color: '#1e40af' }}>Plan: <strong>{subscriptionName || 'Subscription'}</strong></div>
-          <div style={{ fontSize: '0.8rem', color: '#1e40af' }}>Subtotal: ₹{taxableTotal.toLocaleString('en-IN')}</div>
-          <div style={{ fontSize: '0.8rem', color: '#1e40af' }}>GST ({effectiveGstRate}%): ₹{gstAmount.toLocaleString('en-IN')}</div>
-          <div style={{ fontSize: '1rem', fontWeight: 800, color: '#1e40af', marginTop: '0.3rem' }}>
-            Total: ₹{grandTotal.toLocaleString('en-IN')}
-          </div>
-        </div>
-      </div>
-
-      {/* Sticky Bottom Bar */}
-      <div style={{
-        position: 'fixed',
-        bottom: 0,
-        left: 0,
-        right: 0,
-        backgroundColor: '#ffffff',
-        borderTop: '1px solid #e2e8f0',
-        padding: '0.75rem 1rem',
-        display: 'flex',
-        gap: '0.75rem',
-        zIndex: 50
-      }}>
-        <Button variant="secondary" style={{ flex: 1 }} onClick={handleCancel}>
-          Cancel
-        </Button>
-        <Button variant="primary" style={{ flex: 1 }} disabled={loading || !customerId || !productVariantId} onClick={handleSave}>
-          {loading ? 'Saving...' : '✓ Create'}
-        </Button>
-      </div>
+      <SubscriptionWizardMobileTermAndSummary
+        startDate={startDate}
+        setStartDate={setStartDate}
+        endDate={endDate}
+        setEndDate={setEndDate}
+        handleSetDuration={handleSetDuration}
+        licenseNumber={licenseNumber}
+        setLicenseNumber={setLicenseNumber}
+        handleGenerateLicenseKey={handleGenerateLicenseKey}
+        salesPersonOptions={salesPersonOptions}
+        salesPersonSearchConfig={salesPersonSearchConfig}
+        salesPersonId={salesPersonId}
+        setSalesPersonId={setSalesPersonId}
+        onRefreshSalesPerson={onRefreshSalesPerson}
+        loadingSalesPerson={loadingSalesPerson}
+        competitorId={competitorId}
+        setCompetitorId={setCompetitorId}
+        setCompetitor={setCompetitor}
+        selectedCompetitorOrg={selectedCompetitorOrg}
+        teams={teams}
+        assignedTeamId={assignedTeamId}
+        setAssignedTeamId={setAssignedTeamId}
+        onRefreshTeams={onRefreshTeams}
+        loadingTeams={loadingTeams}
+        staffList={staffList}
+        assignedStaffId={assignedStaffId}
+        setAssignedStaffId={setAssignedStaffId}
+        onRefreshStaff={onRefreshStaff}
+        loadingStaff={loadingStaff}
+        subscriptionName={subscriptionName}
+        taxableTotal={taxableTotal}
+        effectiveGstRate={effectiveGstRate}
+        gstAmount={gstAmount}
+        grandTotal={grandTotal}
+        loading={loading}
+        customerId={customerId}
+        productVariantId={productVariantId}
+        handleCancel={handleCancel}
+        handleSave={handleSave}
+      />
     </div>
   );
 };

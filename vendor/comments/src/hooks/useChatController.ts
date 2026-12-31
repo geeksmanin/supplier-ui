@@ -3,6 +3,19 @@ import axios from 'axios';
 import { ChatMessage, ChatMessageImage } from '../components/ChatPanelDesktop';
 import { getBaseUrl, isMobileDevice, openEventStreamDB, toRelativeMediaUrl, uploadMediaFile, registerNotificationConsumer } from '@geeksman/core-ui';
 
+import { commentsClient } from '../api/commentsClient';
+
+export const fetchEntityComments = (entityName: string, entityId: string) =>
+  commentsClient.get('/comments', { params: { entity_name: entityName, entity_id: entityId } });
+
+export const createEntityComment = (payload: {
+  entity_name: string;
+  entity_id: string;
+  content: string;
+  parent_comment_id?: string | null;
+  images?: any[];
+}) => commentsClient.post('/comments', payload);
+
 // ─── INDEXEDDB HELPERS ────────────────────────────────────────────────────────
 
 const openDB = (): Promise<IDBDatabase> => {

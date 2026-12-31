@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
-import { useOrganisations } from '@geeksman/contacts';
+import { useOrganisations, useMaxxERP } from '@geeksman/contacts';
 
 export interface UseMaxxSalesSyncOptions {
   isOpen: boolean;
@@ -25,6 +25,7 @@ export function useMaxxSalesSync({
 }: UseMaxxSalesSyncOptions) {
   const { showToast } = useToast();
   const { searchOrganisations } = useOrganisations({ autoFetch: false, limit: 100 });
+  const { searchMaxxByMobile } = useMaxxERP();
   const [activeTab, setActiveTab] = useState<'all_orders' | 'account_order' | 'phone_org'>('all_orders');
   const [searchMobile, setSearchMobile] = useState('');
   const [localOrganisations, setLocalOrganisations] = useState<any[]>([]);
@@ -95,8 +96,8 @@ export function useMaxxSalesSync({
     setPhoneSyncError(null);
     setSyncedOrg(null);
     try {
-      const res = await apiClient.post('/integrations/sync/maxxerp/organisations/search-by-mobile', { mobile: cleanNumber });
-      const org = res.data?.data?.organisation;
+      const data = await searchMaxxByMobile(cleanNumber);
+      const org = data?.organisation || data?.data?.organisation || data;
       setSyncedOrg(org);
       showToast('Organisation synced successfully from MaxxERP!', 'success');
       if (onOrgSynced && org) onOrgSynced(org);

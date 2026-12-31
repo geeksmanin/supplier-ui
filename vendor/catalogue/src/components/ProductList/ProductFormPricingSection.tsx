@@ -8,7 +8,6 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
     setIsCreateOpen, editingProduct,
     brandsList, categoriesList, groupsList, createForm,
   } = props;
-  const tenantCode = typeof localStorage !== 'undefined' ? (localStorage.getItem('tenant_code') || '') : '';
   const {
     activeFormTab,
     setActiveFormTab,
@@ -112,24 +111,22 @@ export const ProductFormPricingSection: React.FC<ProductListDesktopProps & { cre
                   </InputWithIcon>
 
                   {/* Price List Managed Toggle */}
-                  {tenantCode !== 'ajitpharma' && (
-                    <div
-                      onClick={() => setFormData({ ...formData, is_pricelist_managed: !formData.is_pricelist_managed })}
-                      style={{
-                        display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem',
-                        borderRadius: '10px', border: `1.5px solid ${formData.is_pricelist_managed ? '#2563eb' : '#e5e7eb'}`,
-                        backgroundColor: formData.is_pricelist_managed ? '#f9fafb' : '#ffffff', cursor: 'pointer', userSelect: 'none'
-                      }}
-                    >
-                      <div style={{ width: '36px', height: '20px', borderRadius: '999px', backgroundColor: formData.is_pricelist_managed ? '#2563eb' : '#d1d5db', position: 'relative', flexShrink: 0 }}>
-                        <div style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: '#fff', position: 'absolute', top: '3px', left: formData.is_pricelist_managed ? '19px' : '3px', transition: 'left 0.2s' }} />
-                      </div>
-                      <div>
-                        <div style={{ fontSize: '0.82rem', fontWeight: 700, color: formData.is_pricelist_managed ? '#1f2937' : '#374151' }}>Price List Managed</div>
-                        <div style={{ fontSize: '0.7rem', color: '#9ca3af' }}>Dynamic price resolutions will override base retail/unit prices</div>
-                      </div>
+                  <div
+                    onClick={() => setFormData({ ...formData, is_pricelist_managed: !formData.is_pricelist_managed })}
+                    style={{
+                      display: 'flex', alignItems: 'center', gap: '0.75rem', padding: '0.75rem 1rem',
+                      borderRadius: '10px', border: `1.5px solid ${formData.is_pricelist_managed ? '#2563eb' : '#e5e7eb'}`,
+                      backgroundColor: formData.is_pricelist_managed ? '#f9fafb' : '#ffffff', cursor: 'pointer', userSelect: 'none'
+                    }}
+                  >
+                    <div style={{ width: '36px', height: '20px', borderRadius: '999px', backgroundColor: formData.is_pricelist_managed ? '#2563eb' : '#d1d5db', position: 'relative', flexShrink: 0 }}>
+                      <div style={{ width: '14px', height: '14px', borderRadius: '50%', backgroundColor: '#fff', position: 'absolute', top: '3px', left: formData.is_pricelist_managed ? '19px' : '3px', transition: 'left 0.2s' }} />
                     </div>
-                  )}
+                    <div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: formData.is_pricelist_managed ? '#1f2937' : '#374151' }}>Price List Managed</div>
+                      <div style={{ fontSize: '0.7rem', color: '#9ca3af' }}>Dynamic price resolutions will override base retail/unit prices</div>
+                    </div>
+                  </div>
 
                   {/* MRP and Sale Price Inputs (conditional) */}
                   {!formData.is_pricelist_managed && (

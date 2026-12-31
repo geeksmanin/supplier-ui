@@ -1,23 +1,23 @@
 import React from 'react';
 import { X, Plus, Minus, Search, Sparkles } from 'lucide-react';
-import { MobileVariantPickerSheetProps } from './MobileVariantPickerSheet.types';
-import { useMobileVariantPicker } from './useMobileVariantPicker';
+import { MobileVariantPickerSheetViewProps } from './MobileVariantPickerSheet.types';
 
-export const MobileVariantPickerSheetMobile: React.FC<MobileVariantPickerSheetProps> = (props) => {
-  const { isOpen, onClose, product } = props;
-  const {
-    search,
-    setSearch,
-    rawVariants,
-    filteredItems,
-    selectedCount,
-    totalQuantity,
-    totalAmount,
-    updateQuantity,
-    setDirectQuantity,
-    setDirectPrice,
-    handleConfirm,
-  } = useMobileVariantPicker(props);
+export const MobileVariantPickerSheetMobile: React.FC<MobileVariantPickerSheetViewProps> = ({
+  isOpen,
+  onClose,
+  product,
+  search,
+  setSearch,
+  rawVariants,
+  filteredItems,
+  selectedCount,
+  totalQuantity,
+  totalAmount,
+  updateQuantity,
+  setDirectQuantity,
+  setDirectPrice,
+  handleConfirm,
+}) => {
 
   if (!isOpen || !product) return null;
 

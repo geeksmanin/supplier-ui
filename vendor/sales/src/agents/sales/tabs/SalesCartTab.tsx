@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Trash2, Plus, Minus, ShoppingBag, Loader2 } from 'lucide-react';
 import { useCart } from '../cartStore';
-import { apiClient } from '@geeksman/core-ui';
+import { useSalesOrders } from '../../../hooks/useSalesOrders';
 import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../../utils/salesPortalPolicy';
 
 export interface SalesCartTabProps {
@@ -14,6 +14,7 @@ export const SalesCartTab: React.FC<SalesCartTabProps> = ({
   onNavigateToTab,
 }) => {
   const { items, totalCount, subtotal, estimatedTax, grandTotal, updateQuantity, clear } = useCart();
+  const { createSalesOrder } = useSalesOrders();
   const [instructions, setInstructions] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const { allow_place_order: allowPlaceOrder } = getSalesPortalPolicy();
@@ -43,7 +44,7 @@ export const SalesCartTab: React.FC<SalesCartTabProps> = ({
         channel: 'customer_portal_sales_agent',
       };
 
-      await apiClient.post('/sales/orders', orderPayload).catch(() => null);
+      await createSalesOrder(orderPayload).catch(() => null);
       clear();
       if (context?.showToast) context.showToast('Order placed successfully! Reference generated.', 'success');
       onNavigateToTab('orders');

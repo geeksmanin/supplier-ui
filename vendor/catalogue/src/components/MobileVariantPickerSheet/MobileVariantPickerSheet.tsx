@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { MobileVariantPickerSheetProps } from './MobileVariantPickerSheet.types';
 import { MobileVariantPickerSheetDesktop } from './MobileVariantPickerSheet.desktop';
 import { MobileVariantPickerSheetMobile } from './MobileVariantPickerSheet.mobile';
+import { useMobileVariantPicker } from './useMobileVariantPicker';
 
 export * from './MobileVariantPickerSheet.types';
 export { MobileVariantPickerSheetDesktop } from './MobileVariantPickerSheet.desktop';
@@ -11,6 +12,7 @@ export const MobileVariantPickerSheet: React.FC<MobileVariantPickerSheetProps> =
   const [isMobile, setIsMobile] = useState<boolean>(() => {
     return typeof window !== 'undefined' ? window.innerWidth < 768 : false;
   });
+  const pickerState = useMobileVariantPicker(props);
 
   useEffect(() => {
     const handleResize = () => setIsMobile(window.innerWidth < 768);
@@ -19,10 +21,10 @@ export const MobileVariantPickerSheet: React.FC<MobileVariantPickerSheetProps> =
   }, []);
 
   if (isMobile) {
-    return <MobileVariantPickerSheetMobile {...props} />;
+    return <MobileVariantPickerSheetMobile {...props} {...pickerState} />;
   }
 
-  return <MobileVariantPickerSheetDesktop {...props} />;
+  return <MobileVariantPickerSheetDesktop {...props} {...pickerState} />;
 };
 
 export default MobileVariantPickerSheet;

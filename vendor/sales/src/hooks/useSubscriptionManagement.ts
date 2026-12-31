@@ -1,5 +1,25 @@
 import { useState, useCallback, useEffect, useMemo } from 'react';
 import { apiClient, useToast } from '@geeksman/core-ui';
+import { fetchCustomerSubscriptionsApi } from './useCustomerSales';
+
+export const renewSubscriptionApi = async (id: string, payload: {
+  duration_months: number;
+  remarks?: string;
+  resources?: SubscriptionResource[];
+  custom_base_renewal_price?: number;
+}) => {
+  const res = await apiClient.post(`/sales/subscriptions/${id}/renew`, payload);
+  return res.data?.data || res.data;
+};
+
+export const assignSubscriptionApi = async (id: string, payload: {
+  assigned_team_id?: string | null;
+  assigned_staff_id?: string | null;
+  remarks?: string;
+}) => {
+  const res = await apiClient.put(`/sales/subscriptions/${id}/assign`, payload);
+  return res.data?.data || res.data;
+};
 
 export interface SubscriptionResource {
   id?: string;
@@ -177,8 +197,8 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
     setLoading(true);
     setError(null);
     try {
-      const res = await apiClient.get('/sales/customer/subscriptions', { params: { limit: 50, ...params } });
-      const rawData = res.data?.data || res.data || [];
+      const data = await fetchCustomerSubscriptionsApi({ limit: 50, ...params });
+      const rawData = data?.data || data || [];
       const list: SubscriptionItem[] = Array.isArray(rawData) ? rawData : rawData.items || [];
       setCustomerSubscriptions(list);
       return list;
@@ -248,10 +268,10 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
   }): Promise<any> => {
     setLoading(true);
     try {
-      const res = await apiClient.post(`/sales/subscriptions/${id}/renew`, payload);
+      const data = await renewSubscriptionApi(id, payload);
       showToast(`Subscription renewed successfully for ${payload.duration_months} months`, 'success');
       await fetchSubscriptions();
-      return res.data?.data || res.data;
+      return data;
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to renew subscription';
       showToast(msg, 'error');
@@ -269,10 +289,10 @@ export function useSubscriptionManagement(initialParams?: FetchSubscriptionsPara
   }): Promise<any> => {
     setLoading(true);
     try {
-      const res = await apiClient.put(`/sales/subscriptions/${id}/assign`, payload);
+      const data = await assignSubscriptionApi(id, payload);
       showToast('Staff assignment updated successfully', 'success');
       await fetchSubscriptions();
-      return res.data?.data || res.data;
+      return data;
     } catch (err: any) {
       const msg = err?.response?.data?.message || err?.message || 'Failed to assign staff';
       showToast(msg, 'error');

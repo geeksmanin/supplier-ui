@@ -24,14 +24,23 @@ export interface PaginatedValuesResult {
   total_pages: number;
 }
 
+export const fetchCatalogueAttributes = (limit = 100) =>
+  apiClient.get('/catalogue/attributes', { params: { limit } });
+
+export const fetchCatalogueAttributeById = (id: string | number) =>
+  apiClient.get(`/catalogue/attributes/${id}`);
+
+export const createCatalogueAttribute = (payload: Record<string, unknown>) =>
+  apiClient.post('/catalogue/attributes', payload);
+
 export const useAttributesRepo = () => {
   const listAttributes = useCallback(async (): Promise<AttributeItem[]> => {
-    const res = await apiClient.get('/catalogue/attributes', { params: { limit: 100 } });
+    const res = await fetchCatalogueAttributes(100);
     return res.data?.data || [];
   }, []);
 
   const getAttributeById = useCallback(async (id: string | number) => {
-    const res = await apiClient.get(`/catalogue/attributes/${id}`);
+    const res = await fetchCatalogueAttributeById(id);
     return res.data?.data;
   }, []);
 
@@ -46,7 +55,7 @@ export const useAttributesRepo = () => {
   );
 
   const createAttribute = useCallback(async (payload: Record<string, unknown>) => {
-    const res = await apiClient.post('/catalogue/attributes', payload);
+    const res = await createCatalogueAttribute(payload);
     return res;
   }, []);
 

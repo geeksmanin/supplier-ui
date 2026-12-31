@@ -1,4 +1,4 @@
-import { apiClient, saveFormDraft, getFormDraft } from '@geeksman/core-ui';
+import { apiClient, saveFormDraft, getFormDraft, UIRegistry } from '@geeksman/core-ui';
 
 export interface MaxxPDTOData {
   ProductID: number;
@@ -59,8 +59,14 @@ export const checkMaxxStatus = async (): Promise<boolean> => {
     return isMaxxEnabledMemo;
   }
   try {
-    const res = await apiClient.get('/integrations/sync/maxxerp/status');
-    isMaxxEnabledMemo = !!res.data?.data?.enabled;
+    const fetchStatus = UIRegistry.getPartyDataBridge().fetchMaxxSyncStatus;
+    if (!fetchStatus) {
+      isMaxxEnabledMemo = false;
+      lastStatusCheck = now;
+      return false;
+    }
+    const data = await fetchStatus();
+    isMaxxEnabledMemo = !!data?.enabled;
     lastStatusCheck = now;
     return isMaxxEnabledMemo;
   } catch (err) {

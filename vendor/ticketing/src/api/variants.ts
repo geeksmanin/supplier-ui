@@ -1,4 +1,4 @@
-import { apiClient } from '@geeksman/core-ui';
+import { fetchCatalogueVariants, fetchCatalogueVariantById } from '@geeksman/catalogue';
 
 export interface CatalogueVariant {
   id: string;
@@ -24,14 +24,12 @@ export async function fetchVariants(params?: {
   limit?: number;
   page?: number;
 }): Promise<CatalogueVariant[]> {
-  const res = await apiClient.get('/catalogue/variants', {
-    params: {
-      limit: params?.limit ?? 100,
-      page: params?.page ?? 1,
-      search: params?.search || undefined,
-    },
+  const res = await fetchCatalogueVariants({
+    limit: params?.limit ?? 100,
+    page: params?.page ?? 1,
+    search: params?.search || undefined,
   });
-  const data = res.data?.data;
+  const data = res?.data;
   if (!Array.isArray(data)) return [];
   return data.map((v: Record<string, unknown>) => toVariant(v));
 }
@@ -39,8 +37,7 @@ export async function fetchVariants(params?: {
 export async function fetchVariantById(id: string): Promise<CatalogueVariant | null> {
   if (!id) return null;
   try {
-    const res = await apiClient.get(`/catalogue/variants/${id}`);
-    const v = res.data?.data;
+    const v = await fetchCatalogueVariantById(id);
     if (!v) return null;
     return toVariant(v as Record<string, unknown>);
   } catch {

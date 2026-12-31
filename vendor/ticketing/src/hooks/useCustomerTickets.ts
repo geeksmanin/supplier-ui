@@ -27,6 +27,12 @@ export interface CustomerTicketsResult {
   hasMore: boolean;
 }
 
+export const findTicketByReference = (params: { reference_type: string; reference_id: string }) =>
+  apiClient.get('/ticketing/tickets', { params });
+
+export const fetchTicketActivities = (id: string) =>
+  apiClient.get('/ticketing/tickets/detail/activities', { params: { id } });
+
 export function useCustomerTickets() {
   const [loading, setLoading] = useState(false);
   const [tickets, setTickets] = useState<CustomerTicket[]>([]);

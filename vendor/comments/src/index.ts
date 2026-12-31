@@ -11,7 +11,7 @@ export { ChatPanelDesktop } from './components/ChatPanelDesktop';
 export type { ChatTheme, ChatPanelDesktopProps, ChatPanelProps, ChatMessage, ChatChannel } from './components/ChatPanelDesktop';
 export { ChatPanelMobile } from './components/ChatPanelMobile';
 export type { ChatPanelMobileProps } from './components/ChatPanelMobile';
-export { useChatController, fetchCommentsApi, sendMessageApi } from './hooks/useChatController';
+export { useChatController, fetchCommentsApi, sendMessageApi, fetchEntityComments, createEntityComment } from './hooks/useChatController';
 export type { UseChatControllerProps, ChatApiConfig } from './hooks/useChatController';
 export { ChatList } from './components/ChatList';
 export type { ChatListProps, ChatListItem } from './components/ChatList';

@@ -1,6 +1,9 @@
 import React from 'react';
 import { Select } from '@geeksman/core-ui';
+import { ShimmerSkeleton } from './ShimmerSkeleton';
 import { PutawayRenderProps, DockStockItem } from './PutawayPage.types';
+
+const thStyle: React.CSSProperties = { padding: '0.75rem 1rem' };
 
 export const PutawayPageDesktop: React.FC<PutawayRenderProps> = ({
   dockStocks,
@@ -95,9 +98,7 @@ export const PutawayPageDesktop: React.FC<PutawayRenderProps> = ({
         </div>
 
         {loading ? (
-          <div style={{ padding: '3rem', textAlign: 'center', color: '#64748b' }}>
-            Loading dock stocks...
-          </div>
+          <ShimmerSkeleton rows={5} height={44} gap={10} padding="1.25rem 1.5rem" />
         ) : filtered.length === 0 ? (
           <div style={{ padding: '3rem', textAlign: 'center', color: '#94a3b8' }}>
             No goods currently staged at the dock awaiting putaway.
@@ -107,10 +108,10 @@ export const PutawayPageDesktop: React.FC<PutawayRenderProps> = ({
             <thead>
               <tr style={{ backgroundColor: '#f8fafc', borderBottom: '1px solid #e2e8f0', color: '#475569', fontWeight: 600 }}>
                 <th style={{ padding: '0.75rem 1.5rem' }}>Gate / GRN ID</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Variant ID</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Batch Code</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Staged Quantity</th>
-                <th style={{ padding: '0.75rem 1rem' }}>Unloaded At</th>
+                <th style={thStyle}>Variant ID</th>
+                <th style={thStyle}>Batch Code</th>
+                <th style={thStyle}>Staged Quantity</th>
+                <th style={thStyle}>Unloaded At</th>
                 <th style={{ padding: '0.75rem 1.5rem', textAlign: 'right' }}>Actions</th>
               </tr>
             </thead>

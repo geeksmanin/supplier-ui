@@ -23,6 +23,21 @@ export interface CustomerOrder {
   [key: string]: any;
 }
 
+export async function fetchCustomerOrdersApi(params?: Record<string, any>) {
+  const res = await apiClient.get('/sales/customer/orders', { params });
+  return res.data;
+}
+
+export async function createCustomerOrderApi(payload: any) {
+  const res = await apiClient.post('/sales/customer/orders', payload);
+  return res.data;
+}
+
+export async function fetchCustomerSubscriptionsApi(params?: Record<string, any>) {
+  const res = await apiClient.get('/sales/customer/subscriptions', { params });
+  return res.data;
+}
+
 export function useCustomerSales() {
   const [loading, setLoading] = useState(false);
   const [orders, setOrders] = useState<CustomerOrder[]>([]);
@@ -38,8 +53,8 @@ export function useCustomerSales() {
   const fetchCustomerOrders = useCallback(async (): Promise<CustomerOrder[]> => {
     setLoading(true);
     try {
-      const res = await apiClient.get('/sales/customer/orders');
-      const raw = res.data?.data ?? res.data;
+      const data = await fetchCustomerOrdersApi();
+      const raw = data?.data ?? data;
       const list = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
       setOrders(list);
       return list;
@@ -76,8 +91,8 @@ export function useCustomerSales() {
   const createCustomerOrder = useCallback(async (payload: any): Promise<CustomerOrder | null> => {
     setLoading(true);
     try {
-      const res = await apiClient.post('/sales/customer/orders', payload);
-      const created = res.data?.data || res.data;
+      const data = await createCustomerOrderApi(payload);
+      const created = data?.data || data;
       showToast('Order placed successfully!', 'success');
       return created;
     } catch (err: any) {
@@ -240,8 +255,8 @@ export function useCustomerSales() {
   const fetchCustomerSubscriptions = useCallback(async (params?: Record<string, any>): Promise<any[]> => {
     setLoading(true);
     try {
-      const res = await apiClient.get('/sales/customer/subscriptions', { params });
-      const list = res.data?.data || res.data || [];
+      const data = await fetchCustomerSubscriptionsApi(params);
+      const list = data?.data || data || [];
       setSubscriptions(list);
       return list;
     } catch (err) {

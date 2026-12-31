@@ -1,5 +1,5 @@
 export { registerInventoryModule } from './register';
-export { registerPurchaseOrderFetcher } from './utils/purchaseOrderProvider';
+export { registerPurchaseOrderFetcher, registerPurchaseOrdersListFetcher } from './utils/purchaseOrderProvider';
 export { BatchesList } from './components/BatchesList';
 export { LedgerList } from './components/LedgerList';
 export { GRNList } from './components/GRNList';
@@ -213,6 +213,27 @@ export {
 
 export { useAgentStockSetting } from './hooks/useAgentStockSetting';
 export type { OperationPlaceholders } from './hooks/useAgentStockSetting';
+
+export { submitDirectReceive } from './services/directReceiveService';
+export type { DirectReceivePayload } from './services/directReceiveService';
+
+export {
+  ENTITY_TYPE_PURCHASE_ORDER,
+  PO_MEDIA_FOLDER,
+  ENTITY_TYPE_GRN,
+  GRN_MEDIA_FOLDER,
+  MAX_ENTITY_ATTACHMENTS,
+  createDraftToken,
+  normalizeAttachmentUrl,
+  attachmentUrlsMatch,
+  resolveAttachmentMediaUrl,
+  listDraftAttachments,
+  listEntityAttachments,
+  bindDraftAttachments,
+  syncDraftAttachmentUrls,
+  syncEntityAttachmentUrls,
+} from './utils/entityAttachments';
+export type { EntityAttachment } from './utils/entityAttachments';
 
 
 

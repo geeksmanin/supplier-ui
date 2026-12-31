@@ -36,7 +36,7 @@ export {
   parseTaskMessageWithRegistry,
 } from './utils/taskMessageParserRegistry';
 export type { TaskMessageParserPlugin } from './utils/taskMessageParserRegistry';
-export { useCustomerTickets } from './hooks/useCustomerTickets';
+export { useCustomerTickets, findTicketByReference, fetchTicketActivities } from './hooks/useCustomerTickets';
 export type { CustomerTicket } from './hooks/useCustomerTickets';
 export { useCustomerSupportAgent } from './hooks/useCustomerSupportAgent';
 export type { UseCustomerSupportAgentOptions } from './hooks/useCustomerSupportAgent';

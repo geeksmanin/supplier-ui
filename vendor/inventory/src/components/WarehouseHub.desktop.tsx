@@ -1,7 +1,6 @@
 import React from 'react';
-import { useNavigate } from 'react-router-dom';
 import { Button } from '@geeksman/core-ui';
-import { useWarehouseHub } from '../hooks/useWarehouseHub';
+import type { UseWarehouseHubResult } from '../hooks/useWarehouseHub';
 import { 
   Truck, 
   ClipboardCheck, 
@@ -18,9 +17,13 @@ import {
 } from 'lucide-react';
 import { WarehouseSummaryMetrics } from './WarehouseHub.types';
 
-export const WarehouseHubDesktop: React.FC = () => {
-  const navigate = useNavigate();
-  const { loading, metrics, recentGRNs, refetch: fetchHubData } = useWarehouseHub(5);
+export const WarehouseHubDesktop: React.FC<UseWarehouseHubResult> = ({
+  loading,
+  metrics,
+  recentGRNs,
+  refetch: fetchHubData,
+  onNavigate: navigate,
+}) => {
 
   const stages = [
     {

@@ -1,87 +1,25 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
+import { ShimmerSkeleton } from '../ShimmerSkeleton';
 import { Search, X, Package, Check } from 'lucide-react';
 import { AgentProductItem } from '../../hooks/useInventoryAgent';
-import { subscribeStockUpdate } from '../../utils/inventorySSEClient';
 import { LiveStockProductSelectModalProps } from './LiveStockProductSelectModal.types';
 
-export const LiveStockProductSelectModalDesktop: React.FC<LiveStockProductSelectModalProps> = ({
+export interface LiveStockProductSelectModalDesktopProps extends LiveStockProductSelectModalProps {
+  searchQuery: string;
+  setSearchQuery: (q: string) => void;
+  items: AgentProductItem[];
+  loading: boolean;
+}
+
+export const LiveStockProductSelectModalDesktop: React.FC<LiveStockProductSelectModalDesktopProps> = ({
   isOpen,
   onClose,
   onSelectProduct,
-  onSearchProducts,
-  initialItems = [],
+  searchQuery,
+  setSearchQuery,
+  items,
+  loading,
 }) => {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [items, setItems] = useState<AgentProductItem[]>(initialItems);
-  const [loading, setLoading] = useState(false);
-  const debounceRef = useRef<NodeJS.Timeout | null>(null);
-
-  useEffect(() => {
-    if (isOpen) {
-      setSearchQuery('');
-      setItems(initialItems.slice(0, 20));
-    }
-  }, [isOpen, initialItems]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    const unsubscribe = subscribeStockUpdate((delta) => {
-      setItems((prev) =>
-        prev.map((it) => {
-          if (String(it.variant_id) === String(delta.variant_id)) {
-            return {
-              ...it,
-              available_stock: delta.passed_quantity,
-              total_stock: delta.passed_quantity + delta.failed_quantity,
-            };
-          }
-          return it;
-        })
-      );
-    });
-
-    return () => {
-      unsubscribe();
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    if (!searchQuery.trim()) {
-      setItems(initialItems.slice(0, 20));
-      return;
-    }
-
-    if (debounceRef.current) clearTimeout(debounceRef.current);
-
-    debounceRef.current = setTimeout(async () => {
-      if (onSearchProducts) {
-        setLoading(true);
-        try {
-          const results = await onSearchProducts(searchQuery);
-          setItems(results);
-        } catch (err) {
-          console.warn('Product search error:', err);
-        } finally {
-          setLoading(false);
-        }
-      } else {
-        const q = searchQuery.toLowerCase();
-        const filtered = initialItems.filter(
-          (it) =>
-            (it.variant_name || (it as any).item_name || '').toLowerCase().includes(q) ||
-            (it.sku_code || '').toLowerCase().includes(q)
-        );
-        setItems(filtered);
-      }
-    }, 300);
-
-    return () => {
-      if (debounceRef.current) clearTimeout(debounceRef.current);
-    };
-  }, [searchQuery, isOpen, onSearchProducts, initialItems]);
 
   if (!isOpen) return null;
 
@@ -210,9 +148,7 @@ export const LiveStockProductSelectModalDesktop: React.FC<LiveStockProductSelect
         {/* Products List */}
         <div style={{ flex: 1, overflowY: 'auto', padding: '8px 12px' }}>
           {loading ? (
-            <div style={{ textAlign: 'center', padding: '24px 0', color: '#6B7280', fontSize: 13 }}>
-              Searching catalogue...
-            </div>
+            <ShimmerSkeleton rows={5} height={46} gap={6} padding="8px 0" />
           ) : items.length === 0 ? (
             <div style={{ textAlign: 'center', padding: '32px 0', color: '#6B7280', fontSize: 13 }}>
               No products found matching &quot;{searchQuery}&quot;
