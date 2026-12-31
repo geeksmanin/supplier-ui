@@ -93,8 +93,8 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
       <SharedStatutoryWarningBanner matches={props.sharedStatutoryMatches || []} />
 
       {gstVerifiedDetails && (
-        <div style={{ ...orgFormStyles.gstVerifiedBox, margin: '0 0 12px 0' }}>
-          <div style={orgFormStyles.gstVerifiedHeader}>
+        <div style={{ ...orgFormStyles.gstVerifiedBox, margin: '0 0 12px 0', padding: '0.55rem 0.85rem', fontSize: '0.78rem', lineHeight: 1.35 }}>
+          <div style={{ ...orgFormStyles.gstVerifiedHeader, marginBottom: '0.35rem' }}>
             <div style={orgFormStyles.gstVerifiedTitle}>
               ✓ {gstVerifiedDetails.is_official ? 'Official GST Portal Verified' : 'GST Live Information Available'}
             </div>
@@ -104,22 +104,22 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
               </button>
             )}
           </div>
-          <div style={orgFormStyles.gstGrid}>
-            <div><span style={orgFormStyles.boldText}>Legal Name:</span> {gstVerifiedDetails.legalName || gstVerifiedDetails.lgnm || gstVerifiedDetails.legal_name?.value || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>Trade Name:</span> {gstVerifiedDetails.tradeName || gstVerifiedDetails.tradeNam || gstVerifiedDetails.trade_name?.value || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>Additional Trade Names:</span> {gstVerifiedDetails.additional_trade_names?.value || (Array.isArray(props.additionalTradeNames) && props.additionalTradeNames.length > 0 ? props.additionalTradeNames.join(', ') : '—')}</div>
-            <div><span style={orgFormStyles.boldText}>Constitution:</span> {gstVerifiedDetails.constitutionOfBusiness || gstVerifiedDetails.ctb || gstVerifiedDetails.constitution?.value || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>Taxpayer Type:</span> {gstVerifiedDetails.taxpayerType || gstVerifiedDetails.dty || gstVerifiedDetails.tax_payer_type?.value || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>Status:</span> {gstVerifiedDetails.status?.value || (typeof gstVerifiedDetails.status === 'string' ? gstVerifiedDetails.status : '') || gstVerifiedDetails.sts || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>Reg Date:</span> {gstVerifiedDetails.registrationDate || gstVerifiedDetails.rgdt || gstVerifiedDetails.registration_date?.value || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>Aadhaar Verified:</span> {gstVerifiedDetails.aadhaarVerifiedFlag || gstVerifiedDetails.adhrVFlag || '—'}</div>
-            <div><span style={orgFormStyles.boldText}>State Jurisdiction:</span> {gstVerifiedDetails.stateJurisdiction || gstVerifiedDetails.stj || gstVerifiedDetails.state_jurisdiction?.value || '—'}</div>
-            {(gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value) && (
-              <div style={orgFormStyles.fullGridCol}>
-                <span style={orgFormStyles.boldText}>Principal Address:</span> {gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value}
-              </div>
-            )}
-          </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.35rem 1.25rem', color: '#14532d', alignItems: 'baseline' }}>
+              <div><span style={orgFormStyles.boldText}>Legal:</span> {gstVerifiedDetails.legalName || gstVerifiedDetails.lgnm || gstVerifiedDetails.legal_name?.value || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Trade:</span> {gstVerifiedDetails.tradeName || gstVerifiedDetails.tradeNam || gstVerifiedDetails.trade_name?.value || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Additional Trade Names:</span> {gstVerifiedDetails.additional_trade_names?.value || (Array.isArray(props.additionalTradeNames) && props.additionalTradeNames.length > 0 ? props.additionalTradeNames.join(', ') : '—')}</div>
+              <div><span style={orgFormStyles.boldText}>Constitution:</span> {gstVerifiedDetails.constitutionOfBusiness || gstVerifiedDetails.ctb || gstVerifiedDetails.constitution?.value || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Type:</span> {gstVerifiedDetails.taxpayerType || gstVerifiedDetails.dty || gstVerifiedDetails.tax_payer_type?.value || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Status:</span> {gstVerifiedDetails.status?.value || (typeof gstVerifiedDetails.status === 'string' ? gstVerifiedDetails.status : '') || gstVerifiedDetails.sts || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Reg Date:</span> {gstVerifiedDetails.registrationDate || gstVerifiedDetails.rgdt || gstVerifiedDetails.registration_date?.value || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Aadhaar:</span> {gstVerifiedDetails.aadhaarVerifiedFlag || gstVerifiedDetails.adhrVFlag || '—'}</div>
+              <div><span style={orgFormStyles.boldText}>Jurisdiction:</span> {gstVerifiedDetails.stateJurisdiction || gstVerifiedDetails.stj || gstVerifiedDetails.state_jurisdiction?.value || '—'}</div>
+              {(gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value) && (
+                <div style={{ flex: '1 1 100%' }}>
+                  <span style={orgFormStyles.boldText}>Address:</span> {gstVerifiedDetails.principalAddress || gstVerifiedDetails.pradr?.adr || gstVerifiedDetails.principal_address?.value}
+                </div>
+              )}
+            </div>
         </div>
       )}
 
@@ -210,92 +210,92 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
             disabled={saving}
           />
 
-          <div style={orgFormStyles.sectionDiv}>
-            <h3 style={orgFormStyles.sectionTitle}>Primary Communication Details</h3>
-            <div style={orgFormStyles.fieldGrid}>
-              <div>
-                <div style={orgFormStyles.flexBetweenRow}>
-                  <label style={orgFormStyles.labelStyle}>Primary Mobile / Phone</label>
-                  {isPhoneSearching && (
-                    <span style={{ width: 80, height: 12, borderRadius: 4, backgroundColor: '#e2e8f0', display: 'inline-block' }} />
+          <div style={{ ...orgFormStyles.sectionDiv, display: 'grid', gridTemplateColumns: '1fr 2fr', gap: '1.5rem', alignItems: 'start' }}>
+            <div>
+              <h3 style={orgFormStyles.sectionTitle}>Primary Communication Details</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div>
+                  <div style={orgFormStyles.flexBetweenRow}>
+                    <label style={orgFormStyles.labelStyle}>Primary Mobile / Phone</label>
+                    {isPhoneSearching && (
+                      <span style={{ width: 64, height: 10, borderRadius: 4, backgroundColor: '#e2e8f0', display: 'inline-block' }} />
+                    )}
+                  </div>
+                  <input
+                    type="tel"
+                    value={mobileNo}
+                    onChange={e => setMobileNo(e.target.value)}
+                    placeholder="e.g. +91 9876543210"
+                    style={matchedPhoneContactsCount > 0 ? { ...orgFormStyles.inputStyle, border: '1px solid #10b981' } : orgFormStyles.inputStyle}
+                  />
+                  {matchedPhoneContactsCount > 0 && (
+                    <div style={orgFormStyles.badgeSuccess}>
+                      <span style={orgFormStyles.contactsMatchedCheck}>✓</span>
+                      <span>Found {matchedPhoneContactsCount} existing contact{matchedPhoneContactsCount > 1 ? 's' : ''}</span>
+                    </div>
                   )}
                 </div>
-                <input
-                  type="tel"
-                  value={mobileNo}
-                  onChange={e => setMobileNo(e.target.value)}
-                  placeholder="e.g. +91 9876543210"
-                  style={matchedPhoneContactsCount > 0 ? { ...orgFormStyles.inputStyle, border: '1px solid #10b981' } : orgFormStyles.inputStyle}
-                />
-                {matchedPhoneContactsCount > 0 && (
-                  <div style={orgFormStyles.badgeSuccess}>
-                    <span style={orgFormStyles.contactsMatchedCheck}>✓</span>
-                    <span>Found {matchedPhoneContactsCount} existing contact{matchedPhoneContactsCount > 1 ? 's' : ''} with this number — automatically linked below</span>
-                  </div>
-                )}
-              </div>
 
-              <div>
-                <label style={orgFormStyles.labelStyle}>Primary E-Mail ID</label>
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  placeholder="e.g. contact@swastik.com"
-                  style={orgFormStyles.inputStyle}
-                />
+                <div>
+                  <label style={orgFormStyles.labelStyle}>Primary E-Mail ID</label>
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    placeholder="e.g. contact@swastik.com"
+                    style={orgFormStyles.inputStyle}
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          <div style={orgFormStyles.sectionDiv}>
-            <h3 style={orgFormStyles.sectionTitle}>Statutory Information</h3>
-            <div style={orgFormStyles.fourColGrid}>
-              <div>
-                <div style={orgFormStyles.flexBetweenRow}>
+            <div>
+              <h3 style={orgFormStyles.sectionTitle}>Statutory Information</h3>
+              <div style={{ display: 'grid', gridTemplateColumns: '1.1fr 0.85fr 0.9fr 1.15fr', gap: '0.75rem' }}>
+                <div>
                   <label style={orgFormStyles.labelStyle}>GST No. (Statutory)</label>
+                  <input
+                    type="text"
+                    value={gstin}
+                    onChange={e => handleGstinChange(e.target.value)}
+                    placeholder="e.g. 07AAAAA0000A1Z5"
+                    style={fetchingGstDetails ? { ...orgFormStyles.inputStyle, border: '1px solid #3b82f6' } : orgFormStyles.inputStyle}
+                  />
                 </div>
-                <input
-                  type="text"
-                  value={gstin}
-                  onChange={e => handleGstinChange(e.target.value)}
-                  placeholder="e.g. 07AAAAA0000A1Z5"
-                  style={fetchingGstDetails ? { ...orgFormStyles.inputStyle, border: '1px solid #3b82f6' } : orgFormStyles.inputStyle}
-                />
-              </div>
 
-              <div>
-                <label style={orgFormStyles.labelStyle}>Registration Type (Reg. Type)</label>
-                <Select
-                  options={[
-                    { value: 'Regular', label: 'Regular' },
-                    { value: 'Composition', label: 'Composition' },
-                    { value: 'Unregistered', label: 'Unregistered' },
-                    { value: 'SEZ / Overseas', label: 'SEZ / Overseas' }
-                  ]}
-                  value={regType}
-                  onChange={(val) => setRegType(Array.isArray(val) ? val[0] : val)}
-                />
-              </div>
+                <div>
+                  <label style={orgFormStyles.labelStyle}>Reg. Type</label>
+                  <Select
+                    options={[
+                      { value: 'Regular', label: 'Regular' },
+                      { value: 'Composition', label: 'Composition' },
+                      { value: 'Unregistered', label: 'Unregistered' },
+                      { value: 'SEZ / Overseas', label: 'SEZ / Overseas' }
+                    ]}
+                    value={regType}
+                    onChange={(val) => setRegType(Array.isArray(val) ? val[0] : val)}
+                  />
+                </div>
 
-              <div>
-                <label style={orgFormStyles.labelStyle}>PAN No.</label>
-                <input
-                  type="text"
-                  value={pan}
-                  onChange={e => handlePanChange ? handlePanChange(e.target.value) : setPan(e.target.value)}
-                  placeholder="e.g. AAAAA0000A"
-                  style={orgFormStyles.inputStyle}
-                />
-              </div>
+                <div>
+                  <label style={orgFormStyles.labelStyle}>PAN No.</label>
+                  <input
+                    type="text"
+                    value={pan}
+                    onChange={e => handlePanChange ? handlePanChange(e.target.value) : setPan(e.target.value)}
+                    placeholder="e.g. AAAAA0000A"
+                    style={orgFormStyles.inputStyle}
+                  />
+                </div>
 
-              <div>
-                <label style={orgFormStyles.labelStyle}>Place of Supply (POS)</label>
-                <Select
-                  options={effectiveStateOptions}
-                  value={placeOfSupply}
-                  onChange={(val) => setPlaceOfSupply(Array.isArray(val) ? val[0] : val)}
-                />
+                <div>
+                  <label style={orgFormStyles.labelStyle}>Place of Supply (POS)</label>
+                  <Select
+                    options={effectiveStateOptions}
+                    value={placeOfSupply}
+                    onChange={(val) => setPlaceOfSupply(Array.isArray(val) ? val[0] : val)}
+                  />
+                </div>
               </div>
             </div>
           </div>
