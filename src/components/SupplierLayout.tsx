@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Home, Package, Menu, X, LogOut } from 'lucide-react';
 import { useMediaQuery } from '@geeksman/core-ui';
+import { createSupplierLayoutStyles } from './SupplierLayout.styles';
 
 export const SupplierLayout: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const navigate = useNavigate();
@@ -45,215 +46,10 @@ export const SupplierLayout: React.FC<{ children: React.ReactNode }> = ({ childr
     },
   ];
 
-  // Inline styles for high-fidelity Vanilla CSS LIGHT theme
-  const styles = {
-    container: {
-      display: 'flex',
-      height: '100vh',
-      backgroundColor: '#f8fafc', // slate-50 light background
-      color: '#1e293b', // dark slate text
-      overflow: 'hidden',
-      fontFamily: '"Outfit", "Inter", sans-serif',
-    },
-    sidebar: {
-      width: isDesktop ? (sidebarOpen ? '260px' : '72px') : (sidebarOpen ? '260px' : '0px'),
-      position: isDesktop ? 'static' as const : 'fixed' as const,
-      top: 0,
-      bottom: 0,
-      left: 0,
-      zIndex: 100,
-      backgroundColor: '#ffffff', // pure white sidebar
-      borderRight: '1px solid #e2e8f0', // light grey border
-      transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
-      display: 'flex',
-      flexDirection: 'column' as const,
-      justifyContent: 'space-between',
-      overflow: 'hidden',
-    },
-    logoContainer: {
-      height: '64px',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 1rem',
-      borderBottom: '1px solid #e2e8f0',
-      backgroundColor: '#ffffff',
-    },
-    logoWrapper: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-    },
-    logoImg: {
-      height: '32px',
-      maxWidth: '120px',
-      objectFit: 'contain' as const,
-      filter: 'invert(1)', // invert logo for white background if needed
-    },
-    logoText: {
-      fontSize: '0.75rem',
-      fontWeight: 800,
-      letterSpacing: '0.05em',
-      color: '#2563eb', // blue accent
-    },
-    closeBtn: {
-      background: 'none',
-      border: 'none',
-      color: '#64748b',
-      cursor: 'pointer',
-      display: isDesktop ? 'none' : 'block',
-    },
-    nav: {
-      padding: '1rem 0.75rem',
-      display: 'flex',
-      flexDirection: 'column' as const,
-      gap: '4px',
-    },
-    navItem: (isActive: boolean) => ({
-      width: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '12px',
-      padding: '10px 14px',
-      borderRadius: '12px',
-      fontSize: '0.875rem',
-      fontWeight: 500,
-      border: 'none',
-      cursor: 'pointer',
-      textAlign: 'left' as const,
-      transition: 'all 0.2s ease',
-      backgroundColor: isActive ? 'rgba(37, 99, 235, 0.08)' : 'transparent',
-      color: isActive ? '#2563eb' : '#64748b',
-    }),
-    sidebarFooter: {
-      padding: '1rem',
-      borderTop: '1px solid #e2e8f0',
-      backgroundColor: '#f8fafc',
-    },
-    userSection: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '12px',
-      marginBottom: '1rem',
-      padding: '0 4px',
-    },
-    avatar: {
-      height: '36px',
-      width: '36px',
-      borderRadius: '50%',
-      backgroundColor: '#e2e8f0',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'center',
-      color: '#334155',
-      fontWeight: 'bold',
-      border: '1px solid #cbd5e1',
-    },
-    userInfo: {
-      flex: 1,
-      minWidth: 0,
-    },
-    userName: {
-      fontSize: '0.875rem',
-      fontWeight: 600,
-      color: '#334155',
-      margin: 0,
-      whiteSpace: 'nowrap' as const,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-    },
-    userRole: {
-      fontSize: '0.75rem',
-      color: '#64748b',
-      margin: 0,
-      whiteSpace: 'nowrap' as const,
-      overflow: 'hidden',
-      textOverflow: 'ellipsis',
-    },
-    logoutBtn: {
-      width: '100%',
-      display: 'flex',
-      alignItems: 'center',
-      gap: '12px',
-      padding: '10px 14px',
-      borderRadius: '12px',
-      fontSize: '0.875rem',
-      fontWeight: 500,
-      color: '#ef4444',
-      backgroundColor: 'transparent',
-      border: 'none',
-      cursor: 'pointer',
-      textAlign: 'left' as const,
-      transition: 'all 0.2s ease',
-    },
-    mainContent: {
-      flex: 1,
-      display: 'flex',
-      flexDirection: 'column' as const,
-      overflow: 'hidden',
-    },
-    header: {
-      height: '64px',
-      borderBottom: '1px solid #e2e8f0',
-      backgroundColor: '#ffffff',
-      display: 'flex',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      padding: '0 1.5rem',
-      zIndex: 50,
-    },
-    headerLeft: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '1rem',
-    },
-    menuBtn: {
-      background: 'none',
-      border: 'none',
-      color: '#64748b',
-      cursor: 'pointer',
-      display: 'flex',
-      alignItems: 'center',
-      padding: '4px',
-    },
-    headerTitle: {
-      fontSize: '1rem',
-      fontWeight: 700,
-      color: '#334155',
-      margin: 0,
-    },
-    headerRight: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '1rem',
-    },
-    statusBadge: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      backgroundColor: '#f1f5f9',
-      border: '1px solid #e2e8f0',
-      padding: '6px 12px',
-      borderRadius: '9999px',
-      fontSize: '0.75rem',
-    },
-    statusDot: {
-      height: '8px',
-      width: '8px',
-      borderRadius: '50%',
-      backgroundColor: '#10b981',
-    },
-    contentArea: {
-      flex: 1,
-      overflowY: 'auto' as const,
-      backgroundColor: '#f8fafc',
-      padding: '1.5rem',
-    },
-  };
+  const styles = createSupplierLayoutStyles(isDesktop, sidebarOpen);
 
   return (
     <div style={styles.container}>
-      {/* Sidebar navigation */}
       <div style={styles.sidebar}>
         <div>
           <div style={styles.logoContainer}>
@@ -307,7 +103,6 @@ export const SupplierLayout: React.FC<{ children: React.ReactNode }> = ({ childr
         </div>
       </div>
 
-      {/* Main content viewport */}
       <div style={styles.mainContent}>
         <header style={styles.header}>
           <div style={styles.headerLeft}>

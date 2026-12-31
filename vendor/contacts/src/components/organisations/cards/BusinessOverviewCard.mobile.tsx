@@ -1,39 +1,26 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React from 'react';
 import { Edit2, Check, X, Star, ShieldCheck } from 'lucide-react';
-import { useBusinessProfileAgent } from '../../../hooks/useBusinessProfileAgent';
 import { BusinessOverviewCardProps } from './types';
+import type { UseBusinessOverviewCardReturn } from './useBusinessOverviewCard';
 import './ProfileAgentCards.css';
 
-export const BusinessOverviewCardMobile: React.FC<BusinessOverviewCardProps> = ({
+export const BusinessOverviewCardMobileView: React.FC<BusinessOverviewCardProps & { state: UseBusinessOverviewCardReturn }> = ({
   data,
-  onUpdate,
   onSetPrimary,
+  state,
 }) => {
-  const { updateBusinessOverview, setPrimaryBusiness, loading } = useBusinessProfileAgent();
-  const [isEditing, setIsEditing] = useState(false);
-  const [name, setName] = useState(data.name || '');
-  const [tradeName, setTradeName] = useState(data.trade_name || '');
-
-  const prevIdRef = useRef(data?.id);
-  useEffect(() => {
-    if (prevIdRef.current !== data?.id) {
-      prevIdRef.current = data?.id;
-      setName(data.name || '');
-      setTradeName(data.trade_name || '');
-    }
-  }, [data]);
-
-  const handleSave = async () => {
-    if (!data.id || !name.trim()) return;
-    const res = await updateBusinessOverview(data.id, {
-      name: name.trim(),
-      trade_name: tradeName.trim() || name.trim(),
-    });
-    if (res && onUpdate) {
-      onUpdate({ ...data, name: name.trim(), trade_name: tradeName.trim() });
-    }
-    setIsEditing(false);
-  };
+  const {
+    loading,
+    isEditing,
+    setIsEditing,
+    name,
+    setName,
+    tradeName,
+    setTradeName,
+    handleSave,
+    handleSetPrimary,
+  } = state;
+  const setPrimaryBusiness = () => { void handleSetPrimary(); };
 
   return (
     <div className="profile-card-container">
@@ -68,7 +55,7 @@ export const BusinessOverviewCardMobile: React.FC<BusinessOverviewCardProps> = (
           ) : (
             <button
               type="button"
-              onClick={onSetPrimary || (() => setPrimaryBusiness(data.id))}
+              onClick={onSetPrimary || setPrimaryBusiness}
               disabled={loading}
               className="profile-filter-chip"
               style={{ minHeight: '36px', padding: '6px 10px', fontSize: '12px' }}

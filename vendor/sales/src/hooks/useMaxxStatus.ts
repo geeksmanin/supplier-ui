@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { apiClient } from '@geeksman/core-ui';
+import { UIRegistry } from '@geeksman/core-ui';
 
 export const useMaxxStatus = () => {
   const [isMaxxEnabled, setIsMaxxEnabled] = useState(false);
@@ -9,9 +9,12 @@ export const useMaxxStatus = () => {
     let isMounted = true;
     const checkMaxx = async () => {
       try {
-        const res = await apiClient.get('/integrations/sync/maxxerp/status');
-        if (isMounted && res.data?.data?.enabled !== undefined) {
-          setIsMaxxEnabled(Boolean(res.data.data.enabled));
+        const fetchStatus = UIRegistry.getPartyDataBridge().fetchMaxxSyncStatus;
+        if (fetchStatus) {
+          const data = await fetchStatus();
+          if (isMounted && data?.enabled !== undefined) {
+            setIsMaxxEnabled(Boolean(data.enabled));
+          }
         }
       } catch {
         if (isMounted) setIsMaxxEnabled(false);

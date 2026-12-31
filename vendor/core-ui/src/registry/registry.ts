@@ -63,16 +63,25 @@ export interface PartyDataBridge {
   fetchAccountingMappings?: () => Promise<any[]>;
   fetchAccountingJournalLines?: (params: any) => Promise<any[]>;
   fetchAccountingLedgerStatement?: (params: any) => Promise<any>;
+  fetchCatalogueVariants?: (limit?: number) => Promise<any[]>;
+  fetchMaxxSyncStatus?: () => Promise<any>;
+  fetchRewardsStatement?: (params: any) => Promise<any>;
+  assignRewards?: (payload: any) => Promise<any>;
+  deductRewards?: (payload: any) => Promise<any>;
+  voidRewardsVoucher?: (voucherId: string, payload: any) => Promise<any>;
 }
 
 export interface CoreDataBridge {
   fetchTeams?: () => Promise<any[]>;
+  getTeam?: (id: string) => Promise<any>;
   fetchStaff?: () => Promise<any[]>;
   fetchUsers?: (params?: Record<string, any>) => Promise<any[]>;
   fetchRoles?: () => Promise<any[]>;
   fetchContacts?: () => Promise<any[]>;
   fetchMyPermissions?: () => Promise<string[]>;
   checkTenantUpdates?: () => Promise<{ update_available?: boolean; latest_version?: string } | null>;
+  findTicketByReference?: (params: { reference_type: string; reference_id: string }) => Promise<any>;
+  fetchTicketActivities?: (ticketId: string) => Promise<any>;
 }
 
 type RegistryListener = () => void;

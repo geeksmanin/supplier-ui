@@ -1,7 +1,10 @@
-import React, { useRef } from 'react';
-import { Button, Input, Select, ImageUpload, fetchPostalCodeDetails, INDIAN_STATES_GST_OPTIONS, findMatchingStateOption, DraftBanner } from '@geeksman/core-ui';
+import React from 'react';
+import { Button, Select, ImageUpload, DraftBanner } from '@geeksman/core-ui';
 import { BankAccountSectionMobile } from '../../common/BankAccountSection';
 import { contactFormStyles } from './ContactForm.styles';
+import { ContactFormMobileAddressesSection } from './ContactFormMobileAddressesSection';
+import { ContactFormMobileDocumentsSection } from './ContactFormMobileDocumentsSection';
+import { ContactFormMobileLinkedOrgsSection } from './ContactFormMobileLinkedOrgsSection';
 
 interface ContactFormPageMobileProps {
   label: string;
@@ -26,6 +29,8 @@ interface ContactFormPageMobileProps {
   autoGenerateCode?: boolean;
   handleAutoGenerateToggle?: (checked: boolean) => void;
   handleClearForm?: () => void;
+  handleMobileAddressPincodeChange: (idx: number, pinValue: string) => void;
+  orgLabelCacheRef: React.MutableRefObject<Record<string, string>>;
   inlineFieldRowStyle: React.CSSProperties;
   inlineLabelStyle: React.CSSProperties;
   inlineInputWrapperStyle: React.CSSProperties;
@@ -39,13 +44,7 @@ export const ContactFormPageMobile: React.FC<ContactFormPageMobileProps> = ({
   loading,
   codeExists,
   formData,
-  organisations,
-  setOrganisations,
-  contactTypes,
-  documentTypes,
-  addressTypes,
   handleChange,
-  handleSave,
   handleCancel,
   handleSubmit,
   hasDraft,
@@ -54,15 +53,10 @@ export const ContactFormPageMobile: React.FC<ContactFormPageMobileProps> = ({
   handleRestoreDraft,
   autoGenerateCode = false,
   handleAutoGenerateToggle,
-  handleClearForm,
-  inlineFieldRowStyle,
-  inlineLabelStyle,
-  inlineInputWrapperStyle,
+  handleMobileAddressPincodeChange,
+  orgLabelCacheRef,
   inputStyle
 }) => {
-  // Org label cache — populated by async transform, read in onChange
-  const orgLabelCacheRef = useRef<Record<string, string>>({});
-
   return (
     <form onSubmit={handleSubmit} style={contactFormStyles.mobileContainer}>
       {/* Mobile Top Title Bar */}
@@ -330,310 +324,28 @@ export const ContactFormPageMobile: React.FC<ContactFormPageMobileProps> = ({
       </div>
 
 
-      {/* Address Details Stack */}
-      <div style={contactFormStyles.mobileCard}>
-        <div style={contactFormStyles.mobileBetweenHeader}>
-          <h3 style={contactFormStyles.mobileSectionTitle}>Address Details</h3>
-          {!isView && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                const newAddr = { type: 'BILLING', address_line1: '', address_line2: '', district: '', city: '', state: '', postal_code: '', is_default: false };
-                handleChange({ addresses: [...formData.addresses, newAddr] });
-              }}
-              style={contactFormStyles.addMoreBtn}
-            >
-              + Add Address
-            </Button>
-          )}
-        </div>
+      <ContactFormMobileAddressesSection
+        formData={formData}
+        isView={isView}
+        inputStyle={inputStyle}
+        handleChange={handleChange}
+        handleMobileAddressPincodeChange={handleMobileAddressPincodeChange}
+      />
 
-        {formData.addresses.map((addr: any, idx: number) => (
-          <div key={idx} style={contactFormStyles.mobileSubCard}>
-            <Select
-              value={addr.type}
-              onChange={val => {
-                const updated = [...formData.addresses];
-                updated[idx].type = String(val);
-                handleChange({ addresses: updated });
-              }}
-              options={[
-                { value: 'BILLING', label: 'Billing' },
-                { value: 'SHIPPING', label: 'Shipping' },
-                { value: 'REGISTERED', label: 'Registered' },
-                { value: 'BRANCH', label: 'Branch' }
-              ]}
-              disabled={isView}
-            />
-            <div style={contactFormStyles.mobilePinStateCol}>
-              <input
-                type="text"
-                placeholder="Pincode"
-                maxLength={6}
-                value={addr.postal_code || ''}
-                onChange={e => {
-                  const pin = e.target.value.replace(/\D/g, '').slice(0, 6);
-                  const updated = [...formData.addresses];
-                  updated[idx].postal_code = pin;
-                  handleChange({ addresses: updated });
-                  if (pin.length === 6) {
-                    fetchPostalCodeDetails(pin).then(details => {
-                      if (details) {
-                        const nextAddrs = [...formData.addresses];
-                        if (nextAddrs[idx]) {
-                          if (details.districts && details.districts.length > 0) {
-                            nextAddrs[idx].district = details.districts[0];
-                          } else if (details.city) {
-                            nextAddrs[idx].district = details.city;
-                          }
-                          if (details.city) nextAddrs[idx].city = details.city;
-                          if (details.state) {
-                            const matched = findMatchingStateOption(details.state, INDIAN_STATES_GST_OPTIONS);
-                            nextAddrs[idx].state = matched ? matched.value : details.state;
-                          }
-                          handleChange({ addresses: nextAddrs });
-                        }
-                      }
-                    });
-                  }
-                }}
-                style={inputStyle}
-                disabled={isView}
-              />
-              <div style={{ minWidth: 0 }}>
-                <Select
-                  placeholder="State"
-                  options={INDIAN_STATES_GST_OPTIONS}
-                  value={addr.state}
-                  onChange={val => {
-                    const updated = [...formData.addresses];
-                    updated[idx].state = Array.isArray(val) ? val[0] : val;
-                    handleChange({ addresses: updated });
-                  }}
-                  disabled={isView}
-                />
-              </div>
-            </div>
-            <div style={contactFormStyles.mobileTwoCol}>
-              <input
-                type="text"
-                placeholder="District"
-                value={addr.district || ''}
-                onChange={e => {
-                  const updated = [...formData.addresses];
-                  updated[idx].district = e.target.value;
-                  handleChange({ addresses: updated });
-                }}
-                style={inputStyle}
-                disabled={isView}
-              />
-              <input
-                type="text"
-                placeholder="City"
-                value={addr.city}
-                onChange={e => {
-                  const updated = [...formData.addresses];
-                  updated[idx].city = e.target.value;
-                  handleChange({ addresses: updated });
-                }}
-                style={inputStyle}
-                disabled={isView}
-              />
-            </div>
-            <input
-              type="text"
-              placeholder="Area / Locality"
-              value={addr.address_line2 || ''}
-              onChange={e => {
-                const updated = [...formData.addresses];
-                updated[idx].address_line2 = e.target.value;
-                handleChange({ addresses: updated });
-              }}
-              style={inputStyle}
-              disabled={isView}
-            />
-            <input
-              type="text"
-              placeholder="Address Line 1"
-              value={addr.address_line1}
-              onChange={e => {
-                const updated = [...formData.addresses];
-                updated[idx].address_line1 = e.target.value;
-                handleChange({ addresses: updated });
-              }}
-              style={inputStyle}
-              disabled={isView}
-            />
-          </div>
-        ))}
-      </div>
+      <ContactFormMobileDocumentsSection
+        formData={formData}
+        isView={isView}
+        inputStyle={inputStyle}
+        handleChange={handleChange}
+      />
 
-      {/* Document Attachments Stack */}
-      <div style={contactFormStyles.mobileCard}>
-        <div style={contactFormStyles.mobileBetweenHeader}>
-          <h3 style={contactFormStyles.mobileSectionTitle}>Document Attachments</h3>
-          {!isView && (
-            <Button
-              type="button"
-              variant="secondary"
-              onClick={() => {
-                const newDoc = { document_type: 'GST_CERTIFICATE', name: '', file_id: '', file_url: '' };
-                handleChange({ documents: [...formData.documents, newDoc] });
-              }}
-              style={contactFormStyles.addMoreBtn}
-            >
-              + Attach Doc
-            </Button>
-          )}
-        </div>
-
-        {formData.documents.map((doc: any, idx: number) => (
-          <div key={idx} style={contactFormStyles.mobileSubCard}>
-            <Select
-              value={doc.document_type}
-              onChange={val => {
-                const updated = [...formData.documents];
-                updated[idx].document_type = String(val);
-                handleChange({ documents: updated });
-              }}
-              options={[
-                { value: 'GST_CERTIFICATE', label: 'GST Certificate' },
-                { value: 'PAN_CARD', label: 'PAN Card' },
-                { value: 'MSME_CERTIFICATE', label: 'MSME Certificate' },
-                { value: 'TRADE_LICENSE', label: 'Trade License' },
-                { value: 'PASSPORT', label: 'Passport' },
-                { value: 'OTHER', label: 'Other Document' }
-              ]}
-              disabled={isView}
-            />
-            <input
-              type="text"
-              placeholder="Document Name"
-              value={doc.name}
-              onChange={e => {
-                const updated = [...formData.documents];
-                updated[idx].name = e.target.value;
-                handleChange({ documents: updated });
-              }}
-              style={inputStyle}
-              disabled={isView}
-            />
-          </div>
-        ))}
-      </div>
-
-      {/* Multi-Organisation Mappings Stack */}
-      <div style={contactFormStyles.mobileCard}>
-        <div style={contactFormStyles.mobileBetweenHeader}>
-          <h3 style={contactFormStyles.mobileSectionTitle}>
-            Linked Organisations
-          </h3>
-        </div>
-
-        {formData.linked_organisations.map((orgMap: any, idx: number) => (
-          <div key={idx} style={contactFormStyles.mobileSubCard}>
-            <Select
-              value={orgMap.organisation_id}
-              onChange={val => {
-                const updated = [...formData.linked_organisations];
-                const newId = String(val);
-                updated[idx].organisation_id = newId;
-                if (orgLabelCacheRef.current[newId]) {
-                  updated[idx].organisation_name = orgLabelCacheRef.current[newId];
-                }
-                handleChange({ linked_organisations: updated });
-              }}
-              placeholder="Select Organisation..."
-              disabled={isView}
-              async={{
-                url: '/contacts/organisations',
-                searchParam: 'search',
-                minSearchLength: 0,
-                transform: (res: any) => {
-                  const list = res?.data || [];
-                  const opts = list.map((org: any) => ({
-                    value: org.id,
-                    label: `${org.name} (${org.code})`
-                  }));
-                  opts.forEach((o: any) => { orgLabelCacheRef.current[o.value] = o.label; });
-                  return opts;
-                }
-              }}
-              options={orgMap.organisation_id ? [{ value: orgMap.organisation_id, label: orgMap.organisation_name || orgLabelCacheRef.current[orgMap.organisation_id] || orgMap.organisation_id }] : []}
-            />
-            <input
-              type="text"
-              placeholder="Designation (e.g. CTO)"
-              value={orgMap.designation}
-              onChange={e => {
-                const updated = [...formData.linked_organisations];
-                updated[idx].designation = e.target.value;
-                handleChange({ linked_organisations: updated });
-              }}
-              style={inputStyle}
-              disabled={isView}
-            />
-            <input
-              type="text"
-              placeholder="Department (e.g. R&D)"
-              value={orgMap.department}
-              onChange={e => {
-                const updated = [...formData.linked_organisations];
-                updated[idx].department = e.target.value;
-                handleChange({ linked_organisations: updated });
-              }}
-              style={inputStyle}
-              disabled={isView}
-            />
-            <div style={contactFormStyles.mobileCheckRow}>
-              <label style={contactFormStyles.itemRowCheckLabel}>
-                <input
-                  type="checkbox"
-                  checked={orgMap.is_primary}
-                  onChange={e => {
-                    const updated = formData.linked_organisations.map((item: any, i: number) => ({
-                      ...item,
-                      is_primary: i === idx ? e.target.checked : false
-                    }));
-                    handleChange({ linked_organisations: updated });
-                  }}
-                  disabled={isView}
-                /> Primary
-              </label>
-              <label style={contactFormStyles.itemRowCheckLabel}>
-                <input
-                  type="checkbox"
-                  checked={orgMap.is_poc}
-                  onChange={e => {
-                    const updated = [...formData.linked_organisations];
-                    updated[idx].is_poc = e.target.checked;
-                    handleChange({ linked_organisations: updated });
-                  }}
-                  disabled={isView}
-                /> POC
-              </label>
-            </div>
-          </div>
-        ))}
-        {!isView && (
-          <Button
-            type="button"
-            variant="primary"
-            onClick={() => {
-              handleChange({
-                linked_organisations: [
-                  ...formData.linked_organisations,
-                  { organisation_id: '', organisation_name: '', designation: '', department: '', is_primary: false, is_poc: false }
-                ]
-              });
-            }}
-            style={{ width: '100%', marginTop: '0.5rem', fontSize: '0.85rem' }}
-          >
-            + Link Organisation
-          </Button>
-        )}
-      </div>
+      <ContactFormMobileLinkedOrgsSection
+        formData={formData}
+        isView={isView}
+        inputStyle={inputStyle}
+        orgLabelCacheRef={orgLabelCacheRef}
+        handleChange={handleChange}
+      />
 
       {/* Bank Information Section */}
       <div style={contactFormStyles.bankSectionWrap}>

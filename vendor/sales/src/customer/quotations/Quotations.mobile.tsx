@@ -79,11 +79,10 @@ export const QuotationsMobile: React.FC<QuotationsProps> = ({
       </div>
 
       {loading ? (
-        <div style={styles.loadingBox}>
-          <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-            <Clock size={40} style={{ color: 'var(--primary)' }} />
-          </div>
-          <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>Loading quotations...</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.5rem 0' }}>
+          {[1, 2, 3, 4].map((k) => (
+            <div key={k} style={{ height: '80px', borderRadius: '1rem', backgroundColor: 'var(--bg-muted, #f1f5f9)' }} />
+          ))}
         </div>
       ) : filteredQuotations.length === 0 ? (
         <div style={styles.emptyBox}>
@@ -250,11 +249,10 @@ export const QuotationsMobile: React.FC<QuotationsProps> = ({
               {/* Content */}
               <div style={styles.sheetBody}>
                 {loadingDetail ? (
-                  <div style={styles.loadingDetails}>
-                    <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-                      <Clock size={32} style={{ color: 'var(--primary)' }} />
-                    </div>
-                    <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 600 }}>Syncing details...</span>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem 0' }}>
+                    {[1, 2, 3].map((k) => (
+                      <div key={k} style={{ height: '64px', borderRadius: '0.75rem', backgroundColor: 'var(--bg-muted, #f1f5f9)' }} />
+                    ))}
                   </div>
                 ) : (
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>

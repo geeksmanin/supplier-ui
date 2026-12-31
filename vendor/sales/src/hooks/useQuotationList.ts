@@ -2,10 +2,21 @@ import { useState, useEffect, useMemo } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { apiClient, createApiClient, useListKeyboardShortcuts, useRefreshOnVisible, useToast, useBranch, fetchAllPaginated } from '@geeksman/core-ui';
 import { organisationService } from '@geeksman/contacts';
+import { useMaxxStatus } from '../components/CreateWithMaxxAction';
 import type { Quotation, QuotationLine } from '../components/QuotationList.types';
 
 const salesClient = createApiClient({ suffix: '/sales', runtimeConfigKey: 'salesApiBaseUrl' });
 const fetchQuotationsPage = (params: any) => salesClient.get('/quotations', { params });
+
+export async function fetchQuotationsList(params?: Record<string, any>) {
+  const res = await salesClient.get('/quotations', { params });
+  return res.data;
+}
+
+export async function fetchQuotationById(id: string | number) {
+  const res = await salesClient.get(`/quotations/${id}`);
+  return res.data;
+}
 
 export const useQuotationList = () => {
   const { activeBranch, isMultiBranch, availableBranches } = useBranch();
@@ -324,12 +335,77 @@ export const useQuotationList = () => {
 
   const [showConvertModal, setShowConvertModal] = useState(false);
   const [selectedQuotationForConvert, setSelectedQuotationForConvert] = useState<Quotation | null>(null);
+  const [detailsCache, setDetailsCache] = useState<Record<number, any>>({});
+  const [loadingDetails, setLoadingDetails] = useState<Record<number, boolean>>({});
+  const { isMaxxEnabled } = useMaxxStatus();
+
+  const fetchQuotationDetails = async (quotationId: number) => {
+    if (detailsCache[quotationId] || loadingDetails[quotationId]) return;
+    setLoadingDetails(prev => ({ ...prev, [quotationId]: true }));
+    try {
+      const res = await fetchQuotationById(quotationId);
+      const qData = res?.data?.quotation || res?.data;
+      const lines = res?.data?.lines || qData?.lines || qData?.items || [];
+
+      let billing = qData?.billing_address_snapshot_json || qData?.billing_address;
+      let shipping = qData?.shipping_address_snapshot_json || qData?.shipping_address;
+
+      if (!billing && !shipping && qData?.customer_id) {
+        try {
+          const [orgRes, addrRes] = await Promise.allSettled([
+            organisationService.getOrganisationById(String(qData.customer_id)),
+            organisationService.getOrganisationAddresses(String(qData.customer_id)),
+          ]);
+
+          let addrs: any[] = [];
+          if (addrRes.status === 'fulfilled' && addrRes.value) {
+            const val: any = addrRes.value;
+            if (Array.isArray(val)) addrs = val;
+            else if (val.addresses && Array.isArray(val.addresses)) addrs = val.addresses;
+          }
+          if (addrs.length === 0 && orgRes.status === 'fulfilled' && orgRes.value) {
+            const orgData: any = orgRes.value;
+            if (Array.isArray(orgData.addresses)) addrs = orgData.addresses;
+            else if (orgData.address) billing = orgData.address;
+          }
+
+          if (addrs.length > 0) {
+            const b = addrs.find((a: any) => a.type === 'BILLING' || a.is_default) || addrs[0];
+            const s = addrs.find((a: any) => a.type === 'SHIPPING' || a.is_default) || addrs[0];
+            if (b) billing = b;
+            if (s) shipping = s;
+          }
+        } catch {
+          // ignore
+        }
+      }
+
+      setDetailsCache(prev => ({
+        ...prev,
+        [quotationId]: {
+          ...qData,
+          lines,
+          billing_address_snapshot_json: billing,
+          shipping_address_snapshot_json: shipping,
+        },
+      }));
+    } catch (err) {
+      console.error('Failed to load quotation lines:', err);
+    } finally {
+      setLoadingDetails(prev => ({ ...prev, [quotationId]: false }));
+    }
+  };
+
   return {
     sharedProps: {
       ...sharedProps,
       activeBranch,
       isMultiBranch,
       availableBranches,
+      isMaxxEnabled,
+      detailsCache,
+      loadingDetails,
+      fetchQuotationDetails,
       onNavigate: (path: string) => navigate(path),
     },
     convertModalOpen: showConvertModal,

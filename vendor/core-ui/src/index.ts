@@ -1,7 +1,7 @@
-export { apiClient, getWorkspaceFromUrl, resolveTenantByCode, clearActiveWorkspace, createApiClient, getDefaultBackendUrl, getBaseUrl, requestSamwadThreads, requestActiveThreadIDs, requestThreadMessages, postThreadMessage } from './api/client';
+export { apiClient, getWorkspaceFromUrl, resolveTenantByCode, clearActiveWorkspace, createApiClient, getDefaultBackendUrl, getBaseUrl } from './api/client';
 export { resolveTenantCodeFromServer } from './api/tenantResolution';
 export { applyNativePackageTenantLock } from './native/tenantPackage';
-export type { TenantMetadata, SamwadThreadsParams } from './api/client';
+export type { TenantMetadata } from './api/client';
 export { fetchSelectOptions } from './api/selectService';
 export type { FetchSelectOptionsParams } from './api/selectService';
 export { useMediaQuery, useIsMobile } from './hooks/useMediaQuery';
@@ -253,6 +253,24 @@ export { DraftBanner as DraftBannerComponent } from './components/DraftBanner';
 export { isMobileDevice } from './utils/device';
 export { resolveMediaUrl, uploadMediaFile, toRelativeMediaUrl, getActiveTenant, extractClipboardImageFiles } from './utils/media';
 export {
+  ENTITY_TYPE_PURCHASE_ORDER,
+  PO_MEDIA_FOLDER,
+  ENTITY_TYPE_GRN,
+  GRN_MEDIA_FOLDER,
+  MAX_ENTITY_ATTACHMENTS,
+  registerEntityAttachmentBridge,
+  createDraftToken,
+  normalizeAttachmentUrl,
+  attachmentUrlsMatch,
+  resolveAttachmentMediaUrl,
+  listDraftAttachments,
+  listEntityAttachments,
+  bindDraftAttachments,
+  syncDraftAttachmentUrls,
+  syncEntityAttachmentUrls,
+} from './utils/entityAttachments';
+export type { EntityAttachment, EntityAttachmentBridge } from './utils/entityAttachments';
+export {
   WhatsAppImageLightbox,
   WhatsAppImageLightboxDesktop,
   WhatsAppImageLightboxMobile,
@@ -335,11 +353,12 @@ export type { AppTab, AppFolderItem, AppFolderGroup } from './types/MobileTabTyp
 
 // Form Defaults & Dynamic Configuration System (IndexedDB + API)
 export { saveStoredFormDefaults, getStoredFormDefaults, clearStoredFormDefaults } from './utils/defaultsStore';
-export { saveStoredSettings, getStoredSettings, fetchAndCacheWarehouseSettings } from './utils/settingsStore';
+export { saveStoredSettings, getStoredSettings } from './utils/settingsStore';
 export { migrateAllLegacyCoreIndexedDBs } from './utils/migrateLegacyCoreIDBs';
 export { useFormDefaults } from './hooks/useFormDefaults';
 export type { UseFormDefaultsOptions, UseFormDefaultsReturn } from './hooks/useFormDefaults';
 export { FormDefaultsConfig } from './components/FormDefaults/FormDefaultsConfig';
+export { fetchFormConfiguration, saveFormConfiguration } from './components/FormDefaults/useFormDefaultsConfig';
 export type { FormDefaultFieldDefinition, FormDefaultsConfigProps } from './components/FormDefaults/FormDefaultsConfig';
 export { QuickMasterModal } from './components/QuickMasterModal';
 export type { QuickMasterModalProps } from './components/QuickMasterModal';
@@ -359,10 +378,7 @@ export type {
 export * from './components/icons3d';
 
 // Postal Code & Address Autofill Subsystem
-export { fetchPostalCodeDetails, fetchPostalStates } from './services/postalService';
-export type { PostalCodeDetails, PostalArea, PostalCodeQueryOptions } from './services/postalService';
-export { usePostalCode } from './hooks/usePostalCode';
-export type { UsePostalCodeOptions, UsePostalCodeReturn } from './hooks/usePostalCode';
+
 
 // Local-First Event Stream, IndexedDB Store & Offline Outbox Engine
 export * from './eventstream';
@@ -435,12 +451,10 @@ export { PhotoProofBar } from './components/agent/PhotoProofBar';
 export type { PhotoProofBarProps } from './components/agent/PhotoProofBar';
 export { useTenantUsers } from './hooks/useTenantUsers';
 export type { TenantUserItem } from './hooks/useTenantUsers';
-export { useSalesOrderLookup } from './hooks/useSalesOrderLookup';
-export type { SalesOrderLookupResult } from './hooks/useSalesOrderLookup';
+
 export { useCurrentUserPhoto } from './hooks/useCurrentUserPhoto';
 export type { UseCurrentUserPhotoResult, UserPhotoCandidate } from './hooks/useCurrentUserPhoto';
-export { fetchLocationsList } from './services/locationService';
-export type { CoreLocationItem, FetchLocationsOptions } from './services/locationService';
+
 export {
   formatSeriesPreview,
   fetchDocumentSeriesTypes,
@@ -583,6 +597,8 @@ export type {
   MediaCacheInspectionResult,
   ServiceWorkerInspection,
 } from './utils/devStorageInspector';
+
+export { tasksLogoUrl, geeksmanLogoUrl } from './assets';
 
 
 

@@ -1,6 +1,8 @@
 export { Login } from './components/Login/Login';
 export { TicketList } from './components/TicketList/TicketList';
 export { TicketForm } from './components/TicketForm/TicketForm';
+export { CustomerTicketForm } from './components/CustomerTicketForm/CustomerTicketForm';
+export type { CustomerTicketFormProps } from './components/CustomerTicketForm/CustomerTicketForm';
 export { TicketDetail } from './components/TicketDetail/TicketDetail';
 export { TicketSettings } from './components/TicketSettings/TicketSettings';
 export { registerTicketingModule } from './register';
@@ -34,7 +36,7 @@ export {
   parseTaskMessageWithRegistry,
 } from './utils/taskMessageParserRegistry';
 export type { TaskMessageParserPlugin } from './utils/taskMessageParserRegistry';
-export { useCustomerTickets } from './hooks/useCustomerTickets';
+export { useCustomerTickets, findTicketByReference, fetchTicketActivities } from './hooks/useCustomerTickets';
 export type { CustomerTicket } from './hooks/useCustomerTickets';
 export { useCustomerSupportAgent } from './hooks/useCustomerSupportAgent';
 export type { UseCustomerSupportAgentOptions } from './hooks/useCustomerSupportAgent';

@@ -9,8 +9,8 @@ import {
   deleteLegacyIndexedDB,
   readLegacyIndexedDBStores,
   resolveCurrentTenantDB,
-  type Migration,
 } from '@geeksman/core-ui/local-db';
+import { registerInventoryMigrations } from '../migrations';
 
 export interface LiveInventoryRecord {
   key?: string; // Composite key: `${tenant_code}:${location_id}:${variant_id}:${batch_id ?? '_DEFAULT_'}`
@@ -28,31 +28,7 @@ export interface LiveInventoryRecord {
 const LEGACY_DB_NAME = 'geeksman_inventory_db';
 const LEGACY_STORE_NAME = 'live_stocks';
 
-const LIVE_STOCKS_MIGRATIONS: Migration[] = [
-  {
-    version: 1,
-    up: `
-      CREATE TABLE IF NOT EXISTS live_stocks (
-        key             TEXT PRIMARY KEY,
-        tenant_code     TEXT NOT NULL,
-        location_id     TEXT NOT NULL,
-        variant_id      TEXT NOT NULL,
-        batch_id        INTEGER,
-        batch_code      TEXT NOT NULL DEFAULT '',
-        passed_quantity REAL NOT NULL DEFAULT 0,
-        failed_quantity REAL NOT NULL DEFAULT 0,
-        updated_at      INTEGER NOT NULL,
-        source          TEXT NOT NULL DEFAULT 'backend'
-      );
-      CREATE INDEX IF NOT EXISTS idx_live_stocks_variant ON live_stocks(variant_id);
-      CREATE INDEX IF NOT EXISTS idx_live_stocks_location ON live_stocks(location_id);
-      CREATE INDEX IF NOT EXISTS idx_live_stocks_tenant ON live_stocks(tenant_code);
-    `,
-  },
-];
-
-LocalDBFactory.registerMigrations('tenant', 'inventory_live_stocks', LIVE_STOCKS_MIGRATIONS);
-LocalDBFactory.registerMigrations('app', 'inventory_live_stocks', LIVE_STOCKS_MIGRATIONS);
+registerInventoryMigrations();
 
 const migratedDbs = new Set<string>();
 const migrationInFlight = new Map<string, Promise<void>>();

@@ -1,10 +1,10 @@
 import { useState, useCallback, useEffect } from 'react';
 import {
-  fetchPostalCodeDetails,
   uploadMediaFile,
   findMatchingStateOption,
   INDIAN_STATES_GST_OPTIONS,
 } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../../services/postalService';
 import {
   AddressItemData,
   DocumentItemData,

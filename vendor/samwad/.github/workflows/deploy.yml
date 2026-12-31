@@ -1,0 +1,280 @@
+name: Deploy to Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - staging
+      - main
+  workflow_dispatch:
+    inputs:
+      force_build_apk:
+        description: 'Force build Android APK'
+        required: false
+        type: boolean
+        default: false
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Check APK Build Requirement
+    runs-on: ubuntu-latest
+    outputs:
+      should_build_apk: ${{ steps.check_android.outputs.should_build_apk }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check for Android build requirement
+        id: check_android
+        run: |
+          BUILD_APK="false"
+          BEFORE_SHA="${{ github.event.before }}"
+
+          # 1. Manual trigger override
+          if [ "${{ inputs.force_build_apk }}" = "true" ]; then
+            echo "✅ Forced APK build requested."
+            BUILD_APK="true"
+          # 2. Only build APK on staging or main release branches
+          elif [ "${{ github.ref }}" != "refs/heads/main" ] && [ "${{ github.ref }}" != "refs/heads/staging" ]; then
+            echo "⏩ Skipping APK build: APK compilation is only enabled for staging/main branches."
+            BUILD_APK="false"
+          # 3. Check diff against previous commit
+          elif [ -n "$BEFORE_SHA" ] && [ "$BEFORE_SHA" != "0000000000000000000000000000000000000000" ]; then
+            if git diff --name-only "$BEFORE_SHA" HEAD 2>/dev/null | grep -qiE '^(android/|public/downloads/version\.json|capacitor\.config\.ts)'; then
+              echo "✅ Native Android files or version.json modified in this release."
+              BUILD_APK="true"
+            elif git log "$BEFORE_SHA..HEAD" --pretty=%B 2>/dev/null | grep -qiE '\[(build-apk|android)\]|(build[- ]apk|bump android)'; then
+              echo "✅ Build-apk flag found in commits for this release."
+              BUILD_APK="true"
+            else
+              echo "⏩ No native Android changes or build-apk flags in this release ($BEFORE_SHA..HEAD)."
+            fi
+          # 4. Fallback if BEFORE_SHA is not available: check recent commits
+          else
+            if git diff --name-only HEAD~5 HEAD 2>/dev/null | grep -qiE '^(android/|public/downloads/version\.json|capacitor\.config\.ts)'; then
+              echo "✅ Native Android files or version.json modified in recent commits."
+              BUILD_APK="true"
+            elif git log -5 --pretty=%B 2>/dev/null | grep -qiE '\[(build-apk|android)\]|(build[- ]apk|bump android)'; then
+              echo "✅ Build-apk flag found in recent commits."
+              BUILD_APK="true"
+            else
+              echo "⏩ No native Android changes detected in recent commits."
+            fi
+          fi
+
+          # 5. Remote Binary Parity Check: Verify BOTH remote version.json AND the actual APK manifest versionCode
+          if [ "$BUILD_APK" = "false" ] && { [ "${{ github.ref }}" = "refs/heads/main" ] || [ "${{ github.ref }}" = "refs/heads/staging" ]; }; then
+            TARGET_HOST="https://samwad-ui-staging.pages.dev"
+            if [ "${{ github.ref }}" = "refs/heads/main" ]; then
+              TARGET_HOST="https://business.samwad.geeksman.co.in"
+            fi
+            echo "🔍 Checking live APK against android/app/build.gradle on $TARGET_HOST..."
+            ANDROID_CFG=$(node scripts/sync-apk.cjs --print-android-config)
+            LOCAL_VER=$(echo "$ANDROID_CFG" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version" 2>/dev/null || echo "")
+            LOCAL_CODE=$(echo "$ANDROID_CFG" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).versionCode" 2>/dev/null || echo "0")
+            REMOTE_RES=$(curl -s -m 10 "$TARGET_HOST/downloads/version.json" || echo "")
+            REMOTE_VER=$(echo "$REMOTE_RES" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version" 2>/dev/null || echo "")
+            REMOTE_CODE=$(echo "$REMOTE_RES" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).version_code" 2>/dev/null || echo "0")
+
+            REMOTE_APK_CODE=0
+            REMOTE_APK_TMP=$(mktemp)
+            if curl -s -f -L -m 30 "$TARGET_HOST/downloads/samwad.apk" -o "$REMOTE_APK_TMP"; then
+              REMOTE_APK_META=$(node scripts/sync-apk.cjs --inspect "$REMOTE_APK_TMP" 2>/dev/null || echo "{}")
+              echo "Remote APK inspect: $REMOTE_APK_META"
+              REMOTE_APK_VALID=$(echo "$REMOTE_APK_META" | node -p "Boolean(JSON.parse(require('fs').readFileSync(0, 'utf8')).valid)" 2>/dev/null || echo "false")
+              REMOTE_APK_CODE=$(echo "$REMOTE_APK_META" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).versionCode || 0" 2>/dev/null || echo "0")
+            else
+              REMOTE_APK_VALID="false"
+            fi
+            rm -f "$REMOTE_APK_TMP"
+
+            echo "Local version: $LOCAL_VER (code: $LOCAL_CODE) | Remote manifest: $REMOTE_VER (code: $REMOTE_CODE) | Remote APK valid=$REMOTE_APK_VALID code=$REMOTE_APK_CODE"
+            if [ "$REMOTE_APK_VALID" != "true" ] || [ "$REMOTE_APK_CODE" -lt "$LOCAL_CODE" ]; then
+              echo "✅ Live APK binary is invalid or older ($REMOTE_APK_CODE < $LOCAL_CODE). Rebuilding APK."
+              BUILD_APK="true"
+            elif [ -n "$LOCAL_VER" ] && [ "$LOCAL_VER" != "$REMOTE_VER" ]; then
+              echo "✅ Local version ($LOCAL_VER) differs from remote version ($REMOTE_VER). Rebuilding APK."
+              BUILD_APK="true"
+            elif [ "$LOCAL_CODE" -gt "$REMOTE_CODE" ]; then
+              echo "✅ Local versionCode ($LOCAL_CODE) is greater than remote versionCode ($REMOTE_CODE). Rebuilding APK."
+              BUILD_APK="true"
+            fi
+          fi
+
+          echo "Decision: should_build_apk=$BUILD_APK"
+          echo "should_build_apk=$BUILD_APK" >> $GITHUB_OUTPUT
+
+  build-apk:
+    name: Build Signed Android APK (GitHub Hosted)
+    needs: check
+    if: needs.check.outputs.should_build_apk == 'true'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Prepare web assets for Capacitor
+        run: |
+          if [ "${{ github.ref }}" = "refs/heads/staging" ]; then
+            npx vite build --mode staging
+          else
+            npx vite build --mode production
+          fi
+          rm -rf dist/downloads/*.apk
+          npx cap sync android
+          rm -rf android/app/src/main/assets/public/downloads
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Setup Gradle Cache
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Build Release APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew clean assembleRelease --no-daemon
+          cd ..
+
+          APK_FILE="android/app/build/outputs/apk/release/app-release.apk"
+          if [ ! -f "$APK_FILE" ]; then
+            echo "❌ ERROR: Signed release APK not found at $APK_FILE! Keystore signing failed."
+            ls -la android/app/build/outputs/apk/release/ || true
+            exit 1
+          fi
+
+          APK_SIZE=$(stat -c%s "$APK_FILE" 2>/dev/null || stat -f%z "$APK_FILE" 2>/dev/null || echo 0)
+          echo "Generated release APK size: $APK_SIZE bytes"
+          if [ "$APK_SIZE" -gt 26000000 ]; then
+            echo "❌ ERROR: APK size ($APK_SIZE bytes) exceeds Cloudflare Pages 25 MiB limit!"
+            exit 1
+          fi
+
+          INSPECT_OUT=$(node scripts/sync-apk.cjs --inspect "$APK_FILE")
+          echo "APK structural verification: $INSPECT_OUT"
+          ANDROID_CFG=$(node scripts/sync-apk.cjs --print-android-config)
+          EXPECTED_CODE=$(echo "$ANDROID_CFG" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).versionCode")
+          ACTUAL_CODE=$(echo "$INSPECT_OUT" | node -p "JSON.parse(require('fs').readFileSync(0, 'utf8')).versionCode")
+          if [ "$ACTUAL_CODE" != "$EXPECTED_CODE" ]; then
+            echo "❌ ERROR: Built APK versionCode ($ACTUAL_CODE) does not match android/app/build.gradle ($EXPECTED_CODE)!"
+            exit 1
+          fi
+
+          APKSIGNER_BIN=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}/build-tools" -name apksigner 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -n "$APKSIGNER_BIN" ] && [ -x "$APKSIGNER_BIN" ]; then
+            echo "🔐 Verifying APK signature via $APKSIGNER_BIN..."
+            "$APKSIGNER_BIN" verify --verbose "$APK_FILE"
+          fi
+
+          mkdir -p apk-artifact
+          cp "$APK_FILE" apk-artifact/samwad.apk
+          cp "$APK_FILE" apk-artifact/samvad.apk
+          node scripts/sync-apk.cjs --write-manifest "$APK_FILE" apk-artifact/version.json
+          ls -lh apk-artifact/
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: samwad-apk
+          path: apk-artifact/
+          retention-days: 14
+
+  build-and-deploy:
+    name: Build & Direct Upload to Cloudflare Pages
+    needs: [check, build-apk]
+    if: ${{ !cancelled() && needs.check.result == 'success' && (needs.build-apk.result == 'success' || needs.build-apk.result == 'skipped') }}
+    runs-on: ${{ vars.RUNNER_TYPE || 'self-hosted' }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install --legacy-peer-deps
+
+      - name: Auto-Bump Service Worker Cache Version
+        run: |
+          node -e '
+            const fs = require("fs");
+            const paths = ["public/sw.js", "packages/app/public/sw.js"];
+            const runNum = process.env.GITHUB_RUN_NUMBER || Date.now();
+            for (const swPath of paths) {
+              if (fs.existsSync(swPath)) {
+                let content = fs.readFileSync(swPath, "utf8");
+                const updated = content.replace(/(const\s+CACHE_NAME\s*=\s*[\x27\x22][^\x27\x22]*v\d+\.\d+\.)\d+([\x27\x22];)/, `$1${runNum}$2`);
+                fs.writeFileSync(swPath, updated, "utf8");
+                console.log(`✅ Injected Service Worker Cache Version into ${swPath}:`);
+                console.log(updated.split("\n").find(l => l.includes("const CACHE_NAME")));
+              }
+            }
+          '
+
+      # -------------------------------------------------------------
+      # 1. STAGING ENVIRONMENT (Triggered on push to 'staging' branch)
+      # -------------------------------------------------------------
+      - name: Build staging web assets
+        if: github.ref == 'refs/heads/staging'
+        run: npm run build:staging
+
+      # -------------------------------------------------------------
+      # 2. PRODUCTION ENVIRONMENT (Triggered on push to 'main' branch)
+      # -------------------------------------------------------------
+      - name: Build production web assets
+        if: github.ref == 'refs/heads/main'
+        run: npm run build:prod
+
+      # -------------------------------------------------------------
+      # 3. VERIFY OTA DIST BUNDLE & MANIFEST (APK excluded; Play Store)
+      # -------------------------------------------------------------
+      - name: Verify dist.zip and version.json before upload
+        run: ls -lh dist/downloads/ && cat dist/downloads/version.json
+
+      # -------------------------------------------------------------
+      # 4. CLOUDFLARE PAGES DEPLOYMENT
+      # -------------------------------------------------------------
+      - name: Deploy Staging to Cloudflare Pages
+        if: github.ref == 'refs/heads/staging'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=samwad-ui-staging --branch=staging --commit-dirty=true
+
+      - name: Deploy Production to Cloudflare Pages
+        if: github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist --project-name=samwad-ui --branch=main --commit-dirty=true

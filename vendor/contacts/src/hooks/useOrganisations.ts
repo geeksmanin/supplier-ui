@@ -292,7 +292,10 @@ export function useOrganisations() {
       const res = await apiClient.get('/contacts/contacts/search-by-phone', {
         params: { phone },
       });
-      return res.data?.data || res.data || [];
+      const payload = res.data?.data || res.data;
+      if (Array.isArray(payload)) return payload;
+      if (Array.isArray(payload?.contacts)) return payload.contacts;
+      return [];
     } catch (err: any) {
       console.warn('Failed to search contacts by phone:', err);
       return [];

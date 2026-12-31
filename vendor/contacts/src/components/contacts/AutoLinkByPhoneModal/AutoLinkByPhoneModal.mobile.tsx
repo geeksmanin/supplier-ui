@@ -143,7 +143,7 @@ export const AutoLinkByPhoneModalMobile: React.FC<AutoLinkByPhoneModalReturn> = 
                   style={{ width: '100%', justifyContent: 'center' }}
                 >
                   <Search size={16} />
-                  <span>{searching ? 'Searching...' : 'Search Mobile'}</span>
+                  <span>Search Mobile</span>
                 </Button>
               </div>
 

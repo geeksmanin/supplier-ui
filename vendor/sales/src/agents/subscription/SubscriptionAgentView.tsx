@@ -1,7 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { ArrowLeft, Send, CheckCheck, Copy, Check, ShieldCheck, Key, Users, RefreshCw, Loader2 } from 'lucide-react';
+import { ArrowLeft, CheckCheck, ShieldCheck } from 'lucide-react';
 import { AgentConfig, AgentContext, AgentAvatar, VerifiedBlueTick } from '@geeksman/core-ui';
 import { useSubscriptionAgent, CustomerSubscriptionItem } from './hooks/useSubscriptionAgent';
+import { SubscriptionListCard } from './components/SubscriptionChatCards';
+import { SubscriptionChatInputBar } from './components/SubscriptionChatInputBar';
 
 export interface SubscriptionAgentViewProps {
   agent: AgentConfig;
@@ -351,118 +353,14 @@ export const SubscriptionAgentView: React.FC<SubscriptionAgentViewProps> = ({
 
               {/* Interactive Subscription Cards */}
               {msg.card_type === 'subscription_list' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
-                  {subsLoading ? (
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '10px', color: '#64748b', fontSize: '13px' }}>
-                      <Loader2 size={16} className="animate-spin" />
-                      <span>Loading subscriptions from server...</span>
-                    </div>
-                  ) : subscriptions.length === 0 ? (
-                    <div style={{ padding: '10px', color: '#64748b', fontSize: '13px' }}>
-                      No subscriptions found.
-                    </div>
-                  ) : (
-                    subscriptions.map((sub) => (
-                      <div
-                        key={sub.id}
-                        style={{
-                          backgroundColor: '#f8fafc',
-                          borderRadius: '12px',
-                          border: '1px solid #e2e8f0',
-                          padding: '12px',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: '8px',
-                        }}
-                      >
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                          <div>
-                            <div style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
-                              {sub.subscription_name}
-                            </div>
-                            <div style={{ fontSize: '11px', color: '#16a34a', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', marginTop: '2px' }}>
-                              <ShieldCheck size={12} />
-                              <span>{sub.status}</span>
-                            </div>
-                          </div>
-
-                          <div style={{ fontSize: '12px', color: '#475569', display: 'flex', alignItems: 'center', gap: '4px' }}>
-                            <Users size={12} />
-                            <span>{sub.quantity} Seats</span>
-                          </div>
-                        </div>
-
-                        {/* License Number with Copy */}
-                        <div
-                          style={{
-                            display: 'flex',
-                            alignItems: 'center',
-                            justifyContent: 'space-between',
-                            backgroundColor: '#ffffff',
-                            border: '1px dashed #cbd5e1',
-                            borderRadius: '8px',
-                            padding: '6px 10px',
-                            fontSize: '11px',
-                            fontFamily: 'monospace',
-                            color: '#334155',
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, overflow: 'hidden' }}>
-                            <Key size={12} color="#64748b" />
-                            <span style={{ textOverflow: 'ellipsis', overflow: 'hidden', whiteSpace: 'nowrap' }}>
-                              {sub.license_number}
-                            </span>
-                          </div>
-                          <button
-                            onClick={() => handleCopyLicense(sub.license_number, sub.id)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              cursor: 'pointer',
-                              padding: '2px 4px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                              color: copiedId === sub.id ? '#16a34a' : '#008069',
-                              fontWeight: 600,
-                            }}
-                          >
-                            {copiedId === sub.id ? <Check size={12} /> : <Copy size={12} />}
-                            <span>{copiedId === sub.id ? 'Copied' : 'Copy'}</span>
-                          </button>
-                        </div>
-
-                        {/* Valid till & Renew Button */}
-                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '4px' }}>
-                          <span style={{ fontSize: '11px', color: '#64748b' }}>
-                            Valid till: {new Date(sub.end_date).toLocaleDateString()}
-                          </span>
-
-                          <button
-                            onClick={() => handleRenew(sub)}
-                            disabled={renewing}
-                            style={{
-                              backgroundColor: '#008069',
-                              color: '#ffffff',
-                              border: 'none',
-                              borderRadius: '8px',
-                              padding: '4px 10px',
-                              fontSize: '11px',
-                              fontWeight: 600,
-                              cursor: renewing ? 'not-allowed' : 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '4px',
-                            }}
-                          >
-                            <RefreshCw size={11} />
-                            <span>Renew</span>
-                          </button>
-                        </div>
-                      </div>
-                    ))
-                  )}
-                </div>
+                <SubscriptionListCard
+                  subsLoading={subsLoading}
+                  subscriptions={subscriptions}
+                  copiedId={copiedId}
+                  renewing={renewing}
+                  onCopyLicense={handleCopyLicense}
+                  onRenew={handleRenew}
+                />
               )}
 
               <div
@@ -506,60 +404,12 @@ export const SubscriptionAgentView: React.FC<SubscriptionAgentViewProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Chat Input Bar */}
-      <footer
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          padding: '10px 14px',
-          backgroundColor: '#f0f2f5',
-          borderTop: '1px solid #e2e8f0',
-          flexShrink: 0,
-        }}
-      >
-        <input
-          type="text"
-          value={inputText}
-          onChange={(e) => setInputText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              handleSend();
-            }
-          }}
-          placeholder="Ask about licenses, renewals, or seat quotas..."
-          style={{
-            flex: 1,
-            backgroundColor: '#ffffff',
-            border: '1px solid #cbd5e1',
-            borderRadius: '24px',
-            padding: '10px 16px',
-            fontSize: '14px',
-            outline: 'none',
-          }}
-        />
-
-        <button
-          onClick={() => handleSend()}
-          disabled={!inputText.trim() || loading}
-          style={{
-            width: '42px',
-            height: '42px',
-            borderRadius: '50%',
-            backgroundColor: inputText.trim() && !loading ? '#008069' : '#94a3b8',
-            color: '#ffffff',
-            border: 'none',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            cursor: inputText.trim() && !loading ? 'pointer' : 'not-allowed',
-            transition: 'background-color 0.2s ease',
-          }}
-        >
-          <Send size={18} />
-        </button>
-      </footer>
+      <SubscriptionChatInputBar
+        inputText={inputText}
+        setInputText={setInputText}
+        loading={loading}
+        onSend={() => handleSend()}
+      />
     </div>
   );
 };

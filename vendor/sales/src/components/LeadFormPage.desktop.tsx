@@ -1,59 +1,9 @@
 import React from 'react';
 import { Button, Input, Select, DraftBanner, INDIAN_STATES_OPTIONS, BranchTeamStaffPicker } from '@geeksman/core-ui';
-import { ArrowLeft, Save, UploadCloud, Camera } from 'lucide-react';
+import { ArrowLeft, Save } from 'lucide-react';
 import { LeadFormSubProps } from './LeadFormPage.types';
-
-const STAGES = [
-  { value: 'PROSPECTING', label: 'Prospecting' },
-  { value: 'QUALIFICATION', label: 'Qualification' },
-  { value: 'PROPOSAL', label: 'Proposal' },
-  { value: 'NEGOTIATION', label: 'Negotiation' },
-  { value: 'CLOSED_WON', label: 'Closed Won' },
-  { value: 'CLOSED_LOST', label: 'Closed Lost' }
-];
-
-const PRIORITIES = [
-  { value: 'LOW', label: 'Low' },
-  { value: 'MEDIUM', label: 'Medium' },
-  { value: 'HIGH', label: 'High' },
-  { value: 'URGENT', label: 'Urgent' }
-];
-
-const RATINGS = [
-  { value: 'HOT', label: '🔥 Hot' },
-  { value: 'WARM', label: '⚡ Warm' },
-  { value: 'COLD', label: '❄️ Cold' }
-];
-
-const SOURCES = [
-  { value: 'Website', label: 'Website / Inbound' },
-  { value: 'Referral', label: 'Referral' },
-  { value: 'Cold Call', label: 'Cold Call / Outbound' },
-  { value: 'Social Media', label: 'Social Media' },
-  { value: 'Exhibition', label: 'Trade Show / Exhibition' },
-  { value: 'Partner', label: 'Channel Partner' },
-  { value: 'Advertisement', label: 'Advertisement' },
-  { value: 'Other', label: 'Other' }
-];
-
-const INDUSTRIES = [
-  { value: 'Technology', label: 'Technology / IT' },
-  { value: 'Manufacturing', label: 'Manufacturing' },
-  { value: 'Healthcare', label: 'Healthcare & Pharma' },
-  { value: 'Retail', label: 'Retail & E-commerce' },
-  { value: 'Construction', label: 'Construction & Real Estate' },
-  { value: 'Financial Services', label: 'Financial Services' },
-  { value: 'Education', label: 'Education' },
-  { value: 'Services', label: 'Professional Services' },
-  { value: 'Other', label: 'Other' }
-];
-
-const BUSINESS_TYPES = [
-  { value: 'B2B', label: 'B2B (Business to Business)' },
-  { value: 'B2C', label: 'B2C (Business to Consumer)' },
-  { value: 'Enterprise', label: 'Enterprise' },
-  { value: 'SMB', label: 'SMB / Small Business' }
-];
+import { LeadFormExtraSections } from './LeadFormExtraSections';
+import { STAGES, PRIORITIES, RATINGS, INDUSTRIES, BUSINESS_TYPES } from './LeadFormPage.constants';
 
 export const LeadFormPageDesktop: React.FC<LeadFormSubProps> = ({
   formData,
@@ -453,174 +403,19 @@ export const LeadFormPageDesktop: React.FC<LeadFormSubProps> = ({
           </div>
         </div>
 
-        {/* Section 4: Source & Marketing Attribution */}
-        <div style={sectionDividerStyle}>
-          <span>🎯</span> Source & Marketing Attribution
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '0.75rem 1rem' }}>
-          <div>
-            <label style={labelStyle}>Lead Source</label>
-            <Select
-              value={formData.source}
-              onChange={val => updateField('source', String(val))}
-              options={SOURCES}
-              disabled={isView}
-            />
-          </div>
-
-          <div>
-            <label style={labelStyle}>UTM Campaign</label>
-            <Input
-              value={formData.utm_campaign}
-              onChange={e => updateField('utm_campaign', e.target.value)}
-              placeholder="e.g. google_q3_erp_search"
-              disabled={isView}
-            />
-          </div>
-
-          <div>
-            <label style={labelStyle}>UTM Source</label>
-            <Input
-              value={formData.utm_source}
-              onChange={e => updateField('utm_source', e.target.value)}
-              placeholder="e.g. google"
-              disabled={isView}
-            />
-          </div>
-
-          <div>
-            <label style={labelStyle}>UTM Medium</label>
-            <Input
-              value={formData.utm_medium}
-              onChange={e => updateField('utm_medium', e.target.value)}
-              placeholder="e.g. cpc"
-              disabled={isView}
-            />
-          </div>
-        </div>
-
-        {/* Section 5: Notes & Requirements */}
-        <div style={sectionDividerStyle}>
-          <span>📝</span> Requirement Summary & Context Notes
-        </div>
-
-        <div>
-          <textarea
-            rows={3}
-            value={formData.description}
-            onChange={e => updateField('description', e.target.value)}
-            placeholder="Enter client requirements, budget context, timeline or call notes..."
-            disabled={isView}
-            style={{
-              width: '100%',
-              padding: '0.5rem 0.75rem',
-              borderRadius: '8px',
-              border: '1px solid #cbd5e1',
-              fontSize: '0.85rem',
-              fontFamily: 'inherit',
-              outline: 'none',
-              resize: 'vertical',
-              boxSizing: 'border-box'
-            }}
-          />
-        </div>
-
-        {/* Section 6: Attachments & Media */}
-        <div style={sectionDividerStyle}>
-          <span>📎</span> Attachments & Media
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {!isView && (
-            <div style={{ display: 'flex', gap: '0.6rem', flexWrap: 'wrap', alignItems: 'center' }}>
-              <input
-                ref={galleryInputRef}
-                type="file"
-                multiple
-                accept="image/*,application/pdf"
-                onChange={handleFileUpload}
-                style={{ display: 'none' }}
-              />
-              <input
-                ref={cameraInputRef}
-                type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handleFileUpload}
-                style={{ display: 'none' }}
-              />
-
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => galleryInputRef.current?.click()}
-                disabled={uploadingMedia}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.75rem', fontSize: '0.775rem', height: '32px' }}
-              >
-                <UploadCloud size={14} />
-                {uploadingMedia ? 'Uploading...' : 'Upload Documents / Images'}
-              </Button>
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => cameraInputRef.current?.click()}
-                disabled={uploadingMedia}
-                style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', padding: '0.35rem 0.75rem', fontSize: '0.775rem', height: '32px' }}
-              >
-                <Camera size={14} />
-                Camera
-              </Button>
-            </div>
-          )}
-
-          {/* Thumbnails Gallery */}
-          {formData.media.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(70px, 1fr))', gap: '0.5rem' }}>
-              {formData.media.map((url, idx) => (
-                <div key={idx} style={{ position: 'relative', width: '70px', height: '70px', borderRadius: '8px', overflow: 'hidden', border: '1px solid #e2e8f0', backgroundColor: '#f8fafc' }}>
-                  <img
-                    src={url}
-                    alt={`Attachment ${idx + 1}`}
-                    style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                    onError={e => {
-                      (e.currentTarget as any).src = 'https://placehold.co/70x70?text=Doc';
-                    }}
-                  />
-                  {!isView && (
-                    <button
-                      type="button"
-                      onClick={() => handleRemoveMedia(idx)}
-                      style={{
-                        position: 'absolute',
-                        top: '3px',
-                        right: '3px',
-                        backgroundColor: 'rgba(239, 68, 68, 0.9)',
-                        color: '#ffffff',
-                        border: 'none',
-                        borderRadius: '50%',
-                        width: '18px',
-                        height: '18px',
-                        cursor: 'pointer',
-                        fontSize: '0.7rem',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        padding: 0
-                      }}
-                    >
-                      &times;
-                    </button>
-                  )}
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ fontSize: '0.75rem', color: '#94a3b8', fontStyle: 'italic' }}>
-              No media or visiting cards attached.
-            </div>
-          )}
-        </div>
+        <LeadFormExtraSections
+          variant="desktop"
+          formData={formData}
+          updateField={updateField}
+          isView={isView}
+          uploadingMedia={uploadingMedia}
+          galleryInputRef={galleryInputRef}
+          cameraInputRef={cameraInputRef}
+          handleFileUpload={handleFileUpload}
+          handleRemoveMedia={handleRemoveMedia}
+          labelStyle={labelStyle}
+          sectionStyle={sectionDividerStyle}
+        />
       </form>
     </div>
   );

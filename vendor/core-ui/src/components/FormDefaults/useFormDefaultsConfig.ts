@@ -15,6 +15,16 @@ export interface ActiveQuickMasterModal {
   field: FormDefaultFieldDefinition;
 }
 
+export async function fetchFormConfiguration(formKey: string): Promise<any> {
+  const res = await apiClient.get(`/form-configurations/${formKey}`);
+  return res.data?.data?.config || null;
+}
+
+export async function saveFormConfiguration(formKey: string, config: any): Promise<any> {
+  const res = await apiClient.put(`/form-configurations/${formKey}`, { config });
+  return res.data?.data || res.data;
+}
+
 export function useFormDefaultsConfig(
   formKey: string,
   fields: FormDefaultFieldDefinition[],
@@ -68,8 +78,7 @@ export function useFormDefaultsConfig(
       }
 
       try {
-        const res = await apiClient.get(`/form-configurations/${formKey}`);
-        const serverConfig = res.data?.data?.config || {};
+        const serverConfig = (await fetchFormConfiguration(formKey)) || {};
         if (serverConfig && Object.keys(serverConfig).length > 0) {
           setFormValues(serverConfig);
           await saveStoredFormDefaults(formKey, serverConfig);
@@ -94,7 +103,7 @@ export function useFormDefaultsConfig(
   const handleSave = async () => {
     setSaving(true);
     try {
-      await apiClient.put(`/form-configurations/${formKey}`, { config: formValues });
+      await saveFormConfiguration(formKey, formValues);
       await saveStoredFormDefaults(formKey, formValues);
 
       window.dispatchEvent(

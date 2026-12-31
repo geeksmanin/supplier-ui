@@ -1,4 +1,13 @@
-import { apiClient } from '@geeksman/core-ui';
+import { fetchCatalogueBrands } from '@geeksman/catalogue';
+import { organisationService } from '@geeksman/contacts';
+import {
+  fetchSalesOrdersList,
+  fetchSalesOrderById,
+  fetchSubscriptionsList as fetchSalesSubscriptionsList,
+  fetchSubscriptionById,
+  fetchQuotationsList,
+  fetchQuotationById,
+} from '@geeksman/sales';
 import type { BrandOption } from '../types/ticket';
 
 export interface OrganisationOption {
@@ -28,9 +37,8 @@ export interface BrandResolverFunction {
 export const defaultBrandResolver: BrandResolverFunction = {
   getBrands: async (): Promise<BrandOption[]> => {
     try {
-      const res = await apiClient.get('/catalogue/brands');
-      const items = res.data?.data || [];
-      return items.map((b: any) => ({
+      const items = await fetchCatalogueBrands();
+      return (Array.isArray(items) ? items : []).map((b: any) => ({
         id: b.id ? String(b.id) : b.code,
         name: b.name || b.code,
         code: b.code,
@@ -46,8 +54,8 @@ export const defaultBrandResolver: BrandResolverFunction = {
     if (!refId) return [];
     try {
       if (refType === 'sales_order' || refType === 'order') {
-        const res = await apiClient.get(`/sales/salesorders/${refId}`).catch(() => apiClient.get(`/sales/orders/${refId}`));
-        const order = res.data?.data;
+        const res = await fetchSalesOrderById(refId).catch(() => null);
+        const order = res?.data;
         const brandIds = new Set<string>();
         if (order?.items) {
           for (const item of order.items) {
@@ -57,8 +65,8 @@ export const defaultBrandResolver: BrandResolverFunction = {
         }
         return Array.from(brandIds);
       } else if (refType === 'subscription') {
-        const res = await apiClient.get(`/sales/subscriptions/${refId}`).catch(() => null);
-        const sub = res?.data?.data;
+        const res = await fetchSubscriptionById(refId).catch(() => null);
+        const sub = res?.data;
         const brandIds = new Set<string>();
         if (sub?.brand_id) brandIds.add(String(sub.brand_id));
         if (sub?.items) {
@@ -83,8 +91,8 @@ export interface ReferenceOption {
 
 export async function fetchSalesOrders(orgId?: string): Promise<ReferenceOption[]> {
   try {
-    const res = await apiClient.get('/sales/salesorders', { params: { limit: 100, ...(orgId ? { customer_id: orgId } : {}) } }).catch(() => apiClient.get('/sales/orders', { params: { limit: 100 } }));
-    const items = res.data?.data || [];
+    const res = await fetchSalesOrdersList({ limit: 100, ...(orgId ? { customer_id: orgId } : {}) });
+    const items = res?.data || [];
     return items.map((o: any) => ({
       value: o.id || o.code,
       label: `${o.order_number || o.code || o.id}${o.total_amount ? ` (₹${o.total_amount})` : ''} - ${o.status || 'Active'}`,
@@ -97,8 +105,8 @@ export async function fetchSalesOrders(orgId?: string): Promise<ReferenceOption[
 
 export async function fetchSubscriptionsList(orgId?: string): Promise<ReferenceOption[]> {
   try {
-    const res = await apiClient.get('/sales/subscriptions', { params: { limit: 100, ...(orgId ? { customer_id: orgId } : {}) } });
-    const items = res.data?.data || [];
+    const res = await fetchSalesSubscriptionsList({ limit: 100, ...(orgId ? { customer_id: orgId } : {}) });
+    const items = res?.data || [];
     return items.map((s: any) => {
       const name = s.subscription_name || s.product_name || s.name || s.plan_name || s.product?.name || 'Subscription';
       const lic = s.license_number ? ` (License: ${s.license_number})` : '';
@@ -117,8 +125,8 @@ export async function fetchSubscriptionsList(orgId?: string): Promise<ReferenceO
 
 export async function fetchQuotations(orgId?: string): Promise<ReferenceOption[]> {
   try {
-    const res = await apiClient.get('/sales/quotations', { params: { limit: 100, ...(orgId ? { customer_id: orgId } : {}) } });
-    const items = res.data?.data || [];
+    const res = await fetchQuotationsList({ limit: 100, ...(orgId ? { customer_id: orgId } : {}) });
+    const items = res?.data || [];
     return items.map((q: any) => ({
       value: q.id || q.code,
       label: `${q.quotation_number || q.code || q.id} - ${q.status || 'Draft'}`,
@@ -142,8 +150,8 @@ export async function fetchReferenceItems(refType: string, refId: string): Promi
   if (!refId) return [];
   try {
     if (refType === 'sales_order' || refType === 'order') {
-      const res = await apiClient.get(`/sales/salesorders/${refId}`).catch(() => apiClient.get(`/sales/orders/${refId}`));
-      const order = res.data?.data;
+      const res = await fetchSalesOrderById(refId).catch(() => null);
+      const order = res?.data;
       const lines = order?.items || order?.lines || [];
       return lines.map((l: any) => ({
         value: String(l.variant_id || l.product_id || l.id),
@@ -154,8 +162,8 @@ export async function fetchReferenceItems(refType: string, refId: string): Promi
         license_number: l.license_number,
       }));
     } else if (refType === 'subscription') {
-      const res = await apiClient.get(`/sales/subscriptions/${refId}`).catch(() => null);
-      const sub = res?.data?.data;
+      const res = await fetchSubscriptionById(refId).catch(() => null);
+      const sub = res?.data;
       if (sub) {
         return [{
           value: String(sub.id),
@@ -167,8 +175,8 @@ export async function fetchReferenceItems(refType: string, refId: string): Promi
         }];
       }
     } else if (refType === 'quotation') {
-      const res = await apiClient.get(`/sales/quotations/${refId}`).catch(() => null);
-      const quote = res?.data?.data;
+      const res = await fetchQuotationById(refId).catch(() => null);
+      const quote = res?.data;
       const lines = quote?.items || quote?.lines || [];
       return lines.map((l: any) => ({
         value: String(l.variant_id || l.product_id || l.id),
@@ -186,8 +194,7 @@ export async function fetchReferenceItems(refType: string, refId: string): Promi
 
 export async function fetchOrganisations(search = ''): Promise<OrganisationOption[]> {
   try {
-    const res = await apiClient.get('/contacts/organisations', { params: { search, limit: 100 } });
-    const items = res.data?.data || [];
+    const items = await organisationService.fetchOrganisations({ search, limit: 100 });
     return items.map((org: any) => ({
       id: org.id,
       name: org.name,
@@ -204,14 +211,10 @@ export async function fetchOrganisations(search = ''): Promise<OrganisationOptio
 export async function fetchOrganisationContacts(orgId: string): Promise<ContactOption[]> {
   if (!orgId) return [];
   try {
-    // 1. Primary: fetch mapped contacts for the specific organisation
-    const res = await apiClient.get(`/contacts/organisations/${orgId}/contacts`);
-    let items = res.data?.data;
+    let items = await organisationService.getOrganisationContacts(orgId);
 
-    // 2. Fallback: fetch organisation detail directly if contacts list was empty
     if (!Array.isArray(items) || items.length === 0) {
-      const orgRes = await apiClient.get(`/contacts/organisations/${orgId}`).catch(() => null);
-      const orgData = orgRes?.data?.data;
+      const orgData: any = await organisationService.getOrganisationById(orgId).catch(() => null);
       if (orgData) {
         items = orgData.contacts || orgData.linked_contacts || [];
       }
@@ -256,8 +259,7 @@ export async function createQuickContact(orgId: string, payload: {
 }): Promise<ContactOption> {
   const cleanPhone = payload.phone?.trim() || `+9190000${Math.floor(10000 + Math.random() * 90000)}`;
 
-  // Create contact with linked organisation mapping via real backend endpoint
-  const res = await apiClient.post(`/contacts/organisations/${orgId}/contacts`, {
+  const created = await organisationService.saveOrganisationContact(orgId, {
     phone: cleanPhone,
     designation: payload.designation || '',
     department: payload.department || '',
@@ -271,7 +273,6 @@ export async function createQuickContact(orgId: string, payload: {
     },
   });
 
-  const created = res.data?.data;
   const contactId = created?.contact_id || created?.id || `c-${Date.now()}`;
 
   return {

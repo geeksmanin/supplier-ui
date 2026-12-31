@@ -17,6 +17,7 @@ export const ItemSlottingPage: React.FC = () => {
         onRefresh={slottingProps.refresh}
         onDeleteSlotting={slottingProps.deleteSlotting}
         onAssignSlotting={slottingProps.assignSlotting}
+        onNavigate={(path: string) => navigate(path)}
       />
     );
   }

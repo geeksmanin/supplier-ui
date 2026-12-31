@@ -1,18 +1,16 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ChevronLeft,
   ChevronRight,
   ChevronDown,
   Package,
   Search,
   Calendar,
-  Clock,
   ShoppingBag,
-  Download,
   RefreshCw
 } from 'lucide-react';
 import { InvoicesProps, Invoice } from './Invoices';
+import { InvoiceDetailSheetMobile } from './InvoiceDetailSheet.mobile';
 
 export const InvoicesMobile: React.FC<InvoicesProps> = ({
   invoices,
@@ -135,11 +133,10 @@ export const InvoicesMobile: React.FC<InvoicesProps> = ({
       </div>
 
       {loading ? (
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem', gap: '1rem' }}>
-          <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-            <Clock size={40} color="var(--primary, #1a56db)" />
-          </div>
-          <span style={{ color: '#6b7280', fontWeight: 500 }}>Loading invoices...</span>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.5rem 0' }}>
+          {[1, 2, 3, 4].map((k) => (
+            <div key={k} style={{ height: '80px', borderRadius: '1rem', backgroundColor: '#f1f5f9' }} />
+          ))}
         </div>
       ) : filteredInvoices.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '3rem 1.5rem', background: '#fff', borderRadius: '1.5rem', border: '1px solid #e5e7eb' }}>
@@ -296,192 +293,16 @@ export const InvoicesMobile: React.FC<InvoicesProps> = ({
       {/* Mobile Details Overlay */}
       <AnimatePresence>
         {selectedInvoice && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              background: '#f9fafb',
-              zIndex: 9000
-            }}
-            onClick={() => setSelectedInvoice(null)}
-          >
-            <motion.div
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ type: 'tween', ease: 'easeOut', duration: 0.2 }}
-              onClick={(e) => e.stopPropagation()}
-              style={{
-                background: '#f9fafb',
-                width: '100%',
-                height: '100dvh',
-                borderRadius: '16px 16px 0 0',
-                overflow: 'hidden',
-                display: 'flex',
-                flexDirection: 'column',
-                paddingBottom: '80px',
-                boxSizing: 'border-box'
-              }}
-            >
-              {/* Header */}
-              <div style={{
-                 padding: '1rem 1.25rem',
-                 background: '#fff',
-                 borderBottom: '1px solid #e5e7eb',
-                 position: 'sticky',
-                 top: 0,
-                 zIndex: 10,
-                 boxShadow: '0 4px 12px rgba(0,0,0,0.03)',
-                 flexShrink: 0
-               }}>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-                        <button
-                          onClick={() => setSelectedInvoice(null)}
-                          style={{ background: '#f1f5f9', border: 'none', width: '36px', height: '36px', borderRadius: '0.75rem', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-                        >
-                          <ChevronLeft size={20} color="#6b7280" />
-                        </button>
-                        <div style={{ display: 'flex', flexDirection: 'column' }}>
-                          <span style={{ fontSize: '0.9rem', fontWeight: 900, color: '#1e293b' }}>Invoice #{selectedInvoice.invoice_number}</span>
-                          <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#94a3b8' }}>Due: {formatDate(selectedInvoice.due_date)}</span>
-                        </div>
-                      </div>
-                      <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-                        {onPayOnline && (selectedInvoice.status === 'UNPAID' || selectedInvoice.status === 'OVERDUE') && (
-                          <button
-                            type="button"
-                            data-testid="btn-pay-online-mobile"
-                            onClick={() => onPayOnline(selectedInvoice)}
-                            style={{
-                              background: 'var(--primary, #1a56db)',
-                              border: 'none',
-                              color: '#ffffff',
-                              cursor: 'pointer',
-                              padding: '0.35rem 0.65rem',
-                              borderRadius: '0.5rem',
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '0.25rem',
-                              fontSize: '0.75rem',
-                              fontWeight: 800
-                            }}
-                          >
-                            Pay Online
-                          </button>
-                        )}
-                        <button
-                          onClick={() => {
-                            setSelectedInvoice(null);
-                            window.location.hash = `#/tickets?ref_type=invoice&ref_id=${selectedInvoice.id}`;
-                          }}
-                          style={{
-                            background: 'rgba(26, 86, 219, 0.05)',
-                            border: 'none',
-                            color: 'var(--primary, #1a56db)',
-                            cursor: 'pointer',
-                            padding: '0.35rem 0.65rem',
-                            borderRadius: '0.5rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                            fontSize: '0.75rem',
-                            fontWeight: 800
-                          }}
-                        >
-                          Support
-                        </button>
-                        <button 
-                          onClick={() => triggerDownload(selectedInvoice)}
-                          style={{
-                            background: 'rgba(26, 86, 219, 0.05)',
-                            border: 'none',
-                            color: 'var(--primary, #1a56db)',
-                            cursor: 'pointer',
-                            padding: '0.35rem 0.65rem',
-                            borderRadius: '0.5rem',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '0.25rem',
-                            fontSize: '0.75rem',
-                            fontWeight: 800
-                          }}
-                        >
-                          <Download size={14} /> PDF
-                        </button>
-                        <span style={{ 
-                          fontSize: '0.75rem', 
-                          fontWeight: 950, 
-                          color: getStatusColor(selectedInvoice.status), 
-                          background: `${getStatusColor(selectedInvoice.status)}15`, 
-                          padding: '0.25rem 0.6rem', 
-                          borderRadius: '0.75rem' 
-                        }}>
-                          {selectedInvoice.status}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-               </div>
-
-              {/* Content */}
-              <div style={{ flex: 1, overflowY: 'auto', padding: '1.25rem' }}>
-                {loadingDetail ? (
-                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem', gap: '1rem' }}>
-                    <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-                      <Clock size={32} color="var(--primary, #1a56db)" />
-                    </div>
-                    <span style={{ color: '#6b7280', fontSize: '0.85rem', fontWeight: 600 }}>Syncing details...</span>
-                  </div>
-                ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-                    {/* Items */}
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-                      <h3 style={{ margin: 0, fontSize: '1.1rem', fontWeight: 900, color: '#1e293b' }}>Invoice Items ({invoiceLines.length})</h3>
-                      {invoiceLines.map((item, idx) => (
-                        <div 
-                          key={item.id || idx} 
-                          style={{ background: '#fff', padding: '1rem', borderRadius: '1.25rem', border: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}
-                        >
-                          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
-                            <div style={{ width: '22px', height: '22px', borderRadius: '11px', background: '#f1f5f9', color: '#64748b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.65rem', fontWeight: 900, flexShrink: 0, marginTop: '0.2rem' }}>
-                              {idx + 1}
-                            </div>
-                            <div style={{ flex: 1 }}>
-                              <div style={{ fontWeight: 800, fontSize: '0.9rem', color: '#111827', lineHeight: 1.3, marginBottom: '0.25rem' }}>Product: {item.product_id}</div>
-                              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
-                                <span style={{ fontSize: '0.8rem', color: '#6b7280' }}>
-                                  Qty: <strong style={{ color: 'var(--primary, #1a56db)' }}>{item.quantity}</strong> &times; ${Number(item.unit_price).toFixed(2)}
-                                </span>
-                                <span style={{ fontWeight: 800, fontSize: '0.95rem', color: '#111827' }}>
-                                  ${Number(item.line_total).toFixed(2)}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-
-                    {/* Total Summary */}
-                    <div style={{ background: '#fff', padding: '1rem 1.25rem', borderRadius: '1.25rem', border: '1px solid #f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontSize: '0.9rem', fontWeight: 800, color: '#6b7280' }}>Total Invoiced Amount</span>
-                      <span style={{ fontSize: '1.3rem', fontWeight: 950, color: 'var(--primary, #1a56db)' }}>
-                        ${Number(selectedInvoice.total_amount).toFixed(2)}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </motion.div>
-          </motion.div>
+          <InvoiceDetailSheetMobile
+            selectedInvoice={selectedInvoice}
+            invoiceLines={invoiceLines}
+            loadingDetail={loadingDetail}
+            onClose={() => setSelectedInvoice(null)}
+            onPayOnline={onPayOnline}
+            triggerDownload={triggerDownload}
+            formatDate={formatDate}
+            getStatusColor={getStatusColor}
+          />
         )}
       </AnimatePresence>
     </div>

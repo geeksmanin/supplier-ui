@@ -20,17 +20,13 @@ export const InventoryMobile: React.FC<InventoryMobileProps> = ({
   onCreateBatch,
 }) => {
   const [activeTab, setActiveTab] = useState<'locations' | 'batches' | 'receive'>('locations');
-  const [newBatchNum, setNewBatchNum] = useState('');
-  const [newBatchSku, setNewBatchSku] = useState('');
-  const [newBatchQty, setNewBatchQty] = useState(0);
+  const [batchForm, setBatchForm] = useState({ batchNum: '', sku: '', qty: 0 });
 
   const handleSubmitBatch = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newBatchNum || !newBatchSku || newBatchQty <= 0) return;
-    onCreateBatch(newBatchNum, newBatchSku, newBatchQty);
-    setNewBatchNum('');
-    setNewBatchSku('');
-    setNewBatchQty(0);
+    if (!batchForm.batchNum || !batchForm.sku || batchForm.qty <= 0) return;
+    onCreateBatch(batchForm.batchNum, batchForm.sku, batchForm.qty);
+    setBatchForm({ batchNum: '', sku: '', qty: 0 });
     setActiveTab('batches');
   };
 
@@ -133,9 +129,9 @@ export const InventoryMobile: React.FC<InventoryMobileProps> = ({
 
       {activeTab === 'receive' && (
         <form onSubmit={handleSubmitBatch} className="glass" style={{ padding: '1.25rem', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-          <Input label="Batch Number" value={newBatchNum} onChange={(e) => setNewBatchNum(e.target.value)} placeholder="e.g. BAT-202605-05" style={{ marginBottom: 0 }} required />
-          <Input label="Product SKU" value={newBatchSku} onChange={(e) => setNewBatchSku(e.target.value)} placeholder="e.g. SONY-WF-BK" style={{ marginBottom: 0 }} required />
-          <Input label="Quantity" type="number" value={newBatchQty || ''} onChange={(e) => setNewBatchQty(Number(e.target.value))} placeholder="100" style={{ marginBottom: 0 }} required />
+          <Input label="Batch Number" value={batchForm.batchNum} onChange={(e) => setBatchForm((prev) => ({ ...prev, batchNum: e.target.value }))} placeholder="e.g. BAT-202605-05" style={{ marginBottom: 0 }} required />
+          <Input label="Product SKU" value={batchForm.sku} onChange={(e) => setBatchForm((prev) => ({ ...prev, sku: e.target.value }))} placeholder="e.g. SONY-WF-BK" style={{ marginBottom: 0 }} required />
+          <Input label="Quantity" type="number" value={batchForm.qty || ''} onChange={(e) => setBatchForm((prev) => ({ ...prev, qty: Number(e.target.value) }))} placeholder="100" style={{ marginBottom: 0 }} required />
           <Button type="submit" style={{ width: '100%', marginTop: '0.5rem' }}>Receive Goods</Button>
         </form>
       )}

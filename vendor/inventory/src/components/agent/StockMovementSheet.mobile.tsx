@@ -26,18 +26,8 @@ const opPillsWrapStyle: React.CSSProperties = { display: 'flex', gap: 6, marginB
 const helperTextStyle: React.CSSProperties = { marginTop: 4, fontSize: 11, color: '#64748b' };
 
 export const StockMovementSheetMobile: React.FC<StockMovementSheetViewProps> = ({
-  isOpen,
-  onClose,
-  initialProduct,
-  productsList,
-  locationsList,
-  onSearchProducts,
-  onFetchStockBreakdown,
-  isProductLocked = false,
-  freezeProductSelection = false,
-  operation,
-  setOperation,
-  selectedVariantId,
+  isOpen, onClose, initialProduct, productsList, locationsList, onSearchProducts, onFetchStockBreakdown,
+  isProductLocked = false, freezeProductSelection = false, operation, setOperation, selectedVariantId,
   setSelectedVariantId,
   selectedProductEntity,
   setSelectedProductEntity,

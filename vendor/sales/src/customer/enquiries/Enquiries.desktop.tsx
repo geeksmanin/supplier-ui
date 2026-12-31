@@ -11,6 +11,8 @@ import {
   RefreshCw
 } from 'lucide-react';
 import { EnquiriesProps, Enquiry } from './Enquiries';
+import { EnquiryManifestTableDesktop } from './EnquiryManifestTable.desktop';
+import { enquiriesDesktopStyles as ds } from './Enquiries.desktop.styles';
 
 export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
   enquiries,
@@ -78,18 +80,7 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
   });
 
   return (
-    <div style={{
-      height: 'calc(100vh - 74px)',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '1.25rem',
-      padding: '2rem',
-      position: 'relative',
-      zIndex: 1,
-      backgroundColor: '#f9fafb',
-      fontFamily: '"Outfit", "Inter", sans-serif',
-      boxSizing: 'border-box'
-    }}>
+    <div style={ds.container}>
       <style>{`
         .enquiries-refresh-btn {
           background: #ffffff;
@@ -119,16 +110,16 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
         }
       `}</style>
       {/* Page Header */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0, marginBottom: '0.25rem' }}>
+      <div style={ds.headerRow}>
         <div>
-          <h1 style={{ margin: 0, fontSize: '1.85rem', fontWeight: 900, letterSpacing: '-0.02em', color: '#111827' }}>Product Enquiries</h1>
-          <p style={{ margin: '0.1rem 0 0 0', color: '#6b7280', fontSize: '1rem' }}>View history of your submitted product enquiries</p>
+          <h1 style={ds.title}>Product Enquiries</h1>
+          <p style={ds.subtitle}>View history of your submitted product enquiries</p>
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: '1.5rem', flex: 1, minHeight: 0 }}>
+      <div style={ds.mainColumns}>
         {/* Master List Column */}
-        <div style={{ width: '400px', display: 'flex', flexDirection: 'column', gap: '1rem', minHeight: 0 }}>
+        <div style={ds.masterColumn}>
           {/* List Search & Controls */}
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
             <div style={{ position: 'relative', flex: 1 }}>
@@ -138,26 +129,17 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
                 placeholder="Search Enquiry # or Status..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '0.65rem 0.85rem 0.65rem 2.5rem',
-                  borderRadius: '1rem',
-                  border: '1px solid #e5e7eb',
-                  background: '#fff',
-                  fontSize: '0.85rem',
-                  outline: 'none',
-                  boxShadow: '0 2px 4px rgba(0,0,0,0.02)'
-                }}
+                style={ds.searchInput}
               />
             </div>
             <button
               type="button"
               className="enquiries-refresh-btn"
-              onClick={async (e) => {
+              onClick={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
                 if (refreshEnquiries) {
-                  await refreshEnquiries();
+                  void refreshEnquiries();
                 }
               }}
               title="Refresh Enquiries"
@@ -172,16 +154,15 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
           </div>
 
           {/* List Content */}
-          <div style={{ flex: 1, overflowY: 'auto', paddingRight: '0.5rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          <div style={ds.listScroll}>
             {loading && enquiries.length === 0 ? (
-              <div style={{ padding: '4rem 0', textAlign: 'center', color: '#6b7280' }}>
-                <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite', marginBottom: '1rem' }}>
-                  <Clock size={32} />
-                </div>
-                <div>Loading enquiries...</div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '1rem' }}>
+                {[1, 2, 3, 4].map((k) => (
+                  <div key={k} style={{ height: '72px', borderRadius: '0.75rem', backgroundColor: '#f1f5f9' }} />
+                ))}
               </div>
             ) : filteredEnquiries.length === 0 ? (
-              <div style={{ padding: '4rem 0', textAlign: 'center', background: '#fff', borderRadius: '1.25rem', border: '1px solid #e5e7eb' }}>
+              <div style={ds.emptyListCard}>
                 <Package size={42} color="#d1d5db" style={{ marginBottom: '1rem' }} />
                 <div style={{ color: '#6b7280', fontWeight: 600, fontSize: '0.9rem' }}>No enquiries found</div>
               </div>
@@ -223,31 +204,9 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
                   {/* Sticky Pill Header */}
                   <div 
                     onClick={() => toggleGroup(group.label)}
-                    style={{
-                      position: 'sticky',
-                      top: 0,
-                      zIndex: 5,
-                      background: '#f9fafb',
-                      padding: '0.4rem 0',
-                      display: 'flex',
-                      alignItems: 'center',
-                      cursor: 'pointer',
-                      userSelect: 'none'
-                    }}
+                    style={ds.stickyGroupHeader}
                   >
-                    <span style={{
-                      fontSize: '0.8rem',
-                      fontWeight: 800,
-                      color: 'var(--primary, #1a56db)',
-                      background: 'rgba(26, 86, 219, 0.08)',
-                      padding: '0.35rem 0.85rem',
-                      borderRadius: '2rem',
-                      border: '1px solid rgba(26, 86, 219, 0.15)',
-                      boxShadow: '0 2px 8px rgba(0,0,0,0.02)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '0.25rem'
-                    }}>
+                    <span style={ds.stickyGroupPill}>
                       {group.label} ({group.items.length})
                       {collapsedGroups[group.label] ? <ChevronRight size={14} /> : <ChevronDown size={14} />}
                     </span>
@@ -312,14 +271,14 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
         </div>
 
         {/* Detail View Column */}
-        <div style={{ flex: 1, background: '#fff', borderRadius: '1.5rem', border: '1px solid #f1f5f9', display: 'flex', flexDirection: 'column', overflow: 'hidden', boxShadow: '0 10px 30px rgba(0,0,0,0.03)' }}>
+        <div style={ds.detailPanel}>
           {selectedEnquiry ? (
             <>
               {(() => {
                 const estimatedTotal = enquiryLines.reduce((sum, line) => sum + (line.quantity * (line.price || 0)), 0);
                 return (
                   <>
-                    <div style={{ padding: '1.25rem 2.5rem', borderBottom: '1px solid #f1f5f9', background: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'space-between', position: 'sticky', top: 0, zIndex: 10 }}>
+                    <div style={ds.detailHeader}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '2.5rem' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
                           <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -357,92 +316,11 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
                           <div style={{ color: '#6b7280', fontSize: '1rem' }}>Getting Enquiry data...</div>
                         </div>
                       ) : (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '2rem' }}>
-                          {selectedEnquiry.remarks && (
-                            <div style={{ background: '#f8fafc', padding: '1.5rem', borderRadius: '1.5rem', border: '1px solid #e2e8f0', fontSize: '0.95rem' }}>
-                              <div style={{ color: '#6b7280', marginBottom: '0.5rem', fontWeight: 800, textTransform: 'uppercase', letterSpacing: '0.05em', fontSize: '0.8rem' }}>Client Remarks</div>
-                              <div style={{ color: '#374151', fontStyle: 'italic' }}>"{selectedEnquiry.remarks}"</div>
-                            </div>
-                          )}
-
-                          {/* Itemized Manifest Table */}
-                          <div style={{ 
-                            background: '#fff', 
-                            borderRadius: '1.5rem', 
-                            border: '1px solid #e5e7eb', 
-                            overflow: 'hidden', 
-                            boxShadow: '0 4px 6px -1px rgba(0,0,0,0.03)', 
-                            display: 'grid',
-                            gridTemplateColumns: '60px 1fr 120px 120px 140px'
-                          }}>
-                            {/* Header Row */}
-                            <div style={{ display: 'contents', fontWeight: 800, fontSize: '0.75rem', color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                              <div style={{ padding: '1rem', textAlign: 'center', background: '#f8fafc', borderBottom: '1px solid #e5e7eb' }}>#</div>
-                              <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', background: '#f8fafc', borderBottom: '1px solid #e5e7eb' }}>Product Variant Name</div>
-                              <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', background: '#f8fafc', borderBottom: '1px solid #e5e7eb', textAlign: 'right' }}>Unit Price</div>
-                              <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', background: '#f8fafc', borderBottom: '1px solid #e5e7eb', textAlign: 'center' }}>Quantity</div>
-                              <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', background: '#f8fafc', borderBottom: '1px solid #e5e7eb', textAlign: 'right', color: 'var(--primary, #1a56db)' }}>Subtotal</div>
-                            </div>
-
-                            {/* Data Rows */}
-                            {enquiryLines.map((item, idx) => {
-                              const isLast = idx === enquiryLines.length - 1;
-                              const borderStyle = isLast ? 'none' : '1px solid #e5e7eb';
-                              const itemPrice = item.price || 0;
-                              const subtotal = item.quantity * itemPrice;
-
-                              return (
-                                <React.Fragment key={item.id || idx}>
-                                  <div style={{ display: 'contents' }}>
-                                    <div style={{ padding: '1rem', textAlign: 'center', fontSize: '0.9rem', fontWeight: 800, color: '#9ca3af', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: borderStyle }}>{idx + 1}</div>
-                                    <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column', justifyContent: 'center', borderBottom: borderStyle }}>
-                                      <div style={{ fontWeight: 800, fontSize: '0.95rem', color: '#111827', marginBottom: '0.25rem' }}>{item.product_name || `Variant ${item.variant_id}`}</div>
-                                    </div>
-                                    <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', textAlign: 'right', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontSize: '0.95rem', fontWeight: 700, color: '#374151', borderBottom: borderStyle }}>
-                                      ₹{itemPrice.toFixed(2)}
-                                    </div>
-                                    <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', borderBottom: borderStyle }}>
-                                      <span style={{ background: 'rgba(26, 86, 219, 0.05)', color: 'var(--primary, #1a56db)', padding: '0.4rem 1.25rem', borderRadius: '0.65rem', fontWeight: 900, fontSize: '0.95rem' }}>
-                                        {item.quantity}
-                                      </span>
-                                    </div>
-                                    <div style={{ padding: '1rem', borderLeft: '1px solid #e5e7eb', textAlign: 'right', display: 'flex', alignItems: 'center', justifyContent: 'flex-end', fontSize: '0.95rem', fontWeight: 900, color: 'var(--primary, #1a56db)', borderBottom: borderStyle }}>
-                                      ₹{subtotal.toFixed(2)}
-                                    </div>
-                                  </div>
-                                </React.Fragment>
-                              );
-                            })}
-
-                            {/* Total Row */}
-                            <div style={{ display: 'contents' }}>
-                              <div style={{ 
-                                gridColumn: 'span 4', 
-                                padding: '1.25rem 1rem', 
-                                borderTop: '2px solid #e5e7eb', 
-                                background: '#f8fafc',
-                                textAlign: 'right',
-                                fontWeight: 800,
-                                fontSize: '0.95rem',
-                                color: '#475569'
-                              }}>
-                                Total Estimated Value:
-                              </div>
-                              <div style={{ 
-                                padding: '1.25rem 1rem', 
-                                borderTop: '2px solid #e5e7eb', 
-                                borderLeft: '1px solid #e5e7eb', 
-                                background: '#f8fafc',
-                                textAlign: 'right',
-                                fontWeight: 950,
-                                fontSize: '1.1rem',
-                                color: 'var(--primary, #1a56db)'
-                              }}>
-                                ₹{estimatedTotal.toFixed(2)}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
+                        <EnquiryManifestTableDesktop
+                          remarks={selectedEnquiry.remarks}
+                          enquiryLines={enquiryLines}
+                          estimatedTotal={estimatedTotal}
+                        />
                       )}
                     </div>
                   </>
@@ -450,8 +328,8 @@ export const EnquiriesDesktop: React.FC<EnquiriesProps> = ({
               })()}
             </>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100%', gap: '1.5rem', color: '#9ca3af' }}>
-              <div style={{ width: '100px', height: '100px', borderRadius: '2.5rem', background: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '1px solid #f1f5f9' }}>
+            <div style={ds.emptyDetail}>
+              <div style={ds.emptyIconBox}>
                 <ShoppingBag size={48} style={{ opacity: 0.15 }} />
               </div>
               <div style={{ fontWeight: 700 }}>Select an enquiry to view details</div>

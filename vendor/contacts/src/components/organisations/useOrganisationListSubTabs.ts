@@ -59,14 +59,6 @@ export function useOrganisationListSubTabs() {
     }
   };
 
-  const isPlatformTenant = () => {
-    try {
-      return localStorage.getItem('tenant_code') === 'platform';
-    } catch {
-      return false;
-    }
-  };
-
   return {
     navigate,
     selectedOrgId, setSelectedOrgId,
@@ -84,6 +76,5 @@ export function useOrganisationListSubTabs() {
     ledgerSearch, setLedgerSearch, ledgerPage, setLedgerPage, ledgerPageSize, setLedgerPageSize,
     stockLedgerSearch, setStockLedgerSearch, stockLedgerPage, setStockLedgerPage, stockLedgerPageSize, setStockLedgerPageSize,
     saveOrgNameToSession,
-    isPlatformTenant,
   };
 }

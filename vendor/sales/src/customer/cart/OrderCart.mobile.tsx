@@ -1,97 +1,17 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useToast, resolveMediaUrl, CachedImage } from '@geeksman/core-ui';
+import React from 'react';
+import { resolveMediaUrl, CachedImage } from '@geeksman/core-ui';
 import {
-  Clock,
   ShoppingBag,
   Trash2,
   MessageSquare,
   Grid,
   CheckCircle,
   RefreshCw,
-  ChevronDown
 } from 'lucide-react';
 import { OrderCartProps } from './OrderCart';
+import { OrderCartSelect } from './OrderCartSelect';
 import { styles } from './OrderCart.mobile.styles';
 import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../utils/salesPortalPolicy';
-
-interface CustomSelectProps {
-  value: string;
-  onChange: (val: string) => void;
-  options: { value: string; label: string }[];
-  placeholder: string;
-}
-
-const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, placeholder }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
-
-  const selectedOption = options.find(opt => opt.value === value);
-
-  return (
-    <div ref={containerRef} style={styles.customSelectContainer}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        style={{
-          ...styles.customSelectBtn,
-          border: isOpen ? '1.5px solid var(--primary)' : '1.5px solid var(--border)',
-          color: selectedOption ? 'var(--text-dark, #1f2937)' : 'var(--text-muted, #94a3b8)',
-          fontWeight: selectedOption ? 500 : 400,
-        }}
-      >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90%' }}>
-          {selectedOption ? selectedOption.label : placeholder}
-        </span>
-        <ChevronDown
-          size={14}
-          style={{
-            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.2s ease',
-            color: 'var(--text-muted)',
-            flexShrink: 0
-          }}
-        />
-      </button>
-
-      {isOpen && (
-        <div style={styles.customSelectMenu}>
-          <div
-            onClick={() => {
-              onChange('');
-              setIsOpen(false);
-            }}
-            style={styles.customSelectOption}
-          >
-            {placeholder}
-          </div>
-          {options.map((opt) => (
-            <div
-              key={opt.value}
-              onClick={() => {
-                onChange(opt.value);
-                setIsOpen(false);
-              }}
-              style={styles.customSelectOption}
-            >
-              {opt.label}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
 
 export const OrderCartMobile: React.FC<OrderCartProps> = ({
   draftCart,
@@ -106,22 +26,32 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
   shippingAddress,
   setShippingAddress,
   createAddress,
-  refreshCart
+  refreshCart,
+  remarks,
+  setRemarks,
+  showAddressModal,
+  setShowAddressModal,
+  newAddressType,
+  setNewAddressType,
+  newAddressLine1,
+  setNewAddressLine1,
+  newAddressLine2,
+  setNewAddressLine2,
+  newAddressCity,
+  setNewAddressCity,
+  newAddressState,
+  setNewAddressState,
+  newAddressPostalCode,
+  setNewAddressPostalCode,
+  newAddressCountry,
+  setNewAddressCountry,
+  newAddressIsDefault,
+  setNewAddressIsDefault,
+  isSubmittingAddress,
+  onQuickAddAddress,
+  onEmptyCart,
+  onGoToCatalog,
 }) => {
-  const navigate = useNavigate();
-  const [remarks, setRemarks] = useState('');
-
-  // New address modal states
-  const [showAddressModal, setShowAddressModal] = useState(false);
-  const [newAddressType, setNewAddressType] = useState<'BILLING' | 'SHIPPING'>('BILLING');
-  const [newAddressLine1, setNewAddressLine1] = useState('');
-  const [newAddressLine2, setNewAddressLine2] = useState('');
-  const [newAddressCity, setNewAddressCity] = useState('');
-  const [newAddressState, setNewAddressState] = useState('');
-  const [newAddressPostalCode, setNewAddressPostalCode] = useState('');
-  const [newAddressCountry, setNewAddressCountry] = useState('India');
-  const [newAddressIsDefault, setNewAddressIsDefault] = useState(true);
-  const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
 
   const totalItems = resolvedDraftLines.reduce((acc, l) => acc + l.quantity, 0);
   const subtotal = resolvedDraftLines.reduce((sum, line) => sum + (line.quantity * (line.price || 0)), 0);
@@ -145,46 +75,6 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
       .join(', ');
   };
 
-  const { showToast } = useToast();
-
-  const handleQuickAddAddress = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAddressLine1 || !newAddressCity || !newAddressCountry) {
-      showToast('Please fill in all required fields.', 'error');
-      return;
-    }
-    setIsSubmittingAddress(true);
-    try {
-      const payload = {
-        type: newAddressType,
-        address_line1: newAddressLine1,
-        address_line2: newAddressLine2,
-        city: newAddressCity,
-        state: newAddressState,
-        postal_code: newAddressPostalCode,
-        country: newAddressCountry,
-        is_default: newAddressIsDefault
-      };
-      const success = await createAddress(payload);
-      if (success) {
-        setShowAddressModal(false);
-        showToast('Address saved successfully.', 'success');
-        setNewAddressLine1('');
-        setNewAddressLine2('');
-        setNewAddressCity('');
-        setNewAddressState('');
-        setNewAddressPostalCode('');
-      } else {
-        showToast('Failed to save address. Please try again.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('Error creating address.', 'error');
-    } finally {
-      setIsSubmittingAddress(false);
-    }
-  };
-
   return (
     <div style={styles.container}>
       {/* Fixed Header Actions */}
@@ -195,10 +85,7 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
         <div style={styles.headerActions}>
           {draftCart.length > 0 && (
             <button 
-              onClick={() => {
-                localStorage.setItem('customer_order_cart', '[]');
-                window.dispatchEvent(new Event('customer-cart-update'));
-              }} 
+              onClick={onEmptyCart} 
               style={styles.emptyCartBtn}
             >
               <Trash2 size={12} />
@@ -207,13 +94,7 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
           )}
           <button
             type="button"
-            onClick={async (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (refreshCart) {
-                await refreshCart();
-              }
-            }}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); refreshCart?.(); }}
             style={styles.refreshBtn}
             title="Refresh Cart"
           >
@@ -230,12 +111,7 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
       {/* Scrollable Center content */}
       <div style={styles.scrollableBody}>
         {loadingDraft ? (
-          <div style={styles.loadingContainer}>
-            <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-              <Clock size={32} color="var(--primary)" />
-            </div>
-            <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem', fontWeight: 600 }}>Loading cart details...</span>
-          </div>
+          <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem", padding: "0.5rem 0" }}>{[1, 2, 3].map((k) => (<div key={k} style={{ height: "80px", borderRadius: "1rem", backgroundColor: "#f1f5f9" }} />))}</div>
         ) : resolvedDraftLines.length === 0 ? (
           <div style={styles.emptyCartCard}>
             <ShoppingBag size={48} style={{ opacity: 0.15, color: 'var(--text-muted)' }} />
@@ -244,7 +120,7 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
               <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.85rem' }}>Browse catalog and add products to order.</p>
             </div>
             <button
-              onClick={() => navigate('/catalog')}
+              onClick={onGoToCatalog}
               style={styles.goToCatalogBtn}
             >
               <Grid size={14} /> Go to Catalogue
@@ -334,7 +210,8 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
                     + Add New
                   </button>
                 </div>
-                <CustomSelect
+                <OrderCartSelect
+              styles={styles}
                   value={billingAddress}
                   onChange={(val) => setBillingAddress(val)}
                   placeholder="-- Select Billing Address --"
@@ -357,7 +234,8 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
                     + Add New
                   </button>
                 </div>
-                <CustomSelect
+                <OrderCartSelect
+              styles={styles}
                   value={shippingAddress}
                   onChange={(val) => setShippingAddress(val)}
                   placeholder="-- Select Shipping Address --"
@@ -443,10 +321,11 @@ export const OrderCartMobile: React.FC<OrderCartProps> = ({
                 &times;
               </button>
             </div>
-            <form onSubmit={handleQuickAddAddress} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
+            <form onSubmit={onQuickAddAddress} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
               <div>
                 <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.25rem' }}>Address Type</label>
-                <CustomSelect
+                <OrderCartSelect
+              styles={styles}
                   value={newAddressType}
                   onChange={(val) => setNewAddressType(val as any)}
                   placeholder="-- Select Address Type --"

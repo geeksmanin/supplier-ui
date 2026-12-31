@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { apiClient, fetchAllPaginated } from '@geeksman/core-ui';
-import { usePurchaseInvoices, PurchaseInvoice } from './usePurchaseInvoices';
+import { usePurchaseInvoices, fetchPurchaseInvoicesApi, PurchaseInvoice } from './usePurchaseInvoices';
 
 export interface UsePurchaseInvoiceListReturn {
   invoices: PurchaseInvoice[];
@@ -120,9 +120,7 @@ export function usePurchaseInvoiceList(): UsePurchaseInvoiceListReturn {
 
   const handleExportAll = async (): Promise<PurchaseInvoice[]> => {
     return fetchAllPaginated<PurchaseInvoice>(async (page, limit) => {
-      const res = await apiClient.get('/purchaseinvoices', {
-        params: { search: searchParam, page, limit },
-      });
+      const res = await fetchPurchaseInvoicesApi({ search: searchParam, page, limit });
       const items = res.data?.data || [];
       const total = res.data?.pagination_data?.total_results;
       return { items, total };

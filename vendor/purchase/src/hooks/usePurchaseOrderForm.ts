@@ -5,8 +5,8 @@ import {
   useFormKeyboardShortcuts,
   useDocumentSeries,
   resolveMediaUrl,
-  fetchLocationsList,
 } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { useOrganisations } from '@geeksman/contacts';
 import {
   fetchCatalogueVariants,

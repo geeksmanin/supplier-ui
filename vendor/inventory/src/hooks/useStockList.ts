@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
-import { apiClient, fetchLocationsList, SelectOption } from '@geeksman/core-ui';
+import { apiClient, SelectOption } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchStocksList } from './useInventoryStock';
 
 export interface StockLevel {

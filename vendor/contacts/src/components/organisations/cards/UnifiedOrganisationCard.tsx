@@ -1,8 +1,9 @@
 import React from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { BusinessOverviewData, AddressItemData, ContactPersonItemData, BankAccountItemData, DocumentItemData } from './types';
-import { UnifiedOrganisationCardDesktop } from './UnifiedOrganisationCard.desktop';
-import { UnifiedOrganisationCardMobile } from './UnifiedOrganisationCard.mobile';
+import { useUnifiedOrganisationCard } from './useUnifiedOrganisationCard';
+import { UnifiedOrganisationCardDesktopView } from './UnifiedOrganisationCard.desktop';
+import { UnifiedOrganisationCardMobileView } from './UnifiedOrganisationCard.mobile';
 
 export interface UnifiedOrganisationSavePayload extends Partial<BusinessOverviewData> {
   addresses?: AddressItemData[];
@@ -32,6 +33,16 @@ export interface UnifiedOrganisationCardProps {
   documents?: DocumentItemData[];
 }
 
+export const UnifiedOrganisationCardDesktop: React.FC<UnifiedOrganisationCardProps> = (props) => {
+  const state = useUnifiedOrganisationCard(props);
+  return <UnifiedOrganisationCardDesktopView {...props} state={state} />;
+};
+
+export const UnifiedOrganisationCardMobile: React.FC<UnifiedOrganisationCardProps> = (props) => {
+  const state = useUnifiedOrganisationCard(props);
+  return <UnifiedOrganisationCardMobileView {...props} state={state} />;
+};
+
 export const UnifiedOrganisationCard: React.FC<UnifiedOrganisationCardProps> = (props) => {
   const isDesktop = useMediaQuery('(min-width: 768px)');
   return isDesktop ? (
@@ -40,6 +51,3 @@ export const UnifiedOrganisationCard: React.FC<UnifiedOrganisationCardProps> = (
     <UnifiedOrganisationCardMobile {...props} />
   );
 };
-
-export default UnifiedOrganisationCard;
-

@@ -319,7 +319,13 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
           )}
 
           <div style={orgFormStyles.sectionDiv}>
-            <LinkedContactsSection contacts={linkedContacts} onChange={setLinkedContacts} disabled={saving} />
+            <LinkedContactsSection
+              contacts={linkedContacts}
+              onChange={setLinkedContacts}
+              onSearchByPhone={props.searchContactsByPhone}
+              onSearchContacts={props.searchContacts}
+              disabled={saving}
+            />
           </div>
 
           <div style={orgFormStyles.sectionDiv}>

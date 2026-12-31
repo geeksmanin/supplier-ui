@@ -1,0 +1,31 @@
+{
+  "productName": "Samwad",
+  "version": "1.0.51",
+  "identifier": "com.geeksmanos.samvad",
+  "allowedDomains": [
+    "https://*.geeksman.in",
+    "https://*.geeksman.co",
+    "https://*.geeksman.co.in",
+    "https://*.pages.dev",
+    "http://localhost:*"
+  ],
+  "frontendDist": "../../dist",
+  "devUrl": "http://localhost:5175",
+  "window": {
+    "title": "Samwad",
+    "width": 1280,
+    "height": 820,
+    "minWidth": 900,
+    "minHeight": 600
+  },
+  "msix": {
+    "identityName": "Geeksman.Samwad",
+    "publisher": "CN=B0445567-8CEC-476E-860C-18A42DF1E275",
+    "publisherDisplayName": "Geeksman",
+    "packageFamilyName": "Geeksman.Samwad_avhyrqbqk907c",
+    "storeId": "9PM6PLF2MZDR",
+    "storeDeepLink": "ms-windows-store://pdp/?productid=9PM6PLF2MZDR",
+    "webStoreUrl": "https://apps.microsoft.com/detail/9PM6PLF2MZDR",
+    "description": "Samwad Enterprise Messaging & Collaboration Desktop Application"
+  }
+}

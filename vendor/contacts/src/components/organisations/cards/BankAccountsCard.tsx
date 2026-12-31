@@ -1,19 +1,23 @@
 import React from 'react';
 import { useMediaQuery } from '@geeksman/core-ui';
 import { BankAccountsCardProps } from './types';
-import { BankAccountsCardDesktop } from './BankAccountsCard.desktop';
-import { BankAccountsCardMobile } from './BankAccountsCard.mobile';
+import { useBankAccountsCard } from './useBankAccountsCard';
+import { BankAccountsCardDesktopView } from './BankAccountsCard.desktop';
+import { BankAccountsCardMobileView } from './BankAccountsCard.mobile';
+
+export const BankAccountsCardDesktop: React.FC<BankAccountsCardProps> = (props) => {
+  const state = useBankAccountsCard(props);
+  return <BankAccountsCardDesktopView {...props} state={state} />;
+};
+
+export const BankAccountsCardMobile: React.FC<BankAccountsCardProps> = (props) => {
+  const state = useBankAccountsCard(props);
+  return <BankAccountsCardMobileView {...props} state={state} />;
+};
 
 export const BankAccountsCard: React.FC<BankAccountsCardProps> = (props) => {
   const isMobile = useMediaQuery('(max-width: 768px)');
-
-  if (isMobile) {
-    return <BankAccountsCardMobile {...props} />;
-  }
-
-  return <BankAccountsCardDesktop {...props} />;
+  return isMobile ? <BankAccountsCardMobile {...props} /> : <BankAccountsCardDesktop {...props} />;
 };
 
-export { BankAccountsCardDesktop } from './BankAccountsCard.desktop';
-export { BankAccountsCardMobile } from './BankAccountsCard.mobile';
 export type { BankAccountsCardProps } from './types';

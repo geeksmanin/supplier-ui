@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { apiClient } from '@geeksman/core-ui';
 import { WarehouseSummaryMetrics } from '../components/WarehouseHub.types';
 
@@ -7,9 +8,11 @@ export interface UseWarehouseHubResult {
   metrics: WarehouseSummaryMetrics;
   recentGRNs: any[];
   refetch: () => Promise<void>;
+  onNavigate: (path: string) => void;
 }
 
 export function useWarehouseHub(limit = 5): UseWarehouseHubResult {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState<boolean>(false);
   const [metrics, setMetrics] = useState<WarehouseSummaryMetrics>({});
   const [recentGRNs, setRecentGRNs] = useState<any[]>([]);
@@ -45,5 +48,6 @@ export function useWarehouseHub(limit = 5): UseWarehouseHubResult {
     metrics,
     recentGRNs,
     refetch,
+    onNavigate: navigate,
   };
 }

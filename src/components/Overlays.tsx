@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Home, PanelLeftOpen, Zap } from 'lucide-react';
-import { GooglePlayStyleUpdateSheet } from '@geeksman/core-ui';
+import { X, Home, PanelLeftOpen } from 'lucide-react';
+import { GooglePlayStyleUpdateSheet, Loader } from '@geeksman/core-ui';
 
 interface OverlaysProps {
   showInstallBanner: boolean;
@@ -40,53 +40,7 @@ const Overlays: React.FC<OverlaysProps> = ({
       />
 
       {/* Global Reload Overlay */}
-      <AnimatePresence>
-        {isUpdating && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            style={{
-              position: 'fixed',
-              inset: 0,
-              background: '#0f172a',
-              zIndex: 99999,
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '2rem',
-              textAlign: 'center'
-            }}
-          >
-            <div style={{ position: 'relative' }}>
-              <motion.div
-                animate={{ rotate: 360 }}
-                transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
-                style={{
-                  width: '80px',
-                  height: '80px',
-                  border: '4px solid rgba(255,255,255,0.05)',
-                  borderTopColor: '#2563eb',
-                  borderRadius: '50%'
-                }}
-              />
-              <motion.div
-                animate={{ scale: [1, 1.2, 1] }}
-                transition={{ repeat: Infinity, duration: 2 }}
-                style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              >
-                <Zap size={24} color="#2563eb" fill="#2563eb" />
-              </motion.div>
-            </div>
-            
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-              <h2 style={{ fontSize: '1.5rem', fontWeight: 950, color: '#fff', margin: 0 }}>Syncing Experience</h2>
-              <p style={{ fontSize: '0.9rem', color: '#64748b', fontWeight: 700, letterSpacing: '0.02em' }}>Applying the latest updates...</p>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {isUpdating && <Loader fullscreen />}
 
       {/* Install Banner */}
       <AnimatePresence>

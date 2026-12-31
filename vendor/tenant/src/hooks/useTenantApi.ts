@@ -58,6 +58,58 @@ export function useTenantApi() {
     await apiClient.post(`/tenant/${encodeURIComponent(tenantCode)}/seed-demo`, {});
   }, []);
 
+  const setupPlatform = useCallback(
+    async (payload: {
+      code: string;
+      name: string;
+      phone: string;
+      email: string;
+      workspace: string;
+      admin_email: string;
+      admin_password: string;
+    }): Promise<void> => {
+      await apiClient.post('/tenant/setup', payload);
+    },
+    []
+  );
+
+  const checkUserPhoneUnique = useCallback(async (phone: string, excludeId?: string): Promise<boolean> => {
+    const response = await apiClient.get('/tenant/users/check-phone', {
+      params: {
+        phone,
+        exclude_id: excludeId || undefined,
+      },
+    });
+    if (response.data && response.data.data) {
+      return Boolean(response.data.data.unique);
+    }
+    return true;
+  }, []);
+
+  const listBranches = useCallback(async (): Promise<any[]> => {
+    const res = await apiClient.get('/tenant/branches');
+    return res.data?.data || [];
+  }, []);
+
+  const getBranch = useCallback(async (id: string): Promise<any> => {
+    const res = await apiClient.get(`/tenant/branches/${encodeURIComponent(id)}`);
+    return res.data?.data || null;
+  }, []);
+
+  const createBranch = useCallback(async (payload: Record<string, any>): Promise<any> => {
+    const res = await apiClient.post('/tenant/branches', payload);
+    return res.data?.data || null;
+  }, []);
+
+  const updateBranch = useCallback(async (id: string, payload: Record<string, any>): Promise<any> => {
+    const res = await apiClient.put(`/tenant/branches/${encodeURIComponent(id)}`, payload);
+    return res.data?.data || null;
+  }, []);
+
+  const deleteBranch = useCallback(async (id: string): Promise<void> => {
+    await apiClient.delete(`/tenant/branches/${encodeURIComponent(id)}`);
+  }, []);
+
   return {
     listTenants,
     getTenant,
@@ -68,5 +120,12 @@ export function useTenantApi() {
     deleteTenantDomain,
     resetTenantDatabase,
     seedTenantDemo,
+    setupPlatform,
+    checkUserPhoneUnique,
+    listBranches,
+    getBranch,
+    createBranch,
+    updateBranch,
+    deleteBranch,
   };
 }

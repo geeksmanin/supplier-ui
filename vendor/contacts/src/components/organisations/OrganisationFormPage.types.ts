@@ -95,6 +95,8 @@ export interface OrganisationFormPageProps {
   setLinkedContacts: React.Dispatch<React.SetStateAction<LinkedContactItem[]>>;
   existingContactsOptions: Array<{ value: string; label: string; phone?: string; email?: string }>;
   handleContactSearchBackend?: (query: string) => void;
+  searchContactsByPhone?: (phone: string) => Promise<any[]>;
+  searchContacts?: (query: string, limit?: number) => Promise<any[]>;
   matchedPhoneContactsCount?: number;
   isPhoneSearching?: boolean;
   updateLinkedContactRow?: (index: number, field: string, value: any) => void;
@@ -125,6 +127,7 @@ export interface OrganisationFormPageProps {
   setHasMasterValidatedCode: (v: boolean) => void;
   triggerCreateMaster: (type: string, label: string, onSuccess: (newName: string) => void) => void;
   handleCreateMaster: (type: string, payload: any) => Promise<string | null>;
+  handleMasterCreateSubmit?: (e: React.FormEvent) => void;
 
   hasDraft?: boolean;
   handleRestoreDraft?: () => void;

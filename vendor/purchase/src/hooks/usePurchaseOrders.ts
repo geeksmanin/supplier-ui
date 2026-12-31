@@ -181,6 +181,17 @@ export function buildCreatePurchaseOrderPayload(params: BuildPurchaseOrderPayloa
   };
 }
 
+export async function fetchPurchaseOrderById(id: number | string): Promise<PurchaseOrder | null> {
+  const res = await apiClient.get(`/purchaseorders/${id}`);
+  return (res.data?.data || null) as PurchaseOrder | null;
+}
+
+export async function fetchPurchaseOrdersList(params?: Record<string, any>): Promise<PurchaseOrder[]> {
+  const res = await apiClient.get('/purchaseorders', { params });
+  const data = res.data?.data || res.data || [];
+  return Array.isArray(data) ? data : [];
+}
+
 export function usePurchaseOrders() {
   const [orders, setOrders] = useState<PurchaseOrder[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -212,8 +223,7 @@ export function usePurchaseOrders() {
   const getOrderById = useCallback(async (id: number | string) => {
     setLoading(true);
     try {
-      const res = await apiClient.get(`/purchaseorders/${id}`);
-      return res.data?.data as PurchaseOrder;
+      return await fetchPurchaseOrderById(id);
     } catch (err: any) {
       showToast(err?.response?.data?.message || 'Failed to fetch purchase order details', 'error');
       return null;

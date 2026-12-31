@@ -311,6 +311,10 @@ export function buildCreatePurchaseInvoicePayload(params: BuildPurchaseInvoicePa
   };
 }
 
+export async function fetchPurchaseInvoicesApi(params?: Record<string, any>) {
+  return apiClient.get('/purchaseinvoices', { params });
+}
+
 export function usePurchaseInvoices() {
   const [invoices, setInvoices] = useState<PurchaseInvoice[]>([]);
   const [totalCount, setTotalCount] = useState<number>(0);
@@ -320,7 +324,7 @@ export function usePurchaseInvoices() {
   const fetchInvoices = useCallback(async (params?: Record<string, any>) => {
     setLoading(true);
     try {
-      const res = await apiClient.get('/purchaseinvoices', { params });
+      const res = await fetchPurchaseInvoicesApi(params);
       const data = res.data?.data || [];
       const pagination = res.data?.pagination_data;
       setInvoices(data);

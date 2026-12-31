@@ -1,4 +1,5 @@
 import { apiClient } from '../api/client';
+import { saveRuntimeFile } from './desktopExport';
 
 export const isDesktopEnvironment = (): boolean => {
 	return !!(window as any).wails ||
@@ -39,16 +40,11 @@ export const downloadFile = async (url: string, filename: string): Promise<void>
 			reader.onloadend = async () => {
 				const base64data = (reader.result as string).split(',')[1];
 				try {
-					const res = await apiClient.post('/runtime/save-file', {
-						filename: filename,
-						content: base64data,
-						is_base64: true
-					});
-					if (res.data?.cancelled) {
+					const result = await saveRuntimeFile(filename, base64data, true);
+					if (result.cancelled) {
 						return;
 					}
-					const path = res.data?.data?.path || res.data?.path || '';
-					console.log(`File saved successfully: ${path}`);
+					console.log(`File saved successfully: ${result.path || ''}`);
 				} catch (err: any) {
 					console.warn('Native save failed, falling back to browser write:', err);
 					triggerBrowserDownload(blob, filename);

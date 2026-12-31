@@ -341,7 +341,7 @@ export const OrganisationImportPageMobile: React.FC<OrganisationImportPageDeskto
                   Processing Import...
                 </h2>
                 <p style={{ fontSize: '0.8rem', color: '#64748b', margin: '0 0 1rem' }}>
-                  Staging records and validating constraints asynchronously.
+                  Staging records and validating constraints in the background.
                 </p>
 
                 <div style={organisationImportStyles.mobileProgressBarBg}>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated, fetchLocationsList } from '@geeksman/core-ui';
+import { apiClient, createApiClient, SelectOption, useToast, useRefreshOnVisible, fetchAllPaginated } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
 import {
   LocationInventoryRow,

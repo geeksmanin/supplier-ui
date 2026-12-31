@@ -1,0 +1,9 @@
+{
+  "appId": "com.geeksmanos.samvad",
+  "appName": "संवाद",
+  "serverUrl": "https://samwad-ui.pages.dev",
+  "themeColor": "#008069",
+  "launchAutoHide": false,
+  "versionName": "1.0.51",
+  "versionCode": 39
+}

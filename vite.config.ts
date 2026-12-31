@@ -30,6 +30,10 @@ export default defineConfig(({ mode }) => {
         '@geeksman/tenant': resolvePkg(isDev, './vendor/tenant/src', '../tenant-ui/packages/tenant/src/index.ts'),
         '@geeksman/pricing': resolvePkg(isDev, './vendor/pricing/src', '../pricing-ui/src'),
         '@geeksman/purchase': resolvePkg(isDev, './vendor/purchase/src', '../purchase-ui/src'),
+        '@geeksman/rfq': resolvePkg(isDev, './vendor/rfq/src', '../rfq-ui/src'),
+        '@geeksman/locations': resolvePkg(isDev, './vendor/locations/src', '../locations-ui/src'),
+        '@geeksman/samwad': resolvePkg(isDev, './vendor/samwad/src', '../samwad-ui/src'),
+        '@geeksman/tags': resolvePkg(isDev, './vendor/tags/src', '../tags-ui/src'),
       },
     },
     server: {

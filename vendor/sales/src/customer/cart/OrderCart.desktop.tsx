@@ -1,97 +1,18 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useToast, resolveMediaUrl, CachedImage } from '@geeksman/core-ui';
+import React, { useRef } from 'react';
+import { resolveMediaUrl, CachedImage } from '@geeksman/core-ui';
 import {
-  Clock,
   ShoppingBag,
   Trash2,
   MessageSquare,
   CheckCircle,
   Grid,
   RefreshCw,
-  ChevronDown
 } from 'lucide-react';
 import { OrderCartProps } from './OrderCart';
+import { OrderCartSelect } from './OrderCartSelect';
+import { OrderCartAddressModal } from './OrderCartAddressModal';
 import { styles } from './OrderCart.desktop.styles';
 import { getSalesPortalPolicy, ORDERS_DISABLED_MESSAGE } from '../../utils/salesPortalPolicy';
-
-interface CustomSelectProps {
-  value: string;
-  onChange: (val: string) => void;
-  options: { value: string; label: string }[];
-  placeholder: string;
-}
-
-const CustomSelect: React.FC<CustomSelectProps> = ({ value, onChange, options, placeholder }) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    const handleOutsideClick = (e: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleOutsideClick);
-    return () => document.removeEventListener('mousedown', handleOutsideClick);
-  }, []);
-
-  const selectedOption = options.find(opt => opt.value === value);
-
-  return (
-    <div ref={containerRef} style={styles.customSelectContainer}>
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        style={{
-          ...styles.customSelectBtn,
-          border: isOpen ? '1.5px solid var(--primary)' : '1.5px solid var(--border)',
-          color: selectedOption ? 'var(--text-dark, #1f2937)' : 'var(--text-muted, #94a3b8)',
-          fontWeight: selectedOption ? 500 : 400,
-        }}
-      >
-        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '90%' }}>
-          {selectedOption ? selectedOption.label : placeholder}
-        </span>
-        <ChevronDown
-          size={16}
-          style={{
-            transform: isOpen ? 'rotate(180deg)' : 'rotate(0deg)',
-            transition: 'transform 0.2s ease',
-            color: 'var(--text-muted)',
-            flexShrink: 0
-          }}
-        />
-      </button>
-
-      {isOpen && (
-        <div style={styles.customSelectMenu}>
-          <div
-            onClick={() => {
-              onChange('');
-              setIsOpen(false);
-            }}
-            style={styles.customSelectOption}
-          >
-            {placeholder}
-          </div>
-          {options.map((opt) => (
-            <div
-              key={opt.value}
-              onClick={() => {
-                onChange(opt.value);
-                setIsOpen(false);
-              }}
-              style={styles.customSelectOption}
-            >
-              {opt.label}
-            </div>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-};
 
 export const OrderCartDesktop: React.FC<OrderCartProps> = ({
   draftCart,
@@ -106,28 +27,38 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
   shippingAddress,
   setShippingAddress,
   createAddress,
-  refreshCart
+  refreshCart,
+  remarks,
+  setRemarks,
+  showAddressModal,
+  setShowAddressModal,
+  newAddressType,
+  setNewAddressType,
+  newAddressLine1,
+  setNewAddressLine1,
+  newAddressLine2,
+  setNewAddressLine2,
+  newAddressCity,
+  setNewAddressCity,
+  newAddressState,
+  setNewAddressState,
+  newAddressPostalCode,
+  setNewAddressPostalCode,
+  newAddressCountry,
+  setNewAddressCountry,
+  newAddressIsDefault,
+  setNewAddressIsDefault,
+  isSubmittingAddress,
+  onQuickAddAddress,
+  onEmptyCart,
+  onGoToCatalog,
 }) => {
-  const navigate = useNavigate();
   const leftColumnRef = useRef<HTMLDivElement>(null);
   const handleWheel = (e: React.WheelEvent) => {
     if (leftColumnRef.current && !leftColumnRef.current.contains(e.target as Node)) {
       leftColumnRef.current.scrollTop += e.deltaY;
     }
   };
-  const [remarks, setRemarks] = useState('');
-  
-  // New address modal states
-  const [showAddressModal, setShowAddressModal] = useState(false);
-  const [newAddressType, setNewAddressType] = useState<'BILLING' | 'SHIPPING'>('BILLING');
-  const [newAddressLine1, setNewAddressLine1] = useState('');
-  const [newAddressLine2, setNewAddressLine2] = useState('');
-  const [newAddressCity, setNewAddressCity] = useState('');
-  const [newAddressState, setNewAddressState] = useState('');
-  const [newAddressPostalCode, setNewAddressPostalCode] = useState('');
-  const [newAddressCountry, setNewAddressCountry] = useState('India');
-  const [newAddressIsDefault, setNewAddressIsDefault] = useState(true);
-  const [isSubmittingAddress, setIsSubmittingAddress] = useState(false);
 
   const subtotal = resolvedDraftLines.reduce((sum, line) => sum + (line.quantity * (line.price || 0)), 0);
 
@@ -148,46 +79,6 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
     return [addr.address_line1, addr.address_line2, addr.city, addr.state, addr.postal_code, addr.country]
       .filter(Boolean)
       .join(', ');
-  };
-
-  const { showToast } = useToast();
-
-  const handleQuickAddAddress = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newAddressLine1 || !newAddressCity || !newAddressCountry) {
-      showToast('Please fill in all required fields.', 'error');
-      return;
-    }
-    setIsSubmittingAddress(true);
-    try {
-      const payload = {
-        type: newAddressType,
-        address_line1: newAddressLine1,
-        address_line2: newAddressLine2,
-        city: newAddressCity,
-        state: newAddressState,
-        postal_code: newAddressPostalCode,
-        country: newAddressCountry,
-        is_default: newAddressIsDefault
-      };
-      const success = await createAddress(payload);
-      if (success) {
-        setShowAddressModal(false);
-        showToast('Address saved successfully.', 'success');
-        setNewAddressLine1('');
-        setNewAddressLine2('');
-        setNewAddressCity('');
-        setNewAddressState('');
-        setNewAddressPostalCode('');
-      } else {
-        showToast('Failed to save address. Please try again.', 'error');
-      }
-    } catch (err) {
-      console.error(err);
-      showToast('Error creating address.', 'error');
-    } finally {
-      setIsSubmittingAddress(false);
-    }
   };
 
   return (
@@ -229,10 +120,7 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
         <div style={styles.headerActions}>
           {draftCart.length > 0 && (
             <button 
-              onClick={() => {
-                localStorage.setItem('customer_order_cart', '[]');
-                window.dispatchEvent(new Event('customer-cart-update'));
-              }} 
+              onClick={onEmptyCart} 
               style={styles.emptyCartHeaderBtn}
             >
               <Trash2 size={14} />
@@ -242,13 +130,7 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
           <button
             type="button"
             className="cart-refresh-btn"
-            onClick={async (e) => {
-              e.preventDefault();
-              e.stopPropagation();
-              if (refreshCart) {
-                await refreshCart();
-              }
-            }}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); refreshCart?.(); }}
             title="Refresh Cart"
           >
             <RefreshCw 
@@ -266,12 +148,7 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
         {/* Left Column: Cart Items */}
         <div ref={leftColumnRef} style={styles.leftColumn}>
           {loadingDraft ? (
-            <div style={styles.loadingCard}>
-              <div style={{ display: 'inline-block', animation: 'spin 1s linear infinite' }}>
-                <Clock size={40} color="var(--primary)" />
-              </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '1rem' }}>Loading cart details...</div>
-            </div>
+            <div style={{ display: "flex", flexDirection: "column", gap: "0.75rem" }}>{[1, 2, 3].map((k) => (<div key={k} style={{ height: "88px", borderRadius: "1rem", backgroundColor: "#f1f5f9" }} />))}</div>
           ) : resolvedDraftLines.length === 0 ? (
             <div style={styles.emptyCartCard}>
               <ShoppingBag size={54} style={{ opacity: 0.15, color: 'var(--text-muted)' }} />
@@ -280,7 +157,7 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
                 <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>Add some products from the catalogue to place an order.</p>
               </div>
               <button
-                onClick={() => navigate('/catalog')}
+                onClick={onGoToCatalog}
                 style={styles.goToCatalogBtn}
               >
                 <Grid size={16} /> Go to Catalogue
@@ -367,7 +244,8 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
                     + Add New
                   </button>
                 </div>
-                <CustomSelect
+                <OrderCartSelect
+              styles={styles}
                   value={billingAddress}
                   onChange={(val) => setBillingAddress(val)}
                   placeholder="-- Select Billing Address --"
@@ -390,7 +268,8 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
                     + Add New
                   </button>
                 </div>
-                <CustomSelect
+                <OrderCartSelect
+              styles={styles}
                   value={shippingAddress}
                   onChange={(val) => setShippingAddress(val)}
                   placeholder="-- Select Shipping Address --"
@@ -464,136 +343,29 @@ export const OrderCartDesktop: React.FC<OrderCartProps> = ({
       </div>
 
       {/* Quick Add Address Modal */}
-      {showAddressModal && (
-        <div style={styles.modalOverlay}>
-          <div style={styles.modalCard}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem' }}>
-              <h3 style={{ ...styles.asideTitle, margin: 0 }}>Quick Add Address</h3>
-              <button 
-                onClick={() => setShowAddressModal(false)}
-                style={{ background: 'transparent', border: 'none', fontSize: '1.5rem', cursor: 'pointer', color: 'var(--text-muted)', lineHeight: 1 }}
-              >
-                &times;
-              </button>
-            </div>
-            <form onSubmit={handleQuickAddAddress} style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>Address Type</label>
-                <CustomSelect
-                  value={newAddressType}
-                  onChange={(val) => setNewAddressType(val as any)}
-                  placeholder="-- Select Address Type --"
-                  options={[
-                    { value: 'BILLING', label: 'Billing Address' },
-                    { value: 'SHIPPING', label: 'Shipping Address' },
-                    { value: 'OFFICE', label: 'Office Address' },
-                    { value: 'WAREHOUSE', label: 'Warehouse Address' }
-                  ]}
-                />
-              </div>
-
-              <div>
-                <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>Address Line 1 *</label>
-                <input 
-                  type="text" 
-                  required 
-                  value={newAddressLine1} 
-                  onChange={e => setNewAddressLine1(e.target.value)}
-                  placeholder="Street, Company name, c/o"
-                  style={styles.modalInput}
-                />
-              </div>
-
-              <div>
-                <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>Address Line 2</label>
-                <input 
-                  type="text" 
-                  value={newAddressLine2} 
-                  onChange={e => setNewAddressLine2(e.target.value)}
-                  placeholder="Apartment, suite, unit, building, floor"
-                  style={styles.modalInput}
-                />
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>City *</label>
-                  <input 
-                    type="text" 
-                    required 
-                    value={newAddressCity} 
-                    onChange={e => setNewAddressCity(e.target.value)}
-                    style={styles.modalInput}
-                  />
-                </div>
-                <div>
-                  <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>State</label>
-                  <input 
-                    type="text" 
-                    value={newAddressState} 
-                    onChange={e => setNewAddressState(e.target.value)}
-                    style={styles.modalInput}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
-                <div>
-                  <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>Postal Code</label>
-                  <input 
-                    type="text" 
-                    value={newAddressPostalCode} 
-                    onChange={e => setNewAddressPostalCode(e.target.value)}
-                    style={styles.modalInput}
-                  />
-                </div>
-                <div>
-                  <label style={{ ...styles.addressLabel, display: 'block', marginBottom: '0.35rem' }}>Country *</label>
-                  <input 
-                    type="text" 
-                    required 
-                    value={newAddressCountry} 
-                    onChange={e => setNewAddressCountry(e.target.value)}
-                    style={styles.modalInput}
-                  />
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginTop: '0.25rem' }}>
-                <input 
-                  type="checkbox" 
-                  id="is_default"
-                  checked={newAddressIsDefault}
-                  onChange={e => setNewAddressIsDefault(e.target.checked)}
-                  style={{ width: '16px', height: '16px' }}
-                />
-                <label htmlFor="is_default" style={{ fontSize: '0.85rem', fontWeight: 600, color: 'var(--text-muted)' }}>Set as default address</label>
-              </div>
-
-              <div style={{ display: 'flex', gap: '1rem', marginTop: '1rem' }}>
-                <button 
-                  type="button" 
-                  onClick={() => setShowAddressModal(false)}
-                  style={styles.modalCancelBtn}
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  disabled={isSubmittingAddress}
-                  style={{
-                    ...styles.modalSubmitBtn,
-                    cursor: isSubmittingAddress ? 'not-allowed' : 'pointer',
-                    opacity: isSubmittingAddress ? 0.7 : 1,
-                  }}
-                >
-                  {isSubmittingAddress ? 'Saving...' : 'Save Address'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
+      <OrderCartAddressModal
+        showAddressModal={showAddressModal}
+        setShowAddressModal={setShowAddressModal}
+        newAddressType={newAddressType}
+        setNewAddressType={setNewAddressType}
+        newAddressLine1={newAddressLine1}
+        setNewAddressLine1={setNewAddressLine1}
+        newAddressLine2={newAddressLine2}
+        setNewAddressLine2={setNewAddressLine2}
+        newAddressCity={newAddressCity}
+        setNewAddressCity={setNewAddressCity}
+        newAddressState={newAddressState}
+        setNewAddressState={setNewAddressState}
+        newAddressPostalCode={newAddressPostalCode}
+        setNewAddressPostalCode={setNewAddressPostalCode}
+        newAddressCountry={newAddressCountry}
+        setNewAddressCountry={setNewAddressCountry}
+        newAddressIsDefault={newAddressIsDefault}
+        setNewAddressIsDefault={setNewAddressIsDefault}
+        isSubmittingAddress={isSubmittingAddress}
+        onQuickAddAddress={onQuickAddAddress}
+        styles={styles}
+      />
     </div>
   );
 };

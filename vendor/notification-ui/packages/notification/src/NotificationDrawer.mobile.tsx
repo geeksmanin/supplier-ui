@@ -211,7 +211,26 @@ export const NotificationDrawerMobile: React.FC<NotificationDrawerMobileProps> =
         {/* Notifications List */}
         <div style={styles.listContainer}>
           {loading ? (
-            <div style={styles.loader}>Loading your alerts...</div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', padding: '12px' }}>
+              {[0, 1, 2, 3].map((idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    height: '68px',
+                    borderRadius: '10px',
+                    backgroundColor: 'rgba(255, 255, 255, 0.06)',
+                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    padding: '12px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                  }}
+                >
+                  <div style={{ width: '55%', height: '12px', borderRadius: '6px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+                  <div style={{ width: '85%', height: '10px', borderRadius: '5px', backgroundColor: 'rgba(255, 255, 255, 0.07)' }} />
+                </div>
+              ))}
+            </div>
           ) : notifications.length === 0 ? (
             <div style={styles.emptyState}>
               <div style={styles.emptyIcon}>🔔</div>

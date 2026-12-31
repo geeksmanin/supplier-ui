@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Package, FileText, MessageSquare, Loader2 } from 'lucide-react';
-import { apiClient } from '@geeksman/core-ui';
+import { useCustomerSales } from '../../../hooks/useCustomerSales';
 
 interface OrderRecord {
   id: string;
@@ -23,19 +23,16 @@ export const SalesOrdersTab: React.FC<SalesOrdersTabProps> = ({
 }) => {
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [loading, setLoading] = useState(true);
+  const { fetchCustomerOrders } = useCustomerSales();
 
   useEffect(() => {
     let isMounted = true;
     const fetchOrders = async () => {
       setLoading(true);
       try {
-        const res = await apiClient.get('/sales/customer/orders', {
-          params: { limit: 50 },
-        }).catch(() => null);
-        const raw = res?.data?.data ?? res?.data;
-        const data = Array.isArray(raw) ? raw : Array.isArray(raw?.items) ? raw.items : [];
+        const data = await fetchCustomerOrders();
         if (isMounted) {
-          setOrders(data);
+          setOrders(data as OrderRecord[]);
         }
       } catch (err) {
         console.warn('Error fetching orders:', err);
@@ -46,7 +43,7 @@ export const SalesOrdersTab: React.FC<SalesOrdersTabProps> = ({
 
     fetchOrders();
     return () => { isMounted = false; };
-  }, []);
+  }, [fetchCustomerOrders]);
 
   const getStatusBadge = (status: string) => {
     const s = status.toUpperCase();

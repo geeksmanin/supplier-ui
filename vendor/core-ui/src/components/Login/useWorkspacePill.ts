@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { resolveTenantByCode, TenantMetadata } from '../../api/client';
 import { useAppConfig } from '../../hooks/useAppConfig';
-import { getAppConfig, storeTenantCode, isBusinessTenant, NON_TENANT_SUBDOMAINS } from '../../config';
+import { getAppConfig, storeTenantCode, isBusinessWorkspace, NON_TENANT_SUBDOMAINS } from '../../config';
 
 export const LAST_USED_WORKSPACE_KEY = 'last_used_workspace';
 export const LAST_USED_WORKSPACE_NAME_KEY = 'last_used_workspace_name';
@@ -39,7 +39,7 @@ export function cleanWorkspaceCode(raw: string): string {
 
 export function getLastUsedWorkspace(): { code: string; name: string } | null {
   const cfg = getAppConfig();
-  if (!isBusinessTenant(cfg.lastUsedWorkspace)) {
+  if (!isBusinessWorkspace(cfg.lastUsedWorkspace)) {
     return {
       code: cfg.lastUsedWorkspace,
       name: cfg.lastUsedWorkspaceName || cfg.lastUsedWorkspace.toUpperCase(),
@@ -50,7 +50,7 @@ export function getLastUsedWorkspace(): { code: string; name: string } | null {
 
 export function setLastUsedWorkspace(code: string, name?: string): void {
   const clean = cleanWorkspaceCode(code);
-  if (!isBusinessTenant(clean)) {
+  if (!isBusinessWorkspace(clean)) {
     storeTenantCode(clean, name);
   }
 }
@@ -108,10 +108,10 @@ export function useWorkspacePill({
   inline?: boolean;
   enforceSelectionOnBusiness?: boolean;
 }) {
-  const { lastUsedWorkspace, lastUsedWorkspaceName, storeTenantCode: configStoreTenantCode, isBusinessTenant: checkIsBusinessTenant } = useAppConfig();
+  const { lastUsedWorkspace, lastUsedWorkspaceName, storeTenantCode: configStoreTenantCode } = useAppConfig();
 
-  const isBusinessPlaceholder = checkIsBusinessTenant(workspaceCode);
-  const lastUsed = lastUsedWorkspace && !checkIsBusinessTenant(lastUsedWorkspace)
+  const isBusinessPlaceholder = isBusinessWorkspace(workspaceCode);
+  const lastUsed = lastUsedWorkspace && !isBusinessWorkspace(lastUsedWorkspace)
     ? { code: lastUsedWorkspace, name: lastUsedWorkspaceName || lastUsedWorkspace.toUpperCase() }
     : null;
 

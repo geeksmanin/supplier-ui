@@ -124,8 +124,10 @@ export const LeadsPipelineMobile: React.FC<LeadsPipelineSubProps> = ({
       {/* Lead Cards Stack */}
       <div style={{ padding: '0.875rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
         {loading ? (
-          <div style={{ textAlign: 'center', color: '#64748b', padding: '2rem', fontSize: '0.85rem' }}>
-            Loading leads...
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {[1, 2, 3].map((k) => (
+              <div key={k} style={{ height: '96px', borderRadius: '12px', backgroundColor: '#f1f5f9' }} />
+            ))}
           </div>
         ) : filteredLeads.length === 0 ? (
           <div style={{ textAlign: 'center', color: '#94a3b8', padding: '3rem 1rem', fontSize: '0.85rem' }}>

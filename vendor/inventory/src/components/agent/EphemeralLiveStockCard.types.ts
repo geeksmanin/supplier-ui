@@ -46,3 +46,23 @@ export interface EphemeralLiveStockCardProps {
   onSearchProducts?: (query: string) => Promise<any[]>;
   onFetchStockBreakdown?: (variantId: string) => Promise<any>;
 }
+
+export interface EphemeralLiveStockViewProps extends EphemeralLiveStockCardProps {
+  selectedProd: EphemeralLiveStockProduct | null;
+  internalBreakdown: EphemeralLiveStockBreakdown | null;
+  internalLoading: boolean;
+  isLive: boolean;
+  isRefreshing: boolean;
+  unit: string;
+  itemName: string;
+  sku: string;
+  storageQty: number;
+  gateQty: number;
+  qcQty: number;
+  reservedQty: number;
+  damagedQty: number;
+  totalQty: number;
+  handleRefresh: () => void;
+  handleProductSelect: (item: any) => void;
+  handleClearSelectedProduct: () => void;
+}

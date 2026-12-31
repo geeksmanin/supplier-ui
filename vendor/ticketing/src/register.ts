@@ -3,8 +3,13 @@ import { UIRegistry } from '@geeksman/core-ui';
 import { StaffSupportTicketsPage } from './agents/staff/StaffSupportTicketsPage';
 import { TicketForm } from './components/TicketForm/TicketForm';
 import { TicketSettings } from './components/TicketSettings/TicketSettings';
+import { findTicketByReference, fetchTicketActivities } from './hooks/useCustomerTickets';
 
 export function registerTicketingModule() {
+  UIRegistry.registerCoreDataBridge({
+    findTicketByReference,
+    fetchTicketActivities,
+  });
   UIRegistry.registerRoute({
     path: '/tickets',
     title: 'Support Tickets',

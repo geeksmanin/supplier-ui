@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button, ConfirmModal } from '@geeksman/core-ui';
-import { GroupItem, GroupListProps } from './GroupList.desktop';
+import { GroupItem, GroupListProps } from './GroupList.types';
 
 export const GroupListMobile: React.FC<GroupListProps> = ({
   groups,

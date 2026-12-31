@@ -9,7 +9,7 @@ export const LiveStockProductSelectModal: React.FC<LiveStockProductSelectModalPr
   const isDesktop = useMediaQuery('(min-width: 768px)');
   const state = useLiveStockProductSelectModal(props);
   return isDesktop ? (
-    <LiveStockProductSelectModalDesktop {...props} />
+    <LiveStockProductSelectModalDesktop {...props} {...state} />
   ) : (
     <LiveStockProductSelectModalMobile {...props} {...state} />
   );

@@ -1,5 +1,5 @@
 import { useState, useCallback } from 'react';
-import { apiClient, useToast } from '@geeksman/core-ui';
+import { useToast, UIRegistry } from '@geeksman/core-ui';
 
 export function useRewardsLedger() {
   const [loading, setLoading] = useState(false);
@@ -8,8 +8,9 @@ export function useRewardsLedger() {
   const fetchRewardsStatement = useCallback(async (params: any) => {
     setLoading(true);
     try {
-      const res = await apiClient.get('/payment/payments/rewards/party/statement', { params });
-      return res.data?.data || null;
+      const bridgeFn = UIRegistry.getPartyDataBridge().fetchRewardsStatement;
+      if (!bridgeFn) return null;
+      return (await bridgeFn(params)) || null;
     } catch (err: any) {
       console.error('fetchRewardsStatement error:', err);
       showToast(err.response?.data?.message || 'Failed to load rewards statement', 'error');
@@ -21,11 +22,13 @@ export function useRewardsLedger() {
 
   const assignRewards = useCallback(async (payload: any) => {
     try {
-      const res = await apiClient.post('/payment/payments/rewards/assign', payload);
+      const bridgeFn = UIRegistry.getPartyDataBridge().assignRewards;
+      if (!bridgeFn) throw new Error('Rewards service not registered');
+      const data = await bridgeFn(payload);
       showToast('Reward points assigned successfully!', 'success');
-      return res.data?.data || res.data;
+      return data;
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to assign rewards';
+      const msg = err.response?.data?.message || err.message || 'Failed to assign rewards';
       showToast(msg, 'error');
       throw err;
     }
@@ -33,11 +36,13 @@ export function useRewardsLedger() {
 
   const deductRewards = useCallback(async (payload: any) => {
     try {
-      const res = await apiClient.post('/payment/payments/rewards/deduct', payload);
+      const bridgeFn = UIRegistry.getPartyDataBridge().deductRewards;
+      if (!bridgeFn) throw new Error('Rewards service not registered');
+      const data = await bridgeFn(payload);
       showToast('Reward points redeemed successfully!', 'success');
-      return res.data?.data || res.data;
+      return data;
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to redeem rewards';
+      const msg = err.response?.data?.message || err.message || 'Failed to redeem rewards';
       showToast(msg, 'error');
       throw err;
     }
@@ -45,11 +50,13 @@ export function useRewardsLedger() {
 
   const voidRewardsVoucher = useCallback(async (voucherId: string, payload: any) => {
     try {
-      const res = await apiClient.post(`/payment/payments/rewards/vouchers/${voucherId}/void`, payload);
+      const bridgeFn = UIRegistry.getPartyDataBridge().voidRewardsVoucher;
+      if (!bridgeFn) throw new Error('Rewards service not registered');
+      const data = await bridgeFn(voucherId, payload);
       showToast('Rewards entry voided successfully', 'success');
-      return res.data?.data || res.data;
+      return data;
     } catch (err: any) {
-      const msg = err.response?.data?.message || 'Failed to void rewards voucher';
+      const msg = err.response?.data?.message || err.message || 'Failed to void rewards voucher';
       showToast(msg, 'error');
       throw err;
     }

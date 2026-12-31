@@ -10,7 +10,8 @@ import {
 import { useContacts } from '../../../hooks/useContacts';
 import { useOrganisations } from '../../../hooks/useOrganisations';
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
-import { Address, Document, ContactFormData } from './contactForm.types';
+import { ContactFormData } from './contactForm.types';
+import { useContactFormDraftSections } from './useContactFormDraftSections';
 import {
   getWriteEndpoint,
   getInitialContactFormData,
@@ -29,7 +30,7 @@ export function useContactFormPage() {
 
   const { getContact, createContact, updateContact, fetchContactTypes, validateCode } = useContacts();
   const { fetchOrganisations } = useOrganisations();
-  const { fetchPicklist } = usePicklistMaster();
+  const { fetchPicklist, createItem } = usePicklistMaster();
 
   // Determine role/type from URL query parameters or pathname
   const queryParams = new URLSearchParams(window.location.search || window.location.hash.split('?')[1] || '');
@@ -157,7 +158,19 @@ export function useContactFormPage() {
     setFormData(prev => ({ ...prev, ...fields }));
   };
 
+  const draftSections = useContactFormDraftSections({
+    formData,
+    stateOptions,
+    addressTypeOptions,
+    setAddressTypeOptions,
+    documentTypeOptions,
+    setDocumentTypeOptions,
+    createItem,
+    handleChange,
+  });
+
   const handleClearForm = async () => {
+    draftSections.resetSectionDrafts();
     setFormData(getInitialContactFormData(role));
     setAutoGenerateCode(!isEdit);
     await clearSavedDraft();
@@ -301,6 +314,7 @@ export function useContactFormPage() {
     handleRestoreDraft,
     autoGenerateCode,
     handleAutoGenerateToggle,
+    ...draftSections,
   };
 
   const mobileProps = {

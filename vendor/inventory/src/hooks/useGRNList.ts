@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { createApiClient, SelectOption, useToast, useRefreshOnVisible, useMediaQuery, fetchAllPaginated, fetchLocationsList } from '@geeksman/core-ui';
+import { createApiClient, SelectOption, useToast, useRefreshOnVisible, useMediaQuery, fetchAllPaginated } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants, fetchCatalogueVariantById, fetchCatalogueProductById } from '@geeksman/catalogue';
 import { useContacts } from '@geeksman/contacts';
 import { usePurchaseOrders } from '@geeksman/purchase';
@@ -76,15 +77,15 @@ export const useGRNList = () => {
   const [createDraftTokenValue, setCreateDraftTokenValue] = useState(createDraftToken);
 
   const [suppliers, setSuppliers] = useState<any[]>([]);
-  const [asyncSuppliersMap, setAsyncSuppliersMap] = useState<Record<string, any>>({});
+  const [extraSuppliersMap, setExtraSuppliersMap] = useState<Record<string, any>>({});
 
-  const asyncSupplierConfig = {
+  const supplierLookupConfig = {
     url: '/contacts/vendors',
     searchParam: 'search',
     params: { limit: '10' },
     transform: (res: any) => {
       const list = res?.data || res || [];
-      setAsyncSuppliersMap((prev) => {
+      setExtraSuppliersMap((prev) => {
         const next = { ...prev };
         list.forEach((s: any) => {
           if (s && s.id) {
@@ -756,7 +757,7 @@ export const useGRNList = () => {
     selectedPackingKey: itemForm.packaging_key, updateSelectedPacking,
     computedFinalQuantity, quantityLabelSuffix,
     fetchBatchesForVariant, handleVariantChange, handleCreateBatchOnTheFly, fetchVariants,
-    showNewSupplierForm, setShowNewSupplierForm, suppliers, asyncSupplierConfig, asyncSuppliersMap,
+    showNewSupplierForm, setShowNewSupplierForm, suppliers, supplierLookupConfig, extraSuppliersMap,
     newSupplierName, setNewSupplierName, newSupplierCode, setNewSupplierCode,
     newSupplierPhone, setNewSupplierPhone, newSupplierEmail, setNewSupplierEmail,
     handleCreateSupplier, creatingSupplier, saving, addingItem, purchaseOrders,

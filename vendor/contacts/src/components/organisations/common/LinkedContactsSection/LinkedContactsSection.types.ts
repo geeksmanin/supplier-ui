@@ -16,5 +16,6 @@ export interface LinkedContactsSectionProps {
   onChange: (contacts: LinkedContactItem[]) => void;
   disabled?: boolean;
   onSearchByPhone?: (phone: string) => Promise<any[]>;
+  onSearchContacts?: (query: string) => Promise<any[]>;
   title?: string;
 }

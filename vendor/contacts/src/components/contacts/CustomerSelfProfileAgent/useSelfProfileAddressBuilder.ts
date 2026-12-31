@@ -1,9 +1,9 @@
 import { useState, useCallback, Dispatch, SetStateAction } from 'react';
 import {
-  fetchPostalCodeDetails,
   findMatchingStateOption,
   INDIAN_STATES_GST_OPTIONS,
 } from '@geeksman/core-ui';
+import { fetchPostalCodeDetails } from '../../../services/postalService';
 import {
   SelfProfileFormState,
   SelfAddressFormState,
