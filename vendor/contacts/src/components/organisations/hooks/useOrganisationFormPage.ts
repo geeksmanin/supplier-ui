@@ -421,6 +421,7 @@ export function useOrganisationFormPage() {
     gstin, setGstin: gstState.handleGstinChange, handleGstinChange: gstState.handleGstinChange, fetchingGstDetails: false,
     gstVerifiedDetails: gstState.gstVerifiedDetails, regType, setRegType, pan, setPan, handlePanChange: gstState.handlePanChange,
     placeOfSupply, setPlaceOfSupply, stateOptions, remarks, setRemarks, linkedContacts, setLinkedContacts, existingContactsOptions,
+    searchContactsByPhone, searchContacts,
     matchedPhoneContactsCount, isPhoneSearching, updateLinkedContactRow, setPrimaryLinkedContact,
     additionalAddresses, setAdditionalAddresses, addressTypeOptions, setAddressTypeOptions, documentAttachments, setDocumentAttachments,
     documentTypeOptions, setDocumentTypeOptions, bankAccounts, setBankAccounts, handleContactSearchBackend, handleSave, handleFormKeyDown,
