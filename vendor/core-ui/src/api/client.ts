@@ -222,6 +222,7 @@ apiClient.interceptors.response.use((response) => {
     localStorage.removeItem('token');
     localStorage.removeItem('user_email');
     if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('app_logout_event'));
       if (!window.location.hash.includes('/login')) {
         window.location.hash = '#/login';
       }

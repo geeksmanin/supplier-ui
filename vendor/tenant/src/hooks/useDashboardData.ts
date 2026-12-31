@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   DEFAULT_SHORTCUTS,
   apiClient,
+  getAuthToken,
   getCurrentUser,
   getShortcutBindings,
   useMediaUpload,
@@ -101,6 +102,7 @@ export function useDashboardData(initialTab?: DashboardTabKey): DashboardViewPro
   }, [tenantInfo]);
 
   const fetchStaticData = useCallback(async () => {
+    if (!getAuthToken()) return;
     setLoading(true);
     if (isSuperAdmin) setTenantsLoading(true);
     setError('');
