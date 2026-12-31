@@ -1,5 +1,5 @@
 import React from 'react';
-import { useMediaQuery, Loader } from '@geeksman/core-ui';
+import { useMediaQuery, Loader, ConfirmModal } from '@geeksman/core-ui';
 import { GstCaptchaModal } from '../gst/GstCaptchaModal';
 import { OrganisationFormPageDesktop } from './OrganisationFormPage.desktop';
 import { OrganisationFormPageMobile } from './OrganisationFormPage.mobile';
@@ -13,7 +13,12 @@ export const OrganisationFormPage: React.FC = () => {
     showCaptchaModal,
     setShowCaptchaModal,
     gstin,
+    pan,
     handleOfficialGstSuccess,
+    showSharedConfirmModal,
+    setShowSharedConfirmModal,
+    sharedConflictMessage,
+    handleConfirmSharedStatutory,
   } = useOrganisationFormPage();
 
   if (loading) {
@@ -36,6 +41,16 @@ export const OrganisationFormPage: React.FC = () => {
         gstin={gstin}
         onClose={() => setShowCaptchaModal(false)}
         onSuccess={handleOfficialGstSuccess}
+      />
+      <ConfirmModal
+        key={gstin || pan || 'shared-statutory-page'}
+        isOpen={showSharedConfirmModal}
+        title="Shared GSTIN / PAN Confirmation"
+        message={sharedConflictMessage}
+        confirmText="Save Anyway"
+        cancelText="Cancel"
+        onConfirm={handleConfirmSharedStatutory}
+        onCancel={() => setShowSharedConfirmModal(false)}
       />
     </>
   );

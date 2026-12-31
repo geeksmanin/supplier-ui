@@ -16,7 +16,9 @@ import {
   OfficialGstTaxpayerDetails,
   fetchOfficialGstCaptcha,
   fetchOfficialGstTaxpayerDetails,
-  deduplicateTradeNames
+  deduplicateTradeNames,
+  checkSharedStatutory,
+  SharedStatutoryMatch
 } from '../services/gstService';
 import { OrganisationFormPageDesktop } from '../OrganisationFormPage.desktop';
 import { OrganisationFormPageMobile } from '../OrganisationFormPage.mobile';
@@ -67,6 +69,9 @@ export function useOrganisationFormPage() {
   const [name, setName] = useState('');
   const [tradeName, setTradeName] = useState('');
   const [additionalTradeNames, setAdditionalTradeNames] = useState<string[]>([]);
+  const [sharedStatutoryMatches, setSharedStatutoryMatches] = useState<SharedStatutoryMatch[]>([]);
+  const [showSharedConfirmModal, setShowSharedConfirmModal] = useState(false);
+  const [sharedConflictMessage, setSharedConflictMessage] = useState('');
   const [logo, setLogo] = useState('');
   const [constitutionType, setConstitutionType] = useState('Private Limited');
   const [organisationGroup, setOrganisationGroup] = useState('');
@@ -432,8 +437,12 @@ export function useOrganisationFormPage() {
       setTimeout(() => {
         loadCaptcha();
       }, 0);
+      checkSharedStatutory(uppercaseGst, uppercaseGst.substring(2, 12), isEdit ? id : undefined)
+        .then((res) => setSharedStatutoryMatches(Array.isArray(res?.matches) ? res.matches : []))
+        .catch(() => setSharedStatutoryMatches([]));
     } else {
       setCaptchaBase64('');
+      setSharedStatutoryMatches([]);
     }
 
     // Auto-update Registration Type based on GSTIN input
@@ -1068,6 +1077,9 @@ export function useOrganisationFormPage() {
     setRemarks('');
     setTradeName('');
     setAdditionalTradeNames([]);
+    setSharedStatutoryMatches([]);
+    setShowSharedConfirmModal(false);
+    setSharedConflictMessage('');
     setMailingName('');
     setIsMailingNameUserEdited(false);
     setContactPerson('');
@@ -1094,7 +1106,7 @@ export function useOrganisationFormPage() {
 
   const handleClearForm = () => resetFormState(true);
 
-  const handleSave = async () => {
+  const submitOrganisationForm = async (confirmSharedStatutory = false) => {
     if (!name.trim()) {
       showToast('Organisation Name is required', 'error');
       return;
@@ -1187,6 +1199,7 @@ export function useOrganisationFormPage() {
       pan: pan?.trim() || undefined,
       reg_type: regType,
       registration_type: regType,
+      confirm_shared_statutory: confirmSharedStatutory || undefined,
       bank_accounts: bankAccounts,
       billing_address: {
         address_line1: address,
@@ -1275,7 +1288,8 @@ export function useOrganisationFormPage() {
       }
 
       showToast(`Organisation ${isEdit ? 'updated' : 'registered'} successfully!`, 'success');
-      await clearSavedDraft();
+      setShowSharedConfirmModal(false);
+      void clearSavedDraft().catch(() => {});
       resetFormState(false);
       if (orgIdToUse) {
         navigate(`${basePath}/${orgIdToUse}/360`);
@@ -1283,12 +1297,27 @@ export function useOrganisationFormPage() {
         navigate(basePath);
       }
     } catch (err: any) {
-      const serverErrMsg = err.response?.data?.error?.message || err.response?.data?.message || err.message || 'Failed to save organisation';
+      const errData = err?.response?.data;
+      const errCode = errData?.error?.code || errData?.data?.code;
+      if (err?.response?.status === 409 && errCode === 'SHARED_STATUTORY_WARNING' && !confirmSharedStatutory) {
+        const matches = Array.isArray(errData?.data?.matches) ? errData.data.matches : [];
+        if (matches.length > 0) setSharedStatutoryMatches(matches);
+        setSharedConflictMessage(
+          errData?.message ||
+            'This GSTIN/PAN is already registered. Confirm to save as a sister firm / multi-state entity.'
+        );
+        setShowSharedConfirmModal(true);
+        return;
+      }
+      const serverErrMsg = errData?.error?.message || errData?.message || err.message || 'Failed to save organisation';
       showToast(serverErrMsg, 'error');
     } finally {
       setSaving(false);
     }
   };
+
+  const handleSave = () => submitOrganisationForm(false);
+  const handleConfirmSharedStatutory = () => submitOrganisationForm(true);
 
   const asyncParentConfig = {
     url: '/contacts/organisations',
@@ -1316,7 +1345,7 @@ export function useOrganisationFormPage() {
 
   const props = {
     isEdit, saving, code, setCode, autoGenerateCode, setAutoGenerateCode,
-    name, setName: handleNameChange, tradeName, setTradeName, additionalTradeNames, logo, setLogo, constitutionType, setConstitutionType, constitutionOptions, setConstitutionOptions,
+    name, setName: handleNameChange, tradeName, setTradeName, additionalTradeNames, sharedStatutoryMatches, logo, setLogo, constitutionType, setConstitutionType, constitutionOptions, setConstitutionOptions,
     organisationGroup, setOrganisationGroup, groupOptions, setGroupOptions,
     parentCompany, setParentCompany, parentCompanyOptions, asyncParentConfig,
     industry, setIndustry, industryOptions, setIndustryOptions,
@@ -1361,6 +1390,11 @@ export function useOrganisationFormPage() {
     showCaptchaModal,
     setShowCaptchaModal,
     gstin,
+    pan,
     handleOfficialGstSuccess,
+    showSharedConfirmModal,
+    setShowSharedConfirmModal,
+    sharedConflictMessage,
+    handleConfirmSharedStatutory,
   };
 }
