@@ -1,5 +1,6 @@
 import { LocalDB } from '../local-db/LocalDB';
 import { LocalDBFactory } from '../local-db/LocalDBFactory';
+import { ensureLocalDatabasesBooted } from '../local-db/boot';
 import { registerCoreMigrations } from '../migrations';
 import {
   deleteLegacyIndexedDB,
@@ -41,6 +42,7 @@ export async function migrateLegacyKvIndexedDB(
 
   const task = (async () => {
     try {
+      await ensureLocalDatabasesBooted();
       await db.ready();
       const marker = await db.query<{ value_json: string }>(
         `SELECT value_json FROM core_kv WHERE namespace = '__meta__' AND key = ? LIMIT 1`,

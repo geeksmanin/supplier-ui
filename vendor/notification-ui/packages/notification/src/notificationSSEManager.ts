@@ -73,6 +73,7 @@ export const openNotificationSSE = async (params: NotificationSSEParams): Promis
     try {
       const payload = JSON.parse(atob(tokenVal.split('.')[1]));
       if (payload?.exp && Date.now() >= payload.exp * 1000) {
+        console.warn('[NotificationSSE] JWT token expired locally, clearing token.');
         cleanupSSEConnection(refs, setSseActive);
         localStorage.removeItem('token');
         localStorage.removeItem('user_email');

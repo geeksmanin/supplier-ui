@@ -92,31 +92,33 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
         <div style={{ ...orgFormStyles.fieldGrid, flex: 1, minWidth: 0 }}>
         {/* Organisation Code */}
         {onCodeChange && (
-          <div>
-            <label style={orgFormStyles.labelStyle}>Organisation Code</label>
+          <div style={{ maxWidth: '175px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.25rem' }}>
+              <label style={{ ...orgFormStyles.labelStyle, marginBottom: 0 }}>Code</label>
+              {!isEdit && onAutoGenerateCodeChange && (
+                <label style={{ ...orgFormStyles.checkLabel, marginTop: 0, fontSize: '0.75rem' }}>
+                  <input
+                    type="checkbox"
+                    checked={autoGenerateCode}
+                    disabled={disabled}
+                    onChange={(e) => onAutoGenerateCodeChange(e.target.checked)}
+                  />
+                  <span>Auto</span>
+                </label>
+              )}
+            </div>
             <input
               type="text"
               value={autoGenerateCode ? '' : code}
               disabled={autoGenerateCode || disabled}
               onChange={(e) => onCodeChange(e.target.value)}
-              placeholder={autoGenerateCode ? 'Auto-generated code' : 'e.g. ORG-1001'}
+              placeholder={autoGenerateCode ? 'Auto' : 'e.g. ORG-1001'}
               style={
                 autoGenerateCode
                   ? { ...orgFormStyles.inputStyle, backgroundColor: '#f8fafc' }
                   : orgFormStyles.inputStyle
               }
             />
-            {!isEdit && onAutoGenerateCodeChange && (
-              <label style={orgFormStyles.checkLabel}>
-                <input
-                  type="checkbox"
-                  checked={autoGenerateCode}
-                  disabled={disabled}
-                  onChange={(e) => onAutoGenerateCodeChange(e.target.checked)}
-                />
-                <span>Auto-generate Code</span>
-              </label>
-            )}
           </div>
         )}
 
@@ -144,7 +146,7 @@ export const OrganisationIdentitySectionDesktop: React.FC<OrganisationIdentitySe
         </div>
 
         {/* Constitution Type */}
-        <div>
+        <div style={{ maxWidth: '210px' }}>
           <label style={orgFormStyles.labelStyle}>
             Constitution Type <span style={orgFormStyles.reqStar}>*</span>
           </label>

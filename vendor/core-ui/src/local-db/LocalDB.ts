@@ -8,6 +8,10 @@ const WAL_PRAGMAS = [
   'PRAGMA foreign_keys = ON',
 ];
 
+// Shared process-wide write queue so multiple LocalDB instances sharing the same
+// underlying SQLite worker (e.g. AppDB, TenantDB, UserDB) never interleave BEGIN IMMEDIATE.
+let globalSqlWriteQueue: Promise<void> = Promise.resolve();
+
 /**
  * LocalDB wraps a StorageDriver with:
  * - Single-flight openPromise (runs WAL pragmas + modular migrations once)
@@ -63,13 +67,22 @@ export class LocalDB {
   }
 
   private async withWriteLock<R>(fn: () => Promise<R>): Promise<R> {
-    let release!: () => void;
-    const next = new Promise<void>((resolve) => {
-      release = resolve;
+    let releaseLocal!: () => void;
+    const nextLocal = new Promise<void>((resolve) => {
+      releaseLocal = resolve;
     });
-    const prev = this.writeQueue;
-    this.writeQueue = next;
-    await prev;
+    const prevLocal = this.writeQueue;
+    this.writeQueue = nextLocal;
+    await prevLocal;
+
+    let releaseGlobal!: () => void;
+    const nextGlobal = new Promise<void>((resolve) => {
+      releaseGlobal = resolve;
+    });
+    const prevGlobal = globalSqlWriteQueue;
+    globalSqlWriteQueue = nextGlobal;
+    await prevGlobal;
+
     try {
       if (
         this.driver.platform === 'opfs' &&
@@ -77,14 +90,15 @@ export class LocalDB {
         navigator.locks?.request
       ) {
         return await navigator.locks.request(
-          `geeksman-db-write-${this.dbName}`,
+          'geeksman-sqlite-tx',
           { mode: 'exclusive' },
           () => fn()
         );
       }
       return await fn();
     } finally {
-      release();
+      releaseGlobal();
+      releaseLocal();
     }
   }
 
