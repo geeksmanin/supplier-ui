@@ -50,9 +50,6 @@ export const BusinessOverviewCardDesktopView: React.FC<BusinessOverviewCardProps
               </button>
               {copied && <span className="profile-card-copied-text">Copied!</span>}
             </div>
-            {data.trade_name && data.trade_name !== data.name && (
-              <div className="profile-card-subtitle">Trade: {data.trade_name}</div>
-            )}
           </div>
         </div>
 

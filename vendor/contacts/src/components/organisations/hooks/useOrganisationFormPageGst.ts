@@ -80,16 +80,16 @@ export function useOrganisationFormPageGst(args: UseOrganisationFormPageGstArgs)
     const tradeNameVal = details.tradeName || raw.tradeNam || raw.tradeName || details.raw?.result?.trade_name?.value || '';
     const legalNameVal = details.legalName || raw.lgnm || raw.legalName || details.raw?.result?.legal_name?.value || '';
     const rawAdditional = details.additionalTradeNames || raw.additionalTradeNames || raw.adtnlTrdNam;
-    const mergedTradeNames = deduplicateTradeNames(tradeNameVal, [
-      ...(Array.isArray(rawAdditional) ? rawAdditional : []),
-      legalNameVal,
-    ]);
+    const mergedTradeNames = deduplicateTradeNames(
+      tradeNameVal,
+      Array.isArray(rawAdditional) ? rawAdditional : []
+    );
     setAdditionalTradeNames(mergedTradeNames);
 
     const legalToUse = legalNameVal && legalNameVal.trim() !== '' ? legalNameVal.trim() : tradeNameVal.trim();
     const tradeToUse = tradeNameVal && tradeNameVal.trim() !== '' ? tradeNameVal.trim() : legalToUse;
-    if (legalToUse) setName(legalToUse);
     if (tradeToUse) {
+      setName(tradeToUse);
       setTradeName(tradeToUse);
       if (!mailingName || !isMailingNameUserEdited) setMailingName(tradeToUse);
     }

@@ -41,9 +41,6 @@ export const BusinessOverviewCardMobileView: React.FC<BusinessOverviewCardProps 
               <span className="profile-card-title" style={{ fontSize: '16px' }}>{data.name}</span>
               {data.status === 'ACTIVE' && <ShieldCheck size={16} color="#10B981" />}
             </div>
-            {data.trade_name && data.trade_name !== data.name && (
-              <div className="profile-card-subtitle" style={{ fontSize: '13px', marginTop: '2px' }}>Trade: {data.trade_name}</div>
-            )}
           </div>
         </div>
 
