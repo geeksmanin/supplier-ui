@@ -10,9 +10,13 @@ export const ConfirmModalMobile: React.FC<ConfirmModalProps> = ({
   onCancel,
   confirmText = 'Confirm',
   cancelText = 'Discard',
+  confirmLabel,
+  cancelLabel,
   variant = 'danger',
 }) => {
   if (!isOpen) return null;
+  const resolvedConfirmText = confirmLabel ?? confirmText;
+  const resolvedCancelText = cancelLabel ?? cancelText;
 
   return (
     <>
@@ -81,7 +85,7 @@ export const ConfirmModalMobile: React.FC<ConfirmModalProps> = ({
               color: '#ffffff',
             }}
           >
-            {confirmText}
+            {resolvedConfirmText}
           </Button>
           <Button
             variant="secondary"
@@ -93,7 +97,7 @@ export const ConfirmModalMobile: React.FC<ConfirmModalProps> = ({
               border: '1px solid #cbd5e1',
             }}
           >
-            {cancelText}
+            {resolvedCancelText}
           </Button>
         </div>
       </div>

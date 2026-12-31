@@ -6,5 +6,7 @@ export interface ConfirmModalProps {
   onCancel: () => void;
   confirmText?: string;
   cancelText?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
   variant?: 'primary' | 'danger';
 }

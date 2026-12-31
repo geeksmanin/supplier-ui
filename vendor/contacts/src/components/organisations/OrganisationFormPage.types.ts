@@ -125,6 +125,7 @@ export interface OrganisationFormPageProps {
   setHasMasterValidatedCode: (v: boolean) => void;
   triggerCreateMaster: (type: string, label: string, onSuccess: (newName: string) => void) => void;
   handleCreateMaster: (type: string, payload: any) => Promise<string | null>;
+  handleMasterCreateSubmit?: (e: React.FormEvent) => void;
 
   hasDraft?: boolean;
   handleRestoreDraft?: () => void;

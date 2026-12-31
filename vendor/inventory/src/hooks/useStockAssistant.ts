@@ -1,7 +1,15 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { apiClient, useToast, fetchLocationsList } from '@geeksman/core-ui';
+import { apiClient, useToast } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';
-import { fetchHierarchicalStockBalance } from './useInventoryStock';
+import {
+  fetchHierarchicalStockBalance,
+  fetchStockBreakdown as fetchInventoryStockBreakdown,
+  fetchStocksList,
+  fetchInventoryBatches,
+} from './useInventoryStock';
+import { useAgentStockSetting } from './useAgentStockSetting';
+import { fetchTotalStockLedger } from './useLedgerList';
 
 export interface MappedCatalogueProduct {
   id: string;
@@ -184,17 +192,15 @@ export function useStockAssistant(
     };
   }, []);
 
-  const [settings, setSettings] = useState<any>(null);
+  const { settings, refreshSettings: fetchAgentSettings, updateSettings: updateAgentSettingsApi } = useAgentStockSetting();
 
   // Pre-load items and warehouses for the quick action drawer
   const loadMasterData = useCallback(async () => {
     try {
-      const [variantsRes, rawLocs, settingsRes] = await Promise.all([
+      const [variantsRes, rawLocs] = await Promise.all([
         fetchCatalogueVariants({ limit: 100 }),
         fetchLocationsList({ limit: 1000 }),
-        apiClient.get('/inventory/agent-settings')
-          .catch(() => apiClient.get('/api/v1/inventory/agent-settings'))
-          .catch(() => null),
+        fetchAgentSettings(),
       ]);
 
       const rawItems = Array.isArray(variantsRes)
@@ -214,17 +220,15 @@ export function useStockAssistant(
             is_sellable: Boolean(l.is_sellable ?? l.IsSellable),
           }))
         : [];
-      const st = settingsRes?.data?.data || null;
 
       if (isMountedRef.current) {
         setItemsList(mappedItems);
         setWarehousesList(locs);
-        if (st) setSettings(st);
       }
     } catch (err) {
       console.warn('Failed to load master data in useStockAssistant', err);
     }
-  }, []);
+  }, [fetchAgentSettings]);
 
   const searchProducts = useCallback(async (query: string): Promise<any[]> => {
     try {
@@ -267,32 +271,18 @@ export function useStockAssistant(
   }, []);
 
   const fetchStockBreakdown = useCallback(async (variantId: string | number) => {
-    try {
-      const res = await apiClient.get('/inventory/stocks/breakdown', { params: { variant_id: variantId } })
-        .catch(() => apiClient.get('/api/v1/inventory/stocks/breakdown', { params: { variant_id: variantId } }));
-      return res?.data?.data || res?.data || null;
-    } catch (err) {
-      console.warn('Failed to fetch stock breakdown:', err);
-      return null;
-    }
+    return fetchInventoryStockBreakdown(variantId);
   }, []);
 
   const updateAgentSettings = useCallback(async (newSettings: any): Promise<boolean> => {
-    try {
-      const res = await apiClient.put('/inventory/agent-settings', newSettings)
-        .catch(() => apiClient.put('/api/v1/inventory/agent-settings', newSettings));
-      if (res?.data) {
-        setSettings(newSettings);
-        showToast('Agent Stock settings updated successfully', 'success');
-        return true;
-      }
-      return false;
-    } catch (err) {
-      console.warn('Failed to update agent settings:', err);
+    const ok = await updateAgentSettingsApi(newSettings);
+    if (ok) {
+      showToast('Agent Stock settings updated successfully', 'success');
+    } else {
       showToast('Failed to save settings', 'error');
-      return false;
     }
-  }, [showToast]);
+    return ok;
+  }, [showToast, updateAgentSettingsApi]);
 
   const fetchLocations = useCallback(async (): Promise<any[]> => {
     try {
@@ -323,9 +313,7 @@ export function useStockAssistant(
   }, [loadMasterData]);
 
 async function handleLowStockQuery(post: (msg: string) => Promise<void>) {
-  const res = await apiClient.get('/inventory/stocks', { params: { limit: 50 } })
-    .catch(() => apiClient.get('/api/v1/inventory/stocks', { params: { limit: 50 } }))
-    .catch(() => ({ data: { data: [] } }));
+  const res = await fetchStocksList({ limit: 50 });
   const allStocks: any[] = res?.data?.data || [];
   const lowStocks = allStocks.filter(
     (s: any) => Number(s.available_quantity || 0) <= 10
@@ -347,7 +335,7 @@ async function handleLowStockQuery(post: (msg: string) => Promise<void>) {
 
 async function handleExpiringBatchesQuery(post: (msg: string) => Promise<void>) {
   const res = await apiClient.get('/inventory/batches/expiring', { params: { days: 30 } })
-    .catch(() => apiClient.get('/inventory/batches', { params: { limit: 50 } }))
+    .catch(() => fetchInventoryBatches({ limit: 50 }))
     .catch(() => ({ data: { data: [] } }));
   const batches: any[] = res?.data?.data || [];
 
@@ -364,7 +352,7 @@ async function handleExpiringBatchesQuery(post: (msg: string) => Promise<void>) 
 
 async function handleSummaryQuery(post: (msg: string) => Promise<void>, warehousesCount: number) {
   const res = await fetchHierarchicalStockBalance()
-    .catch(() => apiClient.get('/inventory/stock-ledgers/total'))
+    .catch(() => fetchTotalStockLedger())
     .catch(() => ({ data: { data: { total_on_hand: 0, total_available: 0 } } }));
   const data = res?.data?.data || {};
 
@@ -391,10 +379,7 @@ async function handleCatalogueStockQuery(queryText: string, post: (msg: string) 
 
   const item = rawItems[0];
   const vId = String(item.variant_id || item.id);
-  const bdRes = await apiClient.get('/inventory/stocks/breakdown', { params: { variant_id: vId } })
-    .catch(() => apiClient.get('/api/v1/inventory/stocks/breakdown', { params: { variant_id: vId } }))
-    .catch(() => null);
-  const bd = bdRes?.data?.data || bdRes?.data || null;
+  const bd = await fetchInventoryStockBreakdown(vId);
 
   const name = item.variant_name || item.name || item.title || `Item #${vId}`;
   const sku = item.sku_code || item.sku || '';

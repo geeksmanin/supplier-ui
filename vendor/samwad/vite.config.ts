@@ -68,6 +68,8 @@ export default defineConfig(({ mode }) => {
         '@geeksman/purchase': resolvePkg(isDev, './vendor/purchase/src', '../purchase-ui/src'),
         '@geeksman/tenant': resolvePkg(isDev, './vendor/tenant/src', '../tenant-ui/packages/tenant/src'),
         '@geeksman/tags': resolvePkg(isDev, './vendor/tags/src', '../tags-ui/src'),
+        '@geeksman/locations': resolvePkg(isDev, './vendor/locations/src', '../locations-ui/src'),
+        '@geeksman/samwad': path.resolve(__dirname, './src'),
       },
     },
     server: {

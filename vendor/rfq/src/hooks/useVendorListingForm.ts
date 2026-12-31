@@ -45,7 +45,7 @@ export function useVendorListingForm() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { showToast } = useToast();
-  const { fetchAttributes } = useAttributesRepo();
+  const { listAttributes } = useAttributesRepo();
 
   const isEdit = !!id;
 
@@ -71,7 +71,7 @@ export function useVendorListingForm() {
   const [categoriesList, setCategoriesList] = useState<Array<{ value: string; label: string }>>([]);
 
   useEffect(() => {
-    fetchAttributes()
+    listAttributes()
       .then((data) => {
         if (Array.isArray(data)) setAttributesList(data);
       })
@@ -88,7 +88,7 @@ export function useVendorListingForm() {
         setCategoriesList((res.data?.data || []).map((c: any) => ({ value: c.name, label: c.name })))
       )
       .catch((err) => console.error(err));
-  }, [fetchAttributes]);
+  }, [listAttributes]);
 
   useEffect(() => {
     if (!id) return;

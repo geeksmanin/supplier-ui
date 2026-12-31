@@ -42,6 +42,11 @@ export function useCRMLeads() {
     }
   }, []);
 
+  const fetchLeadById = useCallback(async (leadId: string | number) => {
+    const res = await apiClient.get(`/crm/leads/${leadId}`);
+    return res.data?.data || res.data;
+  }, []);
+
   const createOrUpdateLead = useCallback(async (payload: any) => {
     try {
       const res = await apiClient.post('/crm/leads', payload);
@@ -52,6 +57,11 @@ export function useCRMLeads() {
       throw err;
     }
   }, [showToast]);
+
+  const updateLead = useCallback(async (leadId: string | number, payload: any) => {
+    const res = await apiClient.put(`/crm/leads/${leadId}`, payload);
+    return res.data?.data || res.data;
+  }, []);
 
   const convertLead = useCallback(async (leadId: string, payload: any) => {
     try {
@@ -93,9 +103,11 @@ export function useCRMLeads() {
     loading,
     leads,
     fetchLeads,
+    fetchLeadById,
     fetchOrganisations,
     fetchStaffContacts,
     createOrUpdateLead,
+    updateLead,
     convertLead,
     exportLeads,
     uploadLeadAttachment,

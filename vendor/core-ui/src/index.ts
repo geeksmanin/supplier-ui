@@ -1,7 +1,7 @@
 export { apiClient, getWorkspaceFromUrl, resolveTenantByCode, clearActiveWorkspace, createApiClient, getDefaultBackendUrl, getBaseUrl } from './api/client';
 export { resolveTenantCodeFromServer } from './api/tenantResolution';
 export { applyNativePackageTenantLock } from './native/tenantPackage';
-export type { TenantMetadata, SamwadThreadsParams } from './api/client';
+export type { TenantMetadata } from './api/client';
 export { fetchSelectOptions } from './api/selectService';
 export type { FetchSelectOptionsParams } from './api/selectService';
 export { useMediaQuery, useIsMobile } from './hooks/useMediaQuery';

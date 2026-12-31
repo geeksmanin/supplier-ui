@@ -92,7 +92,11 @@ export const RuleListMobile: React.FC<RuleListMobileProps> = ({
 
       {/* Card List */}
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>Loading...</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {[1, 2, 3].map((row) => (
+            <div key={row} style={{ height: '92px', borderRadius: '12px', backgroundColor: '#f1f5f9' }} />
+          ))}
+        </div>
       ) : rules.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '40px 20px', backgroundColor: '#ffffff', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
           <div style={{ fontSize: '32px' }}>⚙️</div>

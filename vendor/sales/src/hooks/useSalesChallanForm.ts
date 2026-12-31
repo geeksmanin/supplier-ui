@@ -7,9 +7,9 @@ import {
   useFormDraft,
   getFormDraft,
   INDIAN_STATES_GST_OPTIONS,
-  fetchLocationsList,
   useDocumentSeries,
 } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { useSalesOrderLookup } from './useSalesOrderLookup';
 import { organisationService } from '@geeksman/contacts';
 import { fetchCatalogueVariants } from '@geeksman/catalogue';

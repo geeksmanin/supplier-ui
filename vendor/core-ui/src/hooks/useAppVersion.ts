@@ -204,7 +204,7 @@ export const useAppVersion = (apkVersionUrl: string = '/downloads/version.json')
   useEffect(() => {
     let isMounted = true;
 
-    const fetchBackendVersion = async () => {
+    const loadBackendVersion = async () => {
       try {
         const data = await fetchBackendVersion();
         if (isMounted && data) {
@@ -217,7 +217,7 @@ export const useAppVersion = (apkVersionUrl: string = '/downloads/version.json')
       }
     };
 
-    fetchBackendVersion();
+    loadBackendVersion();
     return () => {
       isMounted = false;
     };

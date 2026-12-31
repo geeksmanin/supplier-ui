@@ -9,6 +9,7 @@ import {
   apiClient 
 } from '@geeksman/core-ui';
 import { LayoutTemplate, Calendar, Truck, FileText, Info, Hash, Building2, PackageCheck } from 'lucide-react';
+import { createGRNRecord, upsertGRNItem } from '../hooks/useGRNItems';
 
 export interface GrnFastFormPageDesktopProps {
   onSwitchToClassic?: () => void;
@@ -159,14 +160,14 @@ export const GrnFastFormPageDesktop: React.FC<GrnFastFormPageDesktopProps> = ({
       }
 
       // Step 1: Create GRN header
-      const createRes = await apiClient.post('/inventory/grns', grnPayload);
+      const createRes = await createGRNRecord(grnPayload);
       const grnId = createRes.data?.data?.id;
       if (!grnId) throw new Error('GRN created but no ID returned');
 
       // Step 2: Put received line items
       for (const item of items) {
         try {
-          await apiClient.put(`/inventory/grns/${grnId}/items`, {
+          await upsertGRNItem(grnId, {
             variant_id: String(item.variant_id),
             sku_code: item.sku_code || item.product_name,
             quantity: Number(item.quantity) || 1,

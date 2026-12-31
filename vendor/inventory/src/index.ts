@@ -1,4 +1,5 @@
 export { registerInventoryModule } from './register';
+export { registerPurchaseOrderFetcher } from './utils/purchaseOrderProvider';
 export { BatchesList } from './components/BatchesList';
 export { LedgerList } from './components/LedgerList';
 export { GRNList } from './components/GRNList';

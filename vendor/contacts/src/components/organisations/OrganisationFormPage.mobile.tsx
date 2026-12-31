@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { ArrowLeft, Save, Plus, Trash2 } from 'lucide-react';
+import React from 'react';
+import { ArrowLeft, Save } from 'lucide-react';
 import { Button, Select, Input, DraftBanner, INDIAN_STATES_GST_OPTIONS } from '@geeksman/core-ui';
 import { OrganisationFormPageProps } from './OrganisationFormPage.types';
 import { BankAccountSectionMobile } from '../common/BankAccountSection';
@@ -31,35 +31,9 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
     activeTab,
     onTabChange,
     tabContent,
-    saveButtonText
+    saveButtonText,
+    handleMasterCreateSubmit
   } = props;
-
-  const [draftContactName, setDraftContactName] = useState('');
-  const [draftDesignation, setDraftDesignation] = useState('');
-  const [draftPhone, setDraftPhone] = useState('');
-  const [draftEmail, setDraftEmail] = useState('');
-
-  const handleAddDraftContact = () => {
-    if (!draftContactName.trim()) return;
-    setLinkedContacts(prev => [
-      ...prev,
-      {
-        id: String(Date.now()),
-        name: draftContactName.trim(),
-        designation: draftDesignation.trim() || 'Key Contact',
-        phone: draftPhone.trim(),
-        email: draftEmail.trim()
-      }
-    ]);
-    setDraftContactName('');
-    setDraftDesignation('');
-    setDraftPhone('');
-    setDraftEmail('');
-  };
-
-  const handleRemoveContact = (index: number) => {
-    setLinkedContacts(prev => prev.filter((_, i) => i !== index));
-  };
 
   return (
     <div 
@@ -349,28 +323,7 @@ export const OrganisationFormPageMobile: React.FC<OrganisationFormPageProps> = (
               <button onClick={() => setMasterCreateConfig(null)} style={orgFormStyles.mobileModalCloseBtn}>&times;</button>
             </div>
             <form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!masterCreateConfig.name.trim() || !masterCreateConfig.code.trim()) return;
-                if (masterCodeExists) {
-                  return;
-                }
-                const payload: any = {
-                  code: masterCreateConfig.code,
-                  name: masterCreateConfig.name,
-                  description: masterCreateConfig.description,
-                  sort_order: masterCreateConfig.sort_order,
-                  status: masterCreateConfig.status
-                };
-                if (masterCreateConfig.type === 'document-types' || masterCreateConfig.type === 'address-types') {
-                  payload.owner_entity = 'ORGANISATION';
-                }
-                const newName = await handleCreateMaster(masterCreateConfig.type, payload);
-                if (newName) {
-                  masterCreateConfig.onSuccess(newName);
-                }
-                setMasterCreateConfig(null);
-              }}
+              onSubmit={handleMasterCreateSubmit || ((e) => e.preventDefault())}
               style={orgFormStyles.mobileModalForm}
             >
               <div>

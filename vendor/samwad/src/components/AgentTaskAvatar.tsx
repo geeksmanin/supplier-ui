@@ -1,4 +1,5 @@
 import React from 'react';
+import { tasksLogoUrl } from '@geeksman/core-ui';
 
 export interface AgentTaskAvatarProps {
   size?: number;
@@ -15,7 +16,7 @@ export const AgentTaskAvatar: React.FC<AgentTaskAvatarProps> = ({
 }) => {
   return (
     <img
-      src="/tasks-logo.png"
+      src={tasksLogoUrl}
       alt="Tasks"
       width={size}
       height={size}

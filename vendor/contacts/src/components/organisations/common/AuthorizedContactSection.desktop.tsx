@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { UserCheck, CheckCircle2, Link2 } from 'lucide-react';
-import { AuthorizedContactSectionProps, ExistingContactMatch } from './AuthorizedContactSection.types';
+import React from 'react';
+import { UserCheck, Link2 } from 'lucide-react';
+import { AuthorizedContactSectionViewProps } from './useAuthorizedContactSection';
 import { orgFormStyles } from '../OrganisationForm.styles';
 import { ShimmerBar } from '../../common/ShimmerSkeleton';
 
-export const AuthorizedContactSectionDesktop: React.FC<AuthorizedContactSectionProps> = ({
+export const AuthorizedContactSectionDesktop: React.FC<AuthorizedContactSectionViewProps> = ({
   contactPerson,
   onContactPersonChange,
   designation = '',
@@ -17,66 +17,10 @@ export const AuthorizedContactSectionDesktop: React.FC<AuthorizedContactSectionP
   disabled = false,
   errors = {},
   title = 'Authorized Contact Person & Communication',
-  onSearchByPhone,
-  onSelectExistingContact,
+  matchedContact,
+  searching,
+  handleLinkContact,
 }) => {
-  const [matchedContact, setMatchedContact] = useState<ExistingContactMatch | null>(null);
-  const [searching, setSearching] = useState(false);
-
-  // Phone-first lookup: Trigger search when phone number is entered (at least 10 digits)
-  useEffect(() => {
-    if (!onSearchByPhone) return;
-    const cleanDigits = mobileNo.replace(/\D/g, '');
-    if (cleanDigits.length < 10) {
-      setMatchedContact(null);
-      return;
-    }
-
-    let isMounted = true;
-    const timer = setTimeout(async () => {
-      setSearching(true);
-      try {
-        const results = await onSearchByPhone(cleanDigits);
-        if (!isMounted) return;
-        if (Array.isArray(results) && results.length > 0) {
-          const first = results[0];
-          setMatchedContact({
-            id: first.id,
-            name: first.name || first.display_name || 'Contact',
-            phone: first.mobile || first.phone || cleanDigits,
-            email: first.email || '',
-            designation: first.designation || '',
-          });
-        } else {
-          setMatchedContact(null);
-        }
-      } catch (err) {
-        if (isMounted) setMatchedContact(null);
-      } finally {
-        if (isMounted) setSearching(false);
-      }
-    }, 400);
-
-    return () => {
-      isMounted = false;
-      clearTimeout(timer);
-    };
-  }, [mobileNo, onSearchByPhone]);
-
-  const handleLinkContact = () => {
-    if (!matchedContact) return;
-    onContactPersonChange(matchedContact.name);
-    if (matchedContact.email) {
-      onEmailChange(matchedContact.email);
-    }
-    if (matchedContact.designation && onDesignationChange) {
-      onDesignationChange(matchedContact.designation);
-    }
-    if (onSelectExistingContact) {
-      onSelectExistingContact(matchedContact);
-    }
-    setMatchedContact(null);
-  };
 
   return (
     <div style={{ marginBottom: 20 }}>

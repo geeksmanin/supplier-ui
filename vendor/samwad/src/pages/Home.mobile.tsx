@@ -1,5 +1,7 @@
 import React, { useState, useRef } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import {
+  ArrowLeft,
   Search,
   MoreVertical,
   MessageSquare,
@@ -142,6 +144,9 @@ export const HomeMobile: React.FC<HomeMobileProps> = ({
   const [isAgentMenuOpen, setIsAgentMenuOpen] = useState(false);
   const [isLogoutConfirmOpen, setIsLogoutConfirmOpen] = useState(false);
   const listRef = useRef<HTMLElement>(null);
+  const location = useLocation();
+  const navigate = useNavigate();
+  const isEmbeddedInErp = location.pathname.startsWith('/samwad');
 
   const totalUnreadCount = filteredChannels.reduce((sum, ch) => sum + (ch.unreadCount || 0), 0);
 
@@ -149,6 +154,30 @@ export const HomeMobile: React.FC<HomeMobileProps> = ({
     <div style={styles.container}>
       <header style={styles.headerRow}>
         <div style={styles.headerLeftRow}>
+          {isEmbeddedInErp && (
+            <button
+              type="button"
+              data-testid="samwad-erp-back-btn"
+              aria-label="Back to Agents"
+              onClick={() => navigate('/dashboard')}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                width: '34px',
+                height: '34px',
+                borderRadius: '50%',
+                border: 'none',
+                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+                color: '#FFFFFF',
+                cursor: 'pointer',
+                flexShrink: 0,
+                marginRight: '4px',
+              }}
+            >
+              <ArrowLeft size={20} />
+            </button>
+          )}
           <SamvadLogo size={28} />
           <div style={styles.headerBrandRow}>
             <h1 style={styles.brandTitle}>संवाद</h1>

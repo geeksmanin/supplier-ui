@@ -10,6 +10,7 @@ export const EnterpriseProfileMobile: React.FC<EnterpriseProfileViewProps> = ({
   saving,
   profile,
   setProfile,
+  refreshProfile,
   name,
   setName,
   regNum,

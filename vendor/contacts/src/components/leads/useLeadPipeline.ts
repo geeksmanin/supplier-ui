@@ -105,7 +105,7 @@ export function useLeadPipeline(): LeadsProps {
         formData.append('file', file);
         formData.append('bucket', 'crm_leads');
         const res = await uploadLeadAttachment(formData);
-        const url = res?.url || res?.uploadId || res?.upload_id;
+        const url = res?.url;
         if (url) {
           next.push(String(url));
         }

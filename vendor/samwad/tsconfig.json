@@ -45,6 +45,10 @@
       "@geeksman/tags/*": ["./vendor/tags/src/*"],
       "@geeksman/notification": ["./vendor/notification-ui/packages/notification/src"],
       "@geeksman/notification/*": ["./vendor/notification-ui/packages/notification/src/*"],
+      "@geeksman/locations": ["./vendor/locations/src"],
+      "@geeksman/locations/*": ["./vendor/locations/src/*"],
+      "@geeksman/samwad": ["./src"],
+      "@geeksman/samwad/*": ["./src/*"],
       "react": ["node_modules/@types/react"],
       "react-dom": ["node_modules/@types/react-dom"]
     }

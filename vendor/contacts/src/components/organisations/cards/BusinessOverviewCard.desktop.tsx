@@ -23,7 +23,7 @@ export const BusinessOverviewCardDesktopView: React.FC<BusinessOverviewCardProps
     handleKeyDown,
     handleCopy,
   } = state;
-  const setPrimaryBusiness = async (_id?: string) => { await handleSetPrimary(); };
+  const setPrimaryBusiness = () => { void handleSetPrimary(); };
 
   return (
     <div className="profile-card-container">
@@ -64,7 +64,7 @@ export const BusinessOverviewCardDesktopView: React.FC<BusinessOverviewCardProps
           ) : (
             <button
               type="button"
-              onClick={onSetPrimary || (() => setPrimaryBusiness(data.id))}
+              onClick={onSetPrimary || setPrimaryBusiness}
               disabled={loading}
               className="profile-filter-chip"
               style={{ padding: '2px 8px', fontSize: '11px' }}

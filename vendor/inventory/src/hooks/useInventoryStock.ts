@@ -194,6 +194,10 @@ export async function fetchHierarchicalStockBalance(params?: { location_id?: str
   return apiClient.get('/inventory/stocks/hierarchical-balance', { params });
 }
 
+export async function fetchInventoryBatches(params: Record<string, any> = { limit: 100 }): Promise<any> {
+  return apiClient.get('/inventory/batches', { params });
+}
+
 export interface UseInventoryStockOptions {
   warehouseId?: string;
   locationId?: string;
@@ -518,7 +522,7 @@ export function useInventoryStock(options: UseInventoryStockOptions = {}) {
       try {
         const params: Record<string, any> = { variant_id: String(targetVariantId), limit: 100 };
         if (warehouse) params.warehouse_id = warehouse;
-        const res = await apiClient.get('/inventory/batches', { params });
+        const res = await fetchInventoryBatches(params);
         const list = res?.data?.data || [];
         return list.map((b: any) => ({
           id: b.id,

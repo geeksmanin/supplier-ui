@@ -124,6 +124,7 @@ export type {
   QuickContactLockedContext,
 } from './components/quick-contact/QuickContactModal.types';
 export { useQuickContactForm } from './hooks/useQuickContactForm';
+export { useCRMLeads } from './hooks/useCRMLeads';
 
 import { registerQuickModalRenderer } from '@geeksman/core-ui';
 import { QuickOrganisationModal } from './components/quick-organisation/QuickOrganisationModal';

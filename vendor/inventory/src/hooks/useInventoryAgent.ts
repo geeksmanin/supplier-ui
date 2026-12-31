@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { apiClient, fetchLocationsList } from '@geeksman/core-ui';
+import { apiClient } from '@geeksman/core-ui';
+import { fetchLocationsList } from '@geeksman/locations';
 import { fetchCatalogueVariants, fetchCatalogueVariantById } from '@geeksman/catalogue';
 import { subscribeStockUpdate } from '../utils/inventorySSEClient';
 import { initInventoryStockQueue, dispatchInventoryStockRequest } from '../utils/inventoryStockQueue';

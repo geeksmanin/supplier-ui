@@ -19,7 +19,11 @@ export const RuleExecutionLogsMobile: React.FC<RuleLogsMobileProps> = ({ logs, l
       <h1 style={{ fontSize: '18px', fontWeight: 700, color: '#0f172a', margin: '0 0 16px 0' }}>Execution Audit Logs</h1>
 
       {loading ? (
-        <div style={{ textAlign: 'center', padding: '30px', color: '#64748b' }}>Loading...</div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+          {[1, 2, 3].map((row) => (
+            <div key={row} style={{ height: '64px', borderRadius: '10px', backgroundColor: '#f1f5f9' }} />
+          ))}
+        </div>
       ) : logs.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '30px', backgroundColor: '#ffffff', borderRadius: '10px', border: '1px solid #e2e8f0', color: '#64748b' }}>
           No logs found.

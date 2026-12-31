@@ -1,5 +1,5 @@
 import React from 'react';
-import { RefreshCw, Zap, Check } from 'lucide-react';
+import { RefreshCw, Zap, Check, Loader2 } from 'lucide-react';
 import { useCaptchaImageUrl } from '../../../utils/captchaUrl';
 
 export interface CreateOrgCaptchaBarProps {

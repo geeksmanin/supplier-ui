@@ -38,7 +38,7 @@ export function useBusinessOverviewCard({
     if (!data.id) return;
     const ok = await setPrimaryBusiness(data.id);
     if (ok && onSetPrimary) {
-      onSetPrimary(data.id);
+      onSetPrimary();
     }
   };
 

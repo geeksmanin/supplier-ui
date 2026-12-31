@@ -64,6 +64,11 @@ const sources = [
     name: 'tenant',
     src: path.resolve(geeksmaninDir, 'tenant-ui/packages/tenant'),
     dest: path.resolve(rootDir, 'vendor/tenant')
+  },
+  {
+    name: 'locations',
+    src: path.resolve(geeksmaninDir, 'locations-ui'),
+    dest: path.resolve(rootDir, 'vendor/locations')
   }
 ];
 

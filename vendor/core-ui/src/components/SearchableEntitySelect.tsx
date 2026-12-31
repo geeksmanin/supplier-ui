@@ -1,11 +1,11 @@
 import React from 'react';
 import { useMediaQuery } from '../hooks/useMediaQuery';
 import {
-  SearchableEntitySelectDesktop,
+  SearchableEntitySelect as SearchableEntitySelectDesktop,
   normalizeSearchToken,
   type SearchableEntitySelectProps,
 } from './SearchableEntitySelect.desktop';
-import { SearchableEntitySelectMobile } from './SearchableEntitySelect.mobile';
+import { SearchableEntitySelect as SearchableEntitySelectMobile } from './SearchableEntitySelect.mobile';
 
 export { normalizeSearchToken };
 export type { SearchableEntitySelectProps };

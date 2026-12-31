@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { resolveTenantByCode, TenantMetadata } from '../../api/client';
 import { useToast } from '../Toast/Toast';
 import { isBusinessWorkspace } from '../../config';
+import { useAppConfig } from '../../hooks/useAppConfig';
 
 export const cleanWorkspaceCode = (raw: string): string => {
   let clean = raw.trim().toLowerCase();
@@ -75,7 +76,7 @@ export function useWorkspaceSelectModal(
 
   useEffect(() => {
     if (isOpen) {
-      const initial = checkIsBusinessTenant(currentWorkspace) ? '' : currentWorkspace;
+      const initial = isBusinessWorkspace(currentWorkspace) ? '' : currentWorkspace;
       setWorkspaceInput(initial);
       setPreviewMetadata(null);
       setValidationError(null);
@@ -83,7 +84,7 @@ export function useWorkspaceSelectModal(
         checkWorkspace(initial.trim());
       }
     }
-  }, [isOpen, currentWorkspace, checkIsBusinessTenant, checkWorkspace]);
+  }, [isOpen, currentWorkspace, checkWorkspace]);
 
   const handleApply = (codeToApply?: string) => {
     const targetCode = cleanWorkspaceCode(codeToApply || workspaceInput);
