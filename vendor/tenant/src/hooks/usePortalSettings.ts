@@ -477,12 +477,15 @@ export function usePortalSettings(portalCode?: PortalCode) {
 
   const isAgentVisible = useCallback(
     (agentId: string): boolean => {
+      if (code === 'customer' && portal?.settings?.enable_customer_agents === false) {
+        return false;
+      }
       if (!portal || !Array.isArray(portal.visible_agents) || portal.visible_agents.length === 0) {
         return true;
       }
       return portal.visible_agents.includes(agentId);
     },
-    [portal]
+    [portal, code]
   );
 
   return {
@@ -513,6 +516,10 @@ export function useCustomerPortalSettings() {
     ...base,
     config: base.portal,
     showCatalog: settings.show_catalog !== undefined ? Boolean(settings.show_catalog) : true,
+    enableCustomerAgents:
+      settings.enable_customer_agents !== undefined
+        ? Boolean(settings.enable_customer_agents)
+        : true,
     enableSupportTickets:
       settings.enable_support_tickets !== undefined
         ? Boolean(settings.enable_support_tickets)

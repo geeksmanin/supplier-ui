@@ -1,7 +1,8 @@
 import React from 'react';
 import type { VariantItem } from './VariantList.types';
-import { DataTable, Column, Button, ImageThumbnailWithZoom, Variant3DIcon, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
+import { DataTable, Column, Button, ViewIcon, EditIcon, DeleteIcon } from '@geeksman/core-ui';
 import { MaxxSyncButton } from '../MaxxSyncButton';
+import { ProductAvatarThumb } from '../ProductAvatarThumb';
 
 interface VariantListDesktopProps {
   variants: VariantItem[];
@@ -70,12 +71,12 @@ export const VariantListDesktop: React.FC<VariantListDesktopProps> = ({
         const firstImg = (variant.imagePaths && variant.imagePaths[0]) || '';
         return (
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <ImageThumbnailWithZoom
+            <ProductAvatarThumb
               src={firstImg}
-              alt={variant.name}
-              size={36}
+              name={variant.name}
+              size={38}
               zoomSize={190}
-              fallbackIcon={<Variant3DIcon size={28} />}
+              testId={`variant-avatar-${variant.id}`}
               onClick={(e) => {
                 e.stopPropagation();
                 onNavigate?.(`/variants/${variant.id}${window.location.search}`);
