@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate, useSearchParams, useLocation } from 'react-router-dom';
-import { useToast, useMediaQuery, useFormKeyboardShortcuts, INDIAN_STATES_GST_OPTIONS, useFormDraft, useFormDefaults } from '@geeksman/core-ui';
+import { useToast, useMediaQuery, useFormKeyboardShortcuts, INDIAN_STATES_GST_OPTIONS, useFormDraft, useFormDefaults, type SelectAsyncConfig } from '@geeksman/core-ui';
 import { useOrganisations } from '../../../hooks/useOrganisations';
 import { usePicklistMaster } from '../../../hooks/usePicklistMaster';
 import { useOrganisationFormPageGst } from './useOrganisationFormPageGst';
@@ -59,7 +59,7 @@ export function useOrganisationFormPage() {
   const [additionalAddresses, setAdditionalAddresses] = useState<any[]>([]);
   const [documentAttachments, setDocumentAttachments] = useState<any[]>([]);
   const [bankAccounts, setBankAccounts] = useState<any[]>([]);
-  const [masterCreateConfig, setMasterCreateConfig] = useState<any>({ isOpen: false, type: '', label: '', code: '', name: '', onSuccess: () => {} });
+  const [masterCreateConfig, setMasterCreateConfig] = useState<any>({ isOpen: false, type: '', label: '', code: '', name: '', onSuccess: () => { } });
   const [masterCodeExists, setMasterCodeExists] = useState(false);
   const [isMasterValidatingCode, setIsMasterValidatingCode] = useState(false);
   const [hasMasterValidatedCode, setHasMasterValidatedCode] = useState(false);
@@ -91,7 +91,7 @@ export function useOrganisationFormPage() {
   const [organisationsList, setOrganisationsList] = useState<any[]>([]);
   const [stateOptions] = useState<Array<{ value: string; label: string }>>(INDIAN_STATES_GST_OPTIONS);
   const [parentCompanyOptions, setParentCompanyOptions] = useState<Array<{ value: string; label: string }>>([{ value: 'Primary', label: 'Primary (Self / Independent Entity)' }]);
-  const [orgNameToIdMap] = useState<Record<string, string>>({});
+  const [orgNameToIdMap, setOrgNameToIdMap] = useState<Record<string, string>>({});
   const [addressTypeOptions, setAddressTypeOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [documentTypeOptions, setDocumentTypeOptions] = useState<Array<{ value: string; label: string }>>([]);
   const [constitutions, setConstitutions] = useState<any[]>([]);
@@ -226,10 +226,12 @@ export function useOrganisationFormPage() {
           }))
         );
       }
-    } catch (_) {}
+    } catch (err) {
+      showToast(err instanceof Error ? err.message : 'Failed to search contacts', 'error');
+    }
   };
 
-  const updateLinkedContactRow = (index: number, field: string, value: any) => {
+  const updateLinkedContactRow = (index: number, field: string, value: unknown) => {
     setLinkedContacts(prev => prev.map((c, i) => (i === index ? { ...c, [field]: value } : c)));
   };
   const setPrimaryLinkedContact = (index: number) => {
@@ -354,20 +356,21 @@ export function useOrganisationFormPage() {
       }
       showToast(`Organisation ${isEdit ? 'updated' : 'registered'} successfully!`, 'success');
       setShowSharedConfirmModal(false);
-      void clearSavedDraft().catch(() => {});
+      void clearSavedDraft().catch(() => { });
       resetFormState(false);
       navigate(orgIdToUse ? `${basePath}/${orgIdToUse}/360` : basePath);
-    } catch (err: any) {
-      const errData = err?.response?.data;
+    } catch (err: unknown) {
+      const axiosErr = err as { response?: { status?: number; data?: { message?: string; error?: { code?: string; message?: string }; data?: { code?: string; matches?: unknown[] } } }; message?: string };
+      const errData = axiosErr?.response?.data;
       const errCode = errData?.error?.code || errData?.data?.code;
-      if (err?.response?.status === 409 && errCode === 'SHARED_STATUTORY_WARNING' && !confirmSharedStatutory) {
+      if (axiosErr?.response?.status === 409 && errCode === 'SHARED_STATUTORY_WARNING' && !confirmSharedStatutory) {
         const matches = Array.isArray(errData?.data?.matches) ? errData.data.matches : [];
-        if (matches.length > 0) gstState.setSharedStatutoryMatches(matches);
+        if (matches.length > 0) gstState.setSharedStatutoryMatches(matches as typeof gstState.sharedStatutoryMatches);
         setSharedConflictMessage(errData?.message || 'This GSTIN/PAN is already registered. Confirm to save as a sister firm / multi-state entity.');
         setShowSharedConfirmModal(true);
         return;
       }
-      showToast(errData?.error?.message || errData?.message || err.message || 'Failed to save organisation', 'error');
+      showToast(errData?.error?.message || errData?.message || axiosErr?.message || 'Failed to save organisation', 'error');
     } finally {
       setSaving(false);
     }
@@ -399,11 +402,39 @@ export function useOrganisationFormPage() {
     });
   };
 
-  const asyncParentConfig = {
+  const asyncParentConfig: SelectAsyncConfig = {
     url: '/contacts/organisations',
-    mapResponse: (res: any) => {
-      const list = Array.isArray(res?.data?.data) ? res.data.data : (Array.isArray(res?.data) ? res.data : (Array.isArray(res) ? res : []));
-      return [{ value: 'Primary', label: 'Primary (Self / Independent Entity)' }, ...list.filter((org: any) => org.id !== id && org.name).map((org: any) => ({ value: org.name, label: `${org.name} (${org.code || 'Primary'})` }))];
+    searchParam: 'search',
+    params: { is_root: 'true', limit: '10' },
+    transform: (res: unknown) => {
+      type ParentOrgItem = { id?: string; name?: string; code?: string };
+      const body = res as { data?: ParentOrgItem[] | { data?: ParentOrgItem[] } } | ParentOrgItem[] | null;
+      const nested = !Array.isArray(body) ? body?.data : undefined;
+      const list: ParentOrgItem[] = Array.isArray(nested)
+        ? nested
+        : !Array.isArray(nested) && Array.isArray(nested?.data)
+        ? nested.data
+        : Array.isArray(body)
+        ? body
+        : [];
+      setOrgNameToIdMap((prev: Record<string, string>) => {
+        const next = { ...prev };
+        list.forEach((org: ParentOrgItem) => {
+          if (org && org.name && org.id) {
+            next[org.name] = org.id;
+          }
+        });
+        return next;
+      });
+      return [
+        { value: 'Primary', label: 'Primary (Self / Independent Entity)' },
+        ...list
+          .filter((org: ParentOrgItem) => org.id !== id && Boolean(org.name))
+          .map((org: ParentOrgItem) => ({
+            value: org.name as string,
+            label: `${org.name} (${org.code || 'Primary'})`,
+          })),
+      ];
     },
   };
 
