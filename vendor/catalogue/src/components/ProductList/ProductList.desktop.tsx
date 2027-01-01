@@ -4,8 +4,6 @@ import {
   DataTable,
   Column,
   ImportWizard,
-  ImageThumbnailWithZoom,
-  Product3DIcon,
   TableRowActions,
   FilterIcon,
   GridIcon,
@@ -15,6 +13,7 @@ import { ALL_COLUMNS } from './ProductList.types';
 import type { Product, ProductListDesktopProps } from './ProductList.types';
 import { MaxxSyncButton } from '../MaxxSyncButton';
 import { ProductCreateForm } from './ProductCreateForm';
+import { ProductAvatarThumb } from '../ProductAvatarThumb';
 
 export const ProductListDesktop: React.FC<ProductListDesktopProps> = (props) => {
   const {
@@ -52,15 +51,15 @@ export const ProductListDesktop: React.FC<ProductListDesktopProps> = (props) => 
       width: '64px',
       align: 'center',
       render: (_, product) => {
-        const firstImg = (product.imagePaths && product.imagePaths[0]) || (product.variants?.[0]?.imagePaths?.[0]) || '';
+        const firstImg = (product.imagePaths && product.imagePaths[0]) || (product.variants?.find((v) => v.imagePaths?.length)?.imagePaths?.[0]) || '';
         return (
           <div style={{ display: 'flex', justifyContent: 'center' }}>
-            <ImageThumbnailWithZoom
+            <ProductAvatarThumb
               src={firstImg}
-              alt={product.name}
-              size={36}
+              name={product.name}
+              size={38}
               zoomSize={190}
-              fallbackIcon={<Product3DIcon size={28} />}
+              testId={`product-avatar-${product.id}`}
               onClick={(e) => {
                 e.stopPropagation();
                 handleOpenDetail(product);
