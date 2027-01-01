@@ -97,7 +97,7 @@ export const CatalogProductsTab: React.FC<CatalogProductsTabProps> = ({
       current.push({
         id: String(product.id),
         name: product.name,
-        price: Number(product.price || product.selling_price || product.sale_price || 0),
+        price: Number(prodRecord.price || prodRecord.selling_price || prodRecord.sale_price || 0),
         sku: product.sku || '',
         uom: product.uom || 'PCS',
         image_url: itemImg,

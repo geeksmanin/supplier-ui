@@ -1,5 +1,6 @@
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, Loader2, Package, ShoppingCart } from 'lucide-react';
+import { AgentContext } from '@geeksman/core-ui';
 import { useCatalogue, CatalogueItem } from '../hooks/useCatalogue';
 import { styles } from './CustomerCatalogView.styles';
 import { ProductCard } from './CustomerCatalogView.ProductCard';
@@ -8,7 +9,7 @@ import { ProductDetailBottomSheet } from './ProductDetailBottomSheet';
 import { VariantModal } from './CustomerCatalogView.VariantModal';
 
 export interface CustomerCatalogViewProps {
-  context?: Record<string, unknown>;
+  context?: AgentContext;
   onNavigateToTab?: (tabId: string) => void;
   onAddToCart?: (product: CatalogueItem, quantity: number, variant?: Record<string, unknown>) => void;
   onUpdateCartQty?: (productId: string, quantity: number) => void;
