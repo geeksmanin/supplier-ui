@@ -49,9 +49,10 @@ export interface PortalManagementViewProps {
     field: K,
     value: RegisterPortalFormState[K]
   ) => void;
-  onSettingChange: (key: string, value: any) => void;
+  onSettingChange: (key: string, value: unknown) => void;
   onToggleVisibleAgent: (agentId: string) => void;
-  onSave: () => void;
+  onToggleCustomerAgents?: (enabled: boolean) => void | Promise<void>;
+  onSave: () => void | Promise<void>;
   onSaveAndCloseDrawer: () => void;
   onOpenResetConfirm: () => void;
   onCloseResetConfirm: () => void;
