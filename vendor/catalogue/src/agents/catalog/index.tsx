@@ -1,5 +1,5 @@
 import { registerAgent, AgentConfig } from '@geeksman/core-ui';
-import { CatalogProductsTab } from './tabs/CatalogProductsTab';
+import { CatalogProductsTab, isCustomerGoToCartEnabled } from './tabs/CatalogProductsTab';
 
 export const customerCatalogAgentConfig: AgentConfig = {
   id: 'agent-catalog',
@@ -23,12 +23,18 @@ export const customerCatalogAgentConfig: AgentConfig = {
   ],
   quickPrompts: [
     { id: 'all', label: '🏷️ All Products', prompt: 'Show all available products' },
-    { id: 'cart', label: '🛒 View Cart & Checkout', prompt: 'Go to shopping cart' },
+    {
+      id: 'cart',
+      label: '🛒 View Cart & Checkout',
+      prompt: 'Go to shopping cart',
+      isVisible: () => isCustomerGoToCartEnabled(),
+    },
   ],
   headerActions: [
     {
       id: 'open_cart',
       label: '🛒 Cart',
+      isVisible: () => isCustomerGoToCartEnabled(),
       action: (ctx) => {
         if (ctx.navigate) {
           ctx.navigate('/agent/sales/cart');

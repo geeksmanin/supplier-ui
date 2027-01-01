@@ -8,11 +8,12 @@ import { ProductDetailBottomSheet } from './ProductDetailBottomSheet';
 import { VariantModal } from './CustomerCatalogView.VariantModal';
 
 export interface CustomerCatalogViewProps {
-  context?: any;
+  context?: Record<string, unknown>;
   onNavigateToTab?: (tabId: string) => void;
-  onAddToCart?: (product: CatalogueItem, quantity: number, variant?: any) => void;
+  onAddToCart?: (product: CatalogueItem, quantity: number, variant?: Record<string, unknown>) => void;
   onUpdateCartQty?: (productId: string, quantity: number) => void;
   onNavigateToCart?: () => void;
+  showGoToCart?: boolean;
   cartCount?: number;
   cartQtyMap?: Record<string, number>;
 }
@@ -25,6 +26,7 @@ export const CustomerCatalogView: React.FC<CustomerCatalogViewProps> = ({
   onAddToCart,
   onUpdateCartQty,
   onNavigateToCart,
+  showGoToCart = true,
   cartCount: propCartCount = 0,
   cartQtyMap = {},
 }) => {
@@ -237,7 +239,7 @@ export const CustomerCatalogView: React.FC<CustomerCatalogViewProps> = ({
       />
 
       {/* Cart Summary Bottom Bar (if items in cart) */}
-      {effectiveCartCount > 0 && (
+      {showGoToCart && effectiveCartCount > 0 && (
         <div
           onClick={() => {
             if (onNavigateToCart) {
