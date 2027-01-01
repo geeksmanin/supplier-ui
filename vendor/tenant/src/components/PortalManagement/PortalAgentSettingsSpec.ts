@@ -122,12 +122,13 @@ export const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
   },
 };
 
-export const AGENT_SCOPED_SETTING_KEYS = new Set(
-  Object.values(AGENT_SETTINGS_MAP).flatMap((spec) => [
+export const AGENT_SCOPED_SETTING_KEYS = new Set([
+  'enable_customer_agents',
+  ...Object.values(AGENT_SETTINGS_MAP).flatMap((spec) => [
     ...(spec.toggles || []).map((t) => t.key),
     ...(spec.selects || []).map((s) => s.key),
-  ])
-);
+  ]),
+]);
 
 export function formatSettingLabel(key: string): string {
   return key

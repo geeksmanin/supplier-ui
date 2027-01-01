@@ -185,7 +185,7 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     []
   );
 
-  const handleSettingChange = useCallback((key: string, value: any) => {
+  const handleSettingChange = useCallback((key: string, value: unknown) => {
     isDirtyRef.current = true;
     setFormData((prev) => ({
       ...prev,
@@ -205,13 +205,13 @@ export function usePortalManagementPage(): PortalManagementViewProps {
   }, []);
 
   const handleSave = useCallback(
-    (closeDrawerAfter = false) => {
-      if (!selectedPortal) return;
+    (closeDrawerAfter = false): Promise<void> => {
+      if (!selectedPortal) return Promise.resolve();
       if (!formData.default_route.trim().startsWith('/')) {
         showToast('Default route must start with /', 'error');
-        return;
+        return Promise.resolve();
       }
-      void updatePortal(selectedPortal.portal_code, {
+      return updatePortal(selectedPortal.portal_code, {
         display_name: formData.display_name,
         description: formData.description,
         is_enabled: formData.is_enabled,
@@ -233,8 +233,50 @@ export function usePortalManagementPage(): PortalManagementViewProps {
           }
           showToast(`${updated.display_name} settings saved and pushed live`, 'success');
         })
-        .catch((err: any) => {
-          showToast(err?.response?.data?.message || 'Failed to save portal settings', 'error');
+        .catch((err: unknown) => {
+          const msg =
+            err && typeof err === 'object' && 'response' in err
+              ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
+              : undefined;
+          showToast(msg || 'Failed to save portal settings', 'error');
+        });
+    },
+    [selectedPortal, formData, updatePortal, showToast]
+  );
+
+  const handleToggleCustomerAgents = useCallback(
+    (enabled: boolean): Promise<void> => {
+      if (!selectedPortal) return Promise.resolve();
+      const nextSettings = { ...formData.settings, enable_customer_agents: enabled };
+      setFormData((prev) => ({ ...prev, settings: nextSettings }));
+      return updatePortal(selectedPortal.portal_code, {
+        display_name: formData.display_name,
+        description: formData.description,
+        is_enabled: formData.is_enabled,
+        landing_mode: formData.landing_mode,
+        default_route: formData.default_route.trim() || '/',
+        default_agent_id: formData.default_agent_id,
+        visible_agents: formData.visible_agents,
+        app_name: formData.app_name,
+        logo_url: formData.logo_url,
+        favicon_url: formData.favicon_url,
+        theme_color: formData.theme_color,
+        settings: nextSettings,
+      })
+        .then((updated) => {
+          isDirtyRef.current = false;
+          setFormData(toFormState(updated));
+          showToast(
+            `Customer agents turned ${enabled ? 'ON' : 'OFF'} and pushed live`,
+            'success'
+          );
+        })
+        .catch((err: unknown) => {
+          const msg =
+            err && typeof err === 'object' && 'response' in err
+              ? (err as { response?: { data?: { message?: string } } }).response?.data?.message
+              : undefined;
+          showToast(msg || 'Failed to update customer agents', 'error');
         });
     },
     [selectedPortal, formData, updatePortal, showToast]
@@ -311,6 +353,7 @@ export function usePortalManagementPage(): PortalManagementViewProps {
     onRegisterFieldChange: handleRegisterFieldChange,
     onSettingChange: handleSettingChange,
     onToggleVisibleAgent: handleToggleVisibleAgent,
+    onToggleCustomerAgents: handleToggleCustomerAgents,
     onSave: () => handleSave(false),
     onSaveAndCloseDrawer: () => handleSave(true),
     onOpenResetConfirm: () => setIsResetConfirmOpen(true),
