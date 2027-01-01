@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Button, Select, SearchIcon, RefreshIcon, FilterIcon } from '@geeksman/core-ui';
 import { Product } from './ProductList';
 import { ProductDetailsDrawerMobile } from './ProductDetailsDrawer.mobile';
+import { ProductAvatarThumb } from '../ProductAvatarThumb';
 
 interface ProductListMobileProps {
   products: Product[];
@@ -300,16 +301,24 @@ export const ProductListMobile: React.FC<ProductListMobileProps> = ({
                 gap: '0.5rem',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                <div>
-                  <h3 style={{ margin: '0 0 0.2rem 0', fontSize: '0.98rem', fontWeight: 800, color: 'var(--color-text-primary, #0f172a)' }}>{p.name}</h3>
-                  <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--color-text-muted, #64748b)' }}>
-                    {p.brand && <span>Brand: <strong style={{ color: 'var(--color-text-secondary, #334155)' }}>{p.brand}</strong></span>}
-                    {p.category && <span>Category: <strong style={{ color: 'var(--color-text-secondary, #334155)' }}>{p.category}</strong></span>}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.75rem', minWidth: 0, flex: 1 }}>
+                  <ProductAvatarThumb
+                    src={(p.imagePaths && p.imagePaths[0]) || (p.variants?.find((v) => v.imagePaths?.length)?.imagePaths?.[0]) || ''}
+                    name={p.name}
+                    size={38}
+                    testId={`product-avatar-${p.id}`}
+                  />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <h3 style={{ margin: '0 0 0.2rem 0', fontSize: '0.98rem', fontWeight: 800, color: 'var(--color-text-primary, #0f172a)' }}>{p.name}</h3>
+                    <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', fontSize: '0.75rem', color: 'var(--color-text-muted, #64748b)' }}>
+                      {p.brand && <span>Brand: <strong style={{ color: 'var(--color-text-secondary, #334155)' }}>{p.brand}</strong></span>}
+                      {p.category && <span>Category: <strong style={{ color: 'var(--color-text-secondary, #334155)' }}>{p.category}</strong></span>}
+                    </div>
                   </div>
                 </div>
                 {p.variants && p.variants.length > 1 && (
-                  <span style={{ fontSize: '0.72rem', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)', color: 'var(--color-text-secondary, #334155)', padding: '0.15rem 0.45rem', borderRadius: '4px', fontWeight: 700 }}>
+                  <span style={{ fontSize: '0.72rem', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)', color: 'var(--color-text-secondary, #334155)', padding: '0.15rem 0.45rem', borderRadius: '4px', fontWeight: 700, flexShrink: 0 }}>
                     {p.variants.length} Variants
                   </span>
                 )}
