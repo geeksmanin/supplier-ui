@@ -95,7 +95,10 @@ export const AGENT_SETTINGS_MAP: Record<string, AgentSettingsSpec> = {
     toggles: [{ key: 'allow_place_order', label: 'Allow Placing Orders', defaultValue: true }],
   },
   'agent-catalog': {
-    toggles: [{ key: 'show_catalog', label: 'Show Catalog', defaultValue: true }],
+    toggles: [
+      { key: 'show_catalog', label: 'Show Catalog', defaultValue: true },
+      { key: 'show_go_to_cart', label: 'Show Go to Cart Button', defaultValue: true },
+    ],
   },
   'agent-customer-subscriptions': {
     selects: [

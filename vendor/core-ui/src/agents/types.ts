@@ -34,6 +34,7 @@ export interface AgentQuickPrompt {
   prompt: string;
   icon?: React.ReactNode;
   autoSend?: boolean;
+  isVisible?: (context?: AgentContext) => boolean;
 }
 
 export interface AgentAction {
@@ -42,6 +43,7 @@ export interface AgentAction {
   icon?: React.ReactNode;
   action: (context: AgentContext) => void | Promise<void>;
   variant?: 'default' | 'danger' | 'primary';
+  isVisible?: (context?: AgentContext) => boolean;
 }
 
 export interface AgentTabProps {
