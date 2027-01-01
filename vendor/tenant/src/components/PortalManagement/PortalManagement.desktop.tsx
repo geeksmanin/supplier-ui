@@ -32,6 +32,7 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
   onRegisterFieldChange,
   onSettingChange,
   onToggleVisibleAgent,
+  onToggleCustomerAgents,
   onSave,
   onOpenResetConfirm,
   onCloseResetConfirm,
@@ -229,6 +230,7 @@ export const PortalManagementDesktop: React.FC<PortalManagementViewProps> = ({
           onFieldChange={onFieldChange}
           onSettingChange={onSettingChange}
           onToggleVisibleAgent={onToggleVisibleAgent}
+          onToggleCustomerAgents={onToggleCustomerAgents}
           onSave={onSave}
           onOpenResetConfirm={onOpenResetConfirm}
           onCloseResetConfirm={onCloseResetConfirm}

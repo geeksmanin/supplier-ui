@@ -22,9 +22,10 @@ export interface PortalSettingsPageProps {
   isResetConfirmOpen: boolean;
   onBack?: () => void;
   onFieldChange: <K extends keyof PortalFormState>(field: K, value: PortalFormState[K]) => void;
-  onSettingChange: (key: string, value: any) => void;
+  onSettingChange: (key: string, value: unknown) => void;
   onToggleVisibleAgent: (agentId: string) => void;
-  onSave: () => void;
+  onSave: () => void | Promise<void>;
+  onToggleCustomerAgents?: (enabled: boolean) => void | Promise<void>;
   onOpenResetConfirm: () => void;
   onCloseResetConfirm: () => void;
   onConfirmReset: () => void;
@@ -40,6 +41,7 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
   onSettingChange,
   onToggleVisibleAgent,
   onSave,
+  onToggleCustomerAgents,
   onCloseResetConfirm,
   onConfirmReset,
 }) => {
@@ -191,6 +193,7 @@ export const PortalSettingsPage: React.FC<PortalSettingsPageProps> = ({
           authCapabilities={authCapabilities}
           saving={saving}
           onSave={onSave}
+          onToggleCustomerAgents={onToggleCustomerAgents}
           idPrefix="ptl-page"
           showAppNameInput={true}
           onFieldChange={onFieldChange}
