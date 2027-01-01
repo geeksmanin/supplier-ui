@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AgentAvatar, ImageUpload, Select } from '@geeksman/core-ui';
+import { AgentAvatar, ImageUpload } from '@geeksman/core-ui';
 import type { NotificationCapabilities, PortalAgentOption, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { getPortalDisplayName } from './PortalLogoAvatar';
@@ -12,7 +12,7 @@ import {
   mergeAvailableAgents,
 } from './PortalAgentSettingsSpec';
 
-export { AGENT_SCOPED_SETTING_KEYS, mergeAvailableAgents };
+export { AGENT_SCOPED_SETTING_KEYS, formatSettingLabel, mergeAvailableAgents };
 
 export interface PortalSettingsSectionsProps {
   selectedPortal: TenantPortalRecord;
@@ -55,47 +55,41 @@ export const renderAgentSpecificSettings = (
             gap: '0.45rem',
           }}
         >
-          {spec.selects.map((sel) => (
-            <div
-              key={sel.key}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: '0.6rem',
-                minHeight: '28px',
-              }}
-            >
-              <label
-                className="ptl-label"
-                title={sel.label}
-                style={{
-                  fontSize: '0.76rem',
-                  fontWeight: 500,
-                  color: '#334155',
-                  lineHeight: 1.2,
-                  whiteSpace: 'nowrap',
-                  overflow: 'hidden',
-                  textOverflow: 'ellipsis',
-                  flex: 1,
-                  minWidth: 0,
-                  margin: 0,
-                }}
+          {spec.selects.map((sel) => {
+            const currentVal = String(settings?.[sel.key] || sel.defaultValue);
+            return (
+              <div
+                key={sel.key}
+                className="ptl-chat-setting-row"
               >
-                {sel.label}
-              </label>
-              <div data-testid={`agent-select-${sel.key}`} style={{ width: '170px', flexShrink: 0 }}>
-                <Select
-                  value={String(settings?.[sel.key] || sel.defaultValue)}
-                  onChange={(val) => onSettingChange(sel.key, val)}
-                  options={sel.options}
-                  hideDropdownSearch={true}
-                  style={{ minHeight: '28px', height: '28px', padding: '2px 8px', fontSize: '12px', borderRadius: '7px' }}
-                  dropdownStyle={{ fontSize: '12px' }}
-                />
+                <label className="ptl-chat-setting-label" title={sel.label}>
+                  {sel.label}
+                </label>
+                <div
+                  className="ptl-chat-chips"
+                  data-testid={`agent-select-${sel.key}`}
+                  role="radiogroup"
+                  aria-label={sel.label}
+                >
+                  {sel.options.map((opt) => {
+                    const isSelected = currentVal === opt.value;
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        role="radio"
+                        aria-checked={isSelected}
+                        className={`ptl-chat-chip ${isSelected ? 'is-selected' : ''}`}
+                        onClick={() => onSettingChange(sel.key, opt.value)}
+                      >
+                        {opt.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
       {spec.toggles && spec.toggles.length > 0 && (
