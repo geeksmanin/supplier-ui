@@ -185,7 +185,9 @@ export const AgentChatView: React.FC<AgentChatViewProps> = ({
         {/* Header Actions */}
         {agent.headerActions && agent.headerActions.length > 0 && (
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            {agent.headerActions.map((act) => (
+            {agent.headerActions
+              .filter((act) => (act.isVisible ? act.isVisible(context) : true))
+              .map((act) => (
               <button
                 key={act.id}
                 onClick={() => act.action(context)}
