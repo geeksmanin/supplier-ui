@@ -259,7 +259,9 @@ export const AgentRoomPage: React.FC<AgentRoomPageProps> = ({
           >
             <Info size={15} />
           </button>
-          {agent.headerActions?.map((act) => (
+          {agent.headerActions
+            ?.filter((act) => (act.isVisible ? act.isVisible(agentContext) : true))
+            .map((act) => (
             <button
               key={act.id}
               onClick={() => act.action(agentContext)}

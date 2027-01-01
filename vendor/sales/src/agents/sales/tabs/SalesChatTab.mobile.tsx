@@ -2,6 +2,7 @@ import React from 'react';
 import { Send, ArrowRight, CheckCheck, Loader2, LayoutGrid } from 'lucide-react';
 import { SalesChatTabViewProps } from './SalesChatTab.types';
 import { SalesChatCartCard } from './SalesChatCartCard';
+import { getSalesPortalPolicy } from '../../../utils/salesPortalPolicy';
 
 export const SalesChatTabMobile: React.FC<SalesChatTabViewProps> = ({
   context,
@@ -186,23 +187,25 @@ export const SalesChatTabMobile: React.FC<SalesChatTabViewProps> = ({
                   <div style={{ fontSize: '13.5px', fontWeight: 700, color: '#008069', marginBottom: '6px' }}>
                     ₹{msg.card_data.product.price.toLocaleString('en-IN')}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => onAddProductCard(msg.card_data.product)}
-                    style={{
-                      width: '100%',
-                      padding: '7px',
-                      borderRadius: '7px',
-                      backgroundColor: '#008069',
-                      color: '#ffffff',
-                      border: 'none',
-                      fontWeight: 600,
-                      fontSize: '12.5px',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Add to Cart & Checkout
-                  </button>
+                  {getSalesPortalPolicy().show_go_to_cart && (
+                    <button
+                      type="button"
+                      onClick={() => onAddProductCard(msg.card_data.product)}
+                      style={{
+                        width: '100%',
+                        padding: '7px',
+                        borderRadius: '7px',
+                        backgroundColor: '#008069',
+                        color: '#ffffff',
+                        border: 'none',
+                        fontWeight: 600,
+                        fontSize: '12.5px',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      Add to Cart & Checkout
+                    </button>
+                  )}
                 </div>
               )}
 

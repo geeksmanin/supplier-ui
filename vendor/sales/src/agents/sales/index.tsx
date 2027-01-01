@@ -12,6 +12,7 @@ import {
   useCustomerCart,
 } from '../../customer';
 import { SalesAgentView } from './SalesAgentView';
+import { getSalesPortalPolicy } from '../../utils/salesPortalPolicy';
 
 const CustomerCatalogView = React.lazy(() =>
   import('@geeksman/catalogue').then((m) => ({ default: m.CustomerCatalogView }))
@@ -206,7 +207,12 @@ export const customerSalesAgentConfig: AgentConfig = {
   ],
   quickPrompts: [
     { id: 'catalog', label: '🏷️ Browse Catalog', prompt: 'Show me the product catalogue' },
-    { id: 'cart', label: '🛒 View Cart', prompt: 'View my shopping cart' },
+    {
+      id: 'cart',
+      label: '🛒 View Cart',
+      prompt: 'View my shopping cart',
+      isVisible: () => getSalesPortalPolicy().show_go_to_cart,
+    },
     { id: 'subscriptions', label: '📜 Subscriptions', prompt: 'Show my active software subscriptions and license keys' },
     { id: 'track', label: '🚚 Track Orders', prompt: 'Track my recent orders' },
   ],
