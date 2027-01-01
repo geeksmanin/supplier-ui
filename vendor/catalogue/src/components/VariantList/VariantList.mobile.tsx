@@ -49,101 +49,88 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
   setPageSize,
   totalItems,
   onResetFilters,
-  onDeleteVariant,
   productsList,
   attributesList,
-  onCreateAttribute,
-  onUpdateAttribute,
-  onDeleteAttribute,
-  onCreateAttributeValue,
-  onDeleteAttributeValue,
-  activeTab,
-  setActiveTab,
   onNavigate,
 }) => {
-  // Filter Drawer State
   const [filtersOpen, setFiltersOpen] = useState(false);
-
   const hasActiveFilters = Boolean(selectedProduct || selectedAttribute || searchQuery);
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', paddingBottom: '5rem', position: 'relative' }}>
-      {/* VARIANTS LIST VIEW */}
-      <div style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: '#f8fafc', paddingTop: '0.25rem', paddingBottom: '0.5rem' }}>
-            <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
-              <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
-                <SearchIcon size={15} strokeWidth={2.5} style={{ position: 'absolute', left: '12px', color: 'var(--color-text-muted, #94a3b8)', pointerEvents: 'none' }} />
-                <input
-                  type="text"
-                  placeholder="Search SKU or Variant Name..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  style={{
-                    width: '100%',
-                    padding: '0.65rem 2.25rem 0.65rem 2.25rem',
-                    borderRadius: '12px',
-                    border: '1px solid #cbd5e1',
-                    fontSize: '0.85rem',
-                    outline: 'none',
-                    backgroundColor: '#ffffff',
-                    color: '#0f172a',
-                    boxSizing: 'border-box',
-                    boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-                  }}
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery('')}
-                    style={{ position: 'absolute', right: '10px', border: 'none', background: 'none', color: '#94a3b8', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-
-              {/* Filter Drawer Trigger Button */}
+      <div style={{ position: 'sticky', top: 0, zIndex: 10, backgroundColor: 'var(--color-bg)', paddingTop: '0.25rem', paddingBottom: '0.5rem' }}>
+        <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+          <div style={{ position: 'relative', flex: 1, display: 'flex', alignItems: 'center' }}>
+            <SearchIcon size={15} strokeWidth={2.5} style={{ position: 'absolute', left: '12px', color: 'var(--color-text-muted)', pointerEvents: 'none' }} />
+            <input
+              type="text"
+              placeholder="Search SKU or Variant Name..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '0.65rem 2.25rem',
+                borderRadius: '12px',
+                border: '1px solid var(--color-border)',
+                fontSize: '0.85rem',
+                outline: 'none',
+                backgroundColor: 'var(--color-surface)',
+                color: 'var(--color-text-primary)',
+                boxSizing: 'border-box',
+              }}
+            />
+            {searchQuery && (
               <button
-                onClick={() => setFiltersOpen(true)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  width: '40px',
-                  height: '40px',
-                  borderRadius: '12px',
-                  border: hasActiveFilters ? '1px solid #2563eb' : '1px solid #cbd5e1',
-                  backgroundColor: hasActiveFilters ? '#eff6ff' : '#ffffff',
-                  color: hasActiveFilters ? '#2563eb' : '#475569',
-                  cursor: 'pointer',
-                  flexShrink: 0,
-                  boxShadow: '0 1px 2px rgba(0,0,0,0.05)',
-                  position: 'relative',
-                }}
-                title="Filter Options"
+                onClick={() => setSearchQuery('')}
+                style={{ position: 'absolute', right: '10px', border: 'none', background: 'none', color: 'var(--color-text-muted)', cursor: 'pointer', fontSize: '0.8rem', padding: 0 }}
               >
-                <FilterIcon size={18} strokeWidth={2} />
-                {hasActiveFilters && (
-                  <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: '#2563eb' }} />
-                )}
+                ✕
               </button>
-            </div>
-
-            {/* Counter & Clear Filters Bar */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', fontSize: '0.75rem', color: '#64748b', fontWeight: 600 }}>
-              <span>Showing {variants.length} of {totalItems || variants.length} Variants</span>
-              {hasActiveFilters && (
-                <span style={{ color: '#2563eb', cursor: 'pointer' }} onClick={() => {
-                  if (onResetFilters) {
-                    onResetFilters();
-                  } else {
-                    setSearchQuery('');
-                    if (setSelectedProduct) setSelectedProduct('');
-                    if (setSelectedAttribute) setSelectedAttribute('');
-                  }
-                }}>Clear Filters</span>
-              )}
-            </div>
+            )}
           </div>
+          <button
+            onClick={() => setFiltersOpen(true)}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '40px',
+              height: '40px',
+              borderRadius: '12px',
+              border: hasActiveFilters ? '1px solid var(--color-primary)' : '1px solid var(--color-border)',
+              backgroundColor: hasActiveFilters ? 'var(--color-primary-bg)' : 'var(--color-surface)',
+              color: hasActiveFilters ? 'var(--color-primary)' : 'var(--color-text-secondary)',
+              cursor: 'pointer',
+              flexShrink: 0,
+              position: 'relative',
+            }}
+            title="Filter Options"
+          >
+            <FilterIcon size={18} strokeWidth={2} />
+            {hasActiveFilters && (
+              <span style={{ position: 'absolute', top: '6px', right: '6px', width: '8px', height: '8px', borderRadius: '50%', backgroundColor: 'var(--color-primary)' }} />
+            )}
+          </button>
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem', fontSize: '0.75rem', color: 'var(--color-text-muted)', fontWeight: 600 }}>
+          <span>Showing {variants.length} of {totalItems || variants.length} Variants</span>
+          {hasActiveFilters && (
+            <span
+              style={{ color: 'var(--color-primary)', cursor: 'pointer' }}
+              onClick={() => {
+                if (onResetFilters) onResetFilters();
+                else {
+                  setSearchQuery('');
+                  if (setSelectedProduct) setSelectedProduct('');
+                  if (setSelectedAttribute) setSelectedAttribute('');
+                }
+              }}
+            >
+              Clear Filters
+            </span>
+          )}
+        </div>
+      </div>
 
           {/* Filter Bottom Sheet Drawer */}
           <VariantMobileFilterDrawer
