@@ -1,5 +1,6 @@
 import React from 'react';
 import { Select } from '@geeksman/core-ui';
+import { DesignationSelect } from '../contacts/common/DesignationSelect';
 import { drawerStyles } from './OrganisationListDrawers.styles';
 import type { OrganisationContactDrawerProps } from './OrganisationContactDrawer.types';
 
@@ -187,8 +188,8 @@ export const OrganisationContactDrawerDesktop: React.FC<OrganisationContactDrawe
                     <input type="text" style={drawerStyles.readOnlyInput} readOnly value={selectedOrg.name} />
                   </div>
                   <div style={styles.formGroup}>
-                    <label style={styles.formLabel}>Designation</label>
-                    <input type="text" style={styles.formInput} value={conMapDesignation} onChange={(e) => setConMapDesignation(e.target.value)} />
+                    <label style={styles.formLabel}>Designation *</label>
+                    <DesignationSelect value={conMapDesignation} onChange={setConMapDesignation} placeholder="Select Designation *" />
                   </div>
                   <div style={styles.formGroup}>
                     <label style={styles.formLabel}>Department</label>

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Users, Plus, Check, X, Phone, Mail, Copy, Star, Trash2, Lock } from 'lucide-react';
 import { ConfirmModal } from '@geeksman/core-ui';
+import { DesignationSelect } from '../../../contacts/common/DesignationSelect';
 import { CustomerTeamContactsCardViewProps } from './useCustomerTeamContactsCard';
 import '../../cards/ProfileAgentCards.css';
 
@@ -24,6 +25,7 @@ export const CustomerTeamContactsCardDesktop: React.FC<CustomerTeamContactsCardV
   copiedKey,
   confirmAction,
   setConfirmAction,
+  hasAssignedPrimary,
   isPersonPrimary,
   handleSave,
   resetLinkForm,
@@ -53,6 +55,7 @@ export const CustomerTeamContactsCardDesktop: React.FC<CustomerTeamContactsCardV
 
       {!canManage && (
         <div
+          data-testid={hasAssignedPrimary ? 'team-readonly-notice' : 'team-no-primary-notice'}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -60,14 +63,18 @@ export const CustomerTeamContactsCardDesktop: React.FC<CustomerTeamContactsCardV
             padding: '8px 10px',
             marginBottom: '10px',
             borderRadius: '8px',
-            backgroundColor: 'var(--bg-subtle, #f8fafc)',
-            border: '1px solid var(--border-color, #e2e8f0)',
-            color: 'var(--text-secondary, #475569)',
+            backgroundColor: hasAssignedPrimary ? 'var(--bg-subtle)' : 'var(--bg-warning)',
+            border: hasAssignedPrimary ? '1px solid var(--border-color)' : '1px solid var(--border-warning)',
+            color: hasAssignedPrimary ? 'var(--text-secondary)' : 'var(--color-warning)',
             fontSize: '12px',
           }}
         >
           <Lock size={14} />
-          <span>View only — only the Primary Contact can assign or manage organisation contacts.</span>
+          <span>
+            {hasAssignedPrimary
+              ? 'View only — only the Primary Contact can assign or manage organisation contacts.'
+              : 'No Primary Contact is assigned for this organisation yet. Contact Admin / Support to assign a Primary Contact.'}
+          </span>
         </div>
       )}
 
@@ -204,12 +211,12 @@ export const CustomerTeamContactsCardDesktop: React.FC<CustomerTeamContactsCardV
           {matchedUser && (
             <>
               <div className="profile-card-form-group">
-                <input
-                  type="text"
-                  placeholder="Designation (e.g. Director, Partner)"
+                <DesignationSelect
+                  customerScope
+                  testId="team-designation-select"
                   value={designation}
-                  onChange={(e) => setDesignation(e.target.value)}
-                  className="profile-card-input profile-card-input-desktop"
+                  onChange={setDesignation}
+                  placeholder="Select Designation *"
                 />
               </div>
 
@@ -239,7 +246,7 @@ export const CustomerTeamContactsCardDesktop: React.FC<CustomerTeamContactsCardV
             <button
               type="button"
               onClick={() => void handleSave()}
-              disabled={loading || !matchedUser?.id}
+              disabled={loading || !matchedUser?.id || !designation.trim()}
               className="profile-card-btn-save profile-card-btn-desktop"
             >
               <Check size={13} /> Link User

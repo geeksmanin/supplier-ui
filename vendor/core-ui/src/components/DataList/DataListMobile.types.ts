@@ -10,6 +10,9 @@ export interface DataListCardProps {
   serialNumber?: number | string;
   title: React.ReactNode;
   subtitle?: React.ReactNode;
+  avatarIcon?: React.ReactNode;
+  avatarBg?: string;
+  avatarText?: string;
   badge?: {
     label: string;
     color?: string;
