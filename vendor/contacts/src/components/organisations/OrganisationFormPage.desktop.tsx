@@ -274,6 +274,7 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
                     ]}
                     value={regType}
                     onChange={(val) => setRegType(Array.isArray(val) ? val[0] : val)}
+                    style={orgFormStyles.selectStyle}
                   />
                 </div>
 
@@ -294,6 +295,7 @@ export const OrganisationFormPageDesktop: React.FC<OrganisationFormPageDesktopPr
                     options={effectiveStateOptions}
                     value={placeOfSupply}
                     onChange={(val) => setPlaceOfSupply(Array.isArray(val) ? val[0] : val)}
+                    style={orgFormStyles.selectStyle}
                   />
                 </div>
               </div>

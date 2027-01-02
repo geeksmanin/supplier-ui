@@ -1,10 +1,11 @@
 import React from 'react';
-import { Button, DataTable, Column, Select, ImportWizard } from '@geeksman/core-ui';
+import { Button, DataTable, DataListMobile, useMediaQuery, Column, Select, ImportWizard } from '@geeksman/core-ui';
 import { useSupplierProductList, type SupplierProduct as Product } from '../hooks/useSupplierProductList';
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 
 export function SupplierProductList() {
+  const isDesktop = useMediaQuery('(min-width: 768px)');
   const {
     searchParams,
     setSearchParams,
@@ -158,14 +159,14 @@ export function SupplierProductList() {
   // ─── JSX ────────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ padding: '1rem 2rem', fontFamily: 'Inter, system-ui, -apple-system, sans-serif', backgroundColor: '#ffffff', minHeight: '100vh' }}>
+    <div style={{ padding: isDesktop ? '1rem 2rem' : 0, fontFamily: 'Inter, system-ui, -apple-system, sans-serif', backgroundColor: '#ffffff', minHeight: '100vh' }}>
       <style>{`
         @keyframes slideInRight { from { transform: translateX(100%); } to { transform: translateX(0); } }
         .row-flash-highlight { animation: rowFlash 2s ease; }
         @keyframes rowFlash { 0%,100% { background-color: transparent; } 20%,80% { background-color: #ede9fe; } }
       `}</style>
 
-      {/* Header */}
+      {isDesktop && (
       <div style={{ marginBottom: '1.5rem', borderBottom: '1px solid #f1f5f9', paddingBottom: '1rem' }}>
         <div style={{ fontSize: '0.75rem', color: '#64748b', marginBottom: '0.25rem', display: 'flex', gap: '0.35rem', alignItems: 'center' }}>
           <span>Purchase</span>
@@ -179,8 +180,65 @@ export function SupplierProductList() {
           View and manage products offered by registered suppliers.
         </p>
       </div>
+      )}
 
-      {/* DataTable */}
+      {!isDesktop ? (
+        <DataListMobile<Product>
+          items={products}
+          loading={loading}
+          searchPlaceholder="Search supplier products..."
+          searchValue={searchVal}
+          onSearchChange={(val) =>
+            setSearchParams(prev => {
+              val ? prev.set('search', val) : prev.delete('search');
+              prev.set('page', '1');
+              return prev;
+            })
+          }
+          filterOptions={[{ value: '', label: 'All Suppliers' }, ...suppliers.map((s) => ({ value: String(s.value), label: String(s.label) }))]}
+          selectedFilter={selectedVendor}
+          onFilterChange={handleSupplierFilter}
+          onCreate={openCreate}
+          createButtonLabel="+ Product"
+          keyExtractor={(p) => String(p.id)}
+          cardProps={(p) => ({
+            title: p.name,
+            subtitle: `${p.brand_name || 'No Brand'} • ${p.category || 'Uncategorized'}`,
+            footerRight: `${p.variants?.length || 0} SKUs`,
+            badge: {
+              label: p.is_active ? 'Active' : 'Inactive',
+              color: p.is_active ? 'var(--color-success)' : 'var(--color-danger)',
+              bg: p.is_active ? 'var(--color-success-bg)' : 'var(--color-danger-bg)',
+            },
+          })}
+          detailConfig={(p) => ({
+            title: p.name,
+            subtitle: p.brand_name || 'Supplier Product',
+            sections: [
+              {
+                title: 'Product Details',
+                properties: [
+                  { label: 'Brand', value: p.brand_name || '—' },
+                  { label: 'Category', value: p.category || '—' },
+                  { label: 'Variants', value: String(p.variants?.length || 0) },
+                  { label: 'Status', value: p.is_active ? 'Active' : 'Inactive' },
+                  { label: 'Description', value: p.description || '—' },
+                ],
+              },
+            ],
+            actions: [
+              { label: 'Edit Product', onClick: () => openEdit(p), variant: 'primary' },
+            ],
+          })}
+          pagination={{
+            currentPage: pageParam,
+            totalPages: Math.max(1, Math.ceil(totalItems / (limitParam || 20))),
+            totalCount: totalItems,
+            hasMore: products.length < totalItems,
+            onLoadMore: () => setSearchParams(prev => { prev.set('limit', String(limitParam + 20)); return prev; }),
+          }}
+        />
+      ) : (
       <DataTable
         columns={columns}
         data={products}
@@ -219,6 +277,7 @@ export function SupplierProductList() {
           </div>
         }
       />
+      )}
 
       <ImportWizard 
         isOpen={isImportOpen} 

@@ -825,12 +825,26 @@
   line-height: 1.4;
 }
 
-.ptl-agent-card-head {
+.ptl-agent-card-top {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.6rem;
-  flex-wrap: nowrap;
+}
+
+.ptl-agent-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-shrink: 0;
+}
+
+.ptl-agent-card-head {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.65rem;
+  margin-top: 0.6rem;
 }
 
 .ptl-agent-identity {
@@ -884,6 +898,7 @@
 .ptl-toggle-pill {
   display: inline-flex;
   align-items: center;
+  align-self: flex-start;
   gap: 0.45rem;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
