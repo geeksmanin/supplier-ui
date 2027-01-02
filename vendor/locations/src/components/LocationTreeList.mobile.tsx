@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, CardDataList, DataListMobile } from '@geeksman/core-ui';
+import { CardDataList, DataListMobile } from '@geeksman/core-ui';
 import type { LocationTreeListDesktopProps } from './LocationTreeList.types';
 import { LocationTreeMobileNode } from './LocationTreeMobileNode';
 
@@ -28,61 +28,72 @@ export const LocationTreeListMobile: React.FC<LocationTreeListDesktopProps> = ({
   const totalPages = Math.max(1, Math.ceil(listTotal / listPageSize));
 
   return (
-    <div style={{ fontFamily: 'Inter, system-ui, sans-serif', backgroundColor: '#FFFFFF' }}>
-      {/* Header + View Mode Switcher */}
+    <div style={{ fontFamily: 'Inter, system-ui, sans-serif', backgroundColor: 'var(--color-surface)' }}>
+      {/* Slim View Mode Switcher (no duplicate H1 title; WhatsApp top bar already shows Locations) */}
       <div
         style={{
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          padding: '10px 12px 6px',
-          borderBottom: '1px solid #F0F2F5',
+          padding: '8px 12px 4px',
+          backgroundColor: 'var(--color-surface)',
         }}
       >
-        <div>
-          <h1 style={{ fontSize: '1.1rem', fontWeight: 700, color: '#111B21', margin: 0 }}>Locations</h1>
-          <p style={{ fontSize: '0.72rem', color: '#667781', margin: '1px 0 0 0' }}>Warehouses & Sites</p>
+        <div style={{ display: 'flex', backgroundColor: 'var(--color-bg-subtle)', padding: '2px', borderRadius: '8px' }}>
+          <button
+            type="button"
+            onClick={() => setViewMode('list')}
+            style={{
+              padding: '4px 12px',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: viewMode === 'list' ? 'var(--color-surface)' : 'transparent',
+              color: viewMode === 'list' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+              fontWeight: 600,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+            }}
+          >
+            List
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode('tree')}
+            style={{
+              padding: '4px 12px',
+              borderRadius: '6px',
+              border: 'none',
+              backgroundColor: viewMode === 'tree' ? 'var(--color-surface)' : 'transparent',
+              color: viewMode === 'tree' ? 'var(--color-text-primary)' : 'var(--color-text-secondary)',
+              fontWeight: 600,
+              fontSize: '0.75rem',
+              cursor: 'pointer',
+            }}
+          >
+            Tree
+          </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <div style={{ display: 'flex', backgroundColor: '#F0F2F5', padding: '2px', borderRadius: '8px' }}>
-            <button
-              type="button"
-              onClick={() => setViewMode('list')}
-              style={{
-                padding: '4px 10px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: viewMode === 'list' ? '#FFFFFF' : 'transparent',
-                color: viewMode === 'list' ? '#111B21' : '#667781',
-                fontWeight: 600,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
-            >
-              List
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('tree')}
-              style={{
-                padding: '4px 10px',
-                borderRadius: '6px',
-                border: 'none',
-                backgroundColor: viewMode === 'tree' ? '#FFFFFF' : 'transparent',
-                color: viewMode === 'tree' ? '#111B21' : '#667781',
-                fontWeight: 600,
-                fontSize: '0.75rem',
-                cursor: 'pointer',
-              }}
-            >
-              Tree
-            </button>
-          </div>
-          <Button variant="primary" onClick={() => onOpenCreate()}>
-            + New
-          </Button>
-        </div>
+        <button
+          type="button"
+          onClick={() => onOpenCreate()}
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: '0.35rem',
+            backgroundColor: 'var(--color-primary)',
+            color: 'var(--color-on-primary, var(--color-surface))',
+            border: 'none',
+            borderRadius: '20px',
+            padding: '0.42rem 0.9rem',
+            fontSize: '0.78rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            boxShadow: '0 1px 3px rgba(0, 128, 105, 0.25)',
+          }}
+        >
+          <span>+ Location</span>
+        </button>
       </div>
 
       {/* View Content */}
