@@ -46,6 +46,11 @@ export const orgFormStylesPart2 = {
     fontSize: '0.8rem',
   } as React.CSSProperties,
 
+  entrySelectStyle: {
+    height: '36px',
+    fontSize: '0.85rem',
+  } as React.CSSProperties,
+
   labelStyle: {
     display: 'block',
     fontSize: '0.72rem',

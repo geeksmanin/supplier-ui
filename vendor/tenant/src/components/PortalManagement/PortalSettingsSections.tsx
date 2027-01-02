@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AgentAvatar, ImageUpload } from '@geeksman/core-ui';
+import { AgentAvatar, EditIcon, ImageUpload } from '@geeksman/core-ui';
 import type { NotificationCapabilities, PortalAgentOption, TenantPortalRecord } from '../../types/portal';
 import type { PortalFormState } from './PortalManagement.types';
 import { getPortalDisplayName } from './PortalLogoAvatar';
@@ -330,31 +330,83 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
                   className="ptl-agent-card"
                   data-testid={`portal-agent-card-${agent.id}`}
                 >
+                  <div className="ptl-agent-card-top">
+                    <div className="ptl-agent-identity">
+                      <div data-testid={`agent-avatar-${agent.id}`}>
+                        <AgentAvatar
+                          icon={agent.id}
+                          bg="#FFFFFF"
+                          size={44}
+                          isVerified={true}
+                        />
+                      </div>
+                      <div className="ptl-agent-meta">
+                        <div className="ptl-agent-title-row">
+                          <span className="ptl-agent-name">{agent.name}</span>
+                          <span className="ptl-agent-route-pill">{agent.route}</span>
+                        </div>
+                        {agent.description && (
+                          <div className="ptl-agent-desc">{agent.description}</div>
+                        )}
+                      </div>
+                    </div>
+
+                    {canEditPerCard && (
+                      <div className="ptl-agent-card-actions">
+                        {!isEditingAgent ? (
+                          <button
+                            type="button"
+                            className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                            data-testid={`edit-agent-card-btn-${agent.id}`}
+                            style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}
+                            onClick={() =>
+                              setEditingAgentIds((prev) => ({ ...prev, [agent.id]: true }))
+                            }
+                          >
+                            <EditIcon size={14} />
+                            <span>Edit</span>
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              type="button"
+                              className="ptl-btn ptl-btn-secondary ptl-btn-sm"
+                              data-testid={`cancel-agent-card-btn-${agent.id}`}
+                              disabled={saving}
+                              onClick={() =>
+                                setEditingAgentIds((prev) => ({ ...prev, [agent.id]: false }))
+                              }
+                            >
+                              Cancel
+                            </button>
+                            <button
+                              type="button"
+                              className="ptl-btn ptl-btn-primary ptl-btn-sm"
+                              data-testid={`save-agent-card-btn-${agent.id}`}
+                              disabled={saving}
+                              onClick={async () => {
+                                setSavingAgentId(agent.id);
+                                try {
+                                  await Promise.resolve(onSave?.());
+                                  setEditingAgentIds((prev) => ({ ...prev, [agent.id]: false }));
+                                } finally {
+                                  setSavingAgentId(null);
+                                }
+                              }}
+                            >
+                              {isSavingThisAgent ? 'Saving...' : 'Save'}
+                            </button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
                   <fieldset
                     className="ptl-card-fieldset"
                     disabled={canEditPerCard && !isEditingAgent}
                   >
                     <div className="ptl-agent-card-head">
-                      <div className="ptl-agent-identity">
-                        <div data-testid={`agent-avatar-${agent.id}`}>
-                          <AgentAvatar
-                            icon={agent.id}
-                            bg="#FFFFFF"
-                            size={44}
-                            isVerified={true}
-                          />
-                        </div>
-                        <div className="ptl-agent-meta">
-                          <div className="ptl-agent-title-row">
-                            <span className="ptl-agent-name">{agent.name}</span>
-                            <span className="ptl-agent-route-pill">{agent.route}</span>
-                          </div>
-                          {agent.description && (
-                            <div className="ptl-agent-desc">{agent.description}</div>
-                          )}
-                        </div>
-                      </div>
-
                       <label className="ptl-toggle-pill">
                         <input
                           type="checkbox"
@@ -367,54 +419,6 @@ export const PortalSettingsSections: React.FC<PortalSettingsSectionsProps> = ({
 
                     {renderAgentSpecificSettings(agent, settings, onSettingChange)}
                   </fieldset>
-
-                  {canEditPerCard && (
-                    <div className="ptl-agent-card-footer">
-                      {!isEditingAgent ? (
-                        <button
-                          type="button"
-                          className="ptl-btn ptl-btn-secondary ptl-btn-sm"
-                          data-testid={`edit-agent-card-btn-${agent.id}`}
-                          onClick={() =>
-                            setEditingAgentIds((prev) => ({ ...prev, [agent.id]: true }))
-                          }
-                        >
-                          Edit
-                        </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            className="ptl-btn ptl-btn-secondary ptl-btn-sm"
-                            data-testid={`cancel-agent-card-btn-${agent.id}`}
-                            disabled={saving}
-                            onClick={() =>
-                              setEditingAgentIds((prev) => ({ ...prev, [agent.id]: false }))
-                            }
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            className="ptl-btn ptl-btn-primary ptl-btn-sm"
-                            data-testid={`save-agent-card-btn-${agent.id}`}
-                            disabled={saving}
-                            onClick={async () => {
-                              setSavingAgentId(agent.id);
-                              try {
-                                await Promise.resolve(onSave?.());
-                                setEditingAgentIds((prev) => ({ ...prev, [agent.id]: false }));
-                              } finally {
-                                setSavingAgentId(null);
-                              }
-                            }}
-                          >
-                            {isSavingThisAgent ? 'Saving...' : 'Save'}
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  )}
                 </div>
               );
             })}

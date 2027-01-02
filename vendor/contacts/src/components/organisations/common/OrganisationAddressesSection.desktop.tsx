@@ -61,6 +61,7 @@ export const OrganisationAddressesSectionDesktop: React.FC<Props> = ({
               placeholder="Address Type"
               options={[...(addressTypeOptions || []), { value: '__ADD_NEW_ADDRESS_TYPE__', label: '➕ Add New Address Type...' }]}
               value={draftAddrType}
+              style={orgFormStyles.entrySelectStyle}
               onChange={(val) => {
                 const selected = Array.isArray(val) ? val[0] : val;
                 if (selected === '__ADD_NEW_ADDRESS_TYPE__') setShowAddAddrTypeModal(true);
@@ -90,6 +91,7 @@ export const OrganisationAddressesSectionDesktop: React.FC<Props> = ({
               placeholder="State"
               options={effectiveStateOptions}
               value={draftAddrState}
+              style={orgFormStyles.entrySelectStyle}
               onChange={(val) => setDraftAddrState(Array.isArray(val) ? val[0] : val)}
             />
           </div>
@@ -100,6 +102,7 @@ export const OrganisationAddressesSectionDesktop: React.FC<Props> = ({
                 placeholder="District"
                 options={availableDistricts.map((d: string) => ({ value: d, label: d }))}
                 value={draftAddrDistrict}
+                style={orgFormStyles.entrySelectStyle}
                 onChange={(val) => setDraftAddrDistrict(Array.isArray(val) ? val[0] : val)}
                 onCreateOption={(newVal) => setDraftAddrDistrict(newVal.trim())}
                 createOptionText={(term) => `Use: "${term}"`}
@@ -129,6 +132,7 @@ export const OrganisationAddressesSectionDesktop: React.FC<Props> = ({
                 placeholder="Area / Locality"
                 options={availableAreas.map((area: string) => ({ value: area, label: area }))}
                 value={draftAddrLine2}
+                style={orgFormStyles.entrySelectStyle}
                 onChange={(val) => setDraftAddrLine2(Array.isArray(val) ? val[0] : val)}
                 onCreateOption={(newVal) => setDraftAddrLine2(newVal.trim())}
                 createOptionText={(term) => `Use: "${term}"`}
