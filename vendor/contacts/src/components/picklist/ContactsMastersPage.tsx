@@ -9,7 +9,8 @@ import {
   Boxes,
   MapPin,
   FileText,
-  Users
+  Users,
+  Award
 } from 'lucide-react';
 import {
   OrganisationGroupsManager,
@@ -20,7 +21,8 @@ import {
   OrganisationTypesManager,
   AddressTypesManager,
   DocumentTypesManager,
-  ContactTypesManager
+  ContactTypesManager,
+  ContactDesignationsManager
 } from './MasterManagers';
 
 interface MasterTabSpec {
@@ -40,6 +42,7 @@ const MASTER_TABS: MasterTabSpec[] = [
   { id: 'address-types', label: 'Address Types', icon: MapPin, component: <AddressTypesManager /> },
   { id: 'document-types', label: 'Document Types', icon: FileText, component: <DocumentTypesManager /> },
   { id: 'contact-types', label: 'Contact Types', icon: Users, component: <ContactTypesManager /> },
+  { id: 'contact-designations', label: 'Designations', icon: Award, component: <ContactDesignationsManager /> },
 ];
 
 export const ContactsMastersPage: React.FC = () => {
