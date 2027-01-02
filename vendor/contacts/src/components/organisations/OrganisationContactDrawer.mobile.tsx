@@ -1,6 +1,5 @@
 import React from 'react';
 import { MobileBottomBanner, Select } from '@geeksman/core-ui';
-import { DesignationSelect } from '../contacts/common/DesignationSelect';
 import { drawerStyles } from './OrganisationListDrawers.styles';
 import type { OrganisationContactDrawerProps } from './OrganisationContactDrawer.types';
 
@@ -186,8 +185,8 @@ export const OrganisationContactDrawerMobile: React.FC<OrganisationContactDrawer
                   <input type="text" style={drawerStyles.readOnlyInput} readOnly value={selectedOrg.name} />
                 </div>
                 <div style={styles.formGroup}>
-                  <label style={styles.formLabel}>Designation *</label>
-                  <DesignationSelect value={conMapDesignation} onChange={setConMapDesignation} placeholder="Select Designation *" />
+                  <label style={styles.formLabel}>Designation</label>
+                  <input type="text" style={styles.formInput} value={conMapDesignation} onChange={(e) => setConMapDesignation(e.target.value)} />
                 </div>
                 <div style={styles.formGroup}>
                   <label style={styles.formLabel}>Department</label>

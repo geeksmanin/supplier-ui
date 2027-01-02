@@ -1,6 +1,5 @@
 import React from 'react';
 import { Users, Plus, Trash2, CheckCircle2, Link2, Search } from 'lucide-react';
-import { DesignationSelect } from '../../../contacts/common/DesignationSelect';
 import { LinkedContactsSectionViewProps } from './useLinkedContactsSection';
 import { orgFormStyles } from '../../OrganisationForm.styles';
 
@@ -213,12 +212,14 @@ export const LinkedContactsSectionDesktop: React.FC<LinkedContactsSectionViewPro
 
           {/* Corporate Designation */}
           <div>
-            <label style={orgFormStyles.labelStyle}>Corporate Designation *</label>
-            <DesignationSelect
+            <label style={orgFormStyles.labelStyle}>Corporate Designation</label>
+            <input
+              type="text"
               value={draftDesignation}
-              onChange={setDraftDesignation}
+              onChange={(e) => setDraftDesignation(e.target.value)}
+              placeholder="e.g. Director / Head of Accounts"
               disabled={disabled}
-              placeholder="Select Designation *"
+              style={orgFormStyles.inputStyle}
             />
           </div>
 

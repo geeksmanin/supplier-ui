@@ -1,5 +1,3 @@
-import type { BankAccountItem } from '../../common/BankAccount.types';
-
 export interface Address {
   id?: string;
   type: string;
@@ -35,17 +33,6 @@ export interface DraftAddress {
   pincode: string;
 }
 
-export interface LinkedOrganisationItem {
-  id?: string;
-  client_key?: string;
-  organisation_id: string;
-  organisation_name?: string;
-  designation: string;
-  department?: string;
-  is_primary: boolean;
-  is_poc: boolean;
-}
-
 export interface ContactFormData {
   code: string;
   display_name: string;
@@ -61,8 +48,8 @@ export interface ContactFormData {
   contact_type: string;
   addresses: Address[];
   documents: Document[];
-  linked_organisations: LinkedOrganisationItem[];
-  bank_accounts: BankAccountItem[];
+  linked_organisations: any[];
+  bank_accounts: any[];
   credit_limit: number;
   payment_terms: string;
   tax_exempt: boolean;

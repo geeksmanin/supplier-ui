@@ -1,6 +1,5 @@
 import React from 'react';
 import { Users, Plus, Trash2, Link2, Search } from 'lucide-react';
-import { DesignationSelect } from '../../../contacts/common/DesignationSelect';
 import { LinkedContactsSectionViewProps } from './useLinkedContactsSection';
 
 export const LinkedContactsSectionMobile: React.FC<LinkedContactsSectionViewProps> = ({
@@ -193,13 +192,24 @@ export const LinkedContactsSectionMobile: React.FC<LinkedContactsSectionViewProp
 
         <div>
           <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
-            Corporate Designation *
+            Corporate Designation
           </label>
-          <DesignationSelect
+          <input
+            type="text"
             value={draftDesignation}
-            onChange={setDraftDesignation}
+            onChange={(e) => setDraftDesignation(e.target.value)}
+            placeholder="e.g. Director"
             disabled={disabled}
-            placeholder="Select Designation *"
+            style={{
+              width: '100%',
+              height: 44,
+              padding: '0 12px',
+              fontSize: 13.5,
+              borderRadius: 8,
+              border: '1px solid #CBD5E1',
+              backgroundColor: '#FFFFFF',
+              boxSizing: 'border-box',
+            }}
           />
         </div>
 

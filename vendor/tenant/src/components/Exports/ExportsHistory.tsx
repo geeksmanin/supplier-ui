@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DataTable, DataListMobile, Button, useMediaQuery, SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
+import { DataTable, Button, useMediaQuery, SpinnerIcon, DownloadIcon, RefreshIcon } from '@geeksman/core-ui';
 import { useExportsHistory, type ExportJob } from '../../hooks/useExportsHistory';
 
 export const ExportsHistory: React.FC = () => {
@@ -81,49 +81,6 @@ export const ExportsHistory: React.FC = () => {
       }
     }
   ];
-
-  if (!isDesktop) {
-    return (
-      <div style={{ width: '100%', padding: 0 }}>
-        <DataListMobile<ExportJob>
-          items={jobs}
-          loading={loading}
-          searchPlaceholder="Search exports..."
-          searchValue={searchVal}
-          onSearchChange={setSearchVal}
-          keyExtractor={(row) => String(row.id)}
-          cardProps={(row) => ({
-            title: `${getEntityLabel(row.entity_type)} (${row.format.toUpperCase()})`,
-            subtitle: new Date(row.created_at).toLocaleString(),
-            footerRight: formatSize(row.file_size),
-            badge: {
-              label: row.status.toUpperCase(),
-              color: row.status === 'completed' ? 'var(--color-success)' : row.status === 'failed' ? 'var(--color-danger)' : 'var(--color-warning)',
-              bg: row.status === 'completed' ? 'var(--color-success-bg)' : row.status === 'failed' ? 'var(--color-danger-bg)' : 'var(--color-warning-bg)',
-            },
-          })}
-          detailConfig={(row) => ({
-            title: `${getEntityLabel(row.entity_type)} Export`,
-            subtitle: new Date(row.created_at).toLocaleString(),
-            sections: [
-              {
-                title: 'Export Job Details',
-                properties: [
-                  { label: 'Format', value: row.format.toUpperCase() },
-                  { label: 'Status', value: row.status.toUpperCase() },
-                  { label: 'File Size', value: formatSize(row.file_size) },
-                  ...(row.error_message ? [{ label: 'Error', value: row.error_message }] : []),
-                ],
-              },
-            ],
-            actions: row.status === 'completed' && row.file_path
-              ? [{ label: 'Download File', onClick: () => downloadExportFile(row.file_path!), variant: 'primary' }]
-              : [{ label: 'Refresh', onClick: fetchJobs, variant: 'secondary' }],
-          })}
-        />
-      </div>
-    );
-  }
 
   return (
     <div style={{ padding: isDesktop ? '2rem' : '1rem', backgroundColor: '#ffffff', minHeight: '100vh' }}>

@@ -80,36 +80,7 @@ export const OrganisationListDesktop: React.FC<OrganisationListProps> = (props) 
         </span>
       )
     }] : []),
-    {
-      key: 'primary_contact_name',
-      label: 'Contact Name',
-      sortable: true,
-      filterType: 'text' as const,
-      render: (val: unknown, org: { primary_contact_id?: string; contacts?: unknown[] }) => {
-        const hasContacts = Array.isArray(org.contacts) && org.contacts.length > 0;
-        const missingPrimary = hasContacts && !org.primary_contact_id;
-        return (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span>{String(val || '-')}</span>
-            {missingPrimary && (
-              <span
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  padding: '2px 6px',
-                  borderRadius: '999px',
-                  backgroundColor: 'var(--bg-warning)',
-                  color: 'var(--color-warning)',
-                  border: '1px solid var(--border-warning)',
-                }}
-              >
-                No Primary
-              </span>
-            )}
-          </div>
-        );
-      }
-    },
+    { key: 'primary_contact_name', label: 'Contact Name', sortable: true, filterType: 'text' as const },
     {
       key: 'primary_contact_phone',
       label: 'Contact Phone',
@@ -198,25 +169,6 @@ export const OrganisationListDesktop: React.FC<OrganisationListProps> = (props) 
               onRowClick={handleSelectOrg}
               actionButton={
                 <div style={styles.tableActionGroup}>
-                  <button
-                    type="button"
-                    data-testid="btn-filter-missing-primary"
-                    onClick={() =>
-                      setColumnFilters({
-                        ...columnFilters,
-                        missing_primary: columnFilters.missing_primary === 'true' ? '' : 'true',
-                      })
-                    }
-                    style={{
-                      ...styles.linkByMobileBtn,
-                      backgroundColor: columnFilters.missing_primary === 'true' ? 'var(--bg-warning)' : undefined,
-                      borderColor: columnFilters.missing_primary === 'true' ? 'var(--border-warning)' : undefined,
-                      color: columnFilters.missing_primary === 'true' ? 'var(--color-warning)' : undefined,
-                    }}
-                    title="Filter organisations that have linked contacts without an active Primary Contact"
-                  >
-                    <span>Missing Primary</span>
-                  </button>
                   <MaxxSyncButton 
                     onSyncTriggered={fetchData} 
                     buttonLabel="Maxx Sync / Import" 
