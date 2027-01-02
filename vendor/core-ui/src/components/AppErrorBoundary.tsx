@@ -77,24 +77,6 @@ export class AppErrorBoundary extends React.Component<AppErrorBoundaryProps, Err
     return { hasError: true, error };
   }
 
-  componentDidMount() {
-    if (typeof window !== 'undefined') {
-      window.addEventListener('hashchange', this.handleRouteChange);
-    }
-  }
-
-  componentWillUnmount() {
-    if (typeof window !== 'undefined') {
-      window.removeEventListener('hashchange', this.handleRouteChange);
-    }
-  }
-
-  handleRouteChange = () => {
-    if (this.state.hasError) {
-      this.setState({ hasError: false, error: undefined });
-    }
-  };
-
   componentDidCatch(error: Error, errorInfo: React.ErrorInfo) {
     const label = this.props.appName || 'App';
     console.error(`[${label} ErrorBoundary caught]:`, error, errorInfo);

@@ -37,7 +37,3 @@ export const ContactTypesManager: React.FC = () => (
   <GenericPicklistManager label="Contact Types" endpoint="/contacts/contact-types" />
 );
 
-export const ContactDesignationsManager: React.FC = () => (
-  <GenericPicklistManager label="Designations" endpoint="/contacts/contact-designations" />
-);
-

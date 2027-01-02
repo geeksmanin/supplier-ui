@@ -1,7 +1,6 @@
 import React from 'react';
 import { Users, Plus, Check, X, Phone, Mail, Copy, Star, Trash2, Lock } from 'lucide-react';
 import { ConfirmModal } from '@geeksman/core-ui';
-import { DesignationSelect } from '../../contacts/common/DesignationSelect';
 import { ContactPersonsCardViewProps } from './useContactPersonsCard';
 import './ProfileAgentCards.css';
 
@@ -167,10 +166,12 @@ export const ContactPersonsCardDesktop: React.FC<ContactPersonsCardViewProps> = 
             />
           </div>
           <div className="profile-card-form-group">
-            <DesignationSelect
+            <input
+              type="text"
+              placeholder="Designation (e.g. Director, Pharmacist)"
               value={designation}
-              onChange={setDesignation}
-              placeholder="Select Designation *"
+              onChange={(e) => setDesignation(e.target.value)}
+              className="profile-card-input profile-card-input-desktop"
             />
           </div>
           <div className="profile-card-grid-2" style={{ marginBottom: '8px' }}>

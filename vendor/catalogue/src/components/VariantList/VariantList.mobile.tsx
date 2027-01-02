@@ -1,6 +1,9 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { VariantItem } from './VariantList';
-import { DataListMobile, Select } from '@geeksman/core-ui';
+import { Button } from '@geeksman/core-ui';
+import { VariantMobileCard } from './VariantMobileCard';
+import { VariantMobileFilterDrawer } from './VariantMobileFilterDrawer';
+import { VariantMobileSearchBar } from './VariantMobileSearchBar';
 
 interface VariantListMobileProps {
   variants: VariantItem[];
@@ -45,78 +48,115 @@ export const VariantListMobile: React.FC<VariantListMobileProps> = ({
   setSelectedAttribute,
   pageSize,
   setPageSize,
-  currentPage,
   totalItems,
-  onDeleteVariant,
+  onResetFilters,
   productsList,
   attributesList,
   onNavigate,
 }) => {
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const hasActiveFilters = Boolean(selectedProduct || selectedAttribute || searchQuery);
+
+  const handleReset = () => {
+    if (onResetFilters) onResetFilters();
+    else {
+      setSearchQuery('');
+      if (setSelectedProduct) setSelectedProduct('');
+      if (setSelectedAttribute) setSelectedAttribute('');
+    }
+  };
+
   return (
-    <div style={{ width: '100%', padding: 0 }}>
-      <DataListMobile<VariantItem>
-        items={variants}
-        loading={loading}
-        searchPlaceholder="Search variants by SKU, barcode, or product..."
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        onCreate={() => onNavigate(`/variants/new${window.location.search}`)}
-        createButtonLabel="+ Variant"
-        keyExtractor={(v) => v.id}
-        customFiltersContent={
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.5rem 0' }}>
-            {setSelectedProduct && (
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>Product</label>
-                <Select
-                  value={selectedProduct}
-                  onChange={(val) => setSelectedProduct(String(val || ''))}
-                  options={[{ value: '', label: 'All Products' }, ...productsList.map((p) => ({ value: p.id, label: p.name }))]}
-                />
-              </div>
-            )}
-            {setSelectedAttribute && (
-              <div>
-                <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>Attribute</label>
-                <Select
-                  value={selectedAttribute}
-                  onChange={(val) => setSelectedAttribute(String(val || ''))}
-                  options={[{ value: '', label: 'All Attributes' }, ...attributesList.map((a: { id: number | string; name: string }) => ({ value: String(a.id), label: a.name }))]}
-                />
-              </div>
-            )}
-          </div>
-        }
-        cardProps={(v) => ({
-          title: v.name || v.sku,
-          subtitle: `SKU: ${v.sku}`,
-          footerRight: `₹${Number(v.salePrice || v.mrp || 0).toLocaleString('en-IN')}`,
-        })}
-        detailConfig={(v) => ({
-          title: v.name || v.sku,
-          subtitle: `SKU: ${v.sku}`,
-          sections: [
-            {
-              title: 'Variant Details',
-              properties: [
-                { label: 'SKU', value: v.sku },
-                { label: 'Sale Price', value: `₹${Number(v.salePrice || 0).toLocaleString('en-IN')}` },
-                { label: 'MRP', value: v.mrp ? `₹${Number(v.mrp).toLocaleString('en-IN')}` : '—' },
-              ],
-            },
-          ],
-          actions: [
-            { label: 'View / Edit', onClick: () => onNavigate(`/variants/${v.id}${window.location.search}`), variant: 'primary' },
-            { label: 'Delete', onClick: () => { void onDeleteVariant(v.id); }, variant: 'danger' },
-          ],
-        })}
-        pagination={{
-          currentPage: currentPage || 1,
-          totalCount: totalItems || variants.length,
-          hasMore: Boolean(totalItems && variants.length < totalItems),
-          onLoadMore: () => setPageSize((pageSize || variants.length || 10) + 20),
-        }}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', paddingBottom: '5rem', position: 'relative' }}>
+      <VariantMobileSearchBar
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        hasActiveFilters={hasActiveFilters}
+        onOpenFilters={() => setFiltersOpen(true)}
+        onResetFilters={handleReset}
+        visibleCount={variants.length}
+        totalCount={totalItems || variants.length}
       />
+
+          {/* Filter Bottom Sheet Drawer */}
+          <VariantMobileFilterDrawer
+            isOpen={filtersOpen}
+            onClose={() => setFiltersOpen(false)}
+            selectedProduct={selectedProduct}
+            setSelectedProduct={setSelectedProduct}
+            selectedAttribute={selectedAttribute}
+            setSelectedAttribute={setSelectedAttribute}
+            productsList={productsList}
+            attributesList={attributesList}
+            onReset={() => {
+              if (onResetFilters) {
+                onResetFilters();
+              } else {
+                setSearchQuery('');
+                if (setSelectedProduct) setSelectedProduct('');
+                if (setSelectedAttribute) setSelectedAttribute('');
+              }
+            }}
+          />
+
+          {loading && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+              <div style={{ height: '84px', borderRadius: '14px', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)' }} />
+              <div style={{ height: '84px', borderRadius: '14px', backgroundColor: 'var(--color-bg-subtle, #f1f5f9)' }} />
+            </div>
+          )}
+
+          {/* Variants Card List */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            {variants.map((v) => (
+              <VariantMobileCard
+                key={v.id}
+                variant={v}
+                onSelect={() => onNavigate(`/variants/${v.id}${window.location.search}`)}
+              />
+            ))}
+          </div>
+
+          {/* Load More Button */}
+          {Boolean(totalItems && variants.length < totalItems) && (
+            <div style={{ display: 'flex', justifyContent: 'center', marginTop: '1rem' }}>
+              <Button
+                variant="secondary"
+                onClick={() => setPageSize((pageSize || variants.length || 10) + 20)}
+                style={{ width: '100%', height: '42px', borderRadius: '12px', fontWeight: 600 }}
+              >
+                Load More Variants ({totalItems ? totalItems - variants.length : 0} remaining)
+              </Button>
+            </div>
+          )}
+
+      {/* Floating Action Button (FAB) for Variant Creation */}
+      <button
+        onClick={() => onNavigate(`/variants/new${window.location.search}`)}
+        style={{
+          position: 'fixed',
+          bottom: '84px',
+          right: '20px',
+          width: '56px',
+          height: '56px',
+          borderRadius: '28px',
+          backgroundColor: '#2563eb',
+          color: '#ffffff',
+          border: 'none',
+          fontSize: '1.75rem',
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 8px 20px -4px rgba(37, 99, 235, 0.45)',
+          cursor: 'pointer',
+          zIndex: 100,
+          transition: 'transform 0.15s ease',
+        }}
+        title="Add New Variant"
+      >
+        +
+      </button>
     </div>
   );
 };

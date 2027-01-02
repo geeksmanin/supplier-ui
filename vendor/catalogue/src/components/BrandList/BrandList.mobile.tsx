@@ -1,5 +1,5 @@
 import React from 'react';
-import { Button, ConfirmModal, DataListMobile } from '@geeksman/core-ui';
+import { Button, ConfirmModal } from '@geeksman/core-ui';
 import { BrandItem, BrandListProps } from './BrandList.types';
 
 export const BrandListMobile: React.FC<BrandListProps> = ({
@@ -27,49 +27,138 @@ export const BrandListMobile: React.FC<BrandListProps> = ({
   setBrandToDelete,
 }) => {
   return (
-    <div style={{ width: '100%', padding: 0 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', width: '100%', position: 'relative', paddingBottom: '5rem' }}>
+      {/* Search & DataList Info Bar */}
+      <div style={{ backgroundColor: '#ffffff', padding: '0.75rem 1rem', borderRadius: '12px', border: '1px solid #e2e8f0', display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <span style={{ fontSize: '0.85rem', fontWeight: 800, color: '#0f172a' }}>
+            Brands ({totalItems})
+          </span>
+          <span style={{ fontSize: '0.72rem', color: '#64748b', fontWeight: 600 }}>
+            Page {currentPage} of {Math.ceil(totalItems / pageSize) || 1}
+          </span>
+        </div>
+        <input
+          type="text"
+          placeholder="Search brands by name..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          style={{
+            padding: '0.5rem 0.75rem',
+            border: '1px solid #cbd5e1',
+            borderRadius: '8px',
+            fontSize: '0.85rem',
+            outline: 'none',
+            width: '100%',
+            boxSizing: 'border-box',
+          }}
+        />
+      </div>
+
       {error && (
-        <div style={{ margin: '0.5rem 0.75rem', padding: '0.75rem', backgroundColor: 'var(--color-danger-bg)', border: '1px solid var(--color-danger)', borderRadius: '8px', color: 'var(--color-danger)', fontSize: '0.8rem' }}>
+        <div style={{ padding: '0.75rem', backgroundColor: '#fef2f2', border: '1px solid #fca5a5', borderRadius: '8px', color: '#b91c1c', fontSize: '0.8rem' }}>
           ⚠️ {error}
         </div>
       )}
 
-      <DataListMobile<BrandItem>
-        items={brands}
-        loading={loading}
-        searchPlaceholder="Search brands by name..."
-        searchValue={searchQuery}
-        onSearchChange={setSearchQuery}
-        onCreate={handleOpenCreate}
-        createButtonLabel="+ Brand"
-        keyExtractor={(b) => String(b.id)}
-        cardProps={(b) => ({
-          title: b.name,
-          subtitle: b.description || 'Brand',
-        })}
-        detailConfig={(b) => ({
-          title: b.name,
-          subtitle: 'Catalogue Brand',
-          sections: [
-            {
-              title: 'Brand Details',
-              properties: [
-                { label: 'Name', value: b.name },
-                { label: 'Description', value: b.description || '—' },
-              ],
-            },
-          ],
-          actions: [
-            { label: 'Edit', onClick: () => handleOpenEdit(b), variant: 'primary' },
-            { label: 'Delete', onClick: () => handleDelete(b.id), variant: 'danger' },
-          ],
-        })}
-        pagination={{
-          currentPage,
-          totalPages: Math.max(1, Math.ceil(totalItems / (pageSize || 20))),
-          totalCount: totalItems,
+      {loading ? (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} style={{ height: '72px', borderRadius: '12px', backgroundColor: '#e2e8f0', opacity: 0.7 }} />
+          ))}
+        </div>
+      ) : brands.length === 0 ? (
+        <div style={{ textAlign: 'center', padding: '2rem 0', color: '#64748b', fontSize: '0.85rem' }}>
+          No brands found.
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+          {brands.map((brand) => (
+            <div
+              key={brand.id}
+              style={{
+                backgroundColor: '#ffffff',
+                padding: '1rem',
+                borderRadius: '12px',
+                border: '1px solid #e2e8f0',
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                boxShadow: '0 1px 3px rgba(0,0,0,0.04)',
+              }}
+            >
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.2rem' }}>
+                <h4 style={{ margin: 0, fontSize: '0.95rem', fontWeight: 700, color: '#0f172a' }}>
+                  {brand.name}
+                </h4>
+                <p style={{ margin: 0, fontSize: '0.78rem', color: '#64748b' }}>
+                  {brand.description || 'No description provided'}
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                <button
+                  onClick={() => handleOpenEdit(brand)}
+                  style={{
+                    border: 'none',
+                    backgroundColor: '#eff6ff',
+                    color: '#2563eb',
+                    padding: '0.4rem 0.65rem',
+                    borderRadius: '6px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Edit
+                </button>
+                <button
+                  onClick={() => handleDelete(brand.id)}
+                  style={{
+                    border: 'none',
+                    backgroundColor: '#fef2f2',
+                    color: '#ef4444',
+                    padding: '0.4rem 0.65rem',
+                    borderRadius: '6px',
+                    fontSize: '0.75rem',
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                  }}
+                >
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Floating Action Button (FAB) */}
+      <button
+        onClick={handleOpenCreate}
+        style={{
+          position: 'fixed',
+          bottom: '84px',
+          right: '20px',
+          width: '56px',
+          height: '56px',
+          borderRadius: '28px',
+          backgroundColor: '#2563eb',
+          color: '#ffffff',
+          border: 'none',
+          fontSize: '1.75rem',
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          boxShadow: '0 8px 20px -4px rgba(37, 99, 235, 0.45)',
+          cursor: 'pointer',
+          zIndex: 100,
         }}
-      />
+        title="Add New Brand"
+      >
+        +
+      </button>
 
       <style>{`
         @keyframes slideUpBottom {

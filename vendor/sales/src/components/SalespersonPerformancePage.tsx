@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Button, DataTable, DataListMobile, useMediaQuery, Input, Select } from '@geeksman/core-ui';
+import { Button, DataTable, Input, Select } from '@geeksman/core-ui';
 import {
   useSalespersonPerformance,
   SalespersonPerformanceRow,
@@ -10,7 +10,6 @@ const formatINR = (val: number) => `₹${(Number(val) || 0).toFixed(2)}`;
 
 export const SalespersonPerformancePage: React.FC = () => {
   const navigate = useNavigate();
-  const isDesktop = useMediaQuery('(min-width: 768px)');
   const {
     startDate,
     setStartDate,
@@ -28,66 +27,15 @@ export const SalespersonPerformancePage: React.FC = () => {
   } = useSalespersonPerformance();
 
   const performanceColumns = [
-    { key: 'sales_person_name', label: 'Salesperson', render: (_: unknown, r: SalespersonPerformanceRow) => r.sales_person_name || r.sales_person_id },
-    { key: 'total_invoices', label: 'Invoices', render: (_: unknown, r: SalespersonPerformanceRow) => r.total_invoices },
-    { key: 'net_sales', label: 'Net Sales', render: (_: unknown, r: SalespersonPerformanceRow) => formatINR(r.net_sales) },
-    { key: 'cost_of_goods_sold', label: 'COGS', render: (_: unknown, r: SalespersonPerformanceRow) => formatINR(r.cost_of_goods_sold) },
-    { key: 'gross_profit', label: 'Gross Profit', render: (_: unknown, r: SalespersonPerformanceRow) => formatINR(r.gross_profit) },
-    { key: 'profit_margin', label: 'Margin %', render: (_: unknown, r: SalespersonPerformanceRow) => `${(r.profit_margin || 0).toFixed(1)}%` },
-    { key: 'damage_loss', label: 'Damage Loss', render: (_: unknown, r: SalespersonPerformanceRow) => formatINR(r.damage_loss) },
-    { key: 'net_contribution', label: 'Net Contribution', render: (_: unknown, r: SalespersonPerformanceRow) => formatINR(r.net_contribution) },
+    { key: 'sales_person_name', label: 'Salesperson', render: (_: any, r: SalespersonPerformanceRow) => r.sales_person_name || r.sales_person_id },
+    { key: 'total_invoices', label: 'Invoices', render: (_: any, r: SalespersonPerformanceRow) => r.total_invoices },
+    { key: 'net_sales', label: 'Net Sales', render: (_: any, r: SalespersonPerformanceRow) => formatINR(r.net_sales) },
+    { key: 'cost_of_goods_sold', label: 'COGS', render: (_: any, r: SalespersonPerformanceRow) => formatINR(r.cost_of_goods_sold) },
+    { key: 'gross_profit', label: 'Gross Profit', render: (_: any, r: SalespersonPerformanceRow) => formatINR(r.gross_profit) },
+    { key: 'profit_margin', label: 'Margin %', render: (_: any, r: SalespersonPerformanceRow) => `${(r.profit_margin || 0).toFixed(1)}%` },
+    { key: 'damage_loss', label: 'Damage Loss', render: (_: any, r: SalespersonPerformanceRow) => formatINR(r.damage_loss) },
+    { key: 'net_contribution', label: 'Net Contribution', render: (_: any, r: SalespersonPerformanceRow) => formatINR(r.net_contribution) },
   ];
-
-  if (!isDesktop) {
-    return (
-      <div style={{ width: '100%', padding: 0 }}>
-        <DataListMobile<SalespersonPerformanceRow>
-          items={rows}
-          loading={loading}
-          searchPlaceholder="Search salesperson..."
-          searchValue={searchTerm}
-          onSearchChange={setSearchTerm}
-          filterOptions={salespersonOptions.map((o) => ({ value: String(o.value), label: String(o.label) }))}
-          selectedFilter={salesPersonFilter}
-          onFilterChange={setSalesPersonFilter}
-          onCreate={() => navigate('/hr/salesperson-damages')}
-          createButtonLabel="Damages (HR)"
-          keyExtractor={(r) => r.sales_person_id}
-          cardProps={(r) => ({
-            title: r.sales_person_name || r.sales_person_id,
-            subtitle: `${r.total_invoices} invoices • Margin ${(r.profit_margin || 0).toFixed(1)}%`,
-            footerRight: formatINR(r.net_contribution),
-            footerLeft: `Sales ${formatINR(r.net_sales)}`,
-          })}
-          detailConfig={(r) => ({
-            title: r.sales_person_name || r.sales_person_id,
-            subtitle: 'Salesperson Profitability',
-            sections: [
-              {
-                title: 'Performance Breakdown',
-                properties: [
-                  { label: 'Total Invoices', value: String(r.total_invoices) },
-                  { label: 'Net Sales', value: formatINR(r.net_sales) },
-                  { label: 'COGS', value: formatINR(r.cost_of_goods_sold) },
-                  { label: 'Gross Profit', value: formatINR(r.gross_profit) },
-                  { label: 'Margin %', value: `${(r.profit_margin || 0).toFixed(1)}%` },
-                  { label: 'Damage Loss', value: formatINR(r.damage_loss) },
-                  { label: 'Net Contribution', value: formatINR(r.net_contribution) },
-                ],
-              },
-            ],
-            actions: [
-              {
-                label: 'View Damages (HR)',
-                onClick: () => navigate(`/hr/salesperson-damages?sales_person_id=${encodeURIComponent(r.sales_person_id)}`),
-                variant: 'primary',
-              },
-            ],
-          })}
-        />
-      </div>
-    );
-  }
 
   return (
     <div style={{ width: '100%', padding: '1.25rem 1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>

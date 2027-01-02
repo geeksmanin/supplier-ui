@@ -1,7 +1,6 @@
 import React from 'react';
 import { UserCheck, Link2 } from 'lucide-react';
 import { AuthorizedContactSectionViewProps } from './useAuthorizedContactSection';
-import { DesignationSelect } from '../../contacts/common/DesignationSelect';
 import { orgFormStyles } from '../OrganisationForm.styles';
 import { ShimmerBar } from '../../common/ShimmerSkeleton';
 
@@ -54,11 +53,13 @@ export const AuthorizedContactSectionDesktop: React.FC<AuthorizedContactSectionV
         {showDesignation && onDesignationChange && (
           <div>
             <label style={orgFormStyles.labelStyle}>Corporate Designation</label>
-            <DesignationSelect
+            <input
+              type="text"
               value={designation}
               disabled={disabled}
-              onChange={onDesignationChange}
-              placeholder="Select Designation"
+              onChange={(e) => onDesignationChange(e.target.value)}
+              placeholder="e.g. Director / Head of Accounts"
+              style={orgFormStyles.inputStyle}
             />
           </div>
         )}

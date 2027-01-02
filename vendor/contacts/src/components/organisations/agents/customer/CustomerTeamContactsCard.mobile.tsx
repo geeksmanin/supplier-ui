@@ -1,7 +1,6 @@
 import React from 'react';
 import { Users, Plus, Check, X, Phone, Mail, Star, Trash2, Lock } from 'lucide-react';
 import { ConfirmModal } from '@geeksman/core-ui';
-import { DesignationSelect } from '../../../contacts/common/DesignationSelect';
 import { CustomerTeamContactsCardViewProps } from './useCustomerTeamContactsCard';
 import '../../cards/ProfileAgentCards.css';
 
@@ -24,7 +23,6 @@ export const CustomerTeamContactsCardMobile: React.FC<CustomerTeamContactsCardVi
   searchError,
   confirmAction,
   setConfirmAction,
-  hasAssignedPrimary,
   isPersonPrimary,
   handleSave,
   resetLinkForm,
@@ -62,7 +60,6 @@ export const CustomerTeamContactsCardMobile: React.FC<CustomerTeamContactsCardVi
 
       {!canManage && (
         <div
-          data-testid={hasAssignedPrimary ? 'team-readonly-notice' : 'team-no-primary-notice'}
           style={{
             display: 'flex',
             alignItems: 'center',
@@ -70,18 +67,14 @@ export const CustomerTeamContactsCardMobile: React.FC<CustomerTeamContactsCardVi
             padding: '10px 12px',
             marginBottom: '10px',
             borderRadius: '10px',
-            backgroundColor: hasAssignedPrimary ? 'var(--bg-subtle)' : 'var(--bg-warning)',
-            border: hasAssignedPrimary ? '1px solid var(--border-color)' : '1px solid var(--border-warning)',
-            color: hasAssignedPrimary ? 'var(--text-secondary)' : 'var(--color-warning)',
+            backgroundColor: 'var(--bg-subtle, #f8fafc)',
+            border: '1px solid var(--border-color, #e2e8f0)',
+            color: 'var(--text-secondary, #475569)',
             fontSize: '12px',
           }}
         >
           <Lock size={14} />
-          <span>
-            {hasAssignedPrimary
-              ? 'View only — only the Primary Contact can assign or manage organisation contacts.'
-              : 'No Primary Contact is assigned for this organisation yet. Contact Admin / Support to assign a Primary Contact.'}
-          </span>
+          <span>View only — only the Primary Contact can assign or manage organisation contacts.</span>
         </div>
       )}
 
@@ -234,12 +227,12 @@ export const CustomerTeamContactsCardMobile: React.FC<CustomerTeamContactsCardVi
           {matchedUser && (
             <>
               <div className="profile-card-form-group">
-                <DesignationSelect
-                  customerScope
-                  testId="team-designation-select"
+                <input
+                  type="text"
+                  placeholder="Designation (e.g. Director, Partner)"
                   value={designation}
-                  onChange={setDesignation}
-                  placeholder="Select Designation *"
+                  onChange={(e) => setDesignation(e.target.value)}
+                  className="profile-card-input profile-card-input-mobile"
                 />
               </div>
 
@@ -270,7 +263,7 @@ export const CustomerTeamContactsCardMobile: React.FC<CustomerTeamContactsCardVi
             <button
               type="button"
               onClick={() => void handleSave()}
-              disabled={loading || !matchedUser?.id || !designation.trim()}
+              disabled={loading || !matchedUser?.id}
               className="profile-card-btn-save profile-card-btn-mobile"
               style={{ flex: 1, justifyContent: 'center' }}
             >
