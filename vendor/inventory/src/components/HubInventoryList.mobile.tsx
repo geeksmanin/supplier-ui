@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Button, Input, EmptyBoxIllustration, FilterIcon, SpinnerIcon } from '@geeksman/core-ui';
+import React from 'react';
+import { DataListMobile } from '@geeksman/core-ui';
 import type { HubInventoryRow, NullableString } from './HubInventoryList.types';
 
 interface HubInventoryListMobileProps {
@@ -15,15 +15,6 @@ interface HubInventoryListMobileProps {
   fetchData: () => void;
 }
 
-// Inline premium empty state component
-const NoRecordsView: React.FC<{ message?: string }> = ({ message = 'No inventory records found.' }) => (
-  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '3.5rem 1.5rem', textAlign: 'center' }}>
-    <EmptyBoxIllustration size={120} style={{ marginBottom: '1.25rem' }} />
-    <span style={{ fontSize: '0.95rem', fontWeight: 700, color: '#334155' }}>{message}</span>
-    <span style={{ fontSize: '0.775rem', color: '#64748b', marginTop: '0.25rem' }}>Try clearing filters or checking another search keyword</span>
-  </div>
-);
-
 export const HubInventoryListMobile: React.FC<HubInventoryListMobileProps> = ({
   data,
   total,
@@ -34,10 +25,7 @@ export const HubInventoryListMobile: React.FC<HubInventoryListMobileProps> = ({
   setCurrentPage,
   searchFilter,
   setSearchFilter,
-  fetchData,
 }) => {
-  const [filtersOpen, setFiltersOpen] = useState(false);
-
   const formatNullableString = (val: NullableString): string => {
     if (!val) return '-';
     if (typeof val === 'object' && 'Valid' in val) {
@@ -48,187 +36,44 @@ export const HubInventoryListMobile: React.FC<HubInventoryListMobileProps> = ({
   };
 
   return (
-    <div style={{ padding: '0.75rem 1rem 100px 1rem', fontFamily: 'Inter, system-ui, sans-serif', minHeight: '80vh' }}>
-      
-      {/* Results Header with Filters Button */}
-      <div style={{ marginBottom: '0.75rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <span style={{ fontSize: '0.725rem', fontWeight: 700, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-          Results: {total} items
-        </span>
-        <button
-          onClick={() => setFiltersOpen(true)}
-          style={{
-            padding: '6px 12px',
-            borderRadius: '8px',
-            backgroundColor: '#ffffff',
-            border: '1px solid #cbd5e1',
-            color: '#334155',
-            fontSize: '0.8rem',
-            fontWeight: 600,
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-        >
-          <FilterIcon size={14} />
-          Filters {searchFilter ? '(Active)' : ''}
-        </button>
-      </div>
-
-      {loading ? (
-        <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem', color: '#64748b' }}><SpinnerIcon size={20} /></div>
-      ) : data.length === 0 ? (
-        <NoRecordsView message="No stocks loaded." />
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {data.map((row, index) => {
-            const serialNo = (currentPage - 1) * pageSize + index + 1;
-            return (
-              <div
-                key={row.id}
-                style={{
-                  backgroundColor: '#ffffff',
-                  borderRadius: '12px',
-                  border: '1px solid #e2e8f0',
-                  padding: '1rem',
-                  boxShadow: '0 1px 3px rgba(0,0,0,0.02)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: '0.5rem',
-                  position: 'relative'
-                }}
-              >
-                <span style={{
-                  position: 'absolute',
-                  top: '-8px',
-                  left: '-8px',
-                  width: '20px',
-                  height: '20px',
-                  borderRadius: '50%',
-                  backgroundColor: '#2563eb',
-                  color: '#ffffff',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  fontSize: '0.675rem',
-                  fontWeight: 700,
-                  boxShadow: '0 2px 6px rgba(37,99,235,0.4)',
-                  zIndex: 10
-                }}>{serialNo}</span>
-
-                <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', marginBottom: '4px' }}>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <span style={{ fontWeight: 700, color: '#1e293b', fontSize: '0.95rem', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {row.variant_name || 'Unnamed Product'}
-                    </span>
-                    <span style={{ fontSize: '0.75rem', color: '#64748b', display: 'block', marginTop: '2px' }}>
-                      SKU: {formatNullableString(row.sku_code)}
-                    </span>
-                  </div>
-                </div>
-
-              <div style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(3, 1fr)',
-                gap: '0.5rem',
-                borderTop: '1px solid #f1f5f9',
-                paddingTop: '0.5rem',
-                fontSize: '0.75rem',
-                color: '#475569'
-              }}>
-                <div>
-                  <span style={{ display: 'block', color: '#64748b', fontSize: '0.65rem' }}>On Hand</span>
-                  <span style={{ fontWeight: 600 }}>{row.on_hand_quantity}</span>
-                </div>
-                <div>
-                  <span style={{ display: 'block', color: '#64748b', fontSize: '0.65rem' }}>Reserved</span>
-                  <span style={{ fontWeight: 600, color: '#ca8a04' }}>{row.reserved_quantity}</span>
-                </div>
-                <div>
-                  <span style={{ display: 'block', color: '#64748b', fontSize: '0.65rem' }}>Pass Available</span>
-                  <span style={{ fontWeight: 600, color: '#16a34a' }}>{row.pass_available_quantity}</span>
-                </div>
-                <div>
-                  <span style={{ display: 'block', color: '#64748b', fontSize: '0.65rem' }}>Fail Available</span>
-                  <span style={{ fontWeight: 600, color: '#dc2626' }}>{row.fail_available_quantity}</span>
-                </div>
-                <div>
-                  <span style={{ display: 'block', color: '#64748b', fontSize: '0.65rem' }}>Incoming</span>
-                  <span style={{ fontWeight: 600, color: '#6366f1' }}>{row.incoming_quantity}</span>
-                </div>
-              </div>
-            </div>
-          );
+    <div style={{ width: '100%', padding: 0 }}>
+      <DataListMobile<HubInventoryRow>
+        items={data}
+        loading={loading}
+        searchPlaceholder="Filter by SKU or Product Name..."
+        searchValue={searchFilter}
+        onSearchChange={setSearchFilter}
+        keyExtractor={(row) => String(row.id)}
+        cardProps={(row) => ({
+          title: row.variant_name || 'Unnamed Product',
+          subtitle: `SKU: ${formatNullableString(row.sku_code)}`,
+          footerRight: `${row.on_hand_quantity} On Hand`,
+          footerLeft: `Avail: ${row.pass_available_quantity}`,
         })}
-        </div>
-      )}
-
-      {/* Filters Bottom Sheet */}
-      {filtersOpen && (
-        <>
-          <div
-            onClick={() => setFiltersOpen(false)}
-            style={{
-              position: 'fixed',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              backgroundColor: 'rgba(0,0,0,0.4)',
-              backdropFilter: 'blur(2px)',
-              zIndex: 100
-            }}
-          />
-          <div
-            style={{
-              position: 'fixed',
-              bottom: 0,
-              left: 0,
-              right: 0,
-              backgroundColor: '#ffffff',
-              borderTopLeftRadius: '20px',
-              borderTopRightRadius: '20px',
-              padding: '1.5rem',
-              zIndex: 101,
-              boxShadow: '0 -4px 16px rgba(0,0,0,0.1)',
-              animation: 'slideUp 0.25s ease-out'
-            }}
-          >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
-              <span style={{ fontWeight: 700, fontSize: '1rem', color: '#1e293b' }}>Filters</span>
-              <button
-                onClick={() => setFiltersOpen(false)}
-                style={{ background: 'none', border: 'none', fontSize: '1.25rem', color: '#64748b', cursor: 'pointer' }}
-              >
-                &times;
-              </button>
-            </div>
-
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
-              <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569', marginBottom: '0.375rem' }}>Product Name or SKU</label>
-                <Input
-                  value={searchFilter}
-                  onChange={(e) => setSearchFilter(e.target.value)}
-                  placeholder="Filter by SKU or Product Name..."
-                />
-              </div>
-
-              <Button variant="primary" onClick={() => setFiltersOpen(false)} style={{ width: '100%' }}>
-                Apply Filters
-              </Button>
-            </div>
-          </div>
-        </>
-      )}
-
-      <style>{`
-        @keyframes slideUp {
-          from { transform: translateY(100%); }
-          to { transform: translateY(0); }
-        }
-      `}</style>
+        detailConfig={(row) => ({
+          title: row.variant_name || 'Unnamed Product',
+          subtitle: `SKU: ${formatNullableString(row.sku_code)}`,
+          sections: [
+            {
+              title: 'Stock Balances',
+              properties: [
+                { label: 'On Hand', value: String(row.on_hand_quantity) },
+                { label: 'Reserved', value: String(row.reserved_quantity) },
+                { label: 'Pass Available', value: String(row.pass_available_quantity) },
+                { label: 'Fail Available', value: String(row.fail_available_quantity) },
+                { label: 'Incoming', value: String(row.incoming_quantity) },
+              ],
+            },
+          ],
+        })}
+        pagination={{
+          currentPage,
+          totalPages: Math.max(1, Math.ceil(total / (pageSize || 20))),
+          totalCount: total,
+          hasMore: data.length < total,
+          onLoadMore: () => setPageSize(pageSize + 20),
+        }}
+      />
     </div>
   );
 };
