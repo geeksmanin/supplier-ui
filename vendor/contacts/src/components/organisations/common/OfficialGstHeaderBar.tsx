@@ -17,31 +17,32 @@ export const OfficialGstHeaderBar: React.FC<OfficialGstVerificationBoxProps> = (
   onVerify,
   disabled = false,
 }) => (
-  <div style={orgFormStyles.gstinBar}>
+  <div style={orgFormStyles.gstinBar} data-testid="gstin-autofill-bar">
     <div style={orgFormStyles.gstinIconWrap}>
       <span style={orgFormStyles.captchaEmoji}>⚡</span>
-      <span style={orgFormStyles.gstinIconText}>GSTIN Auto-fill:</span>
+      <span style={orgFormStyles.gstinIconText}>GSTIN Auto-fill</span>
     </div>
 
     <input
       type="text"
       value={gstin}
       onChange={e => onGstinChange(e.target.value.toUpperCase())}
-      placeholder="ENTER 15-DIGIT GSTIN"
+      placeholder="Enter 15-digit GSTIN"
       maxLength={15}
       disabled={disabled}
       style={orgFormStyles.gstinInput}
     />
 
-    {gstin.length === 15 ? (
+    {gstin.length === 15 && (
       <div style={orgFormStyles.captchaFlex}>
         <div style={orgFormStyles.captchaWrap}>
           {loadingCaptcha ? (
-            <div style={{ width: '100%', height: '100%', borderRadius: 4, backgroundColor: '#e2e8f0' }} />
+            <div style={{ width: '100%', height: '100%', borderRadius: 7, backgroundColor: 'var(--color-border)' }} />
           ) : captchaBase64 ? (
             <img
               src={captchaBase64 ? ['data:image', 'png;base64,' + captchaBase64].join('/') : ''}
               alt="GST Captcha"
+              loading="lazy"
               style={orgFormStyles.captchaImg}
               onMouseEnter={e => {
                 e.currentTarget.style.transform = 'scale(2.2)';
@@ -65,10 +66,10 @@ export const OfficialGstHeaderBar: React.FC<OfficialGstVerificationBoxProps> = (
           type="button"
           onClick={onRefreshCaptcha}
           disabled={loadingCaptcha || disabled}
-          style={{ ...orgFormStyles.refreshBtn, background: 'transparent', border: '1px solid #bfdbfe', color: '#2563EB' }}
+          style={{ ...orgFormStyles.refreshBtn, background: 'transparent', border: '1px solid rgba(37, 99, 235, 0.28)', color: 'var(--color-primary)' }}
           title="Refresh Captcha"
         >
-          <RefreshCw size={15} color="#2563EB" className={loadingCaptcha ? 'animate-spin' : ''} />
+          <RefreshCw size={14} color="currentColor" className={loadingCaptcha ? 'animate-spin' : ''} />
         </button>
 
         <input
@@ -89,8 +90,6 @@ export const OfficialGstHeaderBar: React.FC<OfficialGstVerificationBoxProps> = (
           {submittingGstDetails ? 'Verifying...' : 'Auto-Fill'}
         </Button>
       </div>
-    ) : (
-      <span style={orgFormStyles.gstinHint}>Enter 15-digit GSTIN</span>
     )}
 
     {gstErrorMsg && (

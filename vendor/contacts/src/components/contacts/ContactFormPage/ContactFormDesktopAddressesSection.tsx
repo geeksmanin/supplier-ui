@@ -88,6 +88,7 @@ export const ContactFormDesktopAddressesSection: React.FC<ContactFormDesktopAddr
                   { value: '__ADD_NEW_ADDRESS_TYPE__', label: '➕ Add New Address Type...' }
                 ]}
                 value={draftAddrType}
+                style={{ height: '36px', fontSize: '0.85rem' }}
                 onChange={val => {
                   const selected = Array.isArray(val) ? val[0] : val;
                   if (selected === '__ADD_NEW_ADDRESS_TYPE__') {
@@ -127,6 +128,7 @@ export const ContactFormDesktopAddressesSection: React.FC<ContactFormDesktopAddr
                 placeholder="State"
                 options={effectiveStateOptions}
                 value={draftAddrState}
+                style={{ height: '36px', fontSize: '0.85rem' }}
                 onChange={val => {
                   const st = Array.isArray(val) ? val[0] : val;
                   setDraftAddrState(st);
@@ -142,6 +144,7 @@ export const ContactFormDesktopAddressesSection: React.FC<ContactFormDesktopAddr
                   placeholder="District"
                   options={availableDistricts.map(d => ({ value: d, label: d }))}
                   value={draftAddrDistrict}
+                  style={{ height: '36px', fontSize: '0.85rem' }}
                   onChange={val => {
                     const dt = Array.isArray(val) ? val[0] : val;
                     setDraftAddrDistrict(dt);
@@ -186,6 +189,7 @@ export const ContactFormDesktopAddressesSection: React.FC<ContactFormDesktopAddr
                 placeholder="Area / Locality"
                 options={availableAreas.map(a => ({ value: a, label: a }))}
                 value={draftAddrArea}
+                style={{ height: '36px', fontSize: '0.85rem' }}
                 onChange={val => {
                   const ar = Array.isArray(val) ? val[0] : val;
                   setDraftAddrArea(ar);
