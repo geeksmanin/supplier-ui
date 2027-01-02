@@ -113,6 +113,33 @@ export function DataListMobile<T>({
         </div>
       )}
 
+      {/* 1b. Inline WhatsApp Create Bar when title is omitted */}
+      {!title && onCreate && (
+        <div style={{ display: 'flex', justifyContent: 'flex-end', padding: '8px 12px 2px 12px', backgroundColor: '#FFFFFF' }}>
+          <button
+            type="button"
+            aria-label={createButtonLabel || 'Create new'}
+            onClick={onCreate}
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '0.35rem',
+              backgroundColor: '#008069',
+              color: '#ffffff',
+              border: 'none',
+              borderRadius: '20px',
+              padding: '0.42rem 0.9rem',
+              fontSize: '0.78rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              boxShadow: '0 1px 3px rgba(0, 128, 105, 0.25)',
+            }}
+          >
+            <span>{createButtonLabel || '+ Create'}</span>
+          </button>
+        </div>
+      )}
+
       {/* 2. Sticky WhatsApp Search, Filter Tabs & Date Filter Bar */}
       {(onSearchChange || filterOptions.length > 0 || dateFilter) && (
         <DataListSearchHeader
@@ -282,35 +309,6 @@ export function DataListMobile<T>({
           dateFilter={dateFilter}
           customFiltersContent={customFiltersContent}
         />
-      )}
-
-      {/* 8. Floating Action Button (FAB) for Create */}
-      {onCreate && (
-        <button
-          type="button"
-          aria-label={createButtonLabel || 'Create new'}
-          onClick={onCreate}
-          style={{
-            position: 'fixed',
-            bottom: '76px',
-            right: '18px',
-            zIndex: 10001,
-            width: '54px',
-            height: '54px',
-            borderRadius: '50%',
-            backgroundColor: '#2563eb',
-            color: '#ffffff',
-            border: 'none',
-            cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 4px 16px rgba(37, 99, 235, 0.4)',
-            transition: 'transform 0.15s ease, box-shadow 0.15s ease',
-          }}
-        >
-          <PlusIcon size={24} strokeWidth={2.5} />
-        </button>
       )}
     </div>
   );
