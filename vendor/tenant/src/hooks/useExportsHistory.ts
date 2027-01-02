@@ -17,18 +17,16 @@ export interface ExportJob {
 export function useExportsHistory() {
   const [jobs, setJobs] = useState<ExportJob[]>([]);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
 
   const fetchJobs = useCallback(async () => {
     try {
       setLoading(true);
-      setError(null);
       const res = await apiClient.get('/crm/exports');
-      const raw = res.data?.data ?? res.data;
-      setJobs(Array.isArray(raw) ? raw : []);
+      if (res.data) {
+        setJobs(res.data);
+      }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to fetch exports history');
-      setJobs([]);
+      console.error('Failed to fetch exports history:', err);
     } finally {
       setLoading(false);
     }
@@ -45,12 +43,11 @@ export function useExportsHistory() {
     const interval = setInterval(async () => {
       try {
         const res = await apiClient.get('/crm/exports');
-        const raw = res.data?.data ?? res.data;
-        if (Array.isArray(raw)) {
-          setJobs(raw);
+        if (res.data) {
+          setJobs(res.data);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Polling exports failed');
+        console.error('Polling exports failed:', err);
       }
     }, 4000);
 
@@ -77,5 +74,5 @@ export function useExportsHistory() {
     document.body.removeChild(link);
   }, []);
 
-  return { jobs, loading, error, fetchJobs, downloadExportFile };
+  return { jobs, loading, fetchJobs, downloadExportFile };
 }

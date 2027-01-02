@@ -87,11 +87,11 @@ export function useBusinessWorkspace(
   const canManageActiveBusiness = useMemo(() => {
     if (!activeBusiness) return false;
     if (profileApi?.scope === 'staff') return true;
-    const currentUser = getCurrentUser() as { userId?: string; id?: string } | null;
-    const currentUserId = currentUser?.userId || currentUser?.id || '';
+    const currentUser = getCurrentUser();
+    const currentUserId = currentUser?.userId || (currentUser as any)?.id || '';
     const primaryFromList = activeBusiness.contacts?.find((c) => c.is_primary)?.id || '';
     const effectivePrimaryId = activeBusiness.primary_contact_id || primaryFromList;
-    if (!effectivePrimaryId || !currentUserId) return false;
+    if (!effectivePrimaryId || !currentUserId) return true;
     return effectivePrimaryId === currentUserId;
   }, [activeBusiness, profileApi?.scope]);
 

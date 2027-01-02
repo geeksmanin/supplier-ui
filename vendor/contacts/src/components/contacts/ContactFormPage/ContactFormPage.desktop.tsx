@@ -93,7 +93,6 @@ export interface ContactFormPageDesktopProps {
   handleAddDocument: () => void;
   handleRemoveDocument: (idx: number) => void;
   handleAddLinkedOrg: () => void;
-  handleUpdateLinkedOrg: (idx: number, updates: Record<string, any>) => void;
   handleRemoveLinkedOrg: (idx: number) => void;
 }
 
@@ -269,7 +268,6 @@ export const ContactFormPageDesktop: React.FC<ContactFormPageDesktopProps> = (pr
           draftOrgIsPOC={props.draftOrgIsPOC}
           setDraftOrgIsPOC={props.setDraftOrgIsPOC}
           handleAddLinkedOrg={props.handleAddLinkedOrg}
-          handleUpdateLinkedOrg={props.handleUpdateLinkedOrg}
           handleRemoveLinkedOrg={props.handleRemoveLinkedOrg}
         />
 

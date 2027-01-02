@@ -1,12 +1,10 @@
 import React from 'react';
 import { Trash2, Building2 } from 'lucide-react';
 import { Select } from '@geeksman/core-ui';
-import { DesignationSelect } from '../common/DesignationSelect';
 import { contactFormStyles } from './ContactForm.styles';
-import { ContactFormData, LinkedOrganisationItem } from './contactForm.types';
 
 interface ContactFormDesktopLinkedOrgsSectionProps {
-  formData: ContactFormData;
+  formData: any;
   isView: boolean;
   orgLabelCacheRef: React.MutableRefObject<Record<string, string>>;
   draftOrgId: string;
@@ -22,7 +20,6 @@ interface ContactFormDesktopLinkedOrgsSectionProps {
   draftOrgIsPOC: boolean;
   setDraftOrgIsPOC: (v: boolean) => void;
   handleAddLinkedOrg: () => void;
-  handleUpdateLinkedOrg: (idx: number, updates: Partial<LinkedOrganisationItem>) => void;
   handleRemoveLinkedOrg: (idx: number) => void;
 }
 
@@ -43,7 +40,6 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
   draftOrgIsPOC,
   setDraftOrgIsPOC,
   handleAddLinkedOrg,
-  handleUpdateLinkedOrg,
   handleRemoveLinkedOrg,
 }) => (
   <div style={contactFormStyles.orgSection}>
@@ -55,7 +51,7 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
     </div>
     <div style={contactFormStyles.orgCardWrap}>
       {!isView && (
-        <div data-testid="linked-orgs-entry-bar" style={contactFormStyles.entryBar}>
+        <div style={contactFormStyles.entryBar}>
           <div style={contactFormStyles.orgSelectWrap}>
             <Select
               placeholder="Select Organisation..."
@@ -84,14 +80,13 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
               options={draftOrgId ? [{ value: draftOrgId, label: draftOrgName || draftOrgId }] : []}
             />
           </div>
-          <div style={{ flex: 1, minWidth: '170px' }}>
-            <DesignationSelect
-              testId="draft-designation-select"
-              value={draftOrgDesignation}
-              onChange={setDraftOrgDesignation}
-              placeholder="Select Designation *"
-            />
-          </div>
+          <input
+            type="text"
+            placeholder="Designation"
+            value={draftOrgDesignation}
+            onChange={e => setDraftOrgDesignation(e.target.value)}
+            style={contactFormStyles.orgInput}
+          />
           <input
             type="text"
             placeholder="Department"
@@ -102,7 +97,6 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
           <label style={contactFormStyles.orgCheckLabel}>
             <input
               type="checkbox"
-              data-testid="draft-org-primary-checkbox"
               checked={draftOrgIsPrimary}
               onChange={e => setDraftOrgIsPrimary(e.target.checked)}
             /> Primary
@@ -110,14 +104,12 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
           <label style={contactFormStyles.orgCheckLabel}>
             <input
               type="checkbox"
-              data-testid="draft-org-poc-checkbox"
               checked={draftOrgIsPOC}
               onChange={e => setDraftOrgIsPOC(e.target.checked)}
             /> POC
           </label>
           <button
             type="button"
-            data-testid="btn-link-organisation"
             onClick={handleAddLinkedOrg}
             style={contactFormStyles.primaryBtnAdd}
           >
@@ -131,7 +123,7 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
           <thead>
             <tr style={contactFormStyles.tableHeaderRow}>
               <th style={contactFormStyles.th}>Organisation</th>
-              <th style={contactFormStyles.th}>Designation *</th>
+              <th style={contactFormStyles.th}>Designation</th>
               <th style={contactFormStyles.th}>Department</th>
               <th style={contactFormStyles.th}>Primary</th>
               <th style={contactFormStyles.th}>POC</th>
@@ -139,83 +131,27 @@ export const ContactFormDesktopLinkedOrgsSection: React.FC<ContactFormDesktopLin
             </tr>
           </thead>
           <tbody>
-            {(formData.linked_organisations || []).map((orgMap: LinkedOrganisationItem, idx: number) => {
-              const rowKey = String(orgMap.organisation_id || orgMap.id || orgMap.organisation_name || 'row');
-              return (
-                <tr key={rowKey} data-testid={`linked-org-row-${rowKey}`} style={contactFormStyles.tr}>
-                  <td style={contactFormStyles.tdBold}>{orgMap.organisation_name || orgMap.organisation_id}</td>
-                  <td style={contactFormStyles.td}>
-                    {isView ? (
-                      orgMap.designation || '—'
-                    ) : (
-                      <DesignationSelect
-                        compact
-                        testId={`linked-org-designation-${rowKey}`}
-                        value={orgMap.designation || ''}
-                        onChange={(val) => handleUpdateLinkedOrg(idx, { designation: val })}
-                        placeholder="Select Designation *"
-                      />
-                    )}
+            {(formData.linked_organisations || []).map((orgMap: any, idx: number) => (
+              <tr key={orgMap.organisation_id || idx} style={contactFormStyles.tr}>
+                <td style={contactFormStyles.tdBold}>{orgMap.organisation_name || orgMap.organisation_id}</td>
+                <td style={contactFormStyles.td}>{orgMap.designation || '—'}</td>
+                <td style={contactFormStyles.td}>{orgMap.department || '—'}</td>
+                <td style={contactFormStyles.td}>{orgMap.is_primary ? '✅ Yes' : 'No'}</td>
+                <td style={contactFormStyles.td}>{orgMap.is_poc ? '✅ Yes' : 'No'}</td>
+                {!isView && (
+                  <td style={contactFormStyles.tdRight}>
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveLinkedOrg(idx)}
+                      style={contactFormStyles.trashBtn}
+                      title="Remove Link"
+                    >
+                      <Trash2 size={16} />
+                    </button>
                   </td>
-                  <td style={contactFormStyles.td}>
-                    {isView ? (
-                      orgMap.department || '—'
-                    ) : (
-                      <input
-                        type="text"
-                        data-testid={`linked-org-department-${rowKey}`}
-                        placeholder="Department"
-                        value={orgMap.department || ''}
-                        onChange={(e) => handleUpdateLinkedOrg(idx, { department: e.target.value })}
-                        style={{ ...contactFormStyles.orgInput, minWidth: '110px', width: '100%' }}
-                      />
-                    )}
-                  </td>
-                  <td style={contactFormStyles.td}>
-                    {isView ? (
-                      orgMap.is_primary ? '✅ Yes' : 'No'
-                    ) : (
-                      <label style={contactFormStyles.orgCheckLabel}>
-                        <input
-                          type="checkbox"
-                          data-testid={`linked-org-primary-${rowKey}`}
-                          checked={Boolean(orgMap.is_primary)}
-                          onChange={(e) => handleUpdateLinkedOrg(idx, { is_primary: e.target.checked })}
-                        />
-                        <span>{orgMap.is_primary ? 'Yes' : 'No'}</span>
-                      </label>
-                    )}
-                  </td>
-                  <td style={contactFormStyles.td}>
-                    {isView ? (
-                      orgMap.is_poc ? '✅ Yes' : 'No'
-                    ) : (
-                      <label style={contactFormStyles.orgCheckLabel}>
-                        <input
-                          type="checkbox"
-                          data-testid={`linked-org-poc-${rowKey}`}
-                          checked={Boolean(orgMap.is_poc)}
-                          onChange={(e) => handleUpdateLinkedOrg(idx, { is_poc: e.target.checked })}
-                        />
-                        <span>{orgMap.is_poc ? 'Yes' : 'No'}</span>
-                      </label>
-                    )}
-                  </td>
-                  {!isView && (
-                    <td style={contactFormStyles.tdRight}>
-                      <button
-                        type="button"
-                        onClick={() => handleRemoveLinkedOrg(idx)}
-                        style={contactFormStyles.trashBtn}
-                        title="Remove Link"
-                      >
-                        <Trash2 size={16} />
-                      </button>
-                    </td>
-                  )}
-                </tr>
-              );
-            })}
+                )}
+              </tr>
+            ))}
           </tbody>
         </table>
       )}

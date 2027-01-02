@@ -1,7 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useMediaQuery, useToast, ConfirmModal } from '@geeksman/core-ui';
 import { loadDynamicContactTypes } from '../../register';
-import { invalidateContactDesignationsCache } from '../../hooks/useContactDesignations';
 import { PicklistManagerDesktop } from './PicklistManager.desktop';
 import { PicklistManagerMobile } from './PicklistManager.mobile';
 import { usePicklistMaster } from '../../hooks/usePicklistMaster';
@@ -146,7 +145,6 @@ export const GenericPicklistManager: React.FC<GenericPicklistProps> = ({ label, 
     else if (endpoint.includes('address-types')) dbType = 'address_type';
     else if (endpoint.includes('document-types')) dbType = 'document_type';
     else if (endpoint.includes('contact-types')) dbType = 'contact_type';
-    else if (endpoint.includes('contact-designations')) dbType = 'contact_designation';
 
     const timer = setTimeout(async () => {
       try {
@@ -239,11 +237,8 @@ export const GenericPicklistManager: React.FC<GenericPicklistProps> = ({ label, 
       if (endpoint.includes('contact-types')) {
         loadDynamicContactTypes(true);
       }
-      if (endpoint.includes('contact-designations')) {
-        invalidateContactDesignationsCache();
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to save picklist item', 'error');
+    } catch (err: any) {
+      console.error(err);
     }
   };
 
@@ -260,11 +255,8 @@ export const GenericPicklistManager: React.FC<GenericPicklistProps> = ({ label, 
       if (endpoint.includes('contact-types')) {
         loadDynamicContactTypes(true);
       }
-      if (endpoint.includes('contact-designations')) {
-        invalidateContactDesignationsCache();
-      }
-    } catch (err: unknown) {
-      showToast(err instanceof Error ? err.message : 'Failed to delete picklist item', 'error');
+    } catch (err: any) {
+      console.error(err);
     } finally {
       setConfirmDeleteId(null);
     }

@@ -17,7 +17,6 @@ export const getContactsDbType = (endpoint: string, masterType?: string): string
   if (target.includes('address-types') || target.includes('address_type')) return 'address_type';
   if (target.includes('document-types') || target.includes('document_type')) return 'document_type';
   if (target.includes('contact-types') || target.includes('contact_type')) return 'contact_type';
-  if (target.includes('contact-designations') || target.includes('contact_designation')) return 'contact_designation';
   return 'organisation_group';
 };
 

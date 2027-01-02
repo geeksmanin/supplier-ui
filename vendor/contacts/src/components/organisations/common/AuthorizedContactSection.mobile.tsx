@@ -1,7 +1,6 @@
 import React from 'react';
 import { UserCheck, Link2 } from 'lucide-react';
 import { AuthorizedContactSectionViewProps } from './useAuthorizedContactSection';
-import { DesignationSelect } from '../../contacts/common/DesignationSelect';
 import { ShimmerBar } from '../../common/ShimmerSkeleton';
 
 export const AuthorizedContactSectionMobile: React.FC<AuthorizedContactSectionViewProps> = ({
@@ -69,14 +68,25 @@ export const AuthorizedContactSectionMobile: React.FC<AuthorizedContactSectionVi
         {/* Corporate Designation (Optional) */}
         {showDesignation && onDesignationChange && (
           <div>
-            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 4 }}>
+            <label style={{ display: 'block', fontSize: 12, fontWeight: 700, color: '#334155', marginBottom: 4 }}>
               Corporate Designation
             </label>
-            <DesignationSelect
+            <input
+              type="text"
               value={designation}
               disabled={disabled}
-              onChange={onDesignationChange}
-              placeholder="Select Designation"
+              onChange={(e) => onDesignationChange(e.target.value)}
+              placeholder="e.g. Director / Head of Accounts"
+              style={{
+                width: '100%',
+                height: 44,
+                padding: '0 12px',
+                fontSize: 13.5,
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                backgroundColor: '#FFFFFF',
+                boxSizing: 'border-box',
+              }}
             />
           </div>
         )}

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { INDIAN_STATES_GST_OPTIONS, findMatchingStateOption, useToast } from '@geeksman/core-ui';
+import { INDIAN_STATES_GST_OPTIONS, findMatchingStateOption } from '@geeksman/core-ui';
 import { fetchPostalCodeDetails } from '../../../services/postalService';
-import { ContactFormData, LinkedOrganisationItem } from './contactForm.types';
+import { ContactFormData } from './contactForm.types';
 
 interface UseContactFormDraftSectionsParams {
   formData: ContactFormData;
@@ -24,7 +24,6 @@ export function useContactFormDraftSections({
   createItem,
   handleChange,
 }: UseContactFormDraftSectionsParams) {
-  const { showToast } = useToast();
   const [draftAddrType, setDraftAddrType] = useState(formData.draft_address?.type || '');
   const [draftAddrLine, setDraftAddrLine] = useState(formData.draft_address?.line || '');
   const [draftAddrArea, setDraftAddrArea] = useState(formData.draft_address?.area || '');
@@ -258,14 +257,7 @@ export function useContactFormDraftSections({
   };
 
   const handleAddLinkedOrg = () => {
-    if (!draftOrgId) {
-      showToast('Please select an Organisation first', 'error');
-      return;
-    }
-    if (!draftOrgDesignation.trim()) {
-      showToast('Please select a Designation before linking an organisation', 'error');
-      return;
-    }
+    if (!draftOrgId) return;
     const name = draftOrgName || orgLabelCacheRef.current[draftOrgId] || draftOrgId;
     const newOrg = {
       organisation_id: draftOrgId,
@@ -276,13 +268,12 @@ export function useContactFormDraftSections({
       is_poc: draftOrgIsPOC
     };
 
-    const existing = formData.linked_organisations || [];
-    const existingIdx = existing.findIndex((item: LinkedOrganisationItem) => item.organisation_id === draftOrgId);
-    const updated = existingIdx >= 0
-      ? existing.map((item: LinkedOrganisationItem, i: number) => (i === existingIdx ? { ...item, ...newOrg } : item))
-      : [...existing, newOrg];
+    let updated = [...(formData.linked_organisations || [])];
+    if (draftOrgIsPrimary) {
+      updated = updated.map((item: any) => ({ ...item, is_primary: false }));
+    }
 
-    handleChange({ linked_organisations: updated });
+    handleChange({ linked_organisations: [...updated, newOrg] });
     setDraftOrgId('');
     setDraftOrgName('');
     setDraftOrgDesignation('');
@@ -291,16 +282,9 @@ export function useContactFormDraftSections({
     setDraftOrgIsPOC(false);
   };
 
-  const handleUpdateLinkedOrg = (idx: number, updates: Partial<LinkedOrganisationItem>) => {
-    const updated = (formData.linked_organisations || []).map((item: LinkedOrganisationItem, i: number) =>
-      i === idx ? { ...item, ...updates } : item
-    );
-    handleChange({ linked_organisations: updated });
-  };
-
   const handleRemoveLinkedOrg = (idx: number) => {
     handleChange({
-      linked_organisations: (formData.linked_organisations || []).filter((_: LinkedOrganisationItem, i: number) => i !== idx)
+      linked_organisations: (formData.linked_organisations || []).filter((_: any, i: number) => i !== idx)
     });
   };
 
@@ -377,7 +361,6 @@ export function useContactFormDraftSections({
     handleAddDocument,
     handleRemoveDocument,
     handleAddLinkedOrg,
-    handleUpdateLinkedOrg,
     handleRemoveLinkedOrg,
     resetSectionDrafts,
   };

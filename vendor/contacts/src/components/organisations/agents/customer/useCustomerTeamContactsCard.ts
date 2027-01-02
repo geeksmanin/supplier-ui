@@ -1,5 +1,4 @@
 import React, { useState, useCallback, useEffect } from 'react';
-import { useToast } from '@geeksman/core-ui';
 import { useBusinessProfileAgent } from '../../../../hooks/useBusinessProfileAgent';
 import { ContactPersonItemData, ContactPersonsCardProps } from '../../cards/types';
 
@@ -43,7 +42,6 @@ export function useCustomerTeamContactsCard({
     loading,
   } = useBusinessProfileAgent();
 
-  const { showToast } = useToast();
   const [isAdding, setIsAdding] = useState(false);
   const [designation, setDesignation] = useState('');
   const [phone, setPhone] = useState('');
@@ -113,19 +111,13 @@ export function useCustomerTeamContactsCard({
     setIsAdding(false);
   }, []);
 
-  const hasAssignedPrimary = Boolean(primaryContactId || persons.some((p) => p.is_primary));
-
   const handleSave = useCallback(async () => {
     if (!canManage || !matchedUser?.id) return;
-    if (!designation.trim()) {
-      showToast('Please select a Designation before linking user', 'error');
-      return;
-    }
-    const payload = {
+    const payload: any = {
       contact_id: matchedUser.id,
       first_name: matchedUser.first_name || matchedUser.display_name || 'User',
       last_name: matchedUser.last_name || '',
-      designation: designation.trim(),
+      designation: designation.trim() || 'Key Contact',
       phone_number: matchedUser.mobile || matchedUser.phone || normalizedPhoneDigits,
       email: matchedUser.email || '',
       is_poc: isPoc,
@@ -147,7 +139,6 @@ export function useCustomerTeamContactsCard({
     persons.length,
     resetLinkForm,
     saveContactPerson,
-    showToast,
   ]);
 
   const handleKeyDown = useCallback(
@@ -217,7 +208,6 @@ export function useCustomerTeamContactsCard({
     copiedKey,
     confirmAction,
     setConfirmAction,
-    hasAssignedPrimary,
     isPersonPrimary,
     handleSave,
     resetLinkForm,

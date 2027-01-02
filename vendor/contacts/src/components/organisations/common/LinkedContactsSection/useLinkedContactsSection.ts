@@ -183,17 +183,12 @@ export function useLinkedContactsSection({
       showToast('Contact person name is required', 'error');
       return;
     }
-    const cleanDesignation = draftDesignation.trim();
-    if (!cleanDesignation) {
-      showToast('Please select a Designation', 'error');
-      return;
-    }
 
     const newContact: LinkedContactItem = {
       id: matchedContactId || String(Date.now()),
       contact_id: matchedContactId,
       name: cleanName,
-      designation: cleanDesignation,
+      designation: draftDesignation.trim() || 'Key Contact',
       department: draftDepartment.trim() || undefined,
       phone: draftPhone.trim(),
       email: draftEmail.trim(),
