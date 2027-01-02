@@ -1,7 +1,9 @@
 import React from 'react';
 import { Button, Input, Select, ConfirmModal, uploadMediaFile, LayersIcon } from '@geeksman/core-ui';
 import { contactListStyles } from './ContactList.styles';
+import { DesignationSelect } from '../common/DesignationSelect';
 import { Contact } from './useContactList';
+import { toMasterSelectOptions } from './contactListHelpers';
 
 export interface ContactListDrawersProps {
   confirmDeleteId: string | null;
@@ -124,26 +126,13 @@ export const ContactListDrawers: React.FC<ContactListDrawersProps> = ({
             >
               {masterCreateConfig.type === 'organisations' ? (
                 <>
-                  {/* Name field */}
                   <div>
                     <label style={contactListStyles.fieldLabel}>Name</label>
-                    <Input
-                      value={masterCreateConfig.name}
-                      onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, name: e.target.value })}
-                      placeholder="Enter organisation name..."
-                      required
-                      autoFocus
-                    />
+                    <Input value={masterCreateConfig.name} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, name: e.target.value })} placeholder="Enter organisation name..." required autoFocus />
                   </div>
-
-                  {/* Logo Upload Section */}
                   <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
                     <div style={contactListStyles.logoPreviewWrap}>
-                      {masterCreateConfig.logo ? (
-                        <img src={masterCreateConfig.logo} alt="Logo" style={contactListStyles.logoImg} />
-                      ) : (
-                        <span style={contactListStyles.noLogoText}>No Logo</span>
-                      )}
+                      {masterCreateConfig.logo ? <img src={masterCreateConfig.logo} alt="Logo" loading="lazy" style={contactListStyles.logoImg} /> : <span style={contactListStyles.noLogoText}>No Logo</span>}
                     </div>
                     <div>
                       <label style={contactListStyles.fieldLabel}>Organisation Logo</label>
@@ -152,144 +141,69 @@ export const ContactListDrawers: React.FC<ContactListDrawersProps> = ({
                         accept="image/*"
                         onChange={async (e) => {
                           const file = e.target.files?.[0];
-                          if (file) {
-                            try {
-                              const uploadedUrl = await uploadMediaFile(file, 'general');
-                              if (uploadedUrl) {
-                                setMasterCreateConfig({ ...masterCreateConfig, logo: uploadedUrl });
-                              }
-                            } catch (err) {
-                              console.error(err);
-                              showToast('Upload failed', 'error');
-                            }
+                          if (!file) return;
+                          try {
+                            const uploadedUrl = await uploadMediaFile(file, 'general');
+                            if (uploadedUrl) setMasterCreateConfig({ ...masterCreateConfig, logo: uploadedUrl });
+                          } catch {
+                            showToast('Upload failed', 'error');
                           }
                         }}
                         style={contactListStyles.fileInput}
                       />
                     </div>
                   </div>
-
-                  {/* Code inputs side-by-side */}
                   <div style={contactListStyles.twoColRow}>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Code</label>
-                      <Input
-                        value={masterCreateConfig.code}
-                        onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, code: e.target.value })}
-                        required
-                      />
-                      {isMasterValidatingCode && (
-                        <span style={contactListStyles.statusValidating}>
-                          ⏳ Checking availability...
-                        </span>
-                      )}
-                      {!isMasterValidatingCode && hasMasterValidatedCode && masterCodeExists && (
-                        <span style={contactListStyles.statusError}>
-                          ❌ This code is already in use
-                        </span>
-                      )}
-                      {!isMasterValidatingCode && hasMasterValidatedCode && !masterCodeExists && (
-                        <span style={contactListStyles.statusSuccess}>
-                          ✓ Code is available
-                        </span>
-                      )}
+                      <Input value={masterCreateConfig.code} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, code: e.target.value })} required />
+                      {isMasterValidatingCode && <span style={contactListStyles.statusValidating}>⏳ Checking availability...</span>}
+                      {!isMasterValidatingCode && hasMasterValidatedCode && masterCodeExists && <span style={contactListStyles.statusError}>❌ This code is already in use</span>}
+                      {!isMasterValidatingCode && hasMasterValidatedCode && !masterCodeExists && <span style={contactListStyles.statusSuccess}>✓ Code is available</span>}
                     </div>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Org Code</label>
-                      <Input
-                        value={masterCreateConfig.organisation_code || ''}
-                        onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, organisation_code: e.target.value })}
-                        required
-                      />
+                      <Input value={masterCreateConfig.organisation_code || ''} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, organisation_code: e.target.value })} required />
                     </div>
                   </div>
-
-                  {/* Internal Code & Status */}
                   <div style={contactListStyles.twoColRow}>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Internal Code</label>
-                      <Input
-                        value={masterCreateConfig.internal_code || ''}
-                        onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, internal_code: e.target.value })}
-                        required
-                      />
+                      <Input value={masterCreateConfig.internal_code || ''} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, internal_code: e.target.value })} required />
                     </div>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Status</label>
-                      <Select
-                        value={masterCreateConfig.status}
-                        onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, status: val as string })}
-                        options={[
-                          { value: 'ACTIVE', label: 'Active' },
-                          { value: 'INACTIVE', label: 'Inactive' },
-                        ]}
-                        placeholder="Select Status"
-                      />
+                      <Select value={masterCreateConfig.status} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, status: val as string })} options={[{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]} placeholder="Select Status" />
                     </div>
                   </div>
-
-                  {/* Group & Industry */}
                   <div style={contactListStyles.twoColRow}>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Group</label>
-                      <Select
-                        value={masterCreateConfig.organisation_group_id || ''}
-                        onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, organisation_group_id: val as string })}
-                        options={groups.map((g) => ({ value: g.id, label: g.name }))}
-                        placeholder="Select Group"
-                      />
+                      <Select value={masterCreateConfig.organisation_group_id || ''} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, organisation_group_id: val as string })} options={toMasterSelectOptions(groups)} placeholder="Select Group" />
                     </div>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Industry</label>
-                      <Select
-                        value={masterCreateConfig.industry_id || ''}
-                        onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, industry_id: val as string })}
-                        options={industries.map((i) => ({ value: i.id, label: i.name }))}
-                        placeholder="Select Industry"
-                      />
+                      <Select value={masterCreateConfig.industry_id || ''} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, industry_id: val as string })} options={toMasterSelectOptions(industries)} placeholder="Select Industry" />
                     </div>
                   </div>
-
-                  {/* Category & Type */}
                   <div style={contactListStyles.twoColRow}>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Category</label>
-                      <Select
-                        value={masterCreateConfig.organisation_category_id || ''}
-                        onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, organisation_category_id: val as string })}
-                        options={categories.map((c) => ({ value: c.id, label: c.name }))}
-                        placeholder="Select Category"
-                      />
+                      <Select value={masterCreateConfig.organisation_category_id || ''} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, organisation_category_id: val as string })} options={toMasterSelectOptions(categories)} placeholder="Select Category" />
                     </div>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Type</label>
-                      <Select
-                        value={masterCreateConfig.organisation_type_id || ''}
-                        onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, organisation_type_id: val as string })}
-                        options={types.map((t) => ({ value: t.id, label: t.name }))}
-                        placeholder="Select Type"
-                      />
+                      <Select value={masterCreateConfig.organisation_type_id || ''} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, organisation_type_id: val as string })} options={toMasterSelectOptions(types)} placeholder="Select Type" />
                     </div>
                   </div>
-
-                  {/* Constitution & Remark */}
                   <div style={contactListStyles.twoColRow}>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Constitution</label>
-                      <Select
-                        value={masterCreateConfig.constitution_type_id || ''}
-                        onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, constitution_type_id: val as string })}
-                        options={constitutions.map((con) => ({ value: con.id, label: con.name }))}
-                        placeholder="Select Constitution"
-                      />
+                      <Select value={masterCreateConfig.constitution_type_id || ''} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, constitution_type_id: val as string })} options={toMasterSelectOptions(constitutions)} placeholder="Select Constitution" />
                     </div>
                     <div style={contactListStyles.flex1Col}>
                       <label style={contactListStyles.fieldLabel}>Remark</label>
-                      <Input
-                        value={masterCreateConfig.description || ''}
-                        onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, description: e.target.value })}
-                        placeholder="Enter remark..."
-                      />
+                      <Input value={masterCreateConfig.description || ''} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, description: e.target.value })} placeholder="Enter remark..." />
                     </div>
                   </div>
 
@@ -303,7 +217,7 @@ export const ContactListDrawers: React.FC<ContactListDrawersProps> = ({
                       </div>
                       <div style={contactListStyles.flex1Col}>
                         <label style={contactListStyles.fieldLabel}>Designation</label>
-                        <Input value={masterCreateConfig.primary_contact_designation || ''} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, primary_contact_designation: e.target.value })} />
+                        <DesignationSelect value={masterCreateConfig.primary_contact_designation || ''} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, primary_contact_designation: val })} placeholder="Select Designation" />
                       </div>
                     </div>
                     <div style={{ ...contactListStyles.twoColRow, marginTop: '1rem' }}>
@@ -322,73 +236,28 @@ export const ContactListDrawers: React.FC<ContactListDrawersProps> = ({
                 <>
                   <div>
                     <label style={contactListStyles.fieldLabel}>Code</label>
-                    <Input
-                      value={masterCreateConfig.code}
-                      onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, code: e.target.value })}
-                      required
-                    />
-                    {isMasterValidatingCode && (
-                      <span style={contactListStyles.statusValidating}>
-                        ⏳ Checking availability...
-                      </span>
-                    )}
-                    {!isMasterValidatingCode && hasMasterValidatedCode && masterCodeExists && (
-                      <span style={contactListStyles.statusError}>
-                        ❌ This code is already in use
-                      </span>
-                    )}
-                    {!isMasterValidatingCode && hasMasterValidatedCode && !masterCodeExists && (
-                      <span style={contactListStyles.statusSuccess}>
-                        ✓ Code is available
-                      </span>
-                    )}
+                    <Input value={masterCreateConfig.code} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, code: e.target.value })} required />
+                    {isMasterValidatingCode && <span style={contactListStyles.statusValidating}>⏳ Checking availability...</span>}
+                    {!isMasterValidatingCode && hasMasterValidatedCode && masterCodeExists && <span style={contactListStyles.statusError}>❌ This code is already in use</span>}
+                    {!isMasterValidatingCode && hasMasterValidatedCode && !masterCodeExists && <span style={contactListStyles.statusSuccess}>✓ Code is available</span>}
                   </div>
-
                   <div>
                     <label style={contactListStyles.fieldLabel}>Name</label>
-                    <Input
-                      value={masterCreateConfig.name}
-                      onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, name: e.target.value })}
-                      placeholder={`Enter ${masterCreateConfig.label.toLowerCase()} name...`}
-                      required
-                      autoFocus
-                    />
+                    <Input value={masterCreateConfig.name} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, name: e.target.value })} placeholder={`Enter ${masterCreateConfig.label.toLowerCase()} name...`} required autoFocus />
                   </div>
-
                   <div>
                     <label style={contactListStyles.fieldLabel}>Description</label>
-                    <textarea
-                      value={masterCreateConfig.description}
-                      onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, description: e.target.value })}
-                      placeholder="Enter description..."
-                      style={contactListStyles.textarea}
-                    />
+                    <textarea value={masterCreateConfig.description} onChange={(e) => setMasterCreateConfig({ ...masterCreateConfig, description: e.target.value })} placeholder="Enter description..." style={contactListStyles.textarea} />
                   </div>
-
                   <div>
                     <label style={contactListStyles.fieldLabel}>Status</label>
-                    <Select
-                      value={masterCreateConfig.status}
-                      onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, status: val as string })}
-                      options={[
-                        { value: 'ACTIVE', label: 'Active' },
-                        { value: 'INACTIVE', label: 'Inactive' },
-                      ]}
-                      placeholder="Select Status"
-                    />
+                    <Select value={masterCreateConfig.status} onChange={(val) => setMasterCreateConfig({ ...masterCreateConfig, status: val as string })} options={[{ value: 'ACTIVE', label: 'Active' }, { value: 'INACTIVE', label: 'Inactive' }]} placeholder="Select Status" />
                   </div>
                 </>
               )}
-
               <div style={contactListStyles.drawerFooter}>
                 <Button variant="secondary" onClick={() => setMasterCreateConfig(null)}>Cancel</Button>
-                <Button
-                  variant="primary"
-                  type="submit"
-                  disabled={masterCodeExists || !masterCreateConfig.name.trim() || !masterCreateConfig.code.trim()}
-                >
-                  Save
-                </Button>
+                <Button variant="primary" type="submit" disabled={masterCodeExists || !masterCreateConfig.name.trim() || !masterCreateConfig.code.trim()}>Save</Button>
               </div>
             </form>
           </div>
