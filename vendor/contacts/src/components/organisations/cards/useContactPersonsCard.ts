@@ -36,11 +36,15 @@ export function useContactPersonsCard({
 
   const handleSave = useCallback(async () => {
     if (!canManage || !firstName.trim() || !phone.trim()) return;
+    if (!designation.trim()) {
+      showToast('Please select a Designation', 'error');
+      return;
+    }
     const displayName = [firstName.trim(), lastName.trim()].filter(Boolean).join(' ');
     const payload = {
       phone: phone.trim(),
       contact_type: 'CUSTOMER',
-      designation: designation.trim() || 'Key Contact',
+      designation: designation.trim(),
       is_poc: isPoc,
       is_primary: persons.length === 0,
       create_contact: {

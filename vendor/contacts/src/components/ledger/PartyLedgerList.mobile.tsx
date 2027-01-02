@@ -108,11 +108,11 @@ export const PartyLedgerListMobile: React.FC<PartyLedgerListViewProps> = ({
         </div>
       )}
 
-      <MobileFAB
-        onClick={() => openNewEntry()}
-        icon={<Plus size={22} />}
-        title="Record Party Ledger Entry"
-      />
+      <div style={{ padding: '8px 12px', display: 'flex', justifyContent: 'flex-end', borderBottom: '1px solid var(--color-border)', backgroundColor: 'var(--color-surface)' }}>
+        <Button variant="primary" onClick={() => openNewEntry()}>
+          + Record Entry
+        </Button>
+      </div>
 
       <MobileBottomBanner
         isOpen={filterDrawerOpen}

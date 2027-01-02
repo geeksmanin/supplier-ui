@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from 'react';
-import { Button, Select } from '@geeksman/core-ui';
-import { RefreshCw, Search, ShieldAlert, CheckCircle, AlertTriangle, XCircle } from 'lucide-react';
-import { SubscriptionsProps, SubscriptionAssignmentStatus } from './Subscriptions';
-import { SubscriptionsMobileCard } from './SubscriptionsMobileCard';
+import React, { useMemo } from 'react';
+import { Button, DataListMobile, Select } from '@geeksman/core-ui';
+import { SubscriptionsProps, SubscriptionAssignmentStatus, Subscription } from './Subscriptions.types';
+import { formatSubscriptionProductName } from '../utils/subscriptionPlan';
 
 export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
   subscriptions,
@@ -13,6 +12,10 @@ export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
   setAssignmentStatus,
   searchQuery,
   setSearchQuery,
+  pageSize,
+  setPageSize,
+  currentPage,
+  total,
   handleTriggerExpiryCheck,
   handleDelete,
   handleCancel,
@@ -23,43 +26,28 @@ export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
   organisations,
   onNavigate,
 }) => {
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-
-  const toggleExpand = (id: string) => {
-    setExpandedIds(prev => ({ ...prev, [id]: !prev[id] }));
-  };
-
   const getDaysLeft = (endDateStr: string) => {
     const end = new Date(endDateStr);
     const today = new Date();
-    end.setHours(0,0,0,0);
-    today.setHours(0,0,0,0);
-    const diffTime = end.getTime() - today.getTime();
-    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    end.setHours(0, 0, 0, 0);
+    today.setHours(0, 0, 0, 0);
+    return Math.ceil((end.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
   };
 
-  const getStatusStyle = (status: string) => {
+  const getStatusBadge = (status: string) => {
     switch (status) {
       case 'ACTIVE':
-        return { backgroundColor: 'rgba(22, 163, 74, 0.1)', color: '#16a34a', border: '1px solid rgba(22, 163, 74, 0.2)' };
+        return { label: 'ACTIVE', color: 'var(--color-success)', bg: 'var(--color-success-bg, rgba(22, 163, 74, 0.1))' };
       case 'EXPIRING':
-        return { backgroundColor: 'rgba(202, 138, 4, 0.1)', color: '#ca8a04', border: '1px solid rgba(202, 138, 4, 0.2)' };
+        return { label: 'EXPIRING', color: 'var(--color-warning)', bg: 'var(--color-warning-bg, rgba(202, 138, 4, 0.1))' };
       case 'EXPIRED':
-        return { backgroundColor: 'rgba(220, 38, 38, 0.1)', color: '#dc2626', border: '1px solid rgba(220, 38, 38, 0.2)' };
+        return { label: 'EXPIRED', color: 'var(--color-error)', bg: 'var(--color-error-bg, rgba(220, 38, 38, 0.1))' };
       case 'CANCELLED':
-        return { backgroundColor: 'rgba(100, 116, 139, 0.1)', color: '#64748b', border: '1px solid rgba(100, 116, 139, 0.2)' };
+        return { label: 'CANCELLED', color: 'var(--color-text-secondary)', bg: 'var(--color-bg-subtle)' };
       default:
-        return { backgroundColor: '#f1f5f9', color: '#475569', border: '1px solid #cbd5e1' };
+        return { label: status || 'UNKNOWN', color: 'var(--color-text-secondary)', bg: 'var(--color-bg-subtle)' };
     }
   };
-
-  const statusOptions = [
-    { label: 'All Statuses', value: '' },
-    { label: 'Active', value: 'ACTIVE' },
-    { label: 'Expiring', value: 'EXPIRING' },
-    { label: 'Expired', value: 'EXPIRED' },
-    { label: 'Cancelled', value: 'CANCELLED' },
-  ];
 
   const assignmentOptions = [
     { label: 'All Subscriptions', value: SubscriptionAssignmentStatus.All },
@@ -68,13 +56,14 @@ export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
     { label: 'Unassigned', value: SubscriptionAssignmentStatus.Unassigned },
   ];
 
-  const parentSubscriptions = useMemo(() => {
-    return subscriptions.filter(s => !s.parent_subscription_id);
-  }, [subscriptions]);
+  const parentSubscriptions = useMemo(
+    () => subscriptions.filter((s) => !s.parent_subscription_id),
+    [subscriptions],
+  );
 
   const addonMap = useMemo(() => {
-    const map: Record<string, typeof subscriptions> = {};
-    subscriptions.forEach(s => {
+    const map: Record<string, Subscription[]> = {};
+    subscriptions.forEach((s) => {
       if (s.parent_subscription_id) {
         if (!map[s.parent_subscription_id]) {
           map[s.parent_subscription_id] = [];
@@ -85,198 +74,136 @@ export const SubscriptionsMobile: React.FC<SubscriptionsProps> = ({
     return map;
   }, [subscriptions]);
 
-  // Calculate statistics
-  const stats = useMemo(() => {
-    const active = subscriptions.filter(s => s.status === 'ACTIVE').length;
-    const expiring = subscriptions.filter(s => s.status === 'EXPIRING').length;
-    const expired = subscriptions.filter(s => s.status === 'EXPIRED').length;
-    return { active, expiring, expired, total: subscriptions.length };
-  }, [subscriptions]);
+  const getOrgName = (sub: Subscription) => {
+    const matched = organisations?.find(
+      (o: { id?: string | number; uuid?: string; name?: string; display_name?: string }) =>
+        String(o.id) === String(sub.customer_id) || String(o.uuid) === String(sub.customer_id),
+    );
+    return sub.organisation_name || sub.customer_name || matched?.name || matched?.display_name || 'Unassigned Customer';
+  };
 
   return (
-    <div style={{ padding: '0.75rem', fontFamily: '"Outfit", "Inter", sans-serif', backgroundColor: '#f8fafc', minHeight: '100vh', boxSizing: 'border-box' }}>
-
-      {/* Action button */}
-      <div style={{ marginBottom: '1.25rem', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-        <Button
-          onClick={() => onNavigate?.('/subscriptions/new')}
-          variant="primary"
-          style={{
-            width: '100%',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '0.5rem',
-            boxShadow: '0 4px 6px -1px rgba(0,0,0,0.05)',
-            fontWeight: 800,
-            padding: '0.65rem'
-          }}
-        >
-          + Add Subscription
-        </Button>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-          <Button
-            onClick={fetchSubscriptions}
-            variant="secondary"
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              backgroundColor: '#ffffff',
-              border: '1.5px solid #e2e8f0',
-              color: '#334155',
-              fontWeight: 800,
-              padding: '0.65rem'
-            }}
-          >
-            <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-            Refresh
-          </Button>
-          <Button
-            onClick={handleTriggerExpiryCheck}
-            variant="secondary"
-            style={{
-              width: '100%',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '0.5rem',
-              backgroundColor: '#ffffff',
-              border: '1.5px solid #e2e8f0',
-              color: '#334155',
-              fontWeight: 800,
-              padding: '0.65rem'
-            }}
-          >
-            Scan Expiry
-          </Button>
-        </div>
-      </div>
-
-      {/* Stats Widgets for Mobile */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        {[
-          { label: 'Active', count: stats.active, icon: CheckCircle, color: '#16a34a', bg: 'rgba(22, 163, 74, 0.05)' },
-          { label: 'Expiring', count: stats.expiring, icon: AlertTriangle, color: '#ca8a04', bg: 'rgba(202, 138, 4, 0.05)' },
-        ].map((item, idx) => {
-          const Icon = item.icon;
-          return (
-            <div key={idx} style={{
-              backgroundColor: '#ffffff',
-              padding: '1rem',
-              borderRadius: '12px',
-              border: '1px solid #f1f5f9',
-              boxShadow: '0 2px 4px rgba(0,0,0,0.01)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between'
-            }}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.15rem' }}>
-                <span style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 800, textTransform: 'uppercase' }}>{item.label}</span>
-                <span style={{ fontSize: '1.35rem', fontWeight: 900, color: '#0f172a' }}>{item.count}</span>
-              </div>
-              <div style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '8px',
-                backgroundColor: item.bg,
-                color: item.color,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}>
-                <Icon size={18} />
-              </div>
+    <div style={{ width: '100%', padding: 0 }}>
+      <DataListMobile<Subscription>
+        items={parentSubscriptions}
+        loading={loading}
+        searchPlaceholder="Search name, license or customer..."
+        searchValue={searchQuery}
+        onSearchChange={setSearchQuery}
+        onCreate={() => onNavigate?.('/subscriptions/new')}
+        createButtonLabel="+ Subscription"
+        keyExtractor={(s) => s.id}
+        filterOptions={[
+          { label: 'All', value: '' },
+          { label: 'Active', value: 'ACTIVE' },
+          { label: 'Expiring', value: 'EXPIRING' },
+          { label: 'Expired', value: 'EXPIRED' },
+          { label: 'Cancelled', value: 'CANCELLED' },
+        ]}
+        selectedFilter={filterStatus}
+        onFilterChange={setFilterStatus}
+        customFiltersContent={
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', padding: '0.5rem 0' }}>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.78rem', fontWeight: 600, color: 'var(--color-text-secondary)', marginBottom: '0.3rem' }}>
+                Assignment
+              </label>
+              <Select
+                options={assignmentOptions}
+                value={assignmentStatus}
+                onChange={(val) => setAssignmentStatus(Array.isArray(val) ? val[0] : val)}
+                placeholder="Assignment"
+              />
             </div>
-          );
-        })}
-      </div>
+            <div style={{ display: 'flex', gap: '0.5rem' }}>
+              <Button variant="secondary" onClick={() => { void fetchSubscriptions(); }}>
+                Refresh
+              </Button>
+              <Button variant="secondary" onClick={() => { void handleTriggerExpiryCheck(); }}>
+                Scan Expiry
+              </Button>
+            </div>
+          </div>
+        }
+        cardProps={(sub) => {
+          const orgName = getOrgName(sub);
+          const daysLeft = getDaysLeft(sub.end_date);
+          const addons = addonMap[sub.id] || [];
+          const daysText =
+            sub.status === 'CANCELLED'
+              ? 'Cancelled'
+              : daysLeft <= 0
+              ? 'Expired'
+              : `${daysLeft}d left`;
+          return {
+            title: formatSubscriptionProductName(sub.subscription_name),
+            subtitle: [orgName, sub.license_number ? `#${sub.license_number}` : '', addons.length > 0 ? `+${addons.length} add-ons` : '']
+              .filter(Boolean)
+              .join(' • '),
+            footerLeft: sub.end_date ? new Date(sub.end_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: '2-digit' }) : undefined,
+            footerRight: daysText,
+            badge: getStatusBadge(sub.status),
+          };
+        }}
+        detailConfig={(sub) => {
+          const orgName = getOrgName(sub);
+          const daysLeft = getDaysLeft(sub.end_date);
+          const addons = addonMap[sub.id] || [];
+          const assignedTo = [sub.assigned_team_name, sub.assigned_staff_name].filter(Boolean).join(' / ') || 'Unassigned';
 
-      {/* Filters */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem', marginBottom: '1.25rem' }}>
-        {/* Search */}
-        <div style={{ position: 'relative' }}>
-          <Search size={18} style={{ position: 'absolute', left: '0.75rem', top: '50%', transform: 'translateY(-50%)', color: '#94a3b8' }} />
-          <input
-            type="text"
-            placeholder="Search name, license or customer..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            style={{
-              width: '100%',
-              padding: '0.65rem 0.65rem 0.65rem 2.5rem',
-              borderRadius: '10px',
-              border: '1.5px solid #cbd5e1',
-              fontSize: '0.88rem',
-              outline: 'none',
-              backgroundColor: '#fff',
-              boxSizing: 'border-box'
-            }}
-          />
-        </div>
+          const actions: Array<{
+            label: string;
+            onClick: () => void;
+            variant?: 'primary' | 'secondary' | 'danger' | 'ghost';
+          }> = [];
+          if (handleView) {
+            actions.push({ label: 'View', onClick: () => handleView(sub), variant: 'primary' });
+          }
+          if (onNavigate) {
+            actions.push({ label: 'Edit', onClick: () => onNavigate(`/subscriptions/${sub.id}/edit${window.location.search}`), variant: 'secondary' });
+          }
+          if (handleAssign) {
+            actions.push({ label: 'Assign', onClick: () => handleAssign(sub), variant: 'secondary' });
+          }
+          if (handleRenew) {
+            actions.push({ label: 'Renew', onClick: () => handleRenew(sub), variant: 'secondary' });
+          }
+          if (handleCancel && sub.status !== 'CANCELLED') {
+            actions.push({ label: 'Cancel', onClick: () => { void handleCancel(sub.id); }, variant: 'danger' });
+          }
+          actions.push({ label: 'Delete', onClick: () => { void handleDelete(sub.id); }, variant: 'danger' });
 
-        {/* Status and Assignment Filters */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.5rem' }}>
-          <Select
-            options={statusOptions}
-            value={filterStatus}
-            onChange={(val) => setFilterStatus(Array.isArray(val) ? val[0] : val)}
-            placeholder="Filter Status"
-          />
-          <Select
-            options={assignmentOptions}
-            value={assignmentStatus}
-            onChange={(val) => setAssignmentStatus(Array.isArray(val) ? val[0] : val)}
-            placeholder="Assignment"
-          />
-        </div>
-      </div>
-
-      {/* Mobile DataList with Zero-Flicker Pagination */}
-      {loading && subscriptions.length === 0 ? (
-        <div style={{ textAlign: 'center', padding: '3rem', color: '#64748b' }}>
-          <RefreshCw size={24} style={{ margin: '0 auto 0.5rem', animation: 'spin 1s linear infinite' }} />
-          <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
-          Loading Subscriptions...
-        </div>
-      ) : subscriptions.length === 0 ? (
-        <div style={{
-          textAlign: 'center',
-          padding: '4rem 1rem',
-          backgroundColor: '#ffffff',
-          borderRadius: '12px',
-          border: '1px solid #e2e8f0',
-          color: '#64748b'
-        }}>
-          <ShieldAlert size={36} style={{ margin: '0 auto 0.75rem', color: '#94a3b8' }} />
-          <h3 style={{ margin: 0, fontWeight: 900, color: '#0f172a', fontSize: '1rem' }}>No Subscriptions Found</h3>
-          <p style={{ fontSize: '0.8rem', marginTop: '0.2rem' }}>No subscriptions match the selected criteria.</p>
-        </div>
-      ) : (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
-          {parentSubscriptions.map((sub, idx) => (
-            <SubscriptionsMobileCard
-              key={sub.id}
-              sub={sub}
-              idx={idx}
-              addons={addonMap[sub.id] || []}
-              isExpanded={!!expandedIds[sub.id]}
-              onToggleExpand={toggleExpand}
-              getDaysLeft={getDaysLeft}
-              getStatusStyle={getStatusStyle}
-              organisations={organisations}
-              handleAssign={handleAssign}
-              handleRenew={handleRenew}
-              handleCancel={handleCancel}
-              handleView={handleView}
-              handleDelete={handleDelete}
-              onNavigate={onNavigate}
-            />
-          ))}
-        </div>
-      )}
+          return {
+            title: formatSubscriptionProductName(sub.subscription_name),
+            subtitle: `${orgName} • ${sub.license_number || 'No License #'}`,
+            sections: [
+              {
+                title: 'Subscription Details',
+                properties: [
+                  { label: 'Status', value: sub.status },
+                  { label: 'License #', value: sub.license_number || '—' },
+                  { label: 'Customer', value: orgName },
+                  { label: 'Assigned To', value: assignedTo },
+                  { label: 'Expires On', value: sub.end_date ? new Date(sub.end_date).toLocaleDateString('en-IN') : '—' },
+                  { label: 'Days Remaining', value: sub.status === 'CANCELLED' ? 'Cancelled' : daysLeft <= 0 ? 'Expired' : `${daysLeft} days` },
+                  ...(addons.length > 0 ? [{ label: 'Add-ons', value: `${addons.length} linked add-on(s)` }] : []),
+                ],
+              },
+            ],
+            actions,
+          };
+        }}
+        pagination={
+          total
+            ? {
+                currentPage: currentPage || 1,
+                totalCount: total,
+                hasMore: parentSubscriptions.length < total,
+                onLoadMore: () => setPageSize((pageSize || parentSubscriptions.length || 10) + 20),
+              }
+            : undefined
+        }
+      />
     </div>
   );
 };

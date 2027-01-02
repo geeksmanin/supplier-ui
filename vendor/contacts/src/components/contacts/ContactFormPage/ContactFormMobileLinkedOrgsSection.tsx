@@ -1,13 +1,15 @@
 import React from 'react';
 import { Button, Select } from '@geeksman/core-ui';
+import { DesignationSelect } from '../common/DesignationSelect';
 import { contactFormStyles } from './ContactForm.styles';
+import { ContactFormData, LinkedOrganisationItem } from './contactForm.types';
 
 interface ContactFormMobileLinkedOrgsSectionProps {
-  formData: any;
+  formData: ContactFormData;
   isView: boolean;
   inputStyle: React.CSSProperties;
   orgLabelCacheRef: React.MutableRefObject<Record<string, string>>;
-  handleChange: (fields: any) => void;
+  handleChange: (fields: Partial<ContactFormData>) => void;
 }
 
 export const ContactFormMobileLinkedOrgsSection: React.FC<ContactFormMobileLinkedOrgsSectionProps> = ({
@@ -24,8 +26,8 @@ export const ContactFormMobileLinkedOrgsSection: React.FC<ContactFormMobileLinke
       </h3>
     </div>
 
-    {formData.linked_organisations.map((orgMap: any, idx: number) => (
-      <div key={orgMap.organisation_id || idx} style={contactFormStyles.mobileSubCard}>
+    {formData.linked_organisations.map((orgMap: LinkedOrganisationItem, idx: number) => (
+      <div key={orgMap.organisation_id || orgMap.client_key || orgMap.id || 'new-org'} style={contactFormStyles.mobileSubCard}>
         <Select
           value={orgMap.organisation_id}
           onChange={val => {
@@ -55,16 +57,14 @@ export const ContactFormMobileLinkedOrgsSection: React.FC<ContactFormMobileLinke
           }}
           options={orgMap.organisation_id ? [{ value: orgMap.organisation_id, label: orgMap.organisation_name || orgLabelCacheRef.current[orgMap.organisation_id] || orgMap.organisation_id }] : []}
         />
-        <input
-          type="text"
-          placeholder="Designation (e.g. CTO)"
-          value={orgMap.designation}
-          onChange={e => {
+        <DesignationSelect
+          value={orgMap.designation || ''}
+          onChange={val => {
             const updated = [...formData.linked_organisations];
-            updated[idx].designation = e.target.value;
+            updated[idx].designation = val;
             handleChange({ linked_organisations: updated });
           }}
-          style={inputStyle}
+          placeholder="Select Designation *"
           disabled={isView}
         />
         <input
@@ -85,10 +85,9 @@ export const ContactFormMobileLinkedOrgsSection: React.FC<ContactFormMobileLinke
               type="checkbox"
               checked={orgMap.is_primary}
               onChange={e => {
-                const updated = formData.linked_organisations.map((item: any, i: number) => ({
-                  ...item,
-                  is_primary: i === idx ? e.target.checked : false
-                }));
+                const updated = formData.linked_organisations.map((item: LinkedOrganisationItem, i: number) =>
+                  i === idx ? { ...item, is_primary: e.target.checked } : item
+                );
                 handleChange({ linked_organisations: updated });
               }}
               disabled={isView}
@@ -117,7 +116,7 @@ export const ContactFormMobileLinkedOrgsSection: React.FC<ContactFormMobileLinke
           handleChange({
             linked_organisations: [
               ...formData.linked_organisations,
-              { organisation_id: '', organisation_name: '', designation: '', department: '', is_primary: false, is_poc: false }
+              { client_key: String(Date.now()), organisation_id: '', organisation_name: '', designation: '', department: '', is_primary: false, is_poc: false }
             ]
           });
         }}

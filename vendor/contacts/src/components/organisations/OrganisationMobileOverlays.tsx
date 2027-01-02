@@ -2,6 +2,7 @@ import React from 'react';
 import { createPortal } from 'react-dom';
 import { Filter, X } from 'lucide-react';
 import { Select } from '@geeksman/core-ui';
+import { DesignationSelect } from '../contacts/common/DesignationSelect';
 import { styles } from './OrganisationList.mobile.styles';
 
 export interface OrganisationMobileOverlaysProps {
@@ -197,8 +198,8 @@ export const OrganisationMobileOverlays: React.FC<OrganisationMobileOverlaysProp
               <input type="email" style={styles.formInput} value={conEmail} onChange={e => setConEmail(e.target.value)} />
             </div>
             <div style={styles.formGroup}>
-              <label style={styles.formLabel}>Designation</label>
-              <input type="text" style={styles.formInput} value={conMapDesignation} onChange={e => setConMapDesignation(e.target.value)} />
+              <label style={styles.formLabel}>Designation *</label>
+              <DesignationSelect value={conMapDesignation} onChange={setConMapDesignation} placeholder="Select Designation *" />
             </div>
             <div style={styles.formGroup}>
               <label style={styles.formLabel}>Department</label>
