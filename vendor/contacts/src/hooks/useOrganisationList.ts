@@ -617,6 +617,9 @@ export const useOrganisationList = () => {
     if (columnFilters.business_code) {
       params.business_code = columnFilters.business_code;
     }
+    if (columnFilters.missing_primary === 'true') {
+      params.missing_primary = 'true';
+    }
     return params;
   };
 

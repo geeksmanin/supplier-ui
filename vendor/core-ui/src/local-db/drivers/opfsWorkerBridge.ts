@@ -78,22 +78,29 @@ function getSharedPromiser(): Promise<PromiserFn> {
   }
   if (!sharedPromiserPromise) {
     sharedPromiserPromise = (async () => {
-      const mod = await import('@sqlite.org/sqlite-wasm');
-      const factory = (mod as unknown as {
-        sqlite3Worker1Promiser?: ((cfg?: Record<string, unknown>) => Promise<PromiserFn>) & {
-          v2?: (cfg?: Record<string, unknown>) => Promise<PromiserFn>;
-        };
-      }).sqlite3Worker1Promiser;
-      const createPromiser = typeof factory?.v2 === 'function' ? factory.v2 : factory;
-      if (typeof createPromiser !== 'function') {
-        throw new Error('sqlite3Worker1Promiser is not available');
+      try {
+        const mod = await import('@sqlite.org/sqlite-wasm');
+        const factory = (mod as unknown as {
+          sqlite3Worker1Promiser?: ((cfg?: Record<string, unknown>) => Promise<PromiserFn>) & {
+            v2?: (cfg?: Record<string, unknown>) => Promise<PromiserFn>;
+          };
+        }).sqlite3Worker1Promiser;
+        const createPromiser = typeof factory?.v2 === 'function' ? factory.v2 : factory;
+        if (typeof createPromiser !== 'function') {
+          throw new Error('sqlite3Worker1Promiser is not available');
+        }
+        return await Promise.race([
+          createPromiser({}),
+          new Promise<PromiserFn>((_, reject) =>
+            setTimeout(() => reject(new Error('sqlite3Worker1Promiser initialization timed out')), 5000)
+          ),
+        ]);
+      } catch (err) {
+        // Fallback cleanly to the dedicated SAHPool worker instead of leaving a permanently rejected promise.
+        useSahPool = true;
+        sharedPromiserPromise = null;
+        return await createSahPoolPromiser();
       }
-      return Promise.race([
-        createPromiser({}),
-        new Promise<PromiserFn>((_, reject) =>
-          setTimeout(() => reject(new Error('sqlite3Worker1Promiser initialization timed out')), 5000)
-        ),
-      ]);
     })();
   }
   return sharedPromiserPromise;
@@ -111,7 +118,7 @@ async function openLocalOpfsDb(dbName: string): Promise<string> {
             args: { filename: `file:${dbName}?vfs=opfs` },
           });
           return res.result?.dbId || '';
-        } catch (err) {
+        } catch {
           // If standard 'opfs' VFS fails (e.g. COOP/COEP not active or access handle conflict),
           // switch to dedicated opfs-sahpool worker which installs the SAHPool VFS explicitly.
           useSahPool = true;
@@ -134,7 +141,6 @@ async function openLocalOpfsDb(dbName: string): Promise<string> {
 }
 
 async function handleLocalRpc(req: OpfsRpcRequest): Promise<unknown> {
-  const promiser = await getSharedPromiser();
   if (req.method === 'open') {
     await openLocalOpfsDb(req.dbName);
     return true;
@@ -144,6 +150,7 @@ async function handleLocalRpc(req: OpfsRpcRequest): Promise<unknown> {
     if (existing) {
       sharedDbPromises.delete(req.dbName);
       try {
+        const promiser = await getSharedPromiser();
         const id = await existing;
         if (id) await promiser({ type: 'close', args: { dbId: id } });
       } catch {
@@ -157,6 +164,7 @@ async function handleLocalRpc(req: OpfsRpcRequest): Promise<unknown> {
   }
 
   const dbId = await openLocalOpfsDb(req.dbName);
+  const promiser = await getSharedPromiser();
   if (req.method === 'execute') {
     const res = await promiser({
       type: 'exec',

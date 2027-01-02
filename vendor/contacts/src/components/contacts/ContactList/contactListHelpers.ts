@@ -251,3 +251,6 @@ export const exportContactsWorkbook = (allContacts: any[], label: string, role: 
   XLSX.writeFile(wb, `Contacts_${label || role || 'Export'}_${dateStr}.xlsx`);
   return rows.length;
 };
+
+export const toMasterSelectOptions = (items: Array<{ id: string; name: string }>) =>
+  items.map((item) => ({ value: item.id, label: item.name }));

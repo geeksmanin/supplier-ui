@@ -326,6 +326,12 @@ export function registerContactsModule() {
     element: React.createElement(ContactsMastersPage),
     isProtected: true
   });
+  UIRegistry.registerRoute({
+    path: '/contacts-masters/contact-designations',
+    title: 'Designations',
+    element: React.createElement(ContactsMastersPage),
+    isProtected: true
+  });
 
 
   // 3. Static Navigation Items
@@ -540,6 +546,15 @@ export function registerContactsModule() {
     category: 'Contacts',
     keywords: ['contact types', 'masters', 'roles'],
     action: (navigate) => navigate('/contacts-masters/contact-types')
+  });
+
+  UIRegistry.registerSearchItem({
+    id: 'search-contacts-masters-contact-designations',
+    title: 'Designations',
+    description: 'Configure contact designation classification masters',
+    category: 'Contacts',
+    keywords: ['designations', 'roles', 'titles', 'masters'],
+    action: (navigate) => navigate('/contacts-masters/contact-designations')
   });
 
 
