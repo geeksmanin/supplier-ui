@@ -231,6 +231,14 @@ export function useContactFormPage() {
       return;
     }
 
+    const missingDesignationRow = (formData.linked_organisations || []).find(
+      (orgMap: { organisation_id?: string; designation?: string }) => orgMap?.organisation_id && !String(orgMap?.designation || '').trim()
+    );
+    if (missingDesignationRow) {
+      showToast('Please select a Designation for all linked organisations', 'error');
+      return;
+    }
+
     try {
       setLoading(true);
       const activeType = (formData.contact_type || role || 'CUSTOMER').toUpperCase();
